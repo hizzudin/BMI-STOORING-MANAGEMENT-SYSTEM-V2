@@ -90,7 +90,10 @@ describe('record label (REQ-IAM-007)', () => {
       'Module palette order',
     );
     expect(
-      summarise({ order: ['Stock', 'Dummy', 'Codeless'] }, { order: ['Stock', 'Codeless', 'Dummy'] }),
+      summarise(
+        { order: ['Stock', 'Dummy', 'Codeless'] },
+        { order: ['Stock', 'Codeless', 'Dummy'] },
+      ),
     ).toEqual({ before: 'order: Stock, Dummy, Codeless', after: 'order: Stock, Codeless, Dummy' });
     expect(summarise({ name: 'Stock' }, { name: 'Gudang' })).toEqual({
       before: 'name: Stock',

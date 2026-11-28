@@ -65,8 +65,7 @@ const audits = async (entity: string, action: string) =>
       [entity, action],
     )
   ).rows;
-const current = async () =>
-  (await list()).items.map((m) => ({ code: m.code, version: m.version }));
+const current = async () => (await list()).items.map((m) => ({ code: m.code, version: m.version }));
 
 beforeAll(async () => {
   engine = await startEngineApp(MODULES, clock);

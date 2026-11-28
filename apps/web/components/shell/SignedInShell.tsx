@@ -193,7 +193,9 @@ export function SignedInShell({
           <p className="muted">You do not have permission to open this page.</p>
         </>
       ) : (
-        <CapabilitiesProvider capabilities={new Set(me.capabilities)}>{children}</CapabilitiesProvider>
+        <CapabilitiesProvider capabilities={new Set(me.capabilities)}>
+          {children}
+        </CapabilitiesProvider>
       )}
       {notices && panelOpen && (
         <NotificationCenter

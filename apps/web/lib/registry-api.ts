@@ -18,7 +18,9 @@ export function registryApi(given?: ApiClient) {
   return {
     list: () => settle(client().GET('/assignment-modules')),
     rename: (code: string, body: ModuleRenameRequest, key: string) =>
-      settle(client().PATCH('/assignment-modules/{code}', { ...path(code), body, ...headers(key) })),
+      settle(
+        client().PATCH('/assignment-modules/{code}', { ...path(code), body, ...headers(key) }),
+      ),
     reorder: (body: ModuleOrderRequest, key: string) =>
       settle(client().PUT('/assignment-modules/order', { body, ...headers(key) })),
     deactivate: (code: string, body: ModuleStatusChangeRequest, key: string) =>

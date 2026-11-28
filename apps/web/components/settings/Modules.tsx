@@ -1,10 +1,6 @@
 'use client';
 
-import type {
-  AssignmentModule,
-  AssignmentModuleListResponse,
-  ModuleStatus,
-} from '@bmi/shared';
+import type { AssignmentModule, AssignmentModuleListResponse, ModuleStatus } from '@bmi/shared';
 import { useCallback, useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import type { RegistryApi } from '../../lib/registry-api';
 import { Button } from '../kit/Button';
@@ -318,8 +314,8 @@ export function Modules({ api }: { api: RegistryApi }) {
                   <span role="status">Saved.</span>
                 ) : (
                   <span className="muted">
-                    Drag a row, or use Move up and Move down, to change the order of the Create
-                    SPK palette.
+                    Drag a row, or use Move up and Move down, to change the order of the Create SPK
+                    palette.
                   </span>
                 )}
               </span>

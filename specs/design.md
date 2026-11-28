@@ -596,7 +596,7 @@ Critical tier (§8.4, area REG). Reviewed before code under ADR-0002: an indepen
   - `AssignmentModuleListResponseSchema` gains the page's `allowedActions`;
   - `ModuleRenameRequestSchema` `{ name, version }`; `ModuleOrderRequestSchema` `{ items: { code, version }[] }` (at least one).
 - **Policies (`engine/registry/module-policies.ts`, `Policies` tables of `core/iam/actions.ts`, DEC-93; review 2 and 3):**
-  - `MODULE_PAGE_POLICIES { reorder }`: the actor is the record, `registry.manage` the rule; it fills the list response's `allowedActions`, as `VENDORS_PAGE_ACTIONS` does;
+  - `MODULE_PAGE_POLICIES { reorder, openSpk }`: the actor is the page, `reorder` needs `registry.manage` and `openSpk` (the SPK links, DEC-151) `spk.view`; it fills the list response's `allowedActions`, as `VENDORS_PAGE_ACTIONS` does;
   - `MODULE_POLICIES { rename, deactivate, activate }`: `registry.manage` for all three; deactivate refuses an inactive row ("This module is already inactive."), activate an active one ("This module is already active."); they fill each item's `allowedActions`;
   - the service asserts each action after locking, on the locked row; `findContractBreaks` runs both tables, one case per page and one per record.
 - **Lock rule (DEC-151, review 1, also in §5.26):** every lock on `assignment_modules` rows is taken in `id` order, and the writers use `FOR NO KEY UPDATE`.
@@ -633,7 +633,7 @@ Critical tier (§8.4, area REG). Reviewed before code under ADR-0002: an indepen
 - **Audit display (`core/audit/audit-format.ts`, review 13):**
   - `AREA_OF` keeps `assignment_module` in Settings and adds `assignment_modules`;
   - `recordOf` names the order record "Module palette order";
-  - `describe` gives "Name: A → B" and "Order: A, B, C → A, C, B" (codes).
+  - the existing Before and After summary already reads "name: A" → "name: B" and "order: A, B, C" → "order: A, C, B" (codes), so no formatter is added (TASK-215 ruling).
 - **Web `/settings/modules` (`components/settings/Modules.tsx`, `ModulesPage.tsx`, `lib/registry-api.ts`), on the Vendors pattern:**
   - **Table:** palette order, with the grip, position, module (name, with the code under it), executor roles, cost kind, the status pill (Active ok, Inactive neutral, Not in code warn) and the open SPK count. A row click selects it (C-07); selecting another row while the name is dirty asks first (C-16);
   - **Order:** while the page's `allowedActions` holds `reorder`, rows drag by native HTML5 drag and drop (no new library), and Move up and Move down act on the selected row (Move up disabled at the top, Move down at the bottom). Both change a local order only. Save order is enabled while the local order differs from the saved one; it sends every code with its version and shows Saved. "Palette order changed. Not saved yet." shows while it differs;
@@ -641,7 +641,7 @@ Critical tier (§8.4, area REG). Reviewed before code under ADR-0002: an indepen
     - the Not in code note; Code, read only;
     - Name, editable only when the item lists `rename`, with Save (shows Saved, C-17) and Discard changes (C-16);
     - Executor roles, Cost kind, Tracks work time;
-    - Open SPKs that use it: `openSpkCount`, then the numbers it has. Each is a link to `/spks/:id` when the actor holds `spk.view`, plain text otherwise;
+    - Open SPKs that use it: `openSpkCount`, then the numbers it has. Each is a link to SPKDetail (`/spk/:id`) when the page lists `openSpk` (`spk.view`), plain text otherwise;
     - Deactivate or Activate from `allowedActions`;
   - **Versions (review 4):** the version of every response is merged into the saved list and into the local pending order. Only a reload after a 409 drops the local order. A 409 shows its sentence and reloads;
   - **Dialogs:** `DeactivateModule` and `ActivateModule`, with a reason of 1 to 500 characters; Deactivate names the open SPK count;

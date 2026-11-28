@@ -505,7 +505,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Depends_: TASK-202
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, ecc:hexagonal-architecture, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `unit @bmi/api "module contract"`; `int "REQ-REG-002|REQ-REG-005|REQ-REG-006"`; regression check of CreateSPK
-- [ ] **TASK-215** Settings: Modules screen (name, palette order, deactivate and activate) [REQ-REG-008]
+- [x] **TASK-215** Settings: Modules screen (name, palette order, deactivate and activate) [REQ-REG-008]
   - _Scope_: DEC-148: draws the SettingsModules artboard, approved by the owner before the screen is built, adds its 7.3 row and action map rows, then the name and palette order edit and the screen over the TASK-203 routes. DEC-150: web only, three statuses, open SPKs as a count and linked numbers, a unique name, the order by drag and Move up and Move down saved whole with Save order, migration 0016 adds the optimistic lock to assignment_modules.
   - _Rules_: DEC-148, DEC-150, NFR-03, DEC-151
   - _Screens built here (visual target)_: [`SettingsModules`](<../Design Artifact/settings/SettingsModules.html#SettingsModules>), [`DeactivateModule`](<../Design Artifact/settings/DeactivateModule.html#DeactivateModule>), [`ActivateModule`](<../Design Artifact/settings/ActivateModule.html#ActivateModule>)

@@ -34,7 +34,20 @@ Asked in two rounds because the question tool takes four questions at a time (de
    - should-fix 6: migration 0016 numbers the rows 1 to n; ties broken by id; a new module goes to the end;
    - nits 7 to 13: the unique-index violation mapped to the same 409; `NOT_FINAL_SPK_STATUSES` checked against the machine and the T15 list; the card and the SPK links by capability; action-map details; a name clash in a future module migration fails loudly; `version` kept out of `ModuleRowSchema`; the audit record of the order.
 2. **Product owner review of the note:** approved with every finding (DEC-151, PRD v2.63).
-3. **Agent review of the merge, in a separate session:** recorded below once done.
+3. **Agent review of the merge, in the same separate session** (read only, `ecc:code-reviewer`, on `git diff main...` at df15123). Verdict: **approve with changes**: no critical, 2 important, 6 minor. Fixed in 00b5147, each with a test that failed first:
+   - **important 1:** rename, deactivate and activate answered `openSpkCount: 0`, so the page lost the count and the Deactivate dialog named 0.
+     - Fix: `openSpks(limit, code?)`, and every save answers with the module's open SPKs.
+     - Tests: unit RED 1, then 24 of 24; integration: the PATCH answers the same count GET shows.
+   - **important 2:** rows could not be selected by keyboard.
+     - Fix: each row has `tabIndex` 0 and is selected by Enter and Space.
+     - Tests: web RED 1, then 16 of 16.
+   - **minor 3:** a 403 (a module already in that state, DEC-151) now reloads the list like a 409 (web RED 1, then green).
+   - **minor 5:** a new test proves a deactivation waits while `holdForUse` holds the module, then runs (registry integration: 47 of 47).
+   - **minor 7:** the e2e and trial seeds write `sort_order` 1 to n.
+   - **minor 8:** one capability `Set` per GET /me (`useMemo`).
+   - **Deferred:**
+     - minor 4: a page contract case for an account that has `registry.manage` but not `spk.view` (the policy itself is unit-tested);
+     - minor 6: the open SPK read runs on every `list()`; TASK-207 must read the modules without it (noted in design.md §5.27).
 
 ## Plan and execution
 

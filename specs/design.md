@@ -602,7 +602,7 @@ Critical tier (§8.4, area REG). Reviewed before code under ADR-0002: an indepen
 - **Lock rule (DEC-151, review 1, also in §5.26):** every lock on `assignment_modules` rows is taken in `id` order, and the writers use `FOR NO KEY UPDATE`.
 - **Port (`ports/registry.ts`, `RegistryGateway`):**
   - `list()` returns the rows with `version`, ordered by `sort_order` then `id`, so a rename never moves a row (review 6);
-  - `openSpks(limit)`: `SELECT a.module, s.id, s.spk_number FROM spks s JOIN spk_assignments a ON a.spk_id = s.id WHERE s.deleted_at IS NULL AND s.status = ANY($1) GROUP BY a.module, s.id ORDER BY s.id DESC`, with the count per module and the newest `limit` numbers. It is read only by the Settings list (`list({ withOpenSpks: true })`), not by Create SPK. It needs no index at this size;
+  - `openSpks(limit, code?)` (with a code, one module, so every save answers its open SPKs, merge review 1): `SELECT a.module, s.id, s.spk_number FROM spks s JOIN spk_assignments a ON a.spk_id = s.id WHERE s.deleted_at IS NULL AND s.status = ANY($1) GROUP BY a.module, s.id ORDER BY s.id DESC`, with the count per module and the newest `limit` numbers. It is read by the Settings list; TASK-207 (Create SPK) must read the modules without it, through a list that skips the open SPKs (TASK-215 merge review minor 6, deferred). It needs no index at this size;
   - `lock(code)` and `lockAll()` (`ORDER BY id FOR NO KEY UPDATE`);
   - `nameTaken(name, exceptId)` (case-insensitive);
   - `rename(id, name, version)` and `setOrder(id, sortOrder, version)` through `updateWithVersion` (which sets `updated_at`); `setActive(id, isActive, version)`. All three raise the version, return the stored row (`RETURNING`), and a miss is `ConcurrentUpdateError` (409);

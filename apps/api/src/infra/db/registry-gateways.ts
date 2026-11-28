@@ -2,13 +2,21 @@ import {
   CompletionSectionSchema,
   ConfigSchemaSchema,
   CreationSchemaSchema,
+  NOT_FINAL_SPK_STATUSES,
   ScopeRulesSchema,
   type Role,
 } from '@bmi/shared';
-import { asc, eq } from 'drizzle-orm';
-import type { RegistryGateway, RegistryGateways, StoredModuleRow } from '../../ports/registry.js';
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
+import {
+  ModuleNameTakenError,
+  type OpenSpks,
+  type RegistryGateway,
+  type RegistryGateways,
+  type StoredModuleRow,
+} from '../../ports/registry.js';
 import { DrizzleAuditGateway } from './account-gateways.js';
 import { DrizzleIdempotencyGateway } from './idempotency-gateway.js';
+import { updateWithVersion } from './optimistic-lock.js';
 import { assignmentModules } from './schema/index.js';
 import type { DbTransaction } from './unit-of-work.js';
 
@@ -26,6 +34,7 @@ const columns = {
   tracksWorkTime: assignmentModules.tracksWorkTime,
   isActive: assignmentModules.isActive,
   sortOrder: assignmentModules.sortOrder,
+  version: assignmentModules.version,
 };
 
 interface Selected {
@@ -42,7 +51,11 @@ interface Selected {
   tracksWorkTime: boolean;
   isActive: boolean;
   sortOrder: number;
+  version: number;
 }
+
+/** DEC-150: the unique index on lower(name) of migration 0016. */
+const NAME_INDEX = 'uq_assignment_modules_name';
 
 /** A stored row read with the shared shapes (DEC-149); a row that does not fit is a defect. */
 function toRow(row: Selected): StoredModuleRow {
@@ -60,10 +73,21 @@ function toRow(row: Selected): StoredModuleRow {
     tracksWorkTime: row.tracksWorkTime,
     isActive: row.isActive,
     sortOrder: row.sortOrder,
+    version: row.version,
   };
 }
 
-/** TASK-203: §9.6 assignment_modules for the registry service (specs/design.md 5.26). */
+function isNameTaken(error: unknown): boolean {
+  const cause = (error as { cause?: unknown }).cause ?? error;
+  const { code, constraint } = cause as { code?: string; constraint?: string };
+  return code === '23505' && constraint === NAME_INDEX;
+}
+
+/**
+ * TASK-203 and TASK-215: §9.6 assignment_modules for the registry service (specs/design.md 5.26,
+ * 5.27). DEC-151 lock rule: rows in id order; writers FOR NO KEY UPDATE, the check for new use
+ * FOR SHARE, so neither waits on the key share that inserting a step takes.
+ */
 export class DrizzleRegistryGateway implements RegistryGateway {
   constructor(private readonly db: DbTransaction) {}
 
@@ -71,8 +95,29 @@ export class DrizzleRegistryGateway implements RegistryGateway {
     const rows = await this.db
       .select(columns)
       .from(assignmentModules)
-      .orderBy(asc(assignmentModules.sortOrder), asc(assignmentModules.name));
+      .orderBy(asc(assignmentModules.sortOrder), asc(assignmentModules.id));
     return rows.map(toRow);
+  }
+
+  /** DEC-150, DEC-151: SPKs not Completed or Cancelled and not deleted, each once per module. */
+  async openSpks(limit: number): Promise<Map<string, OpenSpks>> {
+    const { rows } = await this.db.execute<{ module: string; id: string; spk_number: string }>(sql`
+      SELECT a.module, s.id, s.spk_number
+      FROM spks s JOIN spk_assignments a ON a.spk_id = s.id
+      WHERE s.deleted_at IS NULL
+        AND s.status::text = ANY(${`{${NOT_FINAL_SPK_STATUSES.join(',')}}`}::text[])
+      GROUP BY a.module, s.id
+      ORDER BY s.id DESC`);
+    const open = new Map<string, OpenSpks>();
+    for (const row of rows) {
+      const entry = open.get(row.module) ?? { count: 0, items: [] };
+      entry.count += 1;
+      if (entry.items.length < limit) {
+        entry.items.push({ id: Number(row.id), spkNumber: row.spk_number });
+      }
+      open.set(row.module, entry);
+    }
+    return open;
   }
 
   async lock(code: string): Promise<StoredModuleRow | null> {
@@ -80,15 +125,71 @@ export class DrizzleRegistryGateway implements RegistryGateway {
       .select(columns)
       .from(assignmentModules)
       .where(eq(assignmentModules.code, code))
-      .for('update');
+      .for('no key update');
     return row ? toRow(row) : null;
   }
 
-  async setActive(code: string, isActive: boolean, at: Date): Promise<void> {
-    await this.db
-      .update(assignmentModules)
-      .set({ isActive, updatedAt: at })
-      .where(eq(assignmentModules.code, code));
+  async lockAll(): Promise<StoredModuleRow[]> {
+    const rows = await this.db
+      .select(columns)
+      .from(assignmentModules)
+      .orderBy(asc(assignmentModules.id))
+      .for('no key update');
+    return rows.map(toRow);
+  }
+
+  async holdForUse(codes: readonly string[]): Promise<StoredModuleRow[]> {
+    if (codes.length === 0) return [];
+    const rows = await this.db
+      .select(columns)
+      .from(assignmentModules)
+      .where(inArray(assignmentModules.code, [...new Set(codes)]))
+      .orderBy(asc(assignmentModules.id))
+      .for('share');
+    return rows.map(toRow);
+  }
+
+  async nameTaken(name: string, exceptId: number): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: assignmentModules.id })
+      .from(assignmentModules)
+      .where(
+        and(
+          sql`lower(${assignmentModules.name}) = lower(${name})`,
+          ne(assignmentModules.id, exceptId),
+        ),
+      )
+      .limit(1);
+    return rows.length > 0;
+  }
+
+  async rename(id: number, name: string, version: number): Promise<StoredModuleRow> {
+    try {
+      await updateWithVersion(this.db, assignmentModules, id, version, { name });
+    } catch (error) {
+      if (isNameTaken(error)) throw new ModuleNameTakenError();
+      throw error;
+    }
+    return this.byId(id);
+  }
+
+  async setOrder(id: number, sortOrder: number, version: number): Promise<StoredModuleRow> {
+    await updateWithVersion(this.db, assignmentModules, id, version, { sortOrder });
+    return this.byId(id);
+  }
+
+  async setActive(id: number, isActive: boolean, version: number): Promise<StoredModuleRow> {
+    await updateWithVersion(this.db, assignmentModules, id, version, { isActive });
+    return this.byId(id);
+  }
+
+  private async byId(id: number): Promise<StoredModuleRow> {
+    const [row] = await this.db
+      .select(columns)
+      .from(assignmentModules)
+      .where(eq(assignmentModules.id, id));
+    if (!row) throw new Error(`assignment_modules ${id} vanished inside its own transaction`);
+    return toRow(row);
   }
 }
 

@@ -1,9 +1,13 @@
 import {
   AssignmentModuleListResponseSchema,
   AssignmentModuleSchema,
+  ModuleOrderRequestSchema,
+  ModuleRenameRequestSchema,
   ModuleStatusChangeRequestSchema,
   type AssignmentModule,
   type AssignmentModuleListResponse,
+  type ModuleOrderRequest,
+  type ModuleRenameRequest,
   type ModuleStatusChangeRequest,
 } from '@bmi/shared';
 import {
@@ -14,7 +18,9 @@ import {
   HttpStatus,
   Inject,
   Param,
+  Patch,
   Post,
+  Put,
   Req,
   UseGuards,
   type ArgumentsHost,
@@ -23,10 +29,11 @@ import {
 import type { Request, Response } from 'express';
 import {
   ModuleNotFoundError,
-  ModuleStateConflictError,
+  ModuleOrderInvalidError,
   ModuleUnavailableError,
   RegistryService,
 } from '../../engine/registry/registry-service.js';
+import { ModuleNameTakenError } from '../../ports/registry.js';
 import {
   actorOf,
   CurrentSession,
@@ -38,9 +45,14 @@ import { ApiContract, ValidBody } from '../contract.js';
 import { hashRequest, IdempotencyKey } from '../idempotency-key.decorator.js';
 
 const One = { name: 'AssignmentModule', schema: AssignmentModuleSchema };
+const Many = { name: 'AssignmentModuleListResponse', schema: AssignmentModuleListResponseSchema };
 const Reason = { name: 'ModuleStatusChangeRequest', schema: ModuleStatusChangeRequestSchema };
 
-/** TASK-203, REQ-REG-002, REQ-REG-005, DEC-148: the module registry for `registry.manage`. */
+/**
+ * TASK-203 and TASK-215 (REQ-REG-002, REQ-REG-005, REQ-REG-008, DEC-148, DEC-150, DEC-151): the
+ * module registry for `registry.manage`: the list, a module's name, the palette order, and
+ * deactivate and activate. Each change needs an Idempotency-Key.
+ */
 @Controller('assignment-modules')
 @UseGuards(SessionGuard)
 export class AssignmentModulesController {
@@ -51,11 +63,57 @@ export class AssignmentModulesController {
   @ApiContract({
     operationId: 'listAssignmentModules',
     summary:
-      'Every module row with whether it is implemented and offered in Create SPK (REQ-REG-002, DEC-148)',
-    response: { name: 'AssignmentModuleListResponse', schema: AssignmentModuleListResponseSchema },
+      'Every module row in palette order with its status, open SPKs and allowed actions (REQ-REG-002, REQ-REG-008)',
+    response: Many,
   })
-  async list(): Promise<AssignmentModuleListResponse> {
-    return { items: await this.registry.list() };
+  list(@CurrentSession() session: SignedIn): Promise<AssignmentModuleListResponse> {
+    return this.registry.list(actorOf(session));
+  }
+
+  @Put('order')
+  @HttpCode(200)
+  @RequireCapability('registry.manage')
+  @ApiContract({
+    operationId: 'reorderAssignmentModules',
+    summary:
+      'Save the whole Create SPK palette order, every module once with its version (DEC-150); needs an Idempotency-Key',
+    body: { name: 'ModuleOrderRequest', schema: ModuleOrderRequestSchema },
+    response: Many,
+  })
+  async reorder(
+    @CurrentSession() session: SignedIn,
+    @ValidBody() body: ModuleOrderRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+  ): Promise<AssignmentModuleListResponse> {
+    const outcome = await this.registry.reorder(actorOf(session), body, {
+      key,
+      requestHash: hashRequest('PUT', request.path, body),
+    });
+    return outcome.body as AssignmentModuleListResponse;
+  }
+
+  @Patch(':code')
+  @RequireCapability('registry.manage')
+  @ApiContract({
+    operationId: 'renameAssignmentModule',
+    summary:
+      "Change a module's name, unique regardless of case (DEC-150); needs an Idempotency-Key",
+    body: { name: 'ModuleRenameRequest', schema: ModuleRenameRequestSchema },
+    response: One,
+  })
+  async rename(
+    @CurrentSession() session: SignedIn,
+    @Param('code') code: string,
+    @ValidBody() body: ModuleRenameRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+  ): Promise<AssignmentModule> {
+    const outcome = await this.registry.rename(actorOf(session), code, body, {
+      key,
+      requestHash: hashRequest('PATCH', request.path, body),
+    });
+    return outcome.body as AssignmentModule;
   }
 
   @Post(':code/deactivate')
@@ -113,12 +171,16 @@ export class AssignmentModulesController {
   }
 }
 
-/** 404 and 409 of the registry routes, each with one sentence. */
-@Catch(ModuleNotFoundError, ModuleStateConflictError, ModuleUnavailableError)
+/** 400, 404 and 409 of the registry routes, each with one sentence. */
+@Catch(ModuleNotFoundError, ModuleOrderInvalidError, ModuleNameTakenError, ModuleUnavailableError)
 export class RegistryErrorFilter implements ExceptionFilter<Error> {
   catch(error: Error, host: ArgumentsHost): void {
     const status =
-      error instanceof ModuleNotFoundError ? HttpStatus.NOT_FOUND : HttpStatus.CONFLICT;
+      error instanceof ModuleNotFoundError
+        ? HttpStatus.NOT_FOUND
+        : error instanceof ModuleOrderInvalidError
+          ? HttpStatus.BAD_REQUEST
+          : HttpStatus.CONFLICT;
     host
       .switchToHttp()
       .getResponse<Response>()

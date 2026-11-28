@@ -397,7 +397,7 @@ CREATE TABLE breakdown_report_photos (        -- at least one per report (REQ-BR
 ## 9.6 SPKs, steps and approvals
 
 ```sql
-CREATE TABLE assignment_modules (             -- module registry (REQ-REG-002)
+CREATE TABLE assignment_modules (             -- OL (DEC-150); module registry (REQ-REG-002)
   code VARCHAR(40) NOT NULL UNIQUE,           -- Stock, Part_Purchase, Mechanic_Action, Mobilisasi (MBL), Part_Replacement, Document, Part_Check (DEC-88), future modules
   name VARCHAR(100) NOT NULL,
   description TEXT,
@@ -412,6 +412,7 @@ CREATE TABLE assignment_modules (             -- module registry (REQ-REG-002)
   is_active BOOLEAN NOT NULL DEFAULT true,
   sort_order INT NOT NULL DEFAULT 0
 );
+CREATE UNIQUE INDEX uq_assignment_modules_name ON assignment_modules (lower(name));   -- a name is unique regardless of case (DEC-150)
 CREATE TABLE spk_presets (                     -- SD; saved step sequences, a starting point only (DEC-85)
   name VARCHAR(100) NOT NULL,
   category spk_category_t NOT NULL,

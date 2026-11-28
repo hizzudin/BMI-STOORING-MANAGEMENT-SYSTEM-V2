@@ -22,6 +22,7 @@ export const AREA_OF: Readonly<Record<string, AuditArea>> = {
   system_mode: 'Settings',
   vendor: 'Settings',
   assignment_module: 'Settings',
+  assignment_modules: 'Settings',
   audit_archive: 'Access',
 };
 
@@ -33,6 +34,7 @@ export const entitiesOf = (area: AuditArea): string[] =>
 
 /** Entities with a single record of their own, named instead of shown by id. */
 const RECORD_NAMES: Readonly<Record<string, string>> = {
+  assignment_modules: 'Module palette order',
   planner_approval: 'Planner approval',
   role_permissions: 'Roles and permissions',
   system_mode: 'System mode',

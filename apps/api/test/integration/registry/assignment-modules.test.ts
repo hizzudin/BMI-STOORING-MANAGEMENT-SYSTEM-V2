@@ -106,7 +106,8 @@ describe('TASK-203 registry routes (REQ-REG-002, REQ-REG-005, DEC-148)', () => {
     expect(((await off.json()) as AssignmentModule).offered).toBe(false);
     expect((await list('rina')).items.find((m) => m.code === 'Dummy')?.offered).toBe(false);
     const again = await change('rina', 'Dummy', 'deactivate', { reason: 'Twice' });
-    expect(again.status).toBe(409);
+    // DEC-151: the module policy refuses it, like every other state rule (was 409 in TASK-203).
+    expect(again.status).toBe(403);
     expect(await messageOf(again)).toBe('This module is already inactive.');
 
     const on = await change('yusuf', 'Dummy', 'activate', { reason: 'Still needed' });

@@ -666,7 +666,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every module row with whether it is implemented and offered in Create SPK (REQ-REG-002, DEC-148) */
+        /** Every module row in palette order with its status, open SPKs and allowed actions (REQ-REG-002, REQ-REG-008) */
         get: operations["listAssignmentModules"];
         put?: never;
         post?: never;
@@ -674,6 +674,40 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/assignment-modules/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the whole Create SPK palette order, every module once with its version (DEC-150); needs an Idempotency-Key */
+        put: operations["reorderAssignmentModules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assignment-modules/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a module's name, unique regardless of case (DEC-150); needs an Idempotency-Key */
+        patch: operations["renameAssignmentModule"];
         trace?: never;
     };
     "/assignment-modules/{code}/deactivate": {
@@ -1753,6 +1787,13 @@ export interface components {
         };
         AssignmentModuleListResponse: {
             items: components["schemas"]["AssignmentModule"][];
+            allowedActions: ("reorder" | "openSpk")[];
+        };
+        ModuleOrderRequest: {
+            items: {
+                code: string;
+                version: number;
+            }[];
         };
         AssignmentModule: {
             code: string;
@@ -1788,6 +1829,19 @@ export interface components {
             sortOrder: number;
             implemented: boolean;
             offered: boolean;
+            version: number;
+            /** @enum {string} */
+            status: "Active" | "Inactive" | "Not_in_code";
+            openSpkCount: number;
+            openSpks: {
+                id: number;
+                spkNumber: string;
+            }[];
+            allowedActions: ("rename" | "deactivate" | "activate")[];
+        };
+        ModuleRenameRequest: {
+            name: string;
+            version: number;
         };
         ModuleStatusChangeRequest: {
             reason: string;
@@ -3205,13 +3259,63 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Every module row with whether it is implemented and offered in Create SPK (REQ-REG-002, DEC-148) */
+            /** @description Every module row in palette order with its status, open SPKs and allowed actions (REQ-REG-002, REQ-REG-008) */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["AssignmentModuleListResponse"];
+                };
+            };
+        };
+    };
+    reorderAssignmentModules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Save the whole Create SPK palette order, every module once with its version (DEC-150); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentModuleListResponse"];
+                };
+            };
+        };
+    };
+    renameAssignmentModule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleRenameRequest"];
+            };
+        };
+        responses: {
+            /** @description Change a module's name, unique regardless of case (DEC-150); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentModule"];
                 };
             };
         };

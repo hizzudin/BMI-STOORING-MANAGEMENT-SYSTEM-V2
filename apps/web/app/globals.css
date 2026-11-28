@@ -948,6 +948,38 @@ textarea:focus-visible {
 .panel-tag {
   margin-bottom: 10px;
 }
+
+/* Settings Modules (TASK-215, DEC-150): the palette order bar, the drag grip and position, the
+   read-only labels and the open SPK numbers of the panel. */
+.order-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 10px;
+}
+.modules-table td.grip {
+  width: 28px;
+  color: var(--border-strong);
+  font-size: 12px;
+  letter-spacing: -2px;
+  cursor: grab;
+  user-select: none;
+}
+.modules-table td.pos {
+  width: 36px;
+  color: var(--text-muted);
+}
+.field .label {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.spk-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
 @media (max-width: 1000px) {
   .master-detail {
     grid-template-columns: minmax(0, 1fr);

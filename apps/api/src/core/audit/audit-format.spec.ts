@@ -83,6 +83,23 @@ describe('record label (REQ-IAM-007)', () => {
     );
     expect(recordOf({ entity: 'spk', entityId: 4, recordName: null })).toBe('spk #4');
   });
+
+  it('REQ-REG-008 DEC-151 the palette order is one Settings record, its order shown before and after', () => {
+    expect(AREA_OF.assignment_modules).toBe('Settings');
+    expect(recordOf({ entity: 'assignment_modules', entityId: 0, recordName: null })).toBe(
+      'Module palette order',
+    );
+    expect(
+      summarise(
+        { order: ['Stock', 'Dummy', 'Codeless'] },
+        { order: ['Stock', 'Codeless', 'Dummy'] },
+      ),
+    ).toEqual({ before: 'order: Stock, Dummy, Codeless', after: 'order: Stock, Codeless, Dummy' });
+    expect(summarise({ name: 'Stock' }, { name: 'Gudang' })).toEqual({
+      before: 'name: Stock',
+      after: 'name: Gudang',
+    });
+  });
 });
 
 describe('access change in words (FLW-AM-05)', () => {

@@ -335,9 +335,9 @@ const authHttpConfig = (): AuthHttpConfig => ({
     },
     {
       provide: RegistryService,
-      inject: [PG_POOL, MODULE_CATALOG, CLOCK],
-      useFactory: (pool: pg.Pool, catalog: ModuleCatalog, clock: ClockPort) =>
-        new RegistryService(new DrizzleUnitOfWork(pool, registryGateways), catalog, clock),
+      inject: [PG_POOL, MODULE_CATALOG],
+      useFactory: (pool: pg.Pool, catalog: ModuleCatalog) =>
+        new RegistryService(new DrizzleUnitOfWork(pool, registryGateways), catalog),
     },
     {
       provide: AuditLogService,

@@ -78,9 +78,12 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
   const plannerId = planner[0]?.id;
   if (!plannerId) return;
   await db.query(
-    `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind)
-     VALUES ('E2e_Stock', 'Stock', 'StockStep', '{Warehouse_Manager}', '{}', '{}', 'None'),
-            ('E2e_Mechanic', 'Mechanic Action', 'MechanicStep', '{Mechanic}', '{}', '{}', 'None')`,
+    `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind, sort_order)
+     VALUES ('Etest_Stock', 'Stock', 'StockStep', '{Warehouse_Manager}', '{}', '{}', 'None', 1),
+            ('Etest_Mechanic', 'Mechanic Action', 'MechanicStep', '{Mechanic}', '{}', '{}', 'None', 2),
+            -- TASK-215: rows for the Settings Modules journey; the dummy is the one module with code (DEC-148)
+            ('Etest_Codeless', 'Wheel alignment', 'WheelStep', '{Mechanic}', '{}', '{}', 'Labor', 3),
+            ('Dummy', 'Dummy step', 'DummyStep', '{Mechanic}', '{}', '{}', 'None', 4)`,
   );
   const { rows: layout } = await db.query<{ id: string }>(
     `INSERT INTO chassis_layouts (code, name, definition, axle_count, tyre_count)
@@ -152,8 +155,8 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
     const spkId = rows[0]?.id;
     await db.query(
       `INSERT INTO spk_assignments (spk_id, sequence_no, module, executor_roles, verifier_role, status)
-       VALUES ($1, 1, 'E2e_Stock', '{Warehouse_Manager}', 'Planner', 'Locked'),
-              ($1, 2, 'E2e_Mechanic', '{Mechanic}', 'Planner', 'Locked')`,
+       VALUES ($1, 1, 'Etest_Stock', '{Warehouse_Manager}', 'Planner', 'Locked'),
+              ($1, 2, 'Etest_Mechanic', '{Mechanic}', 'Planner', 'Locked')`,
       [spkId],
     );
     // DEC-145: the steps are written while Draft, then the SPK takes its status.

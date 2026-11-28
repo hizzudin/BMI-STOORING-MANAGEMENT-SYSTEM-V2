@@ -56,6 +56,15 @@ export const OPEN_SPK_STATUSES = [
 ] as const satisfies readonly SpkStatus[];
 
 /**
+ * DEC-150, DEC-151: every SPK that is not Completed or Cancelled (Draft and Rejected included); the
+ * open SPKs a module's Settings row counts. machines.test.ts keeps it equal to the SM-SPK states
+ * without its finals; OPEN_SPK_STATUSES leaves out Rejected, so it is not this list.
+ */
+export const NOT_FINAL_SPK_STATUSES = SPK_STATUSES.filter(
+  (status) => status !== 'Completed' && status !== 'Cancelled',
+) as readonly SpkStatus[];
+
+/**
  * T15, DEC-140: the states an Approver may cancel from, every state that is not final (Rejected
  * included, unlike OPEN_SPK_STATUSES); machines.test.ts keeps it equal to T15 of SM-SPK.
  */

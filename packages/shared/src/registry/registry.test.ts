@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   CreationSchemaSchema,
+  ModuleNameSchema,
+  ModuleOrderRequestSchema,
+  ModuleRenameRequestSchema,
   ModuleRowSchema,
   ModuleStatusChangeRequestSchema,
   ScopeRulesSchema,
@@ -61,5 +64,29 @@ describe('TASK-203 registry row shapes (REQ-REG-006, DEC-149)', () => {
     expect(ModuleStatusChangeRequestSchema.parse({ reason: ' Replaced ' })).toEqual({
       reason: 'Replaced',
     });
+  });
+});
+
+describe('REQ-REG-008 DEC-150 the name and order requests', () => {
+  it('REQ-REG-008 a module name is trimmed and 1 to 100 characters', () => {
+    expect(ModuleNameSchema.parse('  Stock  ')).toBe('Stock');
+    expect(ModuleNameSchema.safeParse('   ').success).toBe(false);
+    expect(ModuleNameSchema.safeParse('x'.repeat(101)).success).toBe(false);
+    expect(ModuleNameSchema.safeParse('x'.repeat(100)).success).toBe(true);
+  });
+
+  it('REQ-REG-008 a rename carries the version it was read at', () => {
+    expect(ModuleRenameRequestSchema.parse({ name: ' Gudang ', version: 2 })).toEqual({
+      name: 'Gudang',
+      version: 2,
+    });
+    expect(ModuleRenameRequestSchema.safeParse({ name: 'Gudang', version: 0 }).success).toBe(false);
+  });
+
+  it('REQ-REG-008 an order lists at least one module with its version', () => {
+    expect(ModuleOrderRequestSchema.safeParse({ items: [] }).success).toBe(false);
+    expect(
+      ModuleOrderRequestSchema.parse({ items: [{ code: 'Stock', version: 1 }] }).items,
+    ).toHaveLength(1);
   });
 });

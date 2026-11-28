@@ -63,7 +63,22 @@ export const ModuleRowSchema = z.object({
 });
 export type ModuleRow = z.infer<typeof ModuleRowSchema>;
 
-/** GET /assignment-modules: a row with whether its code exists and whether it is offered. */
+/** DEC-150: how the Settings Modules screen shows a row; Not in code wins over is_active. */
+export const MODULE_STATUSES = ['Active', 'Inactive', 'Not_in_code'] as const;
+export type ModuleStatus = (typeof MODULE_STATUSES)[number];
+
+/** DEC-151: what may be done to one module (from its policy table, DEC-93). */
+export const MODULE_ACTIONS = ['rename', 'deactivate', 'activate'] as const;
+export type ModuleAction = (typeof MODULE_ACTIONS)[number];
+
+/** DEC-151: what may be done on the page: save the palette order, open an SPK it lists (spk.view). */
+export const MODULE_PAGE_ACTIONS = ['reorder', 'openSpk'] as const;
+export type ModulePageAction = (typeof MODULE_PAGE_ACTIONS)[number];
+
+/** DEC-150: a module name, trimmed, 1 to 100 characters (unique regardless of case on the server). */
+export const ModuleNameSchema = z.string().trim().min(1, 'Give a name.').max(100);
+
+/** GET /assignment-modules: a row with whether its code exists, whether it is offered, and its use. */
 export const AssignmentModuleSchema = ModuleRowSchema.omit({
   scopeRules: true,
   completionSection: true,
@@ -72,13 +87,37 @@ export const AssignmentModuleSchema = ModuleRowSchema.omit({
   implemented: z.boolean(),
   /** REQ-REG-002: active and implemented, so Create SPK may offer it. */
   offered: z.boolean(),
+  /** NFR-03, DEC-150: the optimistic lock a rename or an order save sends back. */
+  version: z.number().int().min(1),
+  status: z.enum(MODULE_STATUSES),
+  /** DEC-150, DEC-151: SPKs not Completed or Cancelled with a step of this module. */
+  openSpkCount: z.number().int().min(0),
+  /** The newest 50 of them. */
+  openSpks: z.array(z.object({ id: z.number().int(), spkNumber: z.string() })),
+  allowedActions: z.array(z.enum(MODULE_ACTIONS)),
 });
 export type AssignmentModule = z.infer<typeof AssignmentModuleSchema>;
 
 export const AssignmentModuleListResponseSchema = z.object({
   items: z.array(AssignmentModuleSchema),
+  allowedActions: z.array(z.enum(MODULE_PAGE_ACTIONS)),
 });
 export type AssignmentModuleListResponse = z.infer<typeof AssignmentModuleListResponseSchema>;
+
+/** PATCH /assignment-modules/:code (DEC-150): the new name and the version it was read at. */
+export const ModuleRenameRequestSchema = z.object({
+  name: ModuleNameSchema,
+  version: z.number().int().min(1),
+});
+export type ModuleRenameRequest = z.infer<typeof ModuleRenameRequestSchema>;
+
+/** PUT /assignment-modules/order (DEC-150): every module once, in the new palette order. */
+export const ModuleOrderRequestSchema = z.object({
+  items: z
+    .array(z.object({ code: z.string().min(1).max(40), version: z.number().int().min(1) }))
+    .min(1),
+});
+export type ModuleOrderRequest = z.infer<typeof ModuleOrderRequestSchema>;
 
 /** REQ-REG-005, DEC-148: deactivate or activate with a reason. */
 export const ModuleStatusChangeRequestSchema = z.object({

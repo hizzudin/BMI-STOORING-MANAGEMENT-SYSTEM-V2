@@ -22,7 +22,7 @@ import {
   TransitionRefused,
   TYRE_MACHINE,
 } from './index.js';
-import { APPROVER_CANCEL_STATUSES } from '../enums/index.js';
+import { APPROVER_CANCEL_STATUSES, NOT_FINAL_SPK_STATUSES } from '../enums/index.js';
 
 type Row = readonly [from: string | null, event: string, to: string];
 
@@ -379,5 +379,11 @@ describe('T15 DEC-140 approver cancel', () => {
   it('T15 the policy states are the From states of T15 in SM-SPK', () => {
     const t15 = SPK_MACHINE.transitions.find((row) => row.id === 'T15');
     expect([...APPROVER_CANCEL_STATUSES]).toEqual(t15?.from);
+  });
+
+  it('REQ-REG-008 DEC-151 NOT_FINAL_SPK_STATUSES are the SPK states but the finals, as the T15 list', () => {
+    const notFinal = SPK_MACHINE.states.filter((state) => !SPK_MACHINE.finals.includes(state));
+    expect([...NOT_FINAL_SPK_STATUSES].sort()).toEqual([...notFinal].sort());
+    expect([...NOT_FINAL_SPK_STATUSES].sort()).toEqual([...APPROVER_CANCEL_STATUSES].sort());
   });
 });

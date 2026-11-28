@@ -7,6 +7,7 @@ import type { AuthApi, Outcome } from '../../lib/auth-api';
 import type { NotificationsApi } from '../../lib/notifications-api';
 import type { IconName } from '../kit/Icon';
 import { AppShell, PageHead, type NavItem } from './AppShell';
+import { CapabilitiesProvider } from './capabilities';
 import { NotificationCenter } from './NotificationCenter';
 
 /** C-01: where each item of the 2.4 menu table opens, and its icon. */
@@ -192,7 +193,7 @@ export function SignedInShell({
           <p className="muted">You do not have permission to open this page.</p>
         </>
       ) : (
-        children
+        <CapabilitiesProvider capabilities={new Set(me.capabilities)}>{children}</CapabilitiesProvider>
       )}
       {notices && panelOpen && (
         <NotificationCenter

@@ -1,10 +1,16 @@
+'use client';
+
+import type { PermissionCode } from '@bmi/shared';
 import { Icon, type IconName } from '../kit/Icon';
 import { PageHead } from '../shell/AppShell';
+import { useCapabilities } from '../shell/capabilities';
 
 interface SettingsItem {
   label: string;
   href: string;
   icon: IconName;
+  /** DEC-151: a card shown only to a holder of this code. */
+  needs?: PermissionCode;
 }
 
 // 7.2 Settings and NAV-6: three groups of cards, each opening its own page; Users and roles is not here.
@@ -13,6 +19,8 @@ const GROUPS: { title: string; items: SettingsItem[] }[] = [
     title: 'Surat Perintah Kerja',
     items: [
       { label: 'SPK presets', href: '/settings/spk-presets', icon: 'spk' },
+      // REQ-REG-008, DEC-150: the module registry, for holders of registry.manage.
+      { label: 'Modules', href: '/settings/modules', icon: 'box', needs: 'registry.manage' },
       { label: 'PM packages', href: '/settings/pm-packages', icon: 'schedule' },
       { label: 'Alert rules', href: '/settings/alert-rules', icon: 'bell' },
       { label: 'Service catalog', href: '/settings/service-catalog', icon: 'wrench' },
@@ -39,6 +47,8 @@ const GROUPS: { title: string; items: SettingsItem[] }[] = [
 ];
 
 export function SettingsHome() {
+  const capabilities = useCapabilities();
+  const shown = (item: SettingsItem) => !item.needs || capabilities.has(item.needs);
   return (
     <>
       <PageHead title="Settings" />
@@ -46,7 +56,7 @@ export function SettingsHome() {
         <section key={group.title}>
           <h2 className="group-title">{group.title}</h2>
           <div className="grid g4">
-            {group.items.map((item) => (
+            {group.items.filter(shown).map((item) => (
               <a key={item.href} className="card card-link" href={item.href}>
                 <span className="circle-ic">
                   <Icon name={item.icon} />

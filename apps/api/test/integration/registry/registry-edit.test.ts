@@ -8,6 +8,8 @@ import {
 } from '@bmi/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MODULES } from '../../../src/app.modules.js';
+import { registryGateways } from '../../../src/infra/db/registry-gateways.js';
+import { DrizzleUnitOfWork } from '../../../src/infra/db/unit-of-work.js';
 import { dummyModule } from '../../../src/modules/dummy/dummy-module.js';
 import { findContractBreaks } from '../harness/allowed-actions-contract.js';
 import { testPool } from '../harness/database.js';
@@ -110,6 +112,40 @@ describe('TASK-215 Settings Modules routes (REQ-REG-008, REQ-REG-005, DEC-150, D
     expect(refused.status).toBe(403);
   });
 
+  it('REQ-REG-008 merge review 1 a rename and a deactivate answer the open SPK count the list shows', async () => {
+    const listed = await moduleOf('Dummy');
+    expect(listed.openSpkCount).toBeGreaterThan(0);
+    const saved = await rename('rina', 'Dummy', { name: 'Dummy renamed', version: listed.version });
+    const body = (await saved.json()) as AssignmentModule;
+    expect([body.openSpkCount, body.openSpks]).toEqual([listed.openSpkCount, listed.openSpks]);
+    const back = await rename('rina', 'Dummy', { name: listed.name, version: body.version });
+    expect(((await back.json()) as AssignmentModule).openSpkCount).toBe(listed.openSpkCount);
+  });
+
+  it('REQ-REG-005 DEC-151 merge review 5 a deactivation waits while holdForUse holds the module, then runs', async () => {
+    const unitOfWork = new DrizzleUnitOfWork(testPool(), registryGateways);
+    let deactivated: Promise<Response> | undefined;
+    let settledEarly = false;
+    await unitOfWork.run(async ({ modules }) => {
+      await modules.holdForUse(['Beta_Module', 'Alpha_Module']);
+      deactivated = fetch(`${engine.baseUrl}/assignment-modules/Alpha_Module/deactivate`, {
+        method: 'POST',
+        headers: json('rina'),
+        body: JSON.stringify({ reason: 'Held' }),
+      });
+      void deactivated.then(() => (settledEarly = true));
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      expect(settledEarly).toBe(false);
+    });
+    expect((await (deactivated as Promise<Response>)).status).toBe(200);
+    const back = await fetch(`${engine.baseUrl}/assignment-modules/Alpha_Module/activate`, {
+      method: 'POST',
+      headers: json('rina'),
+      body: JSON.stringify({ reason: 'Back' }),
+    });
+    expect(back.status).toBe(200);
+  });
+
   it('REQ-REG-008 PATCH renames with one audit record and answers the new version', async () => {
     const before = await moduleOf('Alpha_Module');
     const saved = await rename('rina', 'Alpha_Module', {
@@ -121,7 +157,10 @@ describe('TASK-215 Settings Modules routes (REQ-REG-008, REQ-REG-005, DEC-150, D
     expect(body).toEqual(
       expect.objectContaining({ name: 'Alpha renamed', version: before.version + 1 }),
     );
-    expect(await audits('assignment_module', 'rename')).toEqual([
+    const renames = (await audits('assignment_module', 'rename')).filter(
+      (record) => JSON.stringify(record.after) === JSON.stringify({ name: 'Alpha renamed' }),
+    );
+    expect(renames).toEqual([
       expect.objectContaining({
         before: { name: 'Alpha module' },
         after: { name: 'Alpha renamed' },

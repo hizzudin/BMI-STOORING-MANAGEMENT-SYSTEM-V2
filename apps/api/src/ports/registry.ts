@@ -71,8 +71,8 @@ export class ModuleNameTakenError extends Error {
 export interface RegistryGateway {
   /** Every row, by sort_order, then id. */
   list(): Promise<StoredModuleRow[]>;
-  /** Per module code; a module with none is absent. */
-  openSpks(limit: number): Promise<Map<string, OpenSpks>>;
+  /** Per module code; a module with none is absent. With a code, only that module (merge review 1). */
+  openSpks(limit: number, code?: string): Promise<Map<string, OpenSpks>>;
   /** The row held for update (FOR NO KEY UPDATE); null when absent. */
   lock(code: string): Promise<StoredModuleRow | null>;
   /** Every row held for update, in id order. */

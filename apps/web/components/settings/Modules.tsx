@@ -198,7 +198,8 @@ export function Modules({ api }: { api: RegistryApi }) {
 
   const refuse = async (status: number, message: string, show: (text: string) => void) => {
     show(message);
-    if (status === 409) await load();
+    // 409 stale, 403 a state another user changed (DEC-151): the page catches up.
+    if (status === 409 || status === 403) await load();
   };
 
   /** C-16: an unsaved name is dropped only after a confirmation. */
@@ -274,7 +275,7 @@ export function Modules({ api }: { api: RegistryApi }) {
       ? await api.activate(current.code, { reason }, newKey())
       : await api.deactivate(current.code, { reason }, newKey());
     if (!outcome.ok) {
-      if (outcome.status === 409) await load();
+      if (outcome.status === 409 || outcome.status === 403) await load();
       return outcome.message;
     }
     replace(outcome.data);
@@ -361,7 +362,14 @@ export function Modules({ api }: { api: RegistryApi }) {
                       key={code}
                       aria-selected={code === selected}
                       className={code === selected ? 'sel' : undefined}
+                      tabIndex={0}
                       onClick={() => choose(code)}
+                      onKeyDown={(event) => {
+                        // REQ-REG-001: a row is selected by keyboard too, for Move up and Move down.
+                        if (event.key !== 'Enter' && event.key !== ' ') return;
+                        event.preventDefault();
+                        choose(code);
+                      }}
                       {...dragProps(code)}
                     >
                       <td className="grip" aria-hidden="true">

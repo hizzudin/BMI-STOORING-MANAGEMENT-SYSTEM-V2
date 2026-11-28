@@ -1,7 +1,7 @@
 'use client';
 
 import { menuFor, MENU, NOTIFICATION_POLL_MS, type MenuKey, type MeResponse } from '@bmi/shared';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ApprovalCountResponse } from '@bmi/shared';
 import type { AuthApi, Outcome } from '../../lib/auth-api';
 import type { NotificationsApi } from '../../lib/notifications-api';
@@ -86,6 +86,8 @@ export function SignedInShell({
   const [panelOpen, setPanelOpen] = useState(false);
   const [waiting, setWaiting] = useState(0);
   const signedIn = me !== null;
+  // Merge review 8: one Set per GET /me, so the pages under the provider do not re-render for nothing.
+  const capabilities = useMemo(() => new Set(me?.capabilities ?? []), [me]);
 
   // DEC-125: the badge is read when a page loads and every 60 seconds while it is open.
   useEffect(() => {
@@ -193,9 +195,7 @@ export function SignedInShell({
           <p className="muted">You do not have permission to open this page.</p>
         </>
       ) : (
-        <CapabilitiesProvider capabilities={new Set(me.capabilities)}>
-          {children}
-        </CapabilitiesProvider>
+        <CapabilitiesProvider capabilities={capabilities}>{children}</CapabilitiesProvider>
       )}
       {notices && panelOpen && (
         <NotificationCenter

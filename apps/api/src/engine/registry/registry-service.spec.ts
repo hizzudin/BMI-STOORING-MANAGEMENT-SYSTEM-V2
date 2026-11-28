@@ -271,6 +271,27 @@ describe('TASK-215 Settings Modules in the registry service (REQ-REG-008, DEC-15
     ]);
   });
 
+  it('REQ-REG-008 merge review 1 rename and deactivate answer the module with its open SPKs', async () => {
+    const { fake, registry } = service([row('Dummy', { name: 'Stock' })]);
+    fake.open.set('Dummy', { count: 3, items: [{ id: 7, spkNumber: 'SPK-2611280007' }] });
+    const renamed = await registry.rename(
+      actor(),
+      'Dummy',
+      { name: 'Gudang', version: 1 },
+      key('m1'),
+    );
+    expect(renamed.body).toEqual(expect.objectContaining({ openSpkCount: 3 }));
+    const same = await registry.rename(actor(), 'Dummy', { name: 'Gudang', version: 2 }, key('m2'));
+    expect(same.body).toEqual(expect.objectContaining({ openSpkCount: 3 }));
+    const off = await registry.deactivate(actor(), 'Dummy', { reason: 'x' }, key('m3'));
+    expect(off.body).toEqual(
+      expect.objectContaining({
+        openSpkCount: 3,
+        openSpks: [{ id: 7, spkNumber: 'SPK-2611280007' }],
+      }),
+    );
+  });
+
   it('REQ-REG-008 an unchanged name is accepted with no write and no audit record', async () => {
     const { fake, registry } = service([row('Dummy', { name: 'Stock' })]);
     const outcome = await registry.rename(

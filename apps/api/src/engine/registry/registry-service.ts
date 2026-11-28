@@ -112,7 +112,12 @@ export class RegistryService {
       assertAllowed(MODULE_POLICIES, actor, row, 'rename');
       if (row.version !== request.version) throw new ConcurrentUpdateError();
       const name = request.name.trim();
-      if (name === row.name) return { status: 200, body: this.toItem(actor, row) };
+      if (name === row.name) {
+        return {
+          status: 200,
+          body: this.toItem(actor, row, await this.openOf(gateways, row.code)),
+        };
+      }
       if (await gateways.modules.nameTaken(name, row.id)) throw new ModuleNameTakenError();
       const saved = await gateways.modules.rename(row.id, name, row.version);
       await gateways.audit.write({
@@ -124,7 +129,10 @@ export class RegistryService {
         userId: actor.user.id,
         userRole: actor.user.role,
       });
-      return { status: 200, body: this.toItem(actor, saved) };
+      return {
+        status: 200,
+        body: this.toItem(actor, saved, await this.openOf(gateways, row.code)),
+      };
     });
   }
 
@@ -219,8 +227,16 @@ export class RegistryService {
         userId: actor.user.id,
         userRole: actor.user.role,
       });
-      return { status: 200, body: this.toItem(actor, saved) };
+      return {
+        status: 200,
+        body: this.toItem(actor, saved, await this.openOf(gateways, row.code)),
+      };
     });
+  }
+
+  /** Merge review 1: a saved module answers with its open SPKs, as the list does. */
+  private async openOf(gateways: RegistryGateways, code: string): Promise<OpenSpks | undefined> {
+    return (await gateways.modules.openSpks(OPEN_SPK_LIMIT, code)).get(code);
   }
 
   private async locked(gateways: RegistryGateways, code: string): Promise<StoredModuleRow> {

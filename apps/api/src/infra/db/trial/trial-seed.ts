@@ -207,10 +207,10 @@ export async function seedTrial(
 
     // Step modules with their PRD codes (9.6); the registry of TASK-207 wins when it exists.
     await db.query(
-      `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind)
-       VALUES ('Stock', 'Stock', 'StockStep', '{Warehouse_Manager}', '{}', '{}', 'Parts'),
-              ('Part_Purchase', 'Part Purchase', 'PartPurchaseStep', '{Field_Coordinator}', '{}', '{}', 'Parts'),
-              ('Mechanic_Action', 'Mechanic Action', 'MechanicActionStep', '{Mechanic}', '{}', '{}', 'Labor')
+      `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind, sort_order)
+       VALUES ('Stock', 'Stock', 'StockStep', '{Warehouse_Manager}', '{}', '{}', 'Parts', 1),
+              ('Part_Purchase', 'Part Purchase', 'PartPurchaseStep', '{Field_Coordinator}', '{}', '{}', 'Parts', 2),
+              ('Mechanic_Action', 'Mechanic Action', 'MechanicActionStep', '{Mechanic}', '{}', '{}', 'Labor', 3)
        ON CONFLICT (code) DO NOTHING`,
     );
 

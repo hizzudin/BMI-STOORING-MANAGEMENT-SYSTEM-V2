@@ -296,6 +296,34 @@ describe('TASK-215 Settings Modules page (REQ-REG-008, REQ-REG-005, DEC-150, DEC
     expect(api.list).toHaveBeenCalledTimes(2);
   });
 
+  it('REQ-REG-001 merge review 2 a keyboard user selects a row with Enter and moves it with Move up', async () => {
+    await show();
+    const row = rowOf('Wheel alignment');
+    expect(row.getAttribute('tabindex')).toBe('0');
+    await act(async () => {
+      row.focus();
+      fireEvent.keyDown(row, { key: 'Enter' });
+    });
+    expect((within(panel()).getByLabelText('Code') as HTMLInputElement).value).toBe('Wheel_X');
+    await act(async () => {
+      fireEvent.keyDown(rowOf('Document'), { key: ' ' });
+    });
+    expect((within(panel()).getByLabelText('Code') as HTMLInputElement).value).toBe('Document_X');
+    await click(screen.getByRole('button', { name: 'Move up' }));
+    expect(rowNames()).toEqual(['Stock', 'Part Purchase', 'Document', 'Wheel alignment']);
+  });
+
+  it('REQ-REG-005 merge review 3 a 403 (already in that state) shows its sentence and reloads the list', async () => {
+    const message = 'This module is already inactive.';
+    const api = await show(apiWith({ deactivate: vi.fn(() => refused(403, message)) }));
+    await click(within(panel()).getByRole('button', { name: 'Deactivate' }));
+    const dialog = screen.getByRole('dialog', { name: 'Deactivate Stock?' });
+    fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: 'Late' } });
+    await click(within(dialog).getByRole('button', { name: 'Deactivate' }));
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(api.list).toHaveBeenCalledTimes(2);
+  });
+
   it('REQ-REG-008 an empty registry renders the table and no order changes', async () => {
     await show(apiWith({}, pageOf([])));
     expect(screen.getByRole('table')).toBeTruthy();

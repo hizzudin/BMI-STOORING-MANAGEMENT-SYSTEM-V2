@@ -100,12 +100,13 @@ export class DrizzleRegistryGateway implements RegistryGateway {
   }
 
   /** DEC-150, DEC-151: SPKs not Completed or Cancelled and not deleted, each once per module. */
-  async openSpks(limit: number): Promise<Map<string, OpenSpks>> {
+  async openSpks(limit: number, code?: string): Promise<Map<string, OpenSpks>> {
     const { rows } = await this.db.execute<{ module: string; id: string; spk_number: string }>(sql`
       SELECT a.module, s.id, s.spk_number
       FROM spks s JOIN spk_assignments a ON a.spk_id = s.id
       WHERE s.deleted_at IS NULL
         AND s.status::text = ANY(${`{${NOT_FINAL_SPK_STATUSES.join(',')}}`}::text[])
+        ${code === undefined ? sql`` : sql`AND a.module = ${code}`}
       GROUP BY a.module, s.id
       ORDER BY s.id DESC`);
     const open = new Map<string, OpenSpks>();

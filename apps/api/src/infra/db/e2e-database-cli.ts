@@ -80,7 +80,10 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
   await db.query(
     `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind)
      VALUES ('E2e_Stock', 'Stock', 'StockStep', '{Warehouse_Manager}', '{}', '{}', 'None'),
-            ('E2e_Mechanic', 'Mechanic Action', 'MechanicStep', '{Mechanic}', '{}', '{}', 'None')`,
+            ('E2e_Mechanic', 'Mechanic Action', 'MechanicStep', '{Mechanic}', '{}', '{}', 'None'),
+            -- TASK-215: rows for the Settings Modules journey; the dummy is the one module with code (DEC-148)
+            ('E2e_Codeless', 'Wheel alignment', 'WheelStep', '{Mechanic}', '{}', '{}', 'Labor'),
+            ('Dummy', 'Dummy step', 'DummyStep', '{Mechanic}', '{}', '{}', 'None')`,
   );
   const { rows: layout } = await db.query<{ id: string }>(
     `INSERT INTO chassis_layouts (code, name, definition, axle_count, tyre_count)

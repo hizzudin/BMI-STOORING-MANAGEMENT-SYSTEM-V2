@@ -45,16 +45,46 @@ export interface ModuleCatalog {
   isImplemented(code: string): boolean;
 }
 
-/** A row as stored, with its id for the audit record. */
-export type StoredModuleRow = ModuleRow & { id: number };
+/** A row as stored, with its id for the audit record and its optimistic lock (DEC-150). */
+export type StoredModuleRow = ModuleRow & { id: number; version: number };
 
-/** §9.6 assignment_modules, read and changed by the registry service. */
+/** DEC-150, DEC-151: the SPKs not Completed or Cancelled with a step of one module. */
+export interface OpenSpks {
+  count: number;
+  /** The newest first, at most the limit asked for. */
+  items: { id: number; spkNumber: string }[];
+}
+
+/** HTTP 409 (DEC-150): the unique name, checked by the service and by the unique index. */
+export class ModuleNameTakenError extends Error {
+  constructor() {
+    super('Another module already has this name.');
+    this.name = 'ModuleNameTakenError';
+  }
+}
+
+/**
+ * §9.6 assignment_modules, read and changed by the registry service. DEC-151 lock rule: rows are
+ * locked in id order, the writers with FOR NO KEY UPDATE (which never conflicts with the foreign
+ * key of spk_assignments.module), the check for new use with FOR SHARE.
+ */
 export interface RegistryGateway {
-  /** Every row, by `sort_order`, then `name`. */
+  /** Every row, by sort_order, then id. */
   list(): Promise<StoredModuleRow[]>;
-  /** The row held for update; null when absent. */
+  /** Per module code; a module with none is absent. */
+  openSpks(limit: number): Promise<Map<string, OpenSpks>>;
+  /** The row held for update (FOR NO KEY UPDATE); null when absent. */
   lock(code: string): Promise<StoredModuleRow | null>;
-  setActive(code: string, isActive: boolean, at: Date): Promise<void>;
+  /** Every row held for update, in id order. */
+  lockAll(): Promise<StoredModuleRow[]>;
+  /** The rows of these codes held FOR SHARE in id order, so a deactivation waits. */
+  holdForUse(codes: readonly string[]): Promise<StoredModuleRow[]>;
+  /** Another row has this name, regardless of case. */
+  nameTaken(name: string, exceptId: number): Promise<boolean>;
+  /** Each write checks the version (ConcurrentUpdateError), raises it and returns the row. */
+  rename(id: number, name: string, version: number): Promise<StoredModuleRow>;
+  setOrder(id: number, sortOrder: number, version: number): Promise<StoredModuleRow>;
+  setActive(id: number, isActive: boolean, version: number): Promise<StoredModuleRow>;
 }
 
 export interface RegistryGateways {

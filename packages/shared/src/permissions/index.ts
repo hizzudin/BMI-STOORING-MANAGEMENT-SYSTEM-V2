@@ -454,6 +454,19 @@ export function passesExecutorCheck(role: Role | null, executorRoles: readonly R
   return role === 'System_Admin' || executorRoles.includes(role);
 }
 
+/**
+ * DEC-153 (REQ-ENG-011): a claimed or assigned step is acted on only by its assignee; the System
+ * Admin passes (RL-3), as in the executor check. An unassigned step is open to every executor.
+ */
+export function passesAssigneeCheck(
+  role: Role | null,
+  userId: number,
+  assignedTo: number | null,
+): boolean {
+  if (!role) return false;
+  return assignedTo === null || assignedTo === userId || role === 'System_Admin';
+}
+
 export type SystemMode = 'Setup' | 'Live';
 
 /** NAV-9: the items whose codes the user holds; never chosen from the role name. */

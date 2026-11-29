@@ -3,6 +3,7 @@ import type { Role } from '../enums/index.js';
 import {
   defaultRolePermissions,
   menuFor,
+  passesAssigneeCheck,
   passesExecutorCheck,
   PERMISSION_CODES,
   type PermissionCode,
@@ -243,5 +244,13 @@ describe('DEC-146 step execution', () => {
 
   it('REQ-ENG-003 RL-3 DEC-08 the System Admin passes the executor check of any step', () => {
     expect(passesExecutorCheck('System_Admin', ['Mechanic'])).toBe(true);
+  });
+
+  it('DEC-153 RL-3 only the assignee or the System Admin acts on an assigned step; an unassigned one is open', () => {
+    expect(passesAssigneeCheck('Mechanic', 7, null)).toBe(true);
+    expect(passesAssigneeCheck('Mechanic', 7, 7)).toBe(true);
+    expect(passesAssigneeCheck('Mechanic', 8, 7)).toBe(false);
+    expect(passesAssigneeCheck('System_Admin', 1, 7)).toBe(true);
+    expect(passesAssigneeCheck(null, 7, 3)).toBe(false);
   });
 });

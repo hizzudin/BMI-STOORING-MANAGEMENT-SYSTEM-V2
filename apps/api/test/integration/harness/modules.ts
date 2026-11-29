@@ -186,6 +186,7 @@ export async function insertSpkWithSteps(
   status = 'Active',
   executorRoles: readonly Role[] = ['Mechanic'],
   stepConfig: unknown = {},
+  openedAt: Date = new Date(),
 ): Promise<{ spkId: number; stepIds: number[] }> {
   spkSequence += 1;
   const { rows } = await testPool().query<{ id: string }>(
@@ -209,11 +210,18 @@ export async function insertSpkWithSteps(
         module,
         `{${executorRoles.join(',')}}`,
         open ? 'Open' : 'Locked',
-        open ? new Date() : null,
+        open ? openedAt : null,
         JSON.stringify(stepConfig),
       ],
     );
     stepIds.push(Number(step[0]?.id));
+    // TASK-204: an opened step has its Open event (DEC-87), as approve and the engine write it.
+    if (open) {
+      await testPool().query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at) VALUES ($1, 1, 'Open', $2, $2)`,
+        [step[0]?.id, openedAt],
+      );
+    }
   }
   await testPool().query(`UPDATE spks SET status = $2 WHERE id = $1`, [spkId, status]);
   return { spkId, stepIds };
@@ -239,4 +247,34 @@ export async function stepStatus(stepId: number): Promise<string> {
     [stepId],
   );
   return rows[0]?.status ?? '';
+}
+
+/** TASK-204: a step time action through its engine route (start, start-earlier, pause, resume). */
+export const stepAction = (
+  engine: EngineApp,
+  who: string,
+  spkId: number,
+  stepId: number,
+  action: 'start' | 'start-earlier' | 'pause' | 'resume' | 'time-corrections',
+  body: unknown,
+  key: string,
+) =>
+  fetch(`${engine.baseUrl}/spks/${spkId}/steps/${stepId}/${action}`, {
+    method: 'POST',
+    headers: { ...engine.auth(who), 'Content-Type': 'application/json', 'Idempotency-Key': key },
+    body: JSON.stringify(body),
+  });
+
+/** TASK-204 (DEC-152): a step that tracks work time is started before it is submitted. */
+export async function startStep(
+  engine: EngineApp,
+  who: string,
+  spkId: number,
+  stepId: number,
+  key: string,
+): Promise<void> {
+  const response = await stepAction(engine, who, spkId, stepId, 'start', {}, key);
+  if (response.status !== 200) {
+    throw new Error(`Start of step ${stepId} answered ${response.status}: ${await response.text()}`);
+  }
 }

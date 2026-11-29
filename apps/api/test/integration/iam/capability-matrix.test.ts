@@ -139,7 +139,7 @@ describe('capability matrix', () => {
     }
   });
 
-  it('REQ-IAM-006 NFR-04 every guarded route accepts exactly the roles that hold its code (10 x 44)', async () => {
+  it('REQ-IAM-006 NFR-04 every guarded route accepts exactly the roles that hold its code (10 x 45)', async () => {
     const mismatches: string[] = [];
     for (const role of ROLES) {
       const held = new Set(expected(role));

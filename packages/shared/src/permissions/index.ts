@@ -19,6 +19,7 @@ export const PERMISSION_CODES = [
   'step.verify',
   'step.request_completion',
   'step.assign',
+  'step.correct_time',
   'changerequest.raise',
   'registry.manage',
   'parttype.manage',
@@ -283,6 +284,11 @@ export const PERMISSION_MATRIX: readonly MatrixRow[] = [
     cells: ['X', '-', '-', '-', '-', 'X', '-', '-', '-', '-'],
   },
   {
+    capability: 'Correct a step time',
+    actions: ['step.correct_time'],
+    cells: ['-', '-', '-', '-', '-', 'XL', '-', '-', '-', '-'],
+  },
+  {
     capability: 'Set the driver of a vehicle',
     actions: ['vehicle.driver_set'],
     cells: ['-', '-', '-', '-', '-', 'X', '-', '-', 'X', '-'],
@@ -355,6 +361,8 @@ function lockedByRoleRule(
   // REQ-IAM-005: approvals stay with the approvers; managing accounts stays with Access Managers.
   if (APPROVAL_CODES.includes(code) && !APPROVER_ROLES.includes(role)) return true;
   if (ACCESS_CODES.includes(code) && role !== 'Access_Manager') return true;
+  // DEC-152: correcting a recorded step time stays with the System Admin.
+  if (code === 'step.correct_time' && role !== 'System_Admin') return true;
   switch (role) {
     case 'System_Admin':
       return true; // REQ-IAM-005, RL-4: the whole column

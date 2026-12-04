@@ -11,7 +11,7 @@ const CORRECTION = 'Mechanic started on the hour';
 
 /** Opens SPKDetail of the seeded SPK from SPKList. */
 async function openSpk(page: Page): Promise<void> {
-  await page.goto('/spk');
+  await page.goto('/spk?tab=all');
   await page.getByLabel('Search SPK, plate, title').fill(TITLE);
   const rows = page.locator('tbody tr');
   await expect(rows).toHaveCount(1);
@@ -40,7 +40,7 @@ test.describe('FLW-MEC-07 Start, pause and resume a step', () => {
     await panel.getByLabel('Why').selectOption({ label: 'Forgot to press Start' });
     await panel.getByRole('button', { name: 'Start from that time' }).click();
     await expect(panel).toHaveCount(0);
-    await expect(page.getByText('In Progress', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('In progress', { exact: true }).first()).toBeVisible();
 
     // 3. Pause with a reason: the form is read only and Submit is unavailable; Resume unlocks it.
     await page.getByRole('button', { name: 'Pause' }).click();

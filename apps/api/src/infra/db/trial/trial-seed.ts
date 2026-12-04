@@ -283,6 +283,13 @@ export async function seedTrial(
           ],
         );
       }
+      // TASK-204 (DEC-87): every opened step has its Open event, where its waiting time starts.
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at)
+         SELECT id, 1, 'Open', opened_at, opened_at FROM spk_assignments
+         WHERE spk_id = $1 AND opened_at IS NOT NULL`,
+        [spkId],
+      );
 
       const approval = async (
         stage: string,

@@ -105,7 +105,7 @@ export function StepPage({
   return (
     <>
       {step.paused && (
-        <div className="note warn" role="status">
+        <div className="note warn step-paused" role="status">
           <Icon name="pause" />
           <div>
             <b>Paused {time(step.paused.at)}</b> · {PAUSE_REASON_LABELS[step.paused.reason]}. The form
@@ -133,7 +133,7 @@ export function StepPage({
         </p>
       )}
       {(can('start') || can('startEarlier')) && (
-        <div className="bar step-start">
+        <div className="bar bar-start">
           {can('start') && (
             <BusyButton onClick={start}>
               <Icon name="play" />

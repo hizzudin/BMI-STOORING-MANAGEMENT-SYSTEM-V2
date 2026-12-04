@@ -795,6 +795,11 @@ textarea:focus-visible {
   color: var(--warning-text);
 }
 
+/* TASK-204, StepPaused: the paused note sits 12px above the step head. */
+.note.step-paused {
+  margin-bottom: 12px;
+}
+
 /* Sign-in screens: one raised sheet, brand on the left and the form on the right (WebLogin). */
 .auth-stage {
   padding: 0 18px;

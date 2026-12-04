@@ -47,7 +47,7 @@ export function StartEarlierPanel({
 
   return (
     <Panel label="I started earlier" onClose={onClose} onSubmit={() => void confirm()}>
-      <h3 className="panel-title">I started earlier</h3>
+      <h3>I started earlier</h3>
       <Field label="Started">
         {(id) => (
           <>

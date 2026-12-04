@@ -525,6 +525,33 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
       expect(across.status).toBe(400);
     });
 
+    it('REQ-ENG-014 a correction while a later attempt runs never caches a running figure', async () => {
+      const { spkId, stepIds } = await spkWith('09:00', ['Dummy', 'Dummy']);
+      const step = stepIds[0] ?? fail();
+      await engine.at(clock, '2026-11-04 09:00');
+      await start('agus', spkId, step);
+      await engine.at(clock, '2026-11-04 10:00');
+      await submitStep(engine, 'agus', spkId, step, key());
+      expect((await stepRow(step)).worked_seconds).toBe(3600);
+      // TASK-205 returns it: attempt 2 opens at 10:30 and is started at 11:00.
+      await testPool().query(`UPDATE spk_assignments SET attempt_no = 2, status = 'Open' WHERE id = $1`, [step]);
+      await testPool().query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at) VALUES ($1, 2, 'Return', $2, $2)`,
+        [step, wib('10:30')],
+      );
+      await engine.at(clock, '2026-11-04 11:00');
+      expect((await start('agus', spkId, step)).status).toBe(200);
+      const firstStart = Number(
+        (await eventsOf(step)).find((e) => e.event === 'Start' && e.attempt_no === 1)?.id,
+      );
+      await engine.at(clock, '2026-11-04 12:00');
+      expect(
+        (await correct('yusuf', spkId, step, { eventId: firstStart, newAt: iso('09:30'), reason: 'Late' })).status,
+      ).toBe(200);
+      // Not attempt 1 corrected plus a running attempt 2 (1800 + 3600): the cache waits for the next Submit.
+      expect((await stepRow(step)).worked_seconds).toBe(3600);
+    });
+
     it('REQ-ENG-014 DEC-152 a Mechanic cannot correct a time', async () => {
       const { spkId, stepIds } = await spkWith('09:00');
       await engine.at(clock, '2026-11-04 09:10');

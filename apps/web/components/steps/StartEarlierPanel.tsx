@@ -18,17 +18,19 @@ const optionLabel = (minutes: number) => (minutes < 60 ? `${minutes} min ago` : 
  * the attempt start is disabled; the time counts back from the server's now, never the browser's.
  */
 export function StartEarlierPanel({
-  serverNow,
+  clockOffsetMs,
   attemptStart,
   send,
   onClose,
 }: {
-  serverNow: string;
+  /** Server time minus browser time at the last response; "now" is the server's now. */
+  clockOffsetMs: number;
   attemptStart: string | null;
   send: (body: StepStartEarlierRequest) => Promise<string | null>;
   onClose: () => void;
 }) {
-  const now = Date.parse(serverNow);
+  const serverNow = () => Date.now() + clockOffsetMs;
+  const now = serverNow();
   const opened = attemptStart ? Date.parse(attemptStart) : Number.NEGATIVE_INFINITY;
   const allowed = (minutes: number) => now - minutes * 60_000 >= opened;
   const first = START_EARLIER_MINUTES.find(allowed) ?? null;
@@ -40,7 +42,7 @@ export function StartEarlierPanel({
   const confirm = async () => {
     if (minutes === null) return;
     setBusy(true);
-    const startedAt = new Date(now - minutes * 60_000).toISOString();
+    const startedAt = new Date(serverNow() - minutes * 60_000).toISOString();
     setError(await send({ startedAt, reason }));
     setBusy(false);
   };

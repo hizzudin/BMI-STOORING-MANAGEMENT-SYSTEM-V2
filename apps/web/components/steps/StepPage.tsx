@@ -37,7 +37,14 @@ export function StepPage({
   stepId: number;
   navigate: (path: string) => void;
 }) {
-  const [workspace, setWorkspace] = useState<StepWorkspace | null>(null);
+  const [workspace, setWorkspaceState] = useState<StepWorkspace | null>(null);
+  // Review: the server's clock against the browser's, taken at every response, so a page left
+  // open counts "I started earlier" from the server time now, never from the page load.
+  const [clockOffsetMs, setClockOffsetMs] = useState(0);
+  const setWorkspace = (next: StepWorkspace) => {
+    setClockOffsetMs(Date.parse(next.serverNow) - Date.now());
+    setWorkspaceState(next);
+  };
   const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'pause' | 'earlier' | null>(null);
   // NFR-01: a retry of the same action sends the same key.
@@ -170,7 +177,7 @@ export function StepPage({
       )}
       {dialog === 'earlier' && (
         <StartEarlierPanel
-          serverNow={workspace.serverNow}
+          clockOffsetMs={clockOffsetMs}
           attemptStart={step.attemptStart}
           onClose={() => setDialog(null)}
           send={async (body) =>

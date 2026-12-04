@@ -119,6 +119,8 @@ describe('TASK-204 the shared step page (DEC-152)', () => {
   });
 
   it('C-20 options before the step opened are disabled', async () => {
+    // A frozen browser clock: the panel counts from the server time of the response.
+    const frozen = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
     const { api } = await show(workspace());
     fireEvent.click(screen.getByRole('button', { name: 'I started earlier' }));
     screen.getByRole('dialog', { name: 'I started earlier' });
@@ -143,6 +145,27 @@ describe('TASK-204 the shared step page (DEC-152)', () => {
       { startedAt: minutesBefore(15), reason: 'Forgot_Start' },
       expect.any(String),
     );
+    frozen.mockRestore();
+  });
+
+  it('C-20 the choices count back from the server time now, not from when the page loaded', async () => {
+    const loaded = 1_000_000;
+    const later = vi.spyOn(Date, 'now').mockReturnValue(loaded);
+    const { api } = await show(workspace());
+    // The page stays open for 10 minutes before the mechanic opens the panel.
+    later.mockReturnValue(loaded + 10 * 60_000);
+    fireEvent.click(screen.getByRole('button', { name: 'I started earlier' }));
+    const started = screen.getByLabelText('Started') as HTMLSelectElement;
+    // Opened 30 minutes before the current server time: 15 and 30 min ago are allowed.
+    expect([...started.options].map((o) => o.disabled)).toEqual([false, false, true, true]);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Start from that time' })));
+    expect(api.startEarlier).toHaveBeenCalledWith(
+      9,
+      3,
+      { startedAt: new Date(Date.parse(NOW) + 10 * 60_000 - 15 * 60_000).toISOString(), reason: 'Forgot_Start' },
+      expect.any(String),
+    );
+    later.mockRestore();
   });
 
   it('REQ-ENG-017 a module without work time shows no time control', async () => {

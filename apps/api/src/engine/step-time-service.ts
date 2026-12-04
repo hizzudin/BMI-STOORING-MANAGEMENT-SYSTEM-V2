@@ -366,7 +366,10 @@ export class StepTimeService {
       await gateways.steps.setSubmittedAt(step.id, newAt);
     }
     const corrected = sequence.map((e) => (e.id === event.id ? { ...e, at: newAt } : e));
-    if (step.tracksWorkTime && corrected.some((e) => e.event === 'Submit')) {
+    // Review: only a submitted current attempt is counted, never a running figure; a running
+    // attempt is counted at its own Submit.
+    const submitted = corrected.some((e) => e.event === 'Submit' && e.attemptNo === step.attemptNo);
+    if (step.tracksWorkTime && submitted) {
       const durations = stepDurations(corrected, now);
       await gateways.steps.cacheTimes(step.id, durations.workedSeconds, durations.pausedSeconds);
     }

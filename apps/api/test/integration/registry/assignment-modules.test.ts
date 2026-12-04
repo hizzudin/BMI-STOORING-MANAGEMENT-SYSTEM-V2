@@ -13,6 +13,7 @@ import {
   stepStatus,
   submitStep,
   type EngineApp,
+  startStep,
 } from '../harness/modules.js';
 
 // TASK-203 (specs/design.md 5.26, DEC-148): the registry routes. REQ-REG-002 offers only active
@@ -141,6 +142,8 @@ describe('TASK-203 registry routes (REQ-REG-002, REQ-REG-005, DEC-148)', () => {
       headers: engine.auth('rina'),
     });
     expect(detail.status).toBe(200);
+    // TASK-204 (DEC-152): the Dummy tracks work time, so its step is started before the submit.
+    await startStep(engine, 'joko', spkId, stepIds[0] ?? 0, key());
     expect((await submitStep(engine, 'joko', spkId, stepIds[0] ?? 0, key())).status).toBe(200);
     expect(await stepStatus(stepIds[0] ?? 0)).toBe('Submitted');
     expect((await change('rina', 'Dummy', 'activate', { reason: 'Back' })).status).toBe(200);

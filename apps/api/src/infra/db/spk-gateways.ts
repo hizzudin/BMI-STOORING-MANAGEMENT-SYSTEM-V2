@@ -65,6 +65,7 @@ import {
   vehicles,
 } from './schema/index.js';
 import { NoCancelStepsYet } from './spk-cancel-steps.js';
+import { insertOpenEvents, readStepEvents, readStepTimeFacts } from './step-time-events.js';
 import type { DbTransaction } from './unit-of-work.js';
 
 type Db = NodePgDatabase | DbTransaction;
@@ -197,6 +198,12 @@ export class DrizzleSpkGateway implements SpkGateway {
         openedAt: sql`CASE WHEN ${spkAssignments.sequenceNo} = 1 THEN ${at.toISOString()}::timestamptz END`,
       })
       .where(eq(spkAssignments.spkId, spkId));
+    // TASK-204 (DEC-87): the first step's Open event, where its waiting time starts.
+    const first = await this.db
+      .select({ id: spkAssignments.id })
+      .from(spkAssignments)
+      .where(and(eq(spkAssignments.spkId, spkId), eq(spkAssignments.sequenceNo, 1)));
+    await insertOpenEvents(this.db, first.map((row) => row.id), at);
   }
 
   cancel(id: number, version: number, cancelled: { reason: string; by: number }): Promise<void> {
@@ -321,6 +328,7 @@ export class DrizzleSpkGateway implements SpkGateway {
       vehicleUnitKind: row.unitKind as UnitKind,
       vehicleOdometer: row.currentOdometer,
       creator: people.get(row.createdBy) ?? UNKNOWN_PERSON,
+      timeEvents: await readStepEvents(this.db, (steps.get(id) ?? []).map((step) => step.id)),
       steps: steps.get(id) ?? [],
       approvals,
       costs: {
@@ -430,6 +438,7 @@ export class DrizzleSpkGateway implements SpkGateway {
         submittedAt: spkAssignments.submittedAt,
         verifiedAt: spkAssignments.verifiedAt,
         verifiedBy: spkAssignments.verifiedBy,
+        tracksWorkTime: assignmentModules.tracksWorkTime,
       })
       .from(spkAssignments)
       .innerJoin(assignmentModules, eq(assignmentModules.code, spkAssignments.module))
@@ -438,6 +447,7 @@ export class DrizzleSpkGateway implements SpkGateway {
     const people = await this.people(
       rows.flatMap((row) => [row.assignedTo, row.verifiedBy]).filter((id) => id !== null),
     );
+    const facts = await readStepTimeFacts(this.db, rows.map((row) => row.id));
     for (const row of rows) {
       const step: SpkStepRow = {
         id: row.id,
@@ -452,6 +462,15 @@ export class DrizzleSpkGateway implements SpkGateway {
         submittedAt: row.submittedAt,
         verifiedAt: row.verifiedAt,
         verifiedBy: row.verifiedBy === null ? null : (people.get(row.verifiedBy) ?? null),
+        assignedTo: row.assignedTo,
+        tracksWorkTime: row.tracksWorkTime,
+        ...(facts.get(row.id) ?? {
+          paused: false,
+          pausedAt: null,
+          pauseReason: null,
+          pauseNote: null,
+          hasTimeEvents: false,
+        }),
       };
       bySpk.set(row.spkId, [...(bySpk.get(row.spkId) ?? []), step]);
     }

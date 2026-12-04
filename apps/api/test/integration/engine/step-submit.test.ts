@@ -35,6 +35,7 @@ class NoScheduler implements PlannerApprovalEndScheduler {
 }
 
 const clock = FakeClock.atWib('2026-11-28 08:00');
+const HOUR = 3_600_000;
 let app: INestApplication;
 let baseUrl: string;
 const tokens = new Map<string, string>();
@@ -74,6 +75,14 @@ const submit = (
     body: JSON.stringify({ fileIds }),
   });
 
+/** TASK-204: Start, the step's work time begins (DEC-152). */
+const start = (who: string, spkId: number, stepId: number) =>
+  fetch(`${baseUrl}/spks/${spkId}/steps/${stepId}/start`, {
+    method: 'POST',
+    headers: { ...auth(who), 'Content-Type': 'application/json', 'Idempotency-Key': `start-${(keys += 1)}` },
+    body: '{}',
+  });
+
 const approve = async (who: string, spkId: number) => {
   const { rows } = await testPool().query<{ version: number }>(
     `SELECT version FROM spks WHERE id = $1`,
@@ -110,7 +119,9 @@ async function insertSpk(
   const spkId = Number(rows[0]?.id);
   const stepIds: number[] = [];
   for (const [index, step] of steps.entries()) {
-    const stepStatus = step.status ?? (index === 0 ? 'Open' : 'Locked');
+    // TASK-204 (DEC-152): a step that tracks work time is submitted only after Start, so the
+    // first step of these SPKs is a started one, unassigned, with its Open and Start events.
+    const stepStatus = step.status ?? (index === 0 ? 'In_Progress' : 'Locked');
     const { rows: inserted } = await testPool().query<{ id: string }>(
       `INSERT INTO spk_assignments (spk_id, sequence_no, module, executor_roles, verifier_role, status,
          opened_at)
@@ -121,10 +132,27 @@ async function insertSpk(
         index + 1,
         step.roles ?? '{Mechanic}',
         stepStatus,
-        stepStatus === 'Locked' ? null : new Date(),
+        stepStatus === 'Locked' ? null : new Date(clock.now().getTime() - 2 * HOUR),
       ],
     );
     stepIds.push(Number(inserted[0]?.id));
+    if (stepStatus !== 'Locked') {
+      await testPool().query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at) VALUES ($1, 1, 'Open', $2, $2)`,
+        [inserted[0]?.id, new Date(clock.now().getTime() - 2 * HOUR)],
+      );
+    }
+    if (stepStatus === 'In_Progress') {
+      const started = new Date(clock.now().getTime() - HOUR);
+      await testPool().query(`UPDATE spk_assignments SET started_at = $2 WHERE id = $1`, [
+        inserted[0]?.id,
+        started,
+      ]);
+      await testPool().query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at) VALUES ($1, 1, 'Start', $2, $2)`,
+        [inserted[0]?.id, started],
+      );
+    }
   }
   await testPool().query(`UPDATE spks SET status = $2 WHERE id = $1`, [spkId, status]);
   return { spkId, stepIds };
@@ -248,6 +276,7 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
       { status: 'Locked' },
     ]);
     expect((await approve('budi', spkId)).status).toBe(200);
+    expect((await start('joko', spkId, stepIds[0] ?? 0)).status).toBe(200);
     const response = await submit('joko', spkId, stepIds[0] ?? 0);
     expect(response.status).toBe(200);
     const body = await json<StepSubmitResponse>(response);
@@ -275,7 +304,7 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
     expect(await messageOf(notExecutor)).toBe('Only an executor of this step may submit it.');
     expect((await submit('andi', spkId, stepIds[0] ?? 0)).status).toBe(403);
     expect((await submit('dewi', spkId, stepIds[0] ?? 0)).status).toBe(403);
-    expect(await stepStatuses(spkId)).toEqual(['Open']);
+    expect(await stepStatuses(spkId)).toEqual(['In_Progress']);
   });
 
   it('REQ-ENG-003 RL-3 the System Admin may submit a step of any executor role', async () => {
@@ -293,6 +322,7 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
       [spkId],
     );
     expect(rows[0]?.started).toBe(true);
+    expect((await start('joko', spkId, stepIds[1] ?? 0)).status).toBe(200);
     const second = await submit('joko', spkId, stepIds[1] ?? 0);
     expect((await json<StepSubmitResponse>(second)).spk.status).toBe('Pending_Verification');
     expect(
@@ -331,7 +361,7 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
     const response = await submit('joko', spkId, stepIds[0] ?? 0, [ready, failed]);
     expect(response.status).toBe(400);
     expect(await messageOf(response)).toContain('rem-depan.jpg');
-    expect(await stepStatuses(spkId)).toEqual(['Open', 'Locked']);
+    expect(await stepStatuses(spkId)).toEqual(['In_Progress', 'Locked']);
     expect(await notices('joko', `file:${failed}:failed`)).toBe(1);
     const again = await submit('joko', spkId, stepIds[0] ?? 0, [failed]);
     expect(again.status).toBe(400);
@@ -368,16 +398,17 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
         [file],
       ),
     ).toBe(1);
+    expect((await start('joko', spkId, stepIds[1] ?? 0)).status).toBe(200);
     const reused = await submit('joko', spkId, stepIds[1] ?? 0, [file]);
     expect(reused.status).toBe(400);
-    expect(await stepStatuses(spkId)).toEqual(['Submitted', 'Open']);
+    expect(await stepStatuses(spkId)).toEqual(['Submitted', 'In_Progress']);
   });
 
   it("REQ-FUP-009 another user's file cannot be submitted", async () => {
     const { spkId, stepIds } = await insertSpk('Active', [{}]);
     const theirs = await insertFile('andi', 'Ready');
     expect((await submit('joko', spkId, stepIds[0] ?? 0, [theirs])).status).toBe(400);
-    expect(await stepStatuses(spkId)).toEqual(['Open']);
+    expect(await stepStatuses(spkId)).toEqual(['In_Progress']);
   });
 
   it('NFR-01 the same key replays; another key gets 409 already submitted', async () => {
@@ -410,8 +441,8 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
 
   it('NFR-01 two different steps submitted in parallel both land, in a fixed lock order', async () => {
     const { spkId, stepIds } = await insertSpk('Active', [
-      { status: 'Open' },
-      { status: 'Open' },
+      { status: 'In_Progress' },
+      { status: 'In_Progress' },
       {},
     ]);
     const answers = await Promise.all([
@@ -427,7 +458,7 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
     const { spkId, stepIds } = await insertSpk('Pending_Amendment', [{}, {}]);
     const response = await submit('joko', spkId, stepIds[0] ?? 0);
     expect(response.status).toBe(409);
-    expect(await stepStatuses(spkId)).toEqual(['Open', 'Locked']);
+    expect(await stepStatuses(spkId)).toEqual(['In_Progress', 'Locked']);
   });
 
   it('SM-STEP a Locked step cannot be submitted', async () => {
@@ -456,14 +487,13 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
        WHERE entity = 'spk_assignment' AND entity_id = $1`,
       [stepIds[0]],
     );
-    expect(rows).toEqual([
-      {
-        action: 'step_submit',
-        before: { status: 'Open' },
-        after: { status: 'Submitted', fileIds: [file] },
-        user_role: 'Mechanic',
-      },
-    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      action: 'step_submit',
+      before: { status: 'In_Progress' },
+      after: { status: 'Submitted', fileIds: [file], clockFlag: false, onBehalfOf: null },
+      user_role: 'Mechanic',
+    });
   });
 
   it('DEC-93 the step allowedActions in SPKDetail equal what the server accepts', async () => {
@@ -474,10 +504,13 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
           await fetch(`${baseUrl}/spks/${spkId}/detail`, { headers: auth(who) }),
         )
       ).detail.steps;
-    expect((await detailOf('joko')).map((step) => step.allowedActions)).toEqual([['submit'], []]);
+    expect((await detailOf('joko')).map((step) => step.allowedActions)).toEqual([['submit', 'pause'], []]);
     expect((await detailOf('rina')).map((step) => step.allowedActions)).toEqual([[], []]);
     expect((await submit('joko', spkId, stepIds[0] ?? 0)).status).toBe(200);
-    expect((await detailOf('joko')).map((step) => step.allowedActions)).toEqual([[], ['submit']]);
+    expect((await detailOf('joko')).map((step) => step.allowedActions)).toEqual([
+      [],
+      ['start', 'startEarlier'],
+    ]);
   });
 
   it('DEC-147 after a submit SPKList shows the opened step as current and waits on its executor', async () => {
@@ -508,7 +541,11 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
           const response = await fetch(`${baseUrl}/spks/${spkId}/detail`, { headers: auth(who) });
           return (await json<SpkDetailResponse>(response)).detail.steps[0]?.allowedActions ?? [];
         },
-        send: async () => (await submit(who, current.spkId, current.stepId)).status,
+        send: async (action) => {
+          const { spkId, stepIds } = await insertSpk('Active', [{ roles }, {}]);
+          current = { spkId, stepId: stepIds[0] ?? 0 };
+          return (await sendAction(who, current.spkId, current.stepId, action)).status;
+        },
       };
     };
     const breaks = await findContractBreaks(STEP_ACTIONS, [
@@ -517,7 +554,40 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
       caseOf('joko', '{Warehouse_Manager}', 'Mechanic on a Warehouse Manager step'),
       caseOf('andi', '{Warehouse_Manager}', 'Warehouse Manager on a Dummy step'),
       caseOf('rina', '{Mechanic}', 'Planner on a Mechanic step'),
-    ]);
+    ], [403, 409]);
     expect(breaks).toEqual([]);
   });
 });
+
+/** TASK-204: one step action through its route, with a body the action accepts. */
+async function sendAction(who: string, spkId: number, stepId: number, action: StepAction) {
+  if (action === 'submit') return submit(who, spkId, stepId);
+  const startEvent = await testPool().query<{ id: string; at: Date }>(
+    `SELECT id, at FROM step_time_events WHERE assignment_id = $1 AND event = 'Start'`,
+    [stepId],
+  );
+  const route = {
+    start: 'start',
+    startEarlier: 'start-earlier',
+    pause: 'pause',
+    resume: 'resume',
+    correctTime: 'time-corrections',
+  }[action];
+  const startAt = startEvent.rows[0]?.at ?? clock.now();
+  const body = {
+    start: {},
+    startEarlier: { startedAt: new Date(clock.now().getTime() - 60_000).toISOString(), reason: 'Forgot_Start' },
+    pause: { reason: 'Waiting_Parts' },
+    resume: {},
+    correctTime: {
+      eventId: Number(startEvent.rows[0]?.id ?? 1),
+      newAt: new Date(startAt.getTime() - 60_000).toISOString(),
+      reason: 'Contract',
+    },
+  }[action];
+  return fetch(`${baseUrl}/spks/${spkId}/steps/${stepId}/${route}`, {
+    method: 'POST',
+    headers: { ...auth(who), 'Content-Type': 'application/json', 'Idempotency-Key': `contract-${(keys += 1)}` },
+    body: JSON.stringify(body),
+  });
+}

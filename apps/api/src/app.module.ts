@@ -74,6 +74,7 @@ import { spkGateways } from './infra/db/spk-gateways.js';
 import { approvalGateways } from './infra/db/approval-gateways.js';
 import { engineGateways } from './infra/db/engine-gateways.js';
 import { StepService } from './engine/step-service.js';
+import { StepTimeService } from './engine/step-time-service.js';
 import { StepErrorFilter, StepsController } from './http/spks/steps.controller.js';
 import {
   AssignmentModulesController,
@@ -325,6 +326,13 @@ const authHttpConfig = (): AuthHttpConfig => ({
       inject: [PG_POOL, CLOCK, MODULE_CATALOG],
       useFactory: (pool: pg.Pool, clock: ClockPort, catalog: ModuleCatalog) =>
         new StepService(new DrizzleUnitOfWork(pool, engineGateways), clock, catalog),
+    },
+    // TASK-204 (specs/design.md 5.28): Start, Start earlier, Pause, Resume and the time correction.
+    {
+      provide: StepTimeService,
+      inject: [PG_POOL, CLOCK, MODULE_CATALOG],
+      useFactory: (pool: pg.Pool, clock: ClockPort, catalog: ModuleCatalog) =>
+        new StepTimeService(new DrizzleUnitOfWork(pool, engineGateways), clock, catalog),
     },
     // TASK-203, DEC-148, DEC-149: the modules in code and the catalog the engine reads.
     { provide: MODULE_LIST, useValue: MODULES },

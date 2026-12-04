@@ -21,6 +21,8 @@ import {
 // and its submit hooks from the module catalog, and runs the hooks inside its own transaction.
 
 const clock = FakeClock.atWib('2026-11-28 09:00');
+// TASK-204: these modules test the submit hooks, so they do not track work time (DEC-95).
+const NO_WORK_TIME = { tracksWorkTime: false };
 const hooked = [
   testModule('Hooked_Ok', {
     onSubmit: async (ctx, tx) => {
@@ -32,16 +34,16 @@ const hooked = [
         userRole: ctx.actor.user.role,
       });
     },
-  }),
+  }, NO_WORK_TIME),
   testModule('Hooked_Refuse_Input', {
     validateSubmit: () => Promise.resolve({ status: 400, sentence: 'The odometer is missing.' }),
-  }),
+  }, NO_WORK_TIME),
   testModule('Hooked_Refuse_Conflict', {
     validateSubmit: () => Promise.resolve({ status: 409, sentence: 'The part was taken.' }),
-  }),
+  }, NO_WORK_TIME),
   testModule('Hooked_Throw', {
     onSubmit: () => Promise.reject(new Error('module failure')),
-  }),
+  }, NO_WORK_TIME),
 ];
 
 let engine: EngineApp;
@@ -167,13 +169,13 @@ describe('TASK-203 the engine runs registered modules (REQ-REG-006, DEC-148, DEC
     expect(await stepStatus(stepIds[0] ?? 0)).toBe('Open');
   });
 
-  it('REQ-REG-006 the Dummy step of the same kind of SPK still lists submit for its executor', async () => {
+  it('REQ-REG-006 the Dummy step of the same kind of SPK still lists its execute actions for its executor', async () => {
     const { spkId } = await insertSpkWithSteps(vehicleId, planner, ['Dummy']);
     const detail = await fetch(`${engine.baseUrl}/spks/${spkId}/detail`, {
       headers: engine.auth('yusuf'),
     });
     const body = (await detail.json()) as SpkDetailResponse;
-    expect(body.detail.steps[0]?.allowedActions).toEqual(['submit']);
+    expect(body.detail.steps[0]?.allowedActions).toEqual(['start', 'startEarlier']);
   });
 
   it('REQ-ENG-003 a user with no execute capability is refused 403 at the guard, even for an unknown SPK', async () => {

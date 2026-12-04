@@ -1,12 +1,27 @@
 import {
+  StepPauseRequestSchema,
+  StepResumeRequestSchema,
+  StepStartEarlierRequestSchema,
+  StepStartRequestSchema,
   StepSubmitRequestSchema,
   StepSubmitResponseSchema,
+  StepTimeCorrectionRequestSchema,
+  StepTimeEventsResponseSchema,
+  StepWorkspaceResponseSchema,
+  type StepPauseRequest,
+  type StepResumeRequest,
+  type StepStartEarlierRequest,
+  type StepStartRequest,
   type StepSubmitRequest,
   type StepSubmitResponse,
+  type StepTimeCorrectionRequest,
+  type StepTimeEventsResponse,
+  type StepWorkspaceResponse,
 } from '@bmi/shared';
 import {
   Catch,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Inject,
@@ -25,19 +40,47 @@ import {
   StepNotFoundError,
   StepService,
 } from '../../engine/step-service.js';
-import { actorOf, CurrentSession, SessionGuard, type SignedIn } from '../auth/auth-http.js';
+import { StepTimeService } from '../../engine/step-time-service.js';
+import {
+  actorOf,
+  CurrentSession,
+  RequireCapability,
+  SessionGuard,
+  type SignedIn,
+} from '../auth/auth-http.js';
 import { ApiContract, ValidBody } from '../contract.js';
 import { hashRequest, IdempotencyKey } from '../idempotency-key.decorator.js';
 import { ModuleExecuteGuard } from './module-execute.guard.js';
 
+const Workspace = { name: 'StepWorkspaceResponse', schema: StepWorkspaceResponseSchema };
+
 /**
- * DEC-145: the engine's one step route. Its guard asks for an execute capability of a registered
- * module (DEC-149); the capability of the step's own module and the executor check are the step policy.
+ * DEC-145, DEC-152: the engine's step routes. The execute actions ask the guard for an execute
+ * capability of a registered module (DEC-149); the capability of the step's own module, the
+ * executor and the assignee are the step policy (DEC-153).
  */
 @Controller('spks/:id/steps')
 @UseGuards(SessionGuard)
 export class StepsController {
-  constructor(@Inject(StepService) private readonly steps: StepService) {}
+  constructor(
+    @Inject(StepService) private readonly steps: StepService,
+    @Inject(StepTimeService) private readonly times: StepTimeService,
+  ) {}
+
+  @Get(':stepId')
+  @RequireCapability('spk.view')
+  @ApiContract({
+    operationId: 'getStepWorkspace',
+    summary: 'The step page: the step, its time state and its allowedActions (DEC-152)',
+    response: Workspace,
+  })
+  async workspace(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('stepId', ParseIntPipe) stepId: number,
+  ): Promise<StepWorkspaceResponse> {
+    return { workspace: await this.times.workspace(actorOf(session), id, stepId) };
+  }
 
   @Post(':stepId/submit')
   @HttpCode(200)
@@ -62,6 +105,126 @@ export class StepsController {
       requestHash: hashRequest('POST', request.path, body),
     });
     return outcome.body as StepSubmitResponse;
+  }
+
+  @Post(':stepId/start')
+  @HttpCode(200)
+  @UseGuards(ModuleExecuteGuard)
+  @ApiContract({
+    operationId: 'startStep',
+    summary: 'Start a step: the work time starts and an unassigned step is claimed (REQ-ENG-012); needs an Idempotency-Key',
+    body: { name: 'StepStartRequest', schema: StepStartRequestSchema },
+    response: Workspace,
+  })
+  async start(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('stepId', ParseIntPipe) stepId: number,
+    @ValidBody() body: StepStartRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+  ): Promise<StepWorkspaceResponse> {
+    const outcome = await this.times.start(actorOf(session), id, stepId, body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    return outcome.body as StepWorkspaceResponse;
+  }
+
+  @Post(':stepId/start-earlier')
+  @HttpCode(200)
+  @UseGuards(ModuleExecuteGuard)
+  @ApiContract({
+    operationId: 'startStepEarlier',
+    summary: 'Start a step from an earlier time, at most 2 hours back, marked entered (REQ-ENG-014); needs an Idempotency-Key',
+    body: { name: 'StepStartEarlierRequest', schema: StepStartEarlierRequestSchema },
+    response: Workspace,
+  })
+  async startEarlier(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('stepId', ParseIntPipe) stepId: number,
+    @ValidBody() body: StepStartEarlierRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+  ): Promise<StepWorkspaceResponse> {
+    const outcome = await this.times.startEarlier(actorOf(session), id, stepId, body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    return outcome.body as StepWorkspaceResponse;
+  }
+
+  @Post(':stepId/pause')
+  @HttpCode(200)
+  @UseGuards(ModuleExecuteGuard)
+  @ApiContract({
+    operationId: 'pauseStep',
+    summary: 'Pause a started step with a reason; the work time stops (REQ-ENG-013); needs an Idempotency-Key',
+    body: { name: 'StepPauseRequest', schema: StepPauseRequestSchema },
+    response: Workspace,
+  })
+  async pause(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('stepId', ParseIntPipe) stepId: number,
+    @ValidBody() body: StepPauseRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+  ): Promise<StepWorkspaceResponse> {
+    const outcome = await this.times.pause(actorOf(session), id, stepId, body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    return outcome.body as StepWorkspaceResponse;
+  }
+
+  @Post(':stepId/resume')
+  @HttpCode(200)
+  @UseGuards(ModuleExecuteGuard)
+  @ApiContract({
+    operationId: 'resumeStep',
+    summary: 'Resume a paused step at once (REQ-ENG-013, C-22); needs an Idempotency-Key',
+    body: { name: 'StepResumeRequest', schema: StepResumeRequestSchema },
+    response: Workspace,
+  })
+  async resume(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('stepId', ParseIntPipe) stepId: number,
+    @ValidBody() body: StepResumeRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+  ): Promise<StepWorkspaceResponse> {
+    const outcome = await this.times.resume(actorOf(session), id, stepId, body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    return outcome.body as StepWorkspaceResponse;
+  }
+
+  @Post(':stepId/time-corrections')
+  @HttpCode(200)
+  @RequireCapability('step.correct_time')
+  @ApiContract({
+    operationId: 'correctStepTime',
+    summary: 'Correct a recorded Start, Pause, Resume or Submit time with a reason (REQ-ENG-014, DEC-152); needs an Idempotency-Key',
+    body: { name: 'StepTimeCorrectionRequest', schema: StepTimeCorrectionRequestSchema },
+    response: { name: 'StepTimeEventsResponse', schema: StepTimeEventsResponseSchema },
+  })
+  async correct(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('stepId', ParseIntPipe) stepId: number,
+    @ValidBody() body: StepTimeCorrectionRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+  ): Promise<StepTimeEventsResponse> {
+    const outcome = await this.times.correct(actorOf(session), id, stepId, body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    return outcome.body as StepTimeEventsResponse;
   }
 }
 

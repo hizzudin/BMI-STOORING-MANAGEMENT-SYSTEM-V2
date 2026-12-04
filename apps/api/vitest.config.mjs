@@ -37,6 +37,8 @@ export default defineConfig({
           include: ['test/integration/**/*.test.ts'],
           globalSetup: ['test/integration/harness/global-setup.ts'],
           setupFiles: ['test/integration/harness/worker-setup.ts'],
+          // TASK-204: raw pg fixtures and Drizzle must read TIMESTAMP columns alike; CI runs in UTC.
+          env: { TZ: 'UTC' },
           hookTimeout: SLOW_DATABASE_MS,
           testTimeout: SLOW_DATABASE_MS,
         },

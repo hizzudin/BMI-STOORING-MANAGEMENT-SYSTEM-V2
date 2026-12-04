@@ -6,6 +6,11 @@ import { testPool } from '../harness/database.js';
 import { insertAccount } from '../iam/auth-harness.js';
 import { codelessRow, insertModuleRow, insertVehicle } from '../harness/modules.js';
 
+/** The value a test needs; a missing one is a test failure. */
+const fail = (): never => {
+  throw new Error('A value the test needs is missing.');
+};
+
 // TASK-204 (DEC-152, DEC-153): migration 0017 seeds step.correct_time and writes the Open event of
 // every step that opened before the step time log existed.
 
@@ -70,18 +75,18 @@ describe('migration 0017 step time', () => {
   it('DEC-153 migration 0017 writes the Open event of a step opened before it', async () => {
     const [open, locked] = await spkWithSteps(planner, false);
     await testPool().query(section('backfill'));
-    const events = await openEvents(open!);
+    const events = await openEvents(open ?? fail());
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ attempt_no: 1, actor_id: null });
     expect(events[0]?.at.toISOString()).toBe(OPENED.toISOString());
     expect(events[0]?.recorded_at.toISOString()).toBe(OPENED.toISOString());
-    expect(await openEvents(locked!)).toHaveLength(0);
+    expect(await openEvents(locked ?? fail())).toHaveLength(0);
   });
 
   it('DEC-153 migration 0017 leaves a step that already has its Open event', async () => {
     const [open] = await spkWithSteps(planner, true);
     await testPool().query(section('backfill'));
-    expect(await openEvents(open!)).toHaveLength(1);
+    expect(await openEvents(open ?? fail())).toHaveLength(1);
   });
 
   it('DEC-152 migration 0017 seeds step.correct_time as the 2.2 default', async () => {

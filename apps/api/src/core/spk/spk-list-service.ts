@@ -24,6 +24,7 @@ import type {
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
 import { ActionRefusedError, allowedActions, NOT_ALLOWED, type Actor } from '../iam/actions.js';
 import { stepPolicies, type StepItem } from '../steps/step-policies.js';
+import { timeEventView } from '../steps/step-time-view.js';
 import type { ModuleCatalog } from '../../ports/registry.js';
 import { SPK_POLICIES, SpkNotFoundError } from './spk-service.js';
 
@@ -114,6 +115,13 @@ export class SpkListService {
         },
         createdBy: row.creator,
         steps: row.steps.map((one) => this.step(actor, row.status, one)),
+        // TASK-204 (DEC-152): the History tab's step events, correctable by step.correct_time.
+        timeEvents: row.timeEvents.flatMap((event) => {
+          const step = row.steps.find((one) => one.id === event.stepId);
+          if (!step) return [];
+          const correctable = this.step(actor, row.status, step).allowedActions.includes('correctTime');
+          return [timeEventView(event, step, correctable)];
+        }),
         approvals: row.approvals.map((approval) => ({
           ...approval,
           actedAt: approval.actedAt.toISOString(),
@@ -206,6 +214,11 @@ function stepOf(
     status: row.status,
     executorRoles: row.executorRoles,
     executeCapability: catalog.executeCapabilityOf(row.module),
+    tracksWorkTime: row.tracksWorkTime,
+    paused: row.paused,
+    hasTimeEvents: row.hasTimeEvents,
+    assignedTo: row.assignedTo,
+    assigneeName: row.assignee?.name ?? null,
   };
   return {
     id: row.id,

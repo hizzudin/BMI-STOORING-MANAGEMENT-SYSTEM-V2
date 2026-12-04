@@ -102,6 +102,11 @@ export interface EngineApp {
   /** Signs a new account of that role in and keeps its token under `key`. */
   account(key: string, role: Role): Promise<number>;
   auth(key: string): { authorization: string };
+  /**
+   * TASK-204: moves the fake clock to a WIB time and signs every account in again, because the
+   * 5-minute access tokens are checked against the same clock.
+   */
+  at(clock: FakeClock, time: string): Promise<void>;
 }
 
 /** The API on the given module list, in Live mode (DEC-56), with its accounts signed in by phone. */
@@ -132,20 +137,28 @@ export async function startEngineApp(
   await app.listen(0);
   const baseUrl = await app.getUrl();
   const tokens = new Map<string, string>();
+  const credentials = new Map<string, { email: string; password: string }>();
+  const signIn = async (key: string) => {
+    const response = await postJson(baseUrl, '/auth/sign-in', {
+      ...credentials.get(key),
+      client: 'mobile',
+    });
+    tokens.set(key, ((await response.json()) as { accessToken: string }).accessToken);
+  };
   return {
     app,
     baseUrl,
     async account(key, role) {
       const created = await insertAccount({ role });
-      const response = await postJson(baseUrl, '/auth/sign-in', {
-        email: created.email,
-        password: created.password,
-        client: 'mobile',
-      });
-      tokens.set(key, ((await response.json()) as { accessToken: string }).accessToken);
+      credentials.set(key, { email: created.email, password: created.password });
+      await signIn(key);
       return created.id;
     },
     auth: (key) => ({ authorization: `Bearer ${tokens.get(key)}` }),
+    async at(clock, time) {
+      clock.setWib(time);
+      for (const key of credentials.keys()) await signIn(key);
+    },
   };
 }
 
@@ -186,7 +199,8 @@ export async function insertSpkWithSteps(
   status = 'Active',
   executorRoles: readonly Role[] = ['Mechanic'],
   stepConfig: unknown = {},
-  openedAt: Date = new Date(),
+  // An early fixed time, before any test's fake clock, so a Start at the clock is never earlier.
+  openedAt: Date = new Date('2026-01-01T00:00:00Z'),
 ): Promise<{ spkId: number; stepIds: number[] }> {
   spkSequence += 1;
   const { rows } = await testPool().query<{ id: string }>(

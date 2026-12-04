@@ -9,15 +9,24 @@ import {
 } from '@bmi/shared';
 import { useEffect, useState } from 'react';
 import type { SpksApi } from '../../lib/spks-api';
+import type { StepsApi } from '../../lib/steps-api';
 import { StatusPill } from '../kit/StatusPill';
 import { Tabs } from '../kit/Tabs';
 import { PageHead } from '../shell/AppShell';
 import { Button } from '../kit/Button';
 import { ApprovalBlock, approvalOf } from './ApprovalBlock';
 import { ApproverCancelDialog } from './CancelSpkDialog';
-import { personText, PRIORITY_TONES, STATUS_TONES, statusText } from './spk-format';
+import {
+  correctionText,
+  personText,
+  PRIORITY_TONES,
+  STATUS_TONES,
+  statusText,
+  timeEventText,
+} from './spk-format';
 import { SpkRejected } from './SpkRejected';
 import { StepCard, StepTracker } from './StepTracker';
+import { CorrectStepTimeDialog } from './CorrectStepTimeDialog';
 
 const CRUMB = 'Surat Perintah Kerja';
 
@@ -45,16 +54,20 @@ function whatOf(row: SpkDetailApproval): string {
  */
 export function SpkDetail({
   api,
+  steps: stepsApi,
   id,
   navigate,
 }: {
   api: SpksApi;
+  /** TASK-204: the time correction of the System Admin (REQ-ENG-014). */
+  steps?: Pick<StepsApi, 'correctTime'>;
   id: number;
   navigate: (path: string) => void;
 }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [correcting, setCorrecting] = useState(false);
   // T15: a cancel reloads the detail so the status and the History row come from the server.
   const [loads, setLoads] = useState(0);
 
@@ -90,9 +103,21 @@ export function SpkDetail({
     return <SpkRejected api={api} detail={detail} navigate={navigate} />;
   }
 
-  const { spk, vehicle, createdBy, steps, approvals, costs } = detail;
+  const { spk, vehicle, createdBy, steps, approvals, costs, timeEvents } = detail;
   const approved = approvalOf(approvals, 'Creation');
-  const history = [...approvals].reverse();
+  // TASK-204 (DEC-152): the approval rows and the step time log with its corrections, newest first.
+  const history = [
+    ...approvals.map((row) => ({ at: row.actedAt, who: personText(row.by), what: whatOf(row) })),
+    ...timeEvents.flatMap((event) => [
+      { at: event.at, who: event.actor ? personText(event.actor) : 'System', what: timeEventText(event) },
+      ...event.corrections.map((correction) => ({
+        at: correction.correctedAt,
+        who: personText(correction.by),
+        what: correctionText(event, correction),
+      })),
+    ]),
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const correctable = Boolean(stepsApi) && timeEvents.some((event) => event.correctable);
 
   return (
     <>
@@ -132,7 +157,7 @@ export function SpkDetail({
                 <div className="grid g2 spk-body">
                   <div>
                     {steps.map((step) => (
-                      <StepCard key={step.id} step={step} />
+                      <StepCard key={step.id} step={step} href={`/spk/${spk.id}/steps/${step.id}`} />
                     ))}
                     {steps.length === 0 && <p className="muted">No steps yet.</p>}
                   </div>
@@ -151,6 +176,13 @@ export function SpkDetail({
                     <ApprovalBlock approvals={approvals} />
                   </div>
                 </div>
+                {correctable && (
+                  <div className="bar bar-start">
+                    <Button variant="ghost" onClick={() => setCorrecting(true)}>
+                      Correct time
+                    </Button>
+                  </div>
+                )}
               </>
             ),
           },
@@ -170,9 +202,9 @@ export function SpkDetail({
                   <tbody>
                     {history.map((row, index) => (
                       <tr key={index}>
-                        <td className="nowrap">{formatDateTimeWib(new Date(row.actedAt))}</td>
-                        <td>{personText(row.by)}</td>
-                        <td>{whatOf(row)}</td>
+                        <td className="nowrap">{formatDateTimeWib(new Date(row.at))}</td>
+                        <td>{row.who}</td>
+                        <td>{row.what}</td>
                       </tr>
                     ))}
                     {history.length === 0 && (
@@ -189,6 +221,17 @@ export function SpkDetail({
           },
         ]}
       />
+      {correcting && stepsApi && (
+        <CorrectStepTimeDialog
+          events={timeEvents}
+          send={(stepId, body, key) => stepsApi.correctTime(spk.id, stepId, body, key)}
+          onClose={() => setCorrecting(false)}
+          onSaved={() => {
+            setCorrecting(false);
+            setLoads((count) => count + 1);
+          }}
+        />
+      )}
       {cancelling && (
         <ApproverCancelDialog
           api={api}

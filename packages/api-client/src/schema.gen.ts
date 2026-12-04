@@ -642,6 +642,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/spks/{id}/steps/{stepId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The step page: the step, its time state and its allowedActions (DEC-152) */
+        get: operations["getStepWorkspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/spks/{id}/steps/{stepId}/submit": {
         parameters: {
             query?: never;
@@ -653,6 +670,91 @@ export interface paths {
         put?: never;
         /** Submit a step: it becomes Submitted, the next step opens, the SPK moves T7 and T11 (REQ-ENG-002, DEC-145); needs an Idempotency-Key */
         post: operations["submitStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spks/{id}/steps/{stepId}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a step: the work time starts and an unassigned step is claimed (REQ-ENG-012); needs an Idempotency-Key */
+        post: operations["startStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spks/{id}/steps/{stepId}/start-earlier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a step from an earlier time, at most 2 hours back, marked entered (REQ-ENG-014); needs an Idempotency-Key */
+        post: operations["startStepEarlier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spks/{id}/steps/{stepId}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause a started step with a reason; the work time stops (REQ-ENG-013); needs an Idempotency-Key */
+        post: operations["pauseStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spks/{id}/steps/{stepId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume a paused step at once (REQ-ENG-013, C-22); needs an Idempotency-Key */
+        post: operations["resumeStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spks/{id}/steps/{stepId}/time-corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Correct a recorded Start, Pause, Resume or Submit time with a reason (REQ-ENG-014, DEC-152); needs an Idempotency-Key */
+        post: operations["correctStepTime"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1185,7 +1287,7 @@ export interface components {
                 role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
                 mustChangePassword: boolean;
             };
-            capabilities: ("dashboard.view" | "spk.view" | "spk.create" | "breakdown.view" | "breakdown.review" | "breakdown.send" | "breakdown.urgent_alert" | "spk.approve" | "spk.cancel" | "stock.issue" | "purchase.line" | "mechanic.execute" | "mobilisasi.execute" | "docstep.execute" | "step.verify" | "step.request_completion" | "step.assign" | "changerequest.raise" | "registry.manage" | "parttype.manage" | "masterdata.manage" | "settings.manage" | "vehicle.view" | "vehicle.manage" | "vehicle.driver_set" | "odometer.manual" | "inspection.proxy" | "inspection.perform" | "driver.menu" | "inventory.manage" | "tyre.manage" | "count.approve" | "schedule.view" | "schedule.manage" | "partage.view" | "invoice.view" | "invoice.manage" | "report.view" | "audit.view" | "accounts.manage" | "iam.planner_approval_switch" | "ai.settings" | "setup.golive" | "files.upload")[];
+            capabilities: ("dashboard.view" | "spk.view" | "spk.create" | "breakdown.view" | "breakdown.review" | "breakdown.send" | "breakdown.urgent_alert" | "spk.approve" | "spk.cancel" | "stock.issue" | "purchase.line" | "mechanic.execute" | "mobilisasi.execute" | "docstep.execute" | "step.verify" | "step.request_completion" | "step.assign" | "step.correct_time" | "changerequest.raise" | "registry.manage" | "parttype.manage" | "masterdata.manage" | "settings.manage" | "vehicle.view" | "vehicle.manage" | "vehicle.driver_set" | "odometer.manual" | "inspection.proxy" | "inspection.perform" | "driver.menu" | "inventory.manage" | "tyre.manage" | "count.approve" | "schedule.view" | "schedule.manage" | "partage.view" | "invoice.view" | "invoice.manage" | "report.view" | "audit.view" | "accounts.manage" | "iam.planner_approval_switch" | "ai.settings" | "setup.golive" | "files.upload")[];
             /** @enum {string} */
             systemMode: "Setup" | "Live";
         };
@@ -1250,7 +1352,7 @@ export interface components {
                 /** @enum {string} */
                 role: "Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting";
                 /** @enum {string} */
-                permissionCode: "dashboard.view" | "spk.view" | "spk.create" | "breakdown.view" | "breakdown.review" | "breakdown.send" | "breakdown.urgent_alert" | "spk.approve" | "spk.cancel" | "stock.issue" | "purchase.line" | "mechanic.execute" | "mobilisasi.execute" | "docstep.execute" | "step.verify" | "step.request_completion" | "step.assign" | "changerequest.raise" | "registry.manage" | "parttype.manage" | "masterdata.manage" | "settings.manage" | "vehicle.view" | "vehicle.manage" | "vehicle.driver_set" | "odometer.manual" | "inspection.proxy" | "inspection.perform" | "driver.menu" | "inventory.manage" | "tyre.manage" | "count.approve" | "schedule.view" | "schedule.manage" | "partage.view" | "invoice.view" | "invoice.manage" | "report.view" | "audit.view" | "accounts.manage" | "iam.planner_approval_switch" | "ai.settings" | "setup.golive" | "files.upload";
+                permissionCode: "dashboard.view" | "spk.view" | "spk.create" | "breakdown.view" | "breakdown.review" | "breakdown.send" | "breakdown.urgent_alert" | "spk.approve" | "spk.cancel" | "stock.issue" | "purchase.line" | "mechanic.execute" | "mobilisasi.execute" | "docstep.execute" | "step.verify" | "step.request_completion" | "step.assign" | "step.correct_time" | "changerequest.raise" | "registry.manage" | "parttype.manage" | "masterdata.manage" | "settings.manage" | "vehicle.view" | "vehicle.manage" | "vehicle.driver_set" | "odometer.manual" | "inspection.proxy" | "inspection.perform" | "driver.menu" | "inventory.manage" | "tyre.manage" | "count.approve" | "schedule.view" | "schedule.manage" | "partage.view" | "invoice.view" | "invoice.manage" | "report.view" | "audit.view" | "accounts.manage" | "iam.planner_approval_switch" | "ai.settings" | "setup.golive" | "files.upload";
                 allowed: boolean;
                 isLocked: boolean;
                 switchable: boolean;
@@ -1262,7 +1364,7 @@ export interface components {
                 /** @enum {string} */
                 role: "Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting";
                 /** @enum {string} */
-                permissionCode: "dashboard.view" | "spk.view" | "spk.create" | "breakdown.view" | "breakdown.review" | "breakdown.send" | "breakdown.urgent_alert" | "spk.approve" | "spk.cancel" | "stock.issue" | "purchase.line" | "mechanic.execute" | "mobilisasi.execute" | "docstep.execute" | "step.verify" | "step.request_completion" | "step.assign" | "changerequest.raise" | "registry.manage" | "parttype.manage" | "masterdata.manage" | "settings.manage" | "vehicle.view" | "vehicle.manage" | "vehicle.driver_set" | "odometer.manual" | "inspection.proxy" | "inspection.perform" | "driver.menu" | "inventory.manage" | "tyre.manage" | "count.approve" | "schedule.view" | "schedule.manage" | "partage.view" | "invoice.view" | "invoice.manage" | "report.view" | "audit.view" | "accounts.manage" | "iam.planner_approval_switch" | "ai.settings" | "setup.golive" | "files.upload";
+                permissionCode: "dashboard.view" | "spk.view" | "spk.create" | "breakdown.view" | "breakdown.review" | "breakdown.send" | "breakdown.urgent_alert" | "spk.approve" | "spk.cancel" | "stock.issue" | "purchase.line" | "mechanic.execute" | "mobilisasi.execute" | "docstep.execute" | "step.verify" | "step.request_completion" | "step.assign" | "step.correct_time" | "changerequest.raise" | "registry.manage" | "parttype.manage" | "masterdata.manage" | "settings.manage" | "vehicle.view" | "vehicle.manage" | "vehicle.driver_set" | "odometer.manual" | "inspection.proxy" | "inspection.perform" | "driver.menu" | "inventory.manage" | "tyre.manage" | "count.approve" | "schedule.view" | "schedule.manage" | "partage.view" | "invoice.view" | "invoice.manage" | "report.view" | "audit.view" | "accounts.manage" | "iam.planner_approval_switch" | "ai.settings" | "setup.golive" | "files.upload";
                 allowed: boolean;
             }[];
         };
@@ -1681,7 +1783,7 @@ export interface components {
                         name: string;
                         role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
                     } | null;
-                    allowedActions: "submit"[];
+                    allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime")[];
                 }[];
                 approvals: {
                     /** @enum {string} */
@@ -1695,6 +1797,39 @@ export interface components {
                     actedAt: string;
                     note: string | null;
                     selfApproved: boolean;
+                }[];
+                timeEvents: {
+                    id: number;
+                    stepId: number;
+                    sequenceNo: number;
+                    stepName: string;
+                    attemptNo: number;
+                    /** @enum {string} */
+                    event: "Open" | "Start" | "Pause" | "Resume" | "Submit" | "Return" | "Verify" | "Skip";
+                    at: string;
+                    recordedAt: string;
+                    originalAt: string | null;
+                    pauseReason: ("Waiting_Parts" | "Waiting_Vehicle" | "Waiting_Vendor_Agency" | "Break_Shift_End" | "Change_Request" | "Other") | null;
+                    note: string | null;
+                    enteredLate: boolean;
+                    clockFlag: boolean;
+                    recordedLate: boolean;
+                    actor: {
+                        name: string;
+                        role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                    } | null;
+                    onBehalfOf: string | null;
+                    corrections: {
+                        oldAt: string;
+                        newAt: string;
+                        reason: string;
+                        by: {
+                            name: string;
+                            role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                        };
+                        correctedAt: string;
+                    }[];
+                    correctable: boolean;
                 }[];
                 costs: {
                     labor: string;
@@ -1768,6 +1903,44 @@ export interface components {
             version: number;
             reason: string;
         };
+        StepWorkspaceResponse: {
+            workspace: {
+                spk: {
+                    id: number;
+                    spkNumber: string;
+                    licensePlate: string;
+                    title: string;
+                    /** @enum {string} */
+                    status: "Draft" | "Pending_Approval" | "Rejected" | "Active" | "In_Progress" | "Pending_Verification" | "Pending_Amendment" | "Completed" | "Cancelled";
+                };
+                step: {
+                    id: number;
+                    sequenceNo: number;
+                    stepCount: number;
+                    name: string;
+                    /** @enum {string} */
+                    status: "Locked" | "Open" | "In_Progress" | "Submitted" | "Verified" | "Skipped";
+                    executorRoles: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting")[];
+                    assignee: {
+                        name: string;
+                        role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                    } | null;
+                    tracksWorkTime: boolean;
+                    attemptNo: number;
+                    attemptStart: string | null;
+                    startedAt: string | null;
+                    startEntered: boolean;
+                    paused: {
+                        at: string;
+                        /** @enum {string} */
+                        reason: "Waiting_Parts" | "Waiting_Vehicle" | "Waiting_Vendor_Agency" | "Break_Shift_End" | "Change_Request" | "Other";
+                        note: string | null;
+                    } | null;
+                };
+                serverNow: string;
+                allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime")[];
+            };
+        };
         StepSubmitResponse: {
             spk: {
                 id: number;
@@ -1784,6 +1957,83 @@ export interface components {
         };
         StepSubmitRequest: {
             fileIds: number[];
+            /** Format: date-time */
+            at?: string;
+            /** Format: date-time */
+            deviceNow?: string;
+            onBehalfOf?: string;
+        };
+        StepStartRequest: {
+            /** Format: date-time */
+            at?: string;
+            /** Format: date-time */
+            deviceNow?: string;
+            onBehalfOf?: string;
+        };
+        StepStartEarlierRequest: {
+            /** Format: date-time */
+            startedAt: string;
+            /** @enum {string} */
+            reason: "Forgot_Start" | "No_Signal" | "Phone_Off";
+            onBehalfOf?: string;
+        };
+        StepPauseRequest: {
+            /** @enum {string} */
+            reason: "Waiting_Parts" | "Waiting_Vehicle" | "Waiting_Vendor_Agency" | "Break_Shift_End" | "Other";
+            note?: string;
+            /** Format: date-time */
+            at?: string;
+            /** Format: date-time */
+            deviceNow?: string;
+            onBehalfOf?: string;
+        };
+        StepResumeRequest: {
+            /** Format: date-time */
+            at?: string;
+            /** Format: date-time */
+            deviceNow?: string;
+            onBehalfOf?: string;
+        };
+        StepTimeEventsResponse: {
+            timeEvents: {
+                id: number;
+                stepId: number;
+                sequenceNo: number;
+                stepName: string;
+                attemptNo: number;
+                /** @enum {string} */
+                event: "Open" | "Start" | "Pause" | "Resume" | "Submit" | "Return" | "Verify" | "Skip";
+                at: string;
+                recordedAt: string;
+                originalAt: string | null;
+                pauseReason: ("Waiting_Parts" | "Waiting_Vehicle" | "Waiting_Vendor_Agency" | "Break_Shift_End" | "Change_Request" | "Other") | null;
+                note: string | null;
+                enteredLate: boolean;
+                clockFlag: boolean;
+                recordedLate: boolean;
+                actor: {
+                    name: string;
+                    role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                } | null;
+                onBehalfOf: string | null;
+                corrections: {
+                    oldAt: string;
+                    newAt: string;
+                    reason: string;
+                    by: {
+                        name: string;
+                        role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                    };
+                    correctedAt: string;
+                }[];
+                correctable: boolean;
+            }[];
+        };
+        StepTimeCorrectionRequest: {
+            eventId: number;
+            /** Format: date-time */
+            newAt: string;
+            reason: string;
         };
         AssignmentModuleListResponse: {
             items: components["schemas"]["AssignmentModule"][];
@@ -3223,6 +3473,29 @@ export interface operations {
             };
         };
     };
+    getStepWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The step page: the step, its time state and its allowedActions (DEC-152) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepWorkspaceResponse"];
+                };
+            };
+        };
+    };
     submitStep: {
         parameters: {
             query?: never;
@@ -3246,6 +3519,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StepSubmitResponse"];
+                };
+            };
+        };
+    };
+    startStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Start a step: the work time starts and an unassigned step is claimed (REQ-ENG-012); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepWorkspaceResponse"];
+                };
+            };
+        };
+    };
+    startStepEarlier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepStartEarlierRequest"];
+            };
+        };
+        responses: {
+            /** @description Start a step from an earlier time, at most 2 hours back, marked entered (REQ-ENG-014); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepWorkspaceResponse"];
+                };
+            };
+        };
+    };
+    pauseStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepPauseRequest"];
+            };
+        };
+        responses: {
+            /** @description Pause a started step with a reason; the work time stops (REQ-ENG-013); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepWorkspaceResponse"];
+                };
+            };
+        };
+    };
+    resumeStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepResumeRequest"];
+            };
+        };
+        responses: {
+            /** @description Resume a paused step at once (REQ-ENG-013, C-22); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepWorkspaceResponse"];
+                };
+            };
+        };
+    };
+    correctStepTime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepTimeCorrectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Correct a recorded Start, Pause, Resume or Submit time with a reason (REQ-ENG-014, DEC-152); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepTimeEventsResponse"];
                 };
             };
         };

@@ -1,4 +1,4 @@
-import type { SpkDetail as Detail } from '@bmi/shared';
+import type { SpkDetail as Detail, StepTimeEventView } from '@bmi/shared';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SpksApi } from '../../lib/spks-api';
@@ -89,6 +89,7 @@ const detail: Detail = {
       selfApproved: false,
     },
   ],
+  timeEvents: [],
   costs: {
     labor: '0.00',
     parts: '1240000.00',
@@ -99,6 +100,29 @@ const detail: Detail = {
 };
 
 const ok = <T,>(data: T) => Promise.resolve({ ok: true as const, data });
+
+/** One step time event of step 2 (TASK-204), as SPKDetail receives it. */
+const timeEvent = (change: Partial<StepTimeEventView> = {}): StepTimeEventView => ({
+  id: 9,
+  stepId: 2,
+  sequenceNo: 2,
+  stepName: 'Part Purchase',
+  attemptNo: 1,
+  event: 'Start',
+  at: '2026-11-03T02:30:00Z',
+  recordedAt: '2026-11-03T02:30:00Z',
+  originalAt: null,
+  pauseReason: null,
+  note: null,
+  enteredLate: false,
+  clockFlag: false,
+  recordedLate: false,
+  actor: { name: 'Agus', role: 'Field_Coordinator' },
+  onBehalfOf: null,
+  corrections: [],
+  correctable: false,
+  ...change,
+});
 
 async function show(getDetail = vi.fn(() => ok({ detail }))) {
   await act(async () => {
@@ -198,6 +222,89 @@ describe('SPKDetail (REQ-SPK-011, DEC-127)', () => {
     expect(screen.queryByText(/Report reference/)).toBeNull();
     expect(screen.queryByText('Planned day')).toBeNull();
     expect(screen.queryByText('Work location')).toBeNull();
+  });
+
+  it('REQ-ENG-012 DEC-152 Open step shows when the step lists an execute action', async () => {
+    const startable: Detail = {
+      ...detail,
+      steps: detail.steps.map((step) =>
+        step.sequenceNo === 2 ? { ...step, allowedActions: ['start', 'startEarlier'] } : step,
+      ),
+    };
+    await show(vi.fn(() => ok({ detail: startable })));
+    const links = screen.getAllByRole('link', { name: 'Open step' });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/spk/9/steps/2']);
+  });
+
+  it('REQ-ENG-014 DEC-152 Correct time shows only when a time event is correctable, and opens the dialog', async () => {
+    const corrected: Detail = { ...detail, timeEvents: [timeEvent({ correctable: true })] };
+    await act(async () => {
+      render(
+        <SpkDetail
+          api={{ getDetail: vi.fn(() => ok({ detail: corrected })) } as unknown as SpksApi}
+          steps={{ correctTime: vi.fn() }}
+          id={9}
+          navigate={vi.fn()}
+        />,
+      );
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Correct time' }));
+    expect(screen.getByRole('dialog', { name: 'Correct step time' })).toBeTruthy();
+    cleanup();
+    await show(vi.fn(() => ok({ detail: { ...detail, timeEvents: [timeEvent({ correctable: false })] } })));
+    expect(screen.queryByRole('button', { name: 'Correct time' })).toBeNull();
+  });
+
+  it('REQ-SPK-011 DEC-153 History merges approvals, step time events and corrections, newest first', async () => {
+    const withTimes: Detail = {
+      ...detail,
+      timeEvents: [
+        timeEvent({
+          id: 1,
+          event: 'Open',
+          at: '2026-11-03T01:02:11Z',
+          actor: null,
+        }),
+        timeEvent({
+          id: 2,
+          event: 'Start',
+          at: '2026-11-03T02:22:00Z',
+          enteredLate: true,
+          note: 'Forgot to press Start',
+          onBehalfOf: 'Bengkel Maju',
+          corrections: [
+            {
+              oldAt: '2026-11-03T02:30:00Z',
+              newAt: '2026-11-03T02:22:00Z',
+              reason: 'Started on the hour',
+              by: { name: 'Yusuf', role: 'System_Admin' },
+              correctedAt: '2026-11-03T05:00:00Z',
+            },
+          ],
+        }),
+        timeEvent({
+          id: 3,
+          event: 'Pause',
+          at: '2026-11-03T03:00:00Z',
+          pauseReason: 'Break_Shift_End',
+          recordedLate: true,
+          clockFlag: true,
+        }),
+      ],
+    };
+    await show(vi.fn(() => ok({ detail: withTimes })));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: 'History' }));
+    });
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      '2026-11-03 12:00:00System Admin YusufCorrected the Start of step 2 Part Purchase from 09:30:00 to 09:22:00: Started on the hour',
+      '2026-11-03 10:00:00Field Coordinator AgusPaused step 2 Part Purchase: Break or shift ended · recorded later (offline) · phone clock off by more than 10 minutes',
+      '2026-11-03 09:22:00Field Coordinator AgusStarted step 2 Part Purchase from 09:22:00: Forgot to press Start for Bengkel Maju',
+      '2026-11-03 08:02:11SystemOpened step 2 Part Purchase',
+      '2026-11-02 16:40:12Supervisor Budi S.Approved creation',
+      '2026-11-02 15:12:03Planner SariSubmitted for approval',
+    ]);
   });
 
   it('REQ-SPK-011 an SPK that does not exist shows the sentence', async () => {

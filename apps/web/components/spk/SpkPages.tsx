@@ -4,6 +4,7 @@ import type { SpkTab } from '@bmi/shared';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import { spksApi } from '../../lib/spks-api';
+import { stepsApi } from '../../lib/steps-api';
 import { CreateSpk } from './CreateSpk';
 import { SpkDetail } from './SpkDetail';
 import { SpkList } from './SpkList';
@@ -21,7 +22,8 @@ export function SpkListPage({ tab }: { tab?: SpkTab }) {
 }
 
 export function SpkDetailPage({ id }: { id: number }) {
-  return <SpkDetail {...useWiring()} id={id} />;
+  const steps = useMemo(() => stepsApi(), []);
+  return <SpkDetail {...useWiring()} steps={steps} id={id} />;
 }
 
 export function NewSpkPage({ vehicleId }: { vehicleId: number | null }) {

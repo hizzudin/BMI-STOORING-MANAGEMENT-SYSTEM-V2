@@ -27,7 +27,8 @@ export function timeEventView(
     note: event.note,
     enteredLate: event.enteredLate,
     clockFlag: event.clockFlag,
-    recordedLate: recordedLate(event.eventAt, event.recordedAt),
+    // An entered start is back-dated on purpose (REQ-ENG-014); only an offline action is "late".
+    recordedLate: !event.enteredLate && recordedLate(event.eventAt, event.recordedAt),
     actor: event.actor,
     onBehalfOf: event.onBehalfOf,
     corrections: event.corrections.map((c) => ({

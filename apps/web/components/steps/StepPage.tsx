@@ -103,7 +103,8 @@ export function StepPage({
   const can = (action: (typeof allowedActions)[number]) => allowedActions.includes(action);
   const executors = [...step.executorRoles.map(roleText), 'System Admin'];
   const readOnlyFor =
-    step.assignee && !allowedActions.some((action) => action !== 'correctTime')
+    step.assignee &&
+    !allowedActions.some((action) => action !== 'correctTime' && action !== 'assign')
       ? step.assignee
       : null;
 

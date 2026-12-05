@@ -209,6 +209,11 @@ describe('TASK-204 the shared step page (DEC-152)', () => {
     expect(screen.queryByRole('button', { name: 'Start work' })).toBeNull();
   });
 
+  it('DEC-153 DEC-156 a Planner who may assign still reads the step held by someone else as read only', async () => {
+    await show(workspace({ assignee: { name: 'Agus', role: 'Mechanic' } }, ['assign']));
+    expect(screen.getByText('Assigned to Mechanic Agus. Read only.')).toBeTruthy();
+  });
+
   it('REQ-ENG-002 Submit step submits and goes back to the SPK', async () => {
     const { api, navigate } = await show(running);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Submit step' })));

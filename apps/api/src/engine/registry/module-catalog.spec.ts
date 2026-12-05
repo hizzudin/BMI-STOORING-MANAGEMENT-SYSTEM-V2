@@ -58,6 +58,10 @@ describe('TASK-203 module contract (REQ-REG-006, DEC-148, DEC-149)', () => {
           gateways.log.push('submit');
           return Promise.resolve();
         },
+        onVerify: (c, gateways) => {
+          gateways.log.push(`verify by ${c.verifiedBy}`);
+          return Promise.resolve();
+        },
       },
       gateways: (handle) => {
         expect(handle).toBe(tx);
@@ -67,13 +71,17 @@ describe('TASK-203 module contract (REQ-REG-006, DEC-148, DEC-149)', () => {
     const hooks = registered.bind(tx);
     expect(await hooks.validate(ctx)).toEqual({ status: 409, sentence: 'Taken.' });
     await hooks.submit(ctx);
-    expect(calls).toEqual(['validate', 'submit']);
+    await hooks.verify({ ...ctx, verifiedBy: 3, selfVerified: false, note: null });
+    expect(calls).toEqual(['validate', 'submit', 'verify by 3']);
   });
 
   it('REQ-REG-006 module contract: a contract without hooks validates to null and submits nothing', async () => {
     const hooks = defineModule({ contract: contract('Plain'), gateways: () => undefined }).bind(tx);
     expect(await hooks.validate(ctx)).toBeNull();
     await expect(hooks.submit(ctx)).resolves.toBeUndefined();
+    await expect(
+      hooks.verify({ ...ctx, verifiedBy: 3, selfVerified: false, note: null }),
+    ).resolves.toBeUndefined();
   });
 
   it('REQ-REG-006 module contract: the catalog answers the execute capability of a code, null without code', () => {

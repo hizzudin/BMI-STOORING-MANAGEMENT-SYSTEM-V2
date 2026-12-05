@@ -4,6 +4,7 @@ import type {
   ModuleRefusal,
   SubmitContext,
   TxHandle,
+  VerifyContext,
 } from '../ports/registry.js';
 
 /**
@@ -22,6 +23,11 @@ export interface ModuleContract<G = void> {
   validateSubmit?(ctx: SubmitContext, gateways: G): Promise<ModuleRefusal | null>;
   /** The module's TX; database work only, through `G` (DEC-149). A throw rolls the submit back. */
   onSubmit?(ctx: SubmitContext, gateways: G): Promise<void>;
+  /**
+   * DEC-155 [1]: runs inside the verify transaction after the step is Verified; a throw rolls the
+   * verify back. Rows it locks come after the SPK and its steps.
+   */
+  onVerify?(ctx: VerifyContext, gateways: G): Promise<void>;
 }
 
 /** A contract with its gateway type erased: what the catalog holds. */
@@ -46,6 +52,7 @@ export function defineModule<G>(module: {
       return {
         validate: (ctx) => contract.validateSubmit?.(ctx, bound) ?? Promise.resolve(null),
         submit: (ctx) => contract.onSubmit?.(ctx, bound) ?? Promise.resolve(),
+        verify: (ctx) => contract.onVerify?.(ctx, bound) ?? Promise.resolve(),
       };
     },
   };

@@ -18,6 +18,14 @@ export interface SubmitContext {
   now: Date;
 }
 
+/** DEC-155 [1]: what a module's verify hook receives: the submit context plus the decision. */
+export interface VerifyContext extends SubmitContext {
+  verifiedBy: number;
+  /** BR-03: the submitter verified its own step in Setup mode. */
+  selfVerified: boolean;
+  note: string | null;
+}
+
 /** A module's refusal of a submit: 400 for the input, 409 for a state another action changed. */
 export interface ModuleRefusal {
   status: 400 | 409;
@@ -28,6 +36,8 @@ export interface ModuleRefusal {
 export interface BoundHooks {
   validate(ctx: SubmitContext): Promise<ModuleRefusal | null>;
   submit(ctx: SubmitContext): Promise<void>;
+  /** DEC-155 [1]: a no-op when the module declares no onVerify. */
+  verify(ctx: VerifyContext): Promise<void>;
 }
 
 export type BoundHooksFactory = (tx: TxHandle) => BoundHooks;

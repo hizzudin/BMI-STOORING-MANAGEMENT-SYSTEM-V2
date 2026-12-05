@@ -286,9 +286,7 @@ describe('TASK-205 AC-ENG-005 REQ-ENG-015 Return with a note starts a new attemp
       key(),
     );
     expect(response.status).toBe(400);
-    expect(await messageOf(response)).toBe(
-      'A step cannot start before it opened or was returned.',
-    );
+    expect(await messageOf(response)).toBe('A step cannot start before it opened or was returned.');
   });
 
   it('REQ-ENG-015 a correction across the Return is refused both ways', async () => {
@@ -574,14 +572,10 @@ describe('TASK-205 REQ-ENG-010 the verification read', () => {
     );
     expect(paused.status).toBe(200);
     await engine.at(clock, '2026-12-05 13:20');
-    expect((await stepAction(engine, 'joko', spkId, stepId, 'resume', {}, key())).status).toBe(
-      200,
-    );
+    expect((await stepAction(engine, 'joko', spkId, stepId, 'resume', {}, key())).status).toBe(200);
     await engine.at(clock, '2026-12-05 13:30');
     await submit('joko', spkId, stepId);
-    expect((await giveBack('rina', spkId, stepId, { note: 'Add the invoice.' })).status).toBe(
-      200,
-    );
+    expect((await giveBack('rina', spkId, stepId, { note: 'Add the invoice.' })).status).toBe(200);
     await engine.at(clock, '2026-12-05 14:00');
     await start('joko', spkId, stepId);
     await engine.at(clock, '2026-12-05 14:15');

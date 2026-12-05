@@ -170,7 +170,10 @@ export interface StepGateway {
   /** REQ-FUP-009: attached files are never expired. */
   attachFiles(fileIds: readonly number[], at: Date): Promise<void>;
   /** REQ-ENG-005: Submitted to Verified with the verifier and the Setup-mode mark (BR-03). */
-  markVerified(stepId: number, verified: { by: number; at: Date; selfVerified: boolean }): Promise<void>;
+  markVerified(
+    stepId: number,
+    verified: { by: number; at: Date; selfVerified: boolean },
+  ): Promise<void>;
   /**
    * REQ-ENG-005, REQ-ENG-015: Submitted to Open in a new attempt with the return note; the next
    * attempt needs Start again. Returns the new attempt number.

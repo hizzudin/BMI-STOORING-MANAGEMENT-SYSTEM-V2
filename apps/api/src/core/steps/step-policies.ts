@@ -166,7 +166,10 @@ export function stepPolicies(
     // BR-03, REQ-ENG-007, DEC-154: never the last submitter, except in Setup mode.
     verify: {
       anyOf: ['step.verify'],
-      rules: [asRule(verifyConflict), notOwnWork((item) => item.executedBy, STEP_MESSAGES.ownSubmit)],
+      rules: [
+        asRule(verifyConflict),
+        notOwnWork((item) => item.executedBy, STEP_MESSAGES.ownSubmit),
+      ],
     },
     // DEC-154: the executor may return its own step.
     return: { anyOf: ['step.verify'], rules: [asRule(verifyConflict)] },

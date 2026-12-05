@@ -200,14 +200,19 @@ describe('TASK-206 assign, reassign, claim and release a step (REQ-ENG-011)', ()
   it('REQ-ENG-011 the assignee list is the active executors and the System Admin, without the current assignee', async () => {
     const { spkId, stepIds } = await spkWith();
     const step = stepIds[0] ?? fail();
-    const listOf = async () => {
+    const read = async () => {
       const response = await assignees('rina', spkId, step);
       expect(response.status).toBe(200);
-      return ((await response.json()) as StepAssignees).users;
+      return (await response.json()) as StepAssignees;
     };
-    expect((await listOf()).map((u) => u.name)).toEqual(['Agus', 'Dedi', 'Yusuf Admin']);
+    const unassigned = await read();
+    expect(unassigned.users.map((u) => u.name)).toEqual(['Agus', 'Dedi', 'Yusuf Admin']);
+    expect(unassigned.assignee).toBeNull();
     await holdBy(step, id.agus ?? 0);
-    expect((await listOf()).map((u) => u.name)).toEqual(['Dedi', 'Yusuf Admin']);
+    const held = await read();
+    expect(held.users.map((u) => u.name)).toEqual(['Dedi', 'Yusuf Admin']);
+    // DEC-158: the dialog sends this id as expectedAssigneeId.
+    expect(held.assignee).toEqual({ id: id.agus, name: 'Agus', role: 'Mechanic' });
   });
 
   it('DEC-157 [3] without the module capability on the Mechanic role Dedi is not listed and assigning him is 400', async () => {

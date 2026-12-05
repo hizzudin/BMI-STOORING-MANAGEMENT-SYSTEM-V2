@@ -258,8 +258,11 @@ export const StepReleaseRequestSchema = z.strictObject({
 export type StepReleaseRequest = z.infer<typeof StepReleaseRequestSchema>;
 
 /** DEC-156, DEC-157 [3]: the users the AssignStep dialog offers. */
+const StepUserSchema = z.object({ id: z.number().int(), name: z.string(), role: z.enum(ROLES) });
+/** DEC-156, DEC-158: who may be named, and the holder as read with the list (null: unassigned). */
 export const StepAssigneesSchema = z.object({
-  users: z.array(z.object({ id: z.number().int(), name: z.string(), role: z.enum(ROLES) })),
+  users: z.array(StepUserSchema),
+  assignee: StepUserSchema.nullable(),
 });
 export type StepAssignees = z.infer<typeof StepAssigneesSchema>;
 

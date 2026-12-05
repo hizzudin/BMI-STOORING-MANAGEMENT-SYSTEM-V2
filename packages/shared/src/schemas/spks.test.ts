@@ -15,6 +15,7 @@ import {
   ASSIGNABLE_STEP,
   StepAssignRequestSchema,
   StepReleaseRequestSchema,
+  StepAssigneesSchema,
 } from './spks.js';
 
 const draft = {
@@ -238,6 +239,16 @@ describe('REQ-ENG-011 DEC-156 assign and release a step', () => {
       StepAssignRequestSchema.parse({ userId: 3, expectedAssigneeId: 2, reason }).reason;
     expect(parse('  ')).toBeUndefined();
     expect(parse(' Sick ')).toBe('Sick');
+  });
+
+  it('DEC-158 the assignee list names the current assignee with its id, or null', () => {
+    const user = { id: 3, name: 'Dedi', role: 'Mechanic' };
+    expect(StepAssigneesSchema.safeParse({ users: [user], assignee: null }).success).toBe(true);
+    expect(
+      StepAssigneesSchema.parse({ users: [], assignee: { id: 2, name: 'Agus', role: 'Mechanic' } })
+        .assignee?.id,
+    ).toBe(2);
+    expect(StepAssigneesSchema.safeParse({ users: [user] }).success).toBe(false);
   });
 
   it('DEC-156 a release needs a reason', () => {

@@ -75,6 +75,11 @@ export class StepAssignService {
         users: users
           .filter((user) => user.id !== step.assignedTo)
           .sort((a, b) => rank(a.role) - rank(b.role) || a.name.localeCompare(b.name)),
+        // DEC-158: the holder as read with the list; the dialog sends its id back.
+        assignee:
+          step.assignedTo === null || step.assigneeRole === null
+            ? null
+            : { id: step.assignedTo, name: step.assigneeName ?? '', role: step.assigneeRole },
       };
     });
   }

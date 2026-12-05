@@ -2015,6 +2015,12 @@ export interface components {
                 /** @enum {string} */
                 role: "Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting";
             }[];
+            assignee: {
+                id: number;
+                name: string;
+                /** @enum {string} */
+                role: "Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting";
+            } | null;
         };
         StepDecisionResponse: {
             spk: {

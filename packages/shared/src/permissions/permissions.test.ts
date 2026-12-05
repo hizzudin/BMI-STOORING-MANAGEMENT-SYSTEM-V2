@@ -3,6 +3,7 @@ import type { Role } from '../enums/index.js';
 import {
   defaultRolePermissions,
   menuFor,
+  passesAssigneeCheck,
   passesExecutorCheck,
   PERMISSION_CODES,
   type PermissionCode,
@@ -39,6 +40,20 @@ describe('2.4 permission catalogue and 2.2 default matrix', () => {
     ] as const) {
       expect(codes.has(code)).toBe(true);
     }
+  });
+
+  it('DEC-152 step.correct_time is granted to the System Admin only and locked for every role', () => {
+    expect(rows).toHaveLength(450);
+    expect(cell('System_Admin', 'step.correct_time')).toMatchObject({
+      allowed: true,
+      isLocked: true,
+    });
+    for (const role of ['Planner', 'Mechanic', 'Supervisor', 'GM', 'Field_Coordinator'] as const) {
+      expect(cell(role, 'step.correct_time')).toMatchObject({ allowed: false, isLocked: true });
+    }
+    expect(
+      rows.filter((r) => r.permissionCode === 'step.correct_time' && r.allowed).map((r) => r.role),
+    ).toEqual(['System_Admin']);
   });
 
   it('REQ-BRK-004 only Planners hold the urgent report pop-up', () => {
@@ -232,5 +247,13 @@ describe('DEC-146 step execution', () => {
 
   it('REQ-ENG-003 RL-3 DEC-08 the System Admin passes the executor check of any step', () => {
     expect(passesExecutorCheck('System_Admin', ['Mechanic'])).toBe(true);
+  });
+
+  it('DEC-153 RL-3 only the assignee or the System Admin acts on an assigned step; an unassigned one is open', () => {
+    expect(passesAssigneeCheck('Mechanic', 7, null)).toBe(true);
+    expect(passesAssigneeCheck('Mechanic', 7, 7)).toBe(true);
+    expect(passesAssigneeCheck('Mechanic', 8, 7)).toBe(false);
+    expect(passesAssigneeCheck('System_Admin', 1, 7)).toBe(true);
+    expect(passesAssigneeCheck(null, 7, 3)).toBe(false);
   });
 });

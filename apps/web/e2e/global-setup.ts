@@ -101,6 +101,15 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
       role: 'Supervisor',
       mustChangePassword: false,
     },
+    {
+      // TASK-204: the executor of the FLW-MEC-07 step.
+      key: 'mechanic',
+      name: 'Agus E2E',
+      email: 'agus@e2e.test',
+      password: password(),
+      role: 'Mechanic',
+      mustChangePassword: false,
+    },
   ];
   const serialized = JSON.stringify(accounts);
   execFileSync('pnpm', ['--filter', '@bmi/api', 'e2e:db'], {

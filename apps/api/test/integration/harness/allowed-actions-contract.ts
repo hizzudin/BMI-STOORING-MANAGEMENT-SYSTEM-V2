@@ -15,9 +15,14 @@ export interface ContractCase<Action extends string> {
 
 const FORBIDDEN = 403;
 
+/**
+ * `refusals`: the statuses that count as refused. 403 for every record type; the step record type
+ * also answers 409 for a state conflict of its time actions (TASK-204, DEC-153 review 5).
+ */
 export async function findContractBreaks<Action extends string>(
   actions: readonly Action[],
   cases: readonly ContractCase<Action>[],
+  refusals: readonly number[] = [FORBIDDEN],
 ): Promise<string[]> {
   const breaks: string[] = [];
   for (const { label, listed, send } of cases) {
@@ -31,7 +36,7 @@ export async function findContractBreaks<Action extends string>(
       if (offered.has(action) && !accepted) {
         breaks.push(`${label}: "${action}" is listed but the API answered ${status}`);
       }
-      if (!offered.has(action) && status !== FORBIDDEN) {
+      if (!offered.has(action) && !refusals.includes(status)) {
         breaks.push(`${label}: "${action}" is not listed but the API answered ${status}`);
       }
     }

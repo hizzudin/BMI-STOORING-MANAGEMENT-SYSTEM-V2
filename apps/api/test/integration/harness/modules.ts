@@ -102,6 +102,11 @@ export interface EngineApp {
   /** Signs a new account of that role in and keeps its token under `key`. */
   account(key: string, role: Role): Promise<number>;
   auth(key: string): { authorization: string };
+  /**
+   * TASK-204: moves the fake clock to a WIB time and signs every account in again, because the
+   * 5-minute access tokens are checked against the same clock.
+   */
+  at(clock: FakeClock, time: string): Promise<void>;
 }
 
 /** The API on the given module list, in Live mode (DEC-56), with its accounts signed in by phone. */
@@ -132,20 +137,28 @@ export async function startEngineApp(
   await app.listen(0);
   const baseUrl = await app.getUrl();
   const tokens = new Map<string, string>();
+  const credentials = new Map<string, { email: string; password: string }>();
+  const signIn = async (key: string) => {
+    const response = await postJson(baseUrl, '/auth/sign-in', {
+      ...credentials.get(key),
+      client: 'mobile',
+    });
+    tokens.set(key, ((await response.json()) as { accessToken: string }).accessToken);
+  };
   return {
     app,
     baseUrl,
     async account(key, role) {
       const created = await insertAccount({ role });
-      const response = await postJson(baseUrl, '/auth/sign-in', {
-        email: created.email,
-        password: created.password,
-        client: 'mobile',
-      });
-      tokens.set(key, ((await response.json()) as { accessToken: string }).accessToken);
+      credentials.set(key, { email: created.email, password: created.password });
+      await signIn(key);
       return created.id;
     },
     auth: (key) => ({ authorization: `Bearer ${tokens.get(key)}` }),
+    async at(clock, time) {
+      clock.setWib(time);
+      for (const key of credentials.keys()) await signIn(key);
+    },
   };
 }
 
@@ -186,6 +199,8 @@ export async function insertSpkWithSteps(
   status = 'Active',
   executorRoles: readonly Role[] = ['Mechanic'],
   stepConfig: unknown = {},
+  // An early fixed time, before any test's fake clock, so a Start at the clock is never earlier.
+  openedAt: Date = new Date('2026-01-01T00:00:00Z'),
 ): Promise<{ spkId: number; stepIds: number[] }> {
   spkSequence += 1;
   const { rows } = await testPool().query<{ id: string }>(
@@ -209,11 +224,18 @@ export async function insertSpkWithSteps(
         module,
         `{${executorRoles.join(',')}}`,
         open ? 'Open' : 'Locked',
-        open ? new Date() : null,
+        open ? openedAt : null,
         JSON.stringify(stepConfig),
       ],
     );
     stepIds.push(Number(step[0]?.id));
+    // TASK-204: an opened step has its Open event (DEC-87), as approve and the engine write it.
+    if (open) {
+      await testPool().query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at) VALUES ($1, 1, 'Open', $2, $2)`,
+        [step[0]?.id, openedAt],
+      );
+    }
   }
   await testPool().query(`UPDATE spks SET status = $2 WHERE id = $1`, [spkId, status]);
   return { spkId, stepIds };
@@ -239,4 +261,36 @@ export async function stepStatus(stepId: number): Promise<string> {
     [stepId],
   );
   return rows[0]?.status ?? '';
+}
+
+/** TASK-204: a step time action through its engine route (start, start-earlier, pause, resume). */
+export const stepAction = (
+  engine: EngineApp,
+  who: string,
+  spkId: number,
+  stepId: number,
+  action: 'start' | 'start-earlier' | 'pause' | 'resume' | 'time-corrections',
+  body: unknown,
+  key: string,
+) =>
+  fetch(`${engine.baseUrl}/spks/${spkId}/steps/${stepId}/${action}`, {
+    method: 'POST',
+    headers: { ...engine.auth(who), 'Content-Type': 'application/json', 'Idempotency-Key': key },
+    body: JSON.stringify(body),
+  });
+
+/** TASK-204 (DEC-152): a step that tracks work time is started before it is submitted. */
+export async function startStep(
+  engine: EngineApp,
+  who: string,
+  spkId: number,
+  stepId: number,
+  key: string,
+): Promise<void> {
+  const response = await stepAction(engine, who, spkId, stepId, 'start', {}, key);
+  if (response.status !== 200) {
+    throw new Error(
+      `Start of step ${stepId} answered ${response.status}: ${await response.text()}`,
+    );
+  }
 }

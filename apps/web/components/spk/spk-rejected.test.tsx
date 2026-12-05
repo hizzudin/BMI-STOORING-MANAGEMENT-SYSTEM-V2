@@ -61,6 +61,7 @@ const rejected: Detail = {
       selfApproved: false,
     },
   ],
+  timeEvents: [],
   costs: { labor: '0.00', parts: '0.00', document: '0.00', stooring: '0.00', total: '0.00' },
 };
 

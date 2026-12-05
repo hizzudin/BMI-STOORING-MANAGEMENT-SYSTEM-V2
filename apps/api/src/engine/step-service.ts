@@ -1,6 +1,7 @@
 import {
   SPK_MACHINE,
   STEP_MACHINE,
+  stepState,
   transition,
   type AsgStatus,
   type SpkStatus,
@@ -9,6 +10,7 @@ import {
 } from '@bmi/shared';
 import { ActionRefusedError, assertAllowed, NOT_ALLOWED, type Actor } from '../core/iam/actions.js';
 import { runIdempotent, type IdempotentResponse } from '../core/idempotency/run-idempotent.js';
+import { stepDurations } from '../core/steps/step-time.js';
 import type { ClockPort } from '../ports/clock.js';
 import type {
   EngineFileRow,
@@ -19,45 +21,27 @@ import type {
 import type { IdempotentRequest } from '../ports/idempotency.js';
 import type { ModuleCatalog } from '../ports/registry.js';
 import type { UnitOfWork } from '../ports/unit-of-work.js';
-import { nextToOpen, spkMovesAfterSubmit } from './step-lifecycle.js';
 import {
-  STEP_MESSAGES,
-  stepPolicies,
-  submitConflict,
-  type StepItem,
-} from '../core/steps/step-policies.js';
+  actionTime,
+  assertAfterLastEvent,
+  assertModuleAvailable,
+  asTimeEvents,
+  FailedFileError,
+  lockStep,
+  startSpkIfActive,
+  StepConflictError,
+  stepItemOf,
+  StepInvalidError,
+} from './step-context.js';
+import { nextToOpen, spkMovesAfterSubmit } from './step-lifecycle.js';
+import { STEP_MESSAGES, stepPolicies, submitConflict } from '../core/steps/step-policies.js';
 
-/** HTTP 404. */
-export class StepNotFoundError extends Error {
-  constructor() {
-    super(STEP_MESSAGES.stepNotFound);
-    this.name = 'StepNotFoundError';
-  }
-}
-
-/** HTTP 409: the state of the SPK, the step or a file does not allow the submit now. */
-export class StepConflictError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'StepConflictError';
-  }
-}
-
-/** HTTP 400: the submit names a file it may not use. */
-export class StepInvalidError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'StepInvalidError';
-  }
-}
-
-/** DEC-139: a file that failed for good; its uploader is told after the rollback. */
-export class FailedFileError extends StepInvalidError {
-  constructor(readonly file: EngineFileRow) {
-    super(failedFileSentence(file));
-    this.name = 'FailedFileError';
-  }
-}
+export {
+  FailedFileError,
+  StepConflictError,
+  StepInvalidError,
+  StepNotFoundError,
+} from './step-context.js';
 
 const fileName = (file: EngineFileRow) => file.originalName ?? `file ${file.id}`;
 
@@ -70,16 +54,16 @@ function failedFileSentence(file: EngineFileRow): string {
 /** The verifiers of a submit (REQ-NTF-005 matrix, "Step submitted"). */
 const VERIFIER_ROLES = ['Planner', 'System_Admin'] as const;
 
-const T7 = 'FirstStepStarted';
 const T11 = 'LastStepSubmitted';
 
 /** SM-STEP targets of Open and Submit are stored statuses (never the derived Paused). */
-const stepTo = (from: AsgStatus, event: 'Open' | 'Submit') =>
-  transition(STEP_MACHINE, from, event).to as AsgStatus;
+const stepTo = (step: Pick<EngineStepRow, 'status' | 'paused'>, event: 'Open' | 'Submit') =>
+  transition(STEP_MACHINE, stepState(step), event).to as AsgStatus;
 
 /**
- * TASK-202, specs/design.md 5.25: the engine's step submit (REQ-ENG-001 to 003, BR-05, T7, T11,
- * DEC-139, DEC-145, DEC-146). One transaction under an Idempotency-Key; no module is imported (§8.3).
+ * TASK-202, specs/design.md 5.25, and TASK-204, 5.28: the engine's step submit (REQ-ENG-001 to 003,
+ * BR-05, T7, T11, DEC-139, DEC-145, DEC-146, DEC-152, DEC-153). One transaction under an
+ * Idempotency-Key; no module is imported (§8.3).
  */
 export class StepService {
   private readonly policies: ReturnType<typeof stepPolicies>;
@@ -118,32 +102,28 @@ export class StepService {
     request: StepSubmitRequest,
   ): Promise<{ status: number; body: StepSubmitResponse }> {
     // 1. One lock order: the SPK, its steps, the files.
-    const spk = await gateways.steps.lockSpk(spkId);
-    if (!spk) throw new StepNotFoundError();
-    const steps = await gateways.steps.lockSteps(spkId);
-    const step = steps.find((candidate) => candidate.id === stepId);
-    if (!step) throw new StepNotFoundError();
+    const { spk, steps, step } = await lockStep(gateways, spkId, stepId);
 
-    // 2. The state, then 3. L1 and L2 (REQ-ENG-003).
-    const item: StepItem = {
-      spkStatus: spk.status,
-      module: step.module,
-      status: step.status,
-      executorRoles: step.executorRoles,
-      executeCapability: this.catalog.executeCapabilityOf(step.module),
-    };
+    // 2. The state (409), then 3. L1, L2 (REQ-ENG-003) and the assignee (DEC-153).
+    const item = stepItemOf(spk.status, step, this.catalog);
+    assertModuleAvailable(item, 'submit');
     const conflict = submitConflict(item);
     if (conflict) throw new StepConflictError(conflict);
     assertAllowed(this.policies, actor, item, 'submit');
     const role = actor.user.role;
     if (!role) throw new ActionRefusedError('submit', NOT_ALLOWED);
 
+    // DEC-153: the effective time of the submit (the phone time of an offline action).
+    const now = this.clock.now();
+    const time = actionTime(request, now);
+    const events = await gateways.steps.stepEvents(step.id);
+    assertAfterLastEvent(events, time.at);
+
     // 4. DEC-139, REQ-FUP-006, REQ-FUP-009.
     const fileIds = [...new Set(request.fileIds)].sort((a, b) => a - b);
     await this.checkFiles(gateways, actor, fileIds);
 
     // DEC-149: the module's own hooks, on this transaction; a refusal or a throw rolls it all back.
-    const now = this.clock.now();
     const bind = this.catalog.hooksOf(step.module);
     if (!bind) throw new ActionRefusedError('submit', STEP_MESSAGES.moduleNotAvailable);
     const hooks = bind(gateways.tx);
@@ -154,7 +134,7 @@ export class StepService {
       stepConfig: step.stepConfig,
       actor,
       fileIds,
-      now,
+      now: time.at,
     };
     const refusal = await hooks.validate(context);
     if (refusal) {
@@ -164,33 +144,57 @@ export class StepService {
     }
     await hooks.submit(context);
 
-    // 5. Submitted; only the next Locked step opens (BR-05); the notices.
-    const submitted = stepTo(step.status, 'Submit');
-    await gateways.steps.markSubmitted(step.id, { at: now, by: actor.user.id });
+    // 5. Submitted with its Submit event and cached times (DEC-87); a module without work time
+    // submitted from Open claims an unassigned step (REQ-ENG-017); only the next Locked step opens.
+    const submitted = stepTo(step, 'Submit');
+    const submitEventId = await gateways.steps.appendTimeEvent({
+      stepId: step.id,
+      attemptNo: step.attemptNo,
+      event: 'Submit',
+      at: time.at,
+      recordedAt: now,
+      clockFlag: time.clockFlag,
+      actorId: actor.user.id,
+      ...(request.onBehalfOf ? { onBehalfOf: request.onBehalfOf } : {}),
+    });
+    const durations = step.tracksWorkTime
+      ? stepDurations(
+          [
+            ...asTimeEvents(events),
+            { id: submitEventId, attemptNo: step.attemptNo, event: 'Submit', at: time.at },
+          ],
+          time.at,
+        )
+      : null;
+    await gateways.steps.markSubmitted(step.id, {
+      at: time.at,
+      by: actor.user.id,
+      worked: durations?.workedSeconds ?? null,
+      paused: durations?.pausedSeconds ?? null,
+      claim: step.assignedTo === null ? { userId: actor.user.id, at: time.at } : null,
+    });
     if (fileIds.length > 0) await gateways.steps.attachFiles(fileIds, now);
     let after: EngineStepRow[] = steps.map((s) =>
       s.id === step.id ? { ...s, status: submitted } : s,
     );
     const next = after.find((s) => s.id === nextToOpen(after, step.sequenceNo));
     if (next) {
-      const opened = stepTo(next.status, 'Open');
-      await gateways.steps.open(next.id, now);
+      const opened = stepTo(next, 'Open');
+      await gateways.steps.open(next.id, time.at);
       after = after.map((s) => (s.id === next.id ? { ...s, status: opened } : s));
       await this.notifyOpened(gateways, spk, next);
     }
     await this.notifySubmitted(gateways, spk, step);
 
-    // 6. T7, then T11, each through SM-SPK with its own version and audit record.
-    let status: SpkStatus = spk.status;
-    let version = spk.version;
-    for (const target of spkMovesAfterSubmit(spk.status, after)) {
-      const event = target === 'In_Progress' ? T7 : T11;
-      const to = transition(SPK_MACHINE, status, event).to;
-      await gateways.steps.moveSpk(spk.id, version, to, event === T7 ? now : undefined);
+    // 6. T7 (only a module without work time can still reach it here, DEC-152), then T11.
+    let { status, version } = await startSpkIfActive(gateways, spk, actor, time.at);
+    if (spkMovesAfterSubmit(status, after).includes('Pending_Verification')) {
+      const to: SpkStatus = transition(SPK_MACHINE, status, T11).to;
+      await gateways.steps.moveSpk(spk.id, version, to);
       await gateways.audit.write({
         entity: 'spk',
         entityId: spk.id,
-        action: event === T7 ? 'start' : 'request_verification',
+        action: 'request_verification',
         before: { status },
         after: { status: to },
         userId: actor.user.id,
@@ -206,7 +210,15 @@ export class StepService {
       entityId: step.id,
       action: 'step_submit',
       before: { status: step.status },
-      after: { status: submitted, fileIds },
+      after: {
+        status: submitted,
+        fileIds,
+        at: time.at.toISOString(),
+        recordedAt: now.toISOString(),
+        deviceNow: time.deviceNow?.toISOString() ?? null,
+        clockFlag: time.clockFlag,
+        onBehalfOf: request.onBehalfOf ?? null,
+      },
       userId: actor.user.id,
       userRole: role,
     });
@@ -231,7 +243,7 @@ export class StepService {
     const usable = files.filter((file) => file.uploadedBy === actor.user.id && !file.attachedAt);
     if (usable.length !== fileIds.length) throw new StepInvalidError(STEP_MESSAGES.fileNotUsable);
     const failed = usable.find((file) => file.status === 'Rejected' || file.status === 'Expired');
-    if (failed) throw new FailedFileError(failed);
+    if (failed) throw new FailedFileError(failed, failedFileSentence(failed));
     if (usable.some((file) => file.status === 'Pending')) {
       throw new StepConflictError(STEP_MESSAGES.pendingFile);
     }

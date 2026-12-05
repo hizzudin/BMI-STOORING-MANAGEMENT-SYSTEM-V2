@@ -39,6 +39,9 @@ const PATHS = {
   previous: 'M15 6l-6 6 6 6',
   next: 'M9 6l6 6-6 6',
   minus: 'M5 12h14',
+  // TASK-204: Start work and Resume (play), Pause (pause), as on the step artboards.
+  play: 'M8 5v14l11-7z',
+  pause: 'M8 5v14M16 5v14',
 } as const;
 
 export type IconName = keyof typeof PATHS;

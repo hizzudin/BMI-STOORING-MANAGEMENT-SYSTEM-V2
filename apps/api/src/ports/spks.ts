@@ -10,6 +10,7 @@ import type {
   VehicleStatus,
 } from '@bmi/shared';
 import type { AuditGateway } from './accounts.js';
+import type { StepTimeFacts, StoredTimeEvent } from './engine.js';
 import type { IdempotencyGateway } from './idempotency.js';
 import type { NotificationGateway } from './notifications.js';
 import type { DocumentNumberGateway } from './numbering.js';
@@ -126,7 +127,7 @@ export interface PersonRow {
 }
 
 /** One step as SPKList and SPKDetail need it. */
-export interface SpkStepRow {
+export interface SpkStepRow extends StepTimeFacts {
   id: number;
   sequenceNo: number;
   /** assignment_modules.code: decides the step's execute capability (DEC-146). */
@@ -140,6 +141,9 @@ export interface SpkStepRow {
   submittedAt: Date | null;
   verifiedAt: Date | null;
   verifiedBy: PersonRow | null;
+  /** TASK-204 (DEC-95, DEC-153): what the step policies read. */
+  assignedTo: number | null;
+  tracksWorkTime: boolean;
 }
 
 /** SPKList: the SPK, its creator and its current step (DEC-147, `currentStepOf`). */
@@ -164,6 +168,8 @@ export interface SpkDetailRow extends SpkRow {
   creator: PersonRow;
   steps: SpkStepRow[];
   approvals: SpkApprovalRow[];
+  /** TASK-204: every step's time log, by step, attempt and id, at its effective time. */
+  timeEvents: StoredTimeEvent[];
   /** NUMERIC(14,2) as decimal strings. */
   costs: { labor: string; parts: string; document: string; stooring: string };
 }

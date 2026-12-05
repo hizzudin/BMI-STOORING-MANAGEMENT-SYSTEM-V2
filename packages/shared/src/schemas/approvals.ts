@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ROLES, SPK_CATEGORIES, SPK_STATUSES } from '../enums/index.js';
-import { PersonSchema, SPK_PRIORITIES } from './spks.js';
+import { PersonSchema } from './person.js';
+import { SPK_PRIORITIES } from './spks.js';
 
 /**
  * REQ-APR-002, DEC-128: the approval kinds the Surat Perintah Kerja tab lists. Phase 1 builds

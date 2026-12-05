@@ -21,6 +21,11 @@ export class FakeClock implements ClockPort {
     return wibCalendarDay(this.instant);
   }
 
+  /** TASK-204: jump to a WIB time of the AC, `clock.setWib('2026-11-04 11:25')`. */
+  setWib(time: string): void {
+    this.instant = FakeClock.atWib(time).now();
+  }
+
   advanceMinutes(minutes: number): void {
     this.instant = new Date(this.instant.getTime() + minutes * MS_PER_MINUTE);
   }

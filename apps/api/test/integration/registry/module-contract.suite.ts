@@ -4,6 +4,7 @@ import type { RegisteredModule } from '../../../src/engine/module-contract.js';
 import { testPool } from '../harness/database.js';
 import { FakeClock } from '../harness/fake-clock.js';
 import {
+  startStep,
   insertModuleRow,
   insertSpkWithSteps,
   insertVehicle,
@@ -153,6 +154,17 @@ export function runModuleContractSuite({
           row.executorRoles,
           fixture.stepConfig,
         );
+        // TASK-204 (DEC-152): a module that tracks work time is started by its executor first.
+        if (row.tracksWorkTime) {
+          keys += 1;
+          await startStep(
+            engine,
+            executor,
+            refused.spkId,
+            refused.stepIds[0] ?? 0,
+            `contract-start-${code}-${keys}`,
+          );
+        }
         if (other) {
           keys += 1;
           const response = await submitStep(
@@ -177,6 +189,16 @@ export function runModuleContractSuite({
           row.executorRoles,
           fixture.stepConfig,
         );
+        if (row.tracksWorkTime) {
+          keys += 1;
+          await startStep(
+            engine,
+            executor,
+            spkId,
+            stepIds[0] ?? 0,
+            `contract-start-${code}-${keys}`,
+          );
+        }
         const prepared = (await fixture.prepare?.({
           executorId: executorIds.get(executor) ?? 0,
         })) ?? {

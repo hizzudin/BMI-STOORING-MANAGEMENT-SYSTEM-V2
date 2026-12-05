@@ -10,7 +10,8 @@ export interface E2eAccount {
     | 'systemAdmin'
     | 'driver'
     | 'accounting'
-    | 'supervisor';
+    | 'supervisor'
+    | 'mechanic';
   name: string;
   email: string;
   password: string;

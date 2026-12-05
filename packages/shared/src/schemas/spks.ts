@@ -9,6 +9,8 @@ import {
   SPK_STATUSES,
   VEHICLE_STATUSES,
 } from '../enums/index.js';
+import { PersonSchema } from './person.js';
+import { PAUSE_REASONS, StepTimeEventViewSchema } from './step-time.js';
 import { UNIT_KINDS } from './vehicle-classes.js';
 
 /** REQ-SPK-015, DEC-92: the urgency label of an SPK; Normal is the default. */
@@ -19,8 +21,15 @@ export type SpkPriority = (typeof SPK_PRIORITIES)[number];
 export const SPK_ACTIONS = ['edit', 'submit', 'cancel', 'approverCancel'] as const;
 export type SpkAction = (typeof SPK_ACTIONS)[number];
 
-/** DEC-145, DEC-146: what may be done on one step; verify and the others come with their tasks. */
-export const STEP_ACTIONS = ['submit'] as const;
+/** DEC-145, DEC-152: what may be done on one step; verify and the others come with their tasks. */
+export const STEP_ACTIONS = [
+  'submit',
+  'start',
+  'startEarlier',
+  'pause',
+  'resume',
+  'correctTime',
+] as const;
 export type StepAction = (typeof STEP_ACTIONS)[number];
 
 export const SPKS_PAGE_ACTIONS = ['create'] as const;
@@ -167,9 +176,6 @@ export type SpkCancelRequest = z.infer<typeof SpkCancelRequestSchema>;
 export const SpkApproverCancelRequestSchema = SpkCancelRequestSchema;
 export type SpkApproverCancelRequest = SpkCancelRequest;
 
-/** A person as SPKDetail names them: "Planner Sari". */
-export const PersonSchema = z.object({ name: z.string(), role: z.enum(ROLES).nullable() });
-
 /** REQ-SPK-011, ui.md 7.5 StepCard: one step of the SPK. */
 export const SpkDetailStepSchema = z.object({
   id: z.number().int(),
@@ -186,12 +192,6 @@ export const SpkDetailStepSchema = z.object({
   allowedActions: z.array(z.enum(STEP_ACTIONS)),
 });
 export type SpkDetailStep = z.infer<typeof SpkDetailStepSchema>;
-
-/** DEC-145: `POST /spks/:id/steps/:stepId/submit`, with the ids of the step's files (8.1). */
-export const StepSubmitRequestSchema = z.object({
-  fileIds: z.array(z.number().int().positive()).max(50),
-});
-export type StepSubmitRequest = z.infer<typeof StepSubmitRequestSchema>;
 
 /** The SPK and its steps after the submit (REQ-ENG-002, T7, T11). */
 export const StepSubmitResponseSchema = z.object({
@@ -234,6 +234,8 @@ export const SpkDetailSchema = z.object({
   createdBy: PersonSchema,
   steps: z.array(SpkDetailStepSchema),
   approvals: z.array(SpkDetailApprovalSchema),
+  /** §5.28, DEC-152: the step time log of every step, with corrections. */
+  timeEvents: z.array(StepTimeEventViewSchema),
   /** Money as decimal strings (NUMERIC 14,2): labour, parts, document, stooring and their sum. */
   costs: z.object({
     labor: z.string(),
@@ -247,3 +249,38 @@ export type SpkDetail = z.infer<typeof SpkDetailSchema>;
 
 export const SpkDetailResponseSchema = z.object({ detail: SpkDetailSchema });
 export type SpkDetailResponse = z.infer<typeof SpkDetailResponseSchema>;
+
+/** §5.28: the shared step page (DEC-152), GET /spks/:id/steps/:stepId. */
+export const StepWorkspaceSchema = z.object({
+  spk: z.object({
+    id: z.number().int(),
+    spkNumber: z.string(),
+    licensePlate: z.string(),
+    title: z.string(),
+    status: z.enum(SPK_STATUSES),
+  }),
+  step: z.object({
+    id: z.number().int(),
+    sequenceNo: z.number().int(),
+    stepCount: z.number().int(),
+    name: z.string(),
+    status: z.enum(ASG_STATUSES),
+    executorRoles: z.array(z.enum(ROLES)),
+    assignee: PersonSchema.nullable(),
+    tracksWorkTime: z.boolean(),
+    attemptNo: z.number().int(),
+    /** The Open of attempt 1, or the Return of a later attempt. */
+    attemptStart: z.string().nullable(),
+    startedAt: z.string().nullable(),
+    startEntered: z.boolean(),
+    paused: z
+      .object({ at: z.string(), reason: z.enum(PAUSE_REASONS), note: z.string().nullable() })
+      .nullable(),
+  }),
+  /** The server's time, so the Start earlier choices never trust the browser clock. */
+  serverNow: z.string(),
+  allowedActions: z.array(z.enum(STEP_ACTIONS)),
+});
+export type StepWorkspace = z.infer<typeof StepWorkspaceSchema>;
+export const StepWorkspaceResponseSchema = z.object({ workspace: StepWorkspaceSchema });
+export type StepWorkspaceResponse = z.infer<typeof StepWorkspaceResponseSchema>;

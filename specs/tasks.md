@@ -550,13 +550,13 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-ENG-006"`; `e2e FLW-PLN-09`; `qa` AssignStep, ReleaseStep against their artboards; regression check of SPKDetail
 - [ ] **TASK-207** Step composer in Create SPK: palette, drag and Move up/down, per-step details, live checks [REQ-SPK-004, REQ-SPK-017, REQ-REG-001, REQ-REG-004]
-  - _Scope_: Each module's creation section comes from its registry entry; nothing is hard-coded per module.
+  - _Scope_: Each module's creation section comes from its registry entry; nothing is hard-coded per module. DEC-159: the creation section's free fields and required flag, its lists and the two checks that name a module left to the module tasks, AC-SPK-003 and AC-REG-002 proven with a test module; Save draft and Submit send the whole step list and replace the steps of a Draft or Rejected SPK; assignment_modules.icon (migration 0018); executor roles, Verified by, Optional and the fields under each step card, the CreateSPK artboard corrected.
   - _Acceptance_: AC-SPK-003, AC-REG-001, AC-REG-002, AC-REG-004
-  - _Rules_: DEC-65, DEC-85, DEC-149
+  - _Rules_: DEC-65, DEC-85, DEC-149, DEC-159
   - _Screens touched_: [`CreateSPK`](<../Design Artifact/spk/CreateSPK.html#CreateSPK>) (built in TASK-121; extend and regression-check it), [`CreateSPKFromReport`](<../Design Artifact/spk/CreateSPKFromReport.html#CreateSPKFromReport>) (built later in TASK-610, which shows what this task provides), [`MobileReportBreakdown`](<../Design Artifact/mobile/MobileReportBreakdown.html#MobileReportBreakdown>) (built later in TASK-706, which shows what this task provides), [`CreateSPKFromAlert`](<../Design Artifact/spk/CreateSPKFromAlert.html#CreateSPKFromAlert>) (built later in TASK-607, which shows what this task provides)
   - _Data_: `spk_parts` (§9.7), `spks` (§9.6), `spk_assignments` (§9.6), `assignment_modules` (§9.6)
   - _Journey_: FLW-PLN-01 Create a planned Surat Perintah Kerja
-  - _Read_: `docs/prd/areas/4.1-spk.md` (REQ-SPK-004, REQ-SPK-017); `docs/prd/areas/4.3-reg.md` (REQ-REG-001, REQ-REG-004); `docs/prd/data-model.md` §9.6, §9.7 (spk_parts, spks, spk_assignments, assignment_modules) and §9.13 for the TX named in _Rules_; `PRD.md` for DEC-65, DEC-85, DEC-149 (§2 roles, §3 machines, §5 rules, §8 NFRs, §11 decisions); `docs/prd/ui.md` §7.3 rows and §7.4 key layouts and §7.5–7.6 for CreateSPK, CreateSPKFromReport, MobileReportBreakdown, CreateSPKFromAlert; `docs/prd/ui-action-map.md`: every row of CreateSPK, CreateSPKFromReport, MobileReportBreakdown, CreateSPKFromAlert and the shared controls they cite; `DESIGN.md` and the artboards below (the visual target, DEC-96); `docs/prd/flows.md` FLW-PLN-01 and `specs/tdd-user-journeys.md` for the same IDs
+  - _Read_: `docs/prd/areas/4.1-spk.md` (REQ-SPK-004, REQ-SPK-017); `docs/prd/areas/4.3-reg.md` (REQ-REG-001, REQ-REG-004); `docs/prd/data-model.md` §9.6, §9.7 (spk_parts, spks, spk_assignments, assignment_modules) and §9.13 for the TX named in _Rules_; `PRD.md` for DEC-65, DEC-85, DEC-149, DEC-159 (§2 roles, §3 machines, §5 rules, §8 NFRs, §11 decisions); `docs/prd/ui.md` §7.3 rows and §7.4 key layouts and §7.5–7.6 for CreateSPK, CreateSPKFromReport, MobileReportBreakdown, CreateSPKFromAlert; `docs/prd/ui-action-map.md`: every row of CreateSPK, CreateSPKFromReport, MobileReportBreakdown, CreateSPKFromAlert and the shared controls they cite; `DESIGN.md` and the artboards below (the visual target, DEC-96); `docs/prd/flows.md` FLW-PLN-01 and `specs/tdd-user-journeys.md` for the same IDs
   - _Depends_: TASK-203, TASK-121
   - _Skill_: nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-SPK-003|AC-REG-001|AC-REG-002|AC-REG-004"`; `e2e FLW-PLN-01`; regression check of CreateSPK
@@ -680,7 +680,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "REQ-INV-009"`
 - [ ] **TASK-306** Stock module: issue parts, scope lock, insufficient stock, per-SKU lock, one transaction [REQ-STK-001, REQ-STK-002, REQ-STK-003, REQ-STK-009, REQ-STK-011]
-  - _Scope_: Reference module (§8.3) with Mechanic Action; passes the module contract suite; concurrency tests for stock. DEC-126: also builds PartPicker, the Add part panel of the creation section of the Stock step. DEC-148, DEC-149 (TASK-203 merge review): its migration upserts the Stock registry row (the trial seed already holds a code-less Stock row) and gives the contract suite a submit fixture; it decides the shape and enforcement of scope_rules by a DEC before its row is migrated.
+  - _Scope_: Reference module (§8.3) with Mechanic Action; passes the module contract suite; concurrency tests for stock. DEC-126: also builds PartPicker, the Add part panel of the creation section of the Stock step. DEC-148, DEC-149 (TASK-203 merge review): its migration upserts the Stock registry row (the trial seed already holds a code-less Stock row) and gives the contract suite a submit fixture; it decides the shape and enforcement of scope_rules by a DEC before its row is migrated. DEC-159: the part lines with quantity of the Stock creation section in Create SPK, declared through its registry row; AC-SPK-003 and AC-REG-002 proven again with Stock.
   - _Acceptance_: AC-STK-003
   - _Rules_: BR-02, BR-06, BR-07, NFR-01, NFR-06, TX-03, BR-01, NFR-03, DEC-60, DEC-126
   - _Screens built here (visual target)_: [`Stock`](<../Design Artifact/steps/Stock.html#Stock>), [`PartPicker`](<../Design Artifact/spk/PartPicker.html#PartPicker>)
@@ -714,7 +714,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, postgres-pro, database-optimizer, ecc:postgres-patterns, ecc:database-migrations, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-STK-005"`; `e2e FLW-WHM-02`; `e2e FLW-APR-05`; `qa` StockReversal against their artboards; regression check of StepVerify
 - [ ] **TASK-309** Part Purchase module and screen with shared decimal totals [REQ-PUR-001, REQ-PUR-002, REQ-PUR-003, REQ-PUR-004, REQ-PUR-006, REQ-PUR-007, REQ-PUR-009]
-  - _Scope_: §8.3: line and grand totals use one function from packages/shared with decimal arithmetic.
+  - _Scope_: §8.3: line and grand totals use one function from packages/shared with decimal arithmetic. DEC-159: the parts to buy of its creation section in Create SPK, declared through its registry row.
   - _Acceptance_: AC-PUR-001, AC-PUR-002, AC-PUR-003, AC-PUR-005, AC-PUR-006
   - _Rules_: BR-02, NFR-16, NFR-06, BR-06, TX-21, DEC-58, DEC-60, DEC-61, DEC-62, DEC-63, DEC-64
   - _Screens built here (visual target)_: [`PartPurchase`](<../Design Artifact/steps/PartPurchase.html#PartPurchase>), [`NothingBought`](<../Design Artifact/steps/NothingBought.html#NothingBought>)
@@ -810,7 +810,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-MEC-001|AC-MEC-002|AC-MEC-003|AC-MEC-004|AC-MEC-005"`; `e2e FLW-MEC-01`; `e2e FLW-MEC-02`; `qa` Mechanic, MechanicExternal, SwitchTeam, CatalogPicker against their artboards; regression check of SPKDetail
 - [ ] **TASK-403** Part Check module [REQ-CHK-001, REQ-CHK-002, REQ-CHK-005, REQ-CHK-007]
-  - _Scope_: Unsafe to drive warns and notifies, never blocks.
+  - _Scope_: Unsafe to drive warns and notifies, never blocks. DEC-159: the parts to check of its creation section in Create SPK, declared through its registry row.
   - _Acceptance_: AC-CHK-001
   - _Rules_: DEC-88, DEC-89, BR-07, DEC-99
   - _Screens built here (visual target)_: [`PartCheck`](<../Design Artifact/steps/PartCheck.html#PartCheck>)
@@ -932,7 +932,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-TYR-006"`; `e2e FLW-WHM-09`; `e2e FLW-APR-04`; `qa` TyreCount, TyreCountApproval against their artboards; regression check of StockOpnameReturned, ApprovalsWarehouse
 - [ ] **TASK-507** Tyre lines in the Stock and Part Purchase steps [REQ-STK-006, REQ-PUR-005]
-  - _Scope_: Chosen tyres become Issued to the SPK.
+  - _Scope_: Chosen tyres become Issued to the SPK. DEC-159: the tyre sizes with quantity of the Stock creation section in Create SPK.
   - _Acceptance_: AC-STK-004, AC-SPK-004 (here because it needs a posted goods issue (TASK-308) and an Issued tyre)
   - _Rules_: BR-11
   - _Screens touched_: [`Stock`](<../Design Artifact/steps/Stock.html#Stock>) (built in TASK-306; extend and regression-check it), [`PartPurchase`](<../Design Artifact/steps/PartPurchase.html#PartPurchase>) (built in TASK-309; extend and regression-check it)
@@ -943,7 +943,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-STK-004|AC-SPK-004"`; `e2e FLW-WHM-01`; `e2e FLW-FC-05`; regression check of Stock, PartPurchase
 - [ ] **TASK-508** Part Replacement module on the chassis map: mount, demount, rotate, scrap, snapshot [REQ-PLC-001, REQ-PLC-002, REQ-PLC-003, REQ-PLC-004, REQ-PLC-005, REQ-PLC-006, REQ-PLC-007, REQ-PLC-009, REQ-PLC-014]
-  - _Scope_: No Start or Pause (tracks_work_time false).
+  - _Scope_: No Start or Pause (tracks_work_time false). DEC-159: the Create SPK warning when a Part Replacement step comes before any Stock step (REQ-REG-004), declared through the registry row, never by name in the form.
   - _Acceptance_: AC-TYR-001, AC-PLC-001, AC-PLC-002, AC-PLC-003, AC-PLC-004, AC-PLC-009 (here because it needs a spare swap in the step)
   - _Rules_: BR-01, BR-02, BR-11, NFR-03, TX-09, DEC-07, DEC-95
   - _Screens built here (visual target)_: [`Placement`](<../Design Artifact/steps/Placement.html#Placement>), [`PlacementReplace`](<../Design Artifact/steps/PlacementReplace.html#PlacementReplace>), [`PlacementRotate`](<../Design Artifact/steps/PlacementRotate.html#PlacementRotate>), [`PlacementTrailer`](<../Design Artifact/steps/PlacementTrailer.html#PlacementTrailer>)
@@ -1062,7 +1062,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: ecc:redis-patterns, nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-DOC-001"`; regression check of Documents, VehicleDocuments
 - [ ] **TASK-603** Document module and renewal [REQ-DOC-007, REQ-DOC-010]
-  - _Scope_: Usual validity prefills the new expiry (DEC-80).
+  - _Scope_: Usual validity prefills the new expiry (DEC-80). DEC-159: the vehicle document of its creation section and the at most one Document step check of REQ-REG-004 in Create SPK, declared through its registry row.
   - _Acceptance_: AC-DOC-003 (here because it needs the renewal step and the trip block (TASK-604))
   - _Rules_: BR-02, DEC-80
   - _Screens built here (visual target)_: [`DocStep`](<../Design Artifact/steps/DocStep.html#DocStep>)

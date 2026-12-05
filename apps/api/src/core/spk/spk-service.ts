@@ -345,7 +345,7 @@ export class SpkService {
     action: string,
     before: SpkRow | null,
     after: SpkRow,
-  ): Promise<void> {
+  ): Promise<number> {
     return gateways.audit.write({
       entity: 'spk',
       entityId: id,

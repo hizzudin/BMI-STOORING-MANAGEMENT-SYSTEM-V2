@@ -278,7 +278,8 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
     expect(row.status).toBe('In_Progress');
     expect(Number(row.assigned_to)).toBe(joko);
     expect(row.started_at).toBeNull();
-    expect((await workspace('joko', spkId, step)).allowedActions).toEqual(['submit']);
+    // DEC-157 [1]: the holder of an untracked In_Progress step may release it.
+    expect((await workspace('joko', spkId, step)).allowedActions).toEqual(['submit', 'release']);
 
     // REQ-ENG-017: every save calls it; a second call changes nothing.
     await unitOfWork.run(async (gateways) => {
@@ -739,3 +740,50 @@ function inLockedSpk(
     await fn(gateways, spk, steps);
   });
 }
+
+describe('TASK-206 claims in the audit record (REQ-ENG-011, DEC-156, DEC-157 [6])', () => {
+  const auditAfter = async (stepId: number, action: string) =>
+    (
+      await testPool().query<{ after: { assignedTo?: unknown } }>(
+        `SELECT after FROM audit_logs WHERE entity = 'spk_assignment' AND entity_id = $1
+           AND action = $2 ORDER BY id DESC LIMIT 1`,
+        [stepId, action],
+      )
+    ).rows[0]?.after ?? fail();
+
+  it('DEC-157 [6] a Start of an unassigned step records the claim in step_start', async () => {
+    const { spkId, stepIds } = await spkWith('13:00');
+    const [step] = stepIds as [number];
+    await engine.at(clock, '2026-11-04 13:05');
+    expect((await start('agus', spkId, step)).status).toBe(200);
+    expect((await auditAfter(step, 'step_start')).assignedTo).toEqual({
+      before: null,
+      after: { id: agus, name: expect.any(String) },
+    });
+  });
+
+  it('DEC-157 [6] a Resume of an unassigned paused step claims it at the Resume time and records it', async () => {
+    const { spkId, stepIds } = await spkWith('13:00');
+    const [step] = stepIds as [number];
+    await engine.at(clock, '2026-11-04 13:05');
+    expect((await start('agus', spkId, step)).status).toBe(200);
+    await engine.at(clock, '2026-11-04 13:10');
+    expect((await pause('agus', spkId, step, { reason: 'Break_Shift_End' })).status).toBe(200);
+    // Released, as TASK-206's release leaves it.
+    await testPool().query(
+      `UPDATE spk_assignments SET assigned_to = NULL, claimed_at = NULL WHERE id = $1`,
+      [step],
+    );
+    await engine.at(clock, '2026-11-04 13:20');
+    expect((await resume('joko', spkId, step)).status).toBe(200);
+    const row = await stepRow(step);
+    expect(Number(row.assigned_to)).toBe(joko);
+    expect(row.claimed_at?.toISOString()).toBe(wib('13:20').toISOString());
+    expect((await auditAfter(step, 'step_resume')).assignedTo).toEqual({
+      before: null,
+      after: { id: joko, name: expect.any(String) },
+    });
+    // A Start of a step that is already held records no claim.
+    expect((await auditAfter(step, 'step_pause')).assignedTo).toBeUndefined();
+  });
+});

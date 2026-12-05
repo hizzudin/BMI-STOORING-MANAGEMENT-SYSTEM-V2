@@ -182,7 +182,7 @@ export class PlannerApprovalService {
     before: PlannerApprovalState,
     after: PlannerApprovalState,
     reason: string,
-  ): Promise<void> {
+  ): Promise<number> {
     await sendSwitchNotice(gateways, switchNotice(action, before, after, this.clock.now(), reason));
     return gateways.audit.write({
       entity: 'planner_approval',

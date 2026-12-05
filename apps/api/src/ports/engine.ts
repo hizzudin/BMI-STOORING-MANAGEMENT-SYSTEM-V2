@@ -2,6 +2,7 @@ import type {
   AsgStatus,
   AttachmentType,
   PauseReason,
+  PermissionCode,
   Role,
   SpkStatus,
   TimeEventKind,
@@ -117,6 +118,17 @@ export interface NewTimeEvent {
 /** An unassigned step is claimed by the actor that starts or first acts on it (REQ-ENG-011). */
 export type Claim = { userId: number; at: Date } | null;
 
+/** TASK-206: a user an assign may name, read FOR SHARE so it is not deactivated meanwhile. */
+export interface AssigneeRow {
+  id: number;
+  name: string;
+  role: Role;
+  /** `is_active` and not soft-deleted. */
+  active: boolean;
+  /** DEC-157 [3]: the role holds the step module's execute capability (true when it has none). */
+  holdsCapability: boolean;
+}
+
 /** §9.12 stored_files: what a submit checks of each file (8.1, DEC-139). */
 export interface EngineFileRow {
   id: number;
@@ -181,6 +193,17 @@ export interface StepGateway {
   markReturned(stepId: number, returned: { note: string }): Promise<number>;
   /** REQ-ENG-010: the step's attached files by slot (§9.1 attachment_t order), then id. */
   attachments(spkId: number, stepId: number): Promise<{ slot: AttachmentType; fileId: number }[]>;
+  /** DEC-157 [6]: an unassigned step is claimed by a Pause or Resume (assigned_to, claimed_at). */
+  claim(stepId: number, claim: { userId: number; at: Date }): Promise<void>;
+  /** TASK-206: assign, reassign (a holder) or release (null); also `updated_at`, nothing else. */
+  setAssignee(stepId: number, holder: { userId: number; at: Date } | null): Promise<void>;
+  /** TASK-206: the user an assign names, FOR SHARE; null when absent. */
+  assignee(userId: number, capability: PermissionCode | null): Promise<AssigneeRow | null>;
+  /** TASK-206: the active users of these roles whose role holds the capability (null: any). */
+  assignees(
+    roles: readonly Role[],
+    capability: PermissionCode | null,
+  ): Promise<{ id: number; name: string; role: Role }[]>;
   /** NFR-03 on the version read under the lock; `startedAt` with T7. */
   moveSpk(spkId: number, version: number, status: SpkStatus, startedAt?: Date): Promise<void>;
 }

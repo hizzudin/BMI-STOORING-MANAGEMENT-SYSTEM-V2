@@ -136,7 +136,7 @@ export class DocumentTypeService {
     action: string,
     before: DocumentTypeRow | null,
     after: DocumentTypeRow,
-  ): Promise<void> {
+  ): Promise<number> {
     return gateways.audit.write({
       entity: 'document_type',
       entityId: id,

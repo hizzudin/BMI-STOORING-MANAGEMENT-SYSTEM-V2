@@ -512,7 +512,11 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
       ['submit', 'pause'],
       [],
     ]);
-    expect((await detailOf('rina')).map((step) => step.allowedActions)).toEqual([[], []]);
+    // DEC-156: the Planner holds step.assign; a Locked or In_Progress step can be assigned.
+    expect((await detailOf('rina')).map((step) => step.allowedActions)).toEqual([
+      ['assign'],
+      ['assign'],
+    ]);
     expect((await submit('joko', spkId, stepIds[0] ?? 0)).status).toBe(200);
     expect((await detailOf('joko')).map((step) => step.allowedActions)).toEqual([
       [],

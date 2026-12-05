@@ -1,7 +1,8 @@
-import type { AsgStatus, AttachmentType, Role, SpkStatus } from '@bmi/shared';
+import type { AsgStatus, AttachmentType, PermissionCode, Role, SpkStatus } from '@bmi/shared';
 import { Logger } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type {
+  AssigneeRow,
   Claim,
   EngineFileRow,
   EngineGateways,
@@ -19,6 +20,7 @@ import { DrizzleNotificationGateway } from './notification-gateways.js';
 import { updateWithVersion } from './optimistic-lock.js';
 import {
   assignmentModules,
+  rolePermissions,
   spkAssignments,
   spkAttachments,
   spks,
@@ -318,6 +320,68 @@ export class DrizzleStepGateway implements StepGateway {
     });
   }
 
+  async claim(stepId: number, claim: { userId: number; at: Date }): Promise<void> {
+    await this.db
+      .update(spkAssignments)
+      .set({ ...claimColumns(claim), updatedAt: new Date() })
+      .where(eq(spkAssignments.id, stepId));
+  }
+
+  async setAssignee(stepId: number, holder: { userId: number; at: Date } | null): Promise<void> {
+    await this.db
+      .update(spkAssignments)
+      .set({
+        assignedTo: holder?.userId ?? null,
+        claimedAt: holder?.at ?? null,
+        updatedAt: new Date(),
+      })
+      .where(eq(spkAssignments.id, stepId));
+  }
+
+  async assignee(userId: number, capability: PermissionCode | null): Promise<AssigneeRow | null> {
+    const [row] = await this.db
+      .select({
+        id: users.id,
+        name: users.name,
+        role: userRoles.role,
+        isActive: users.isActive,
+        deletedAt: users.deletedAt,
+        holdsCapability: holdsCapability(capability),
+      })
+      .from(users)
+      .innerJoin(userRoles, eq(userRoles.userId, users.id))
+      .where(eq(users.id, userId))
+      .for('share', { of: users });
+    if (!row) return null;
+    return {
+      id: row.id,
+      name: row.name,
+      role: row.role,
+      active: row.isActive && row.deletedAt === null,
+      holdsCapability: row.holdsCapability,
+    };
+  }
+
+  async assignees(
+    roles: readonly Role[],
+    capability: PermissionCode | null,
+  ): Promise<{ id: number; name: string; role: Role }[]> {
+    if (roles.length === 0) return [];
+    return this.db
+      .select({ id: users.id, name: users.name, role: userRoles.role })
+      .from(users)
+      .innerJoin(userRoles, eq(userRoles.userId, users.id))
+      .where(
+        and(
+          inArray(userRoles.role, [...roles]),
+          eq(users.isActive, true),
+          isNull(users.deletedAt),
+          holdsCapability(capability),
+        ),
+      )
+      .orderBy(asc(users.name), asc(users.id));
+  }
+
   moveSpk(spkId: number, version: number, status: SpkStatus, startedAt?: Date): Promise<void> {
     return updateWithVersion(this.db, spks, spkId, version, {
       status,
@@ -331,6 +395,12 @@ const logger = new Logger('DrizzleStepGateway');
 /** REQ-ENG-011: an unassigned step's claim, at the time of the action. */
 const claimColumns = (claim: Claim) =>
   claim ? { assignedTo: claim.userId, claimedAt: claim.at } : {};
+
+/** DEC-157 [3]: the user's role holds the module's execute capability; a module without one: true. */
+const holdsCapability = (capability: PermissionCode | null) =>
+  capability === null
+    ? sql<boolean>`true`
+    : sql<boolean>`exists (select 1 from ${rolePermissions} where ${rolePermissions.role} = ${userRoles.role} and ${rolePermissions.permissionCode} = ${capability} and ${rolePermissions.allowed})`;
 
 export const engineGateways = (tx: DbTransaction): EngineGateways => ({
   // DEC-149: only infra turns its transaction into the opaque handle and back.

@@ -3,12 +3,14 @@ import {
   ASG_STATUSES,
   APPROVAL_ACTIONS,
   APPROVAL_STAGES,
+  ATTACHMENT_TYPES,
   ROLES,
   SPK_CATEGORIES,
   SPK_SOURCES,
   SPK_STATUSES,
   VEHICLE_STATUSES,
 } from '../enums/index.js';
+import { StoredFileSchema } from './files.js';
 import { PersonSchema } from './person.js';
 import { PAUSE_REASONS, StepTimeEventViewSchema } from './step-time.js';
 import { UNIT_KINDS } from './vehicle-classes.js';
@@ -21,7 +23,7 @@ export type SpkPriority = (typeof SPK_PRIORITIES)[number];
 export const SPK_ACTIONS = ['edit', 'submit', 'cancel', 'approverCancel'] as const;
 export type SpkAction = (typeof SPK_ACTIONS)[number];
 
-/** DEC-145, DEC-152: what may be done on one step; verify and the others come with their tasks. */
+/** DEC-145, DEC-152, DEC-154: what may be done on one step; the others come with their tasks. */
 export const STEP_ACTIONS = [
   'submit',
   'start',
@@ -29,6 +31,8 @@ export const STEP_ACTIONS = [
   'pause',
   'resume',
   'correctTime',
+  'verify',
+  'return',
 ] as const;
 export type StepAction = (typeof STEP_ACTIONS)[number];
 
@@ -188,10 +192,48 @@ export const SpkDetailStepSchema = z.object({
   submittedAt: z.string().nullable(),
   verifiedAt: z.string().nullable(),
   verifiedBy: PersonSchema.nullable(),
-  /** DEC-93, DEC-145: what the user may do on the step now; no button shows it yet. */
+  /** BR-03, DEC-154: verified by the person who submitted it, in Setup mode. */
+  selfVerified: z.boolean(),
+  /** REQ-ENG-015: each step keeps its number of returns (attempt_no − 1). */
+  returnCount: z.number().int(),
+  /** SM-STEP "Open, shown as Returned": Open or In_Progress in an attempt after a Return. */
+  returned: z.boolean(),
+  /** DEC-93, DEC-145: what the user may do on the step now. */
   allowedActions: z.array(z.enum(STEP_ACTIONS)),
 });
 export type SpkDetailStep = z.infer<typeof SpkDetailStepSchema>;
+
+const decisionNote = z.string().trim().max(500);
+
+/** REQ-ENG-005, DEC-154, DEC-155 [11]: the Verify note is optional; blank counts as absent. */
+export const StepVerifyRequestSchema = z.strictObject({
+  note: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    decisionNote.min(1).optional(),
+  ),
+});
+export type StepVerifyRequest = z.infer<typeof StepVerifyRequestSchema>;
+
+/** REQ-ENG-005, AC-ENG-005: a Return needs a note. */
+export const StepReturnRequestSchema = z.strictObject({
+  note: z
+    .string({ error: 'Write a note to return the step.' })
+    .trim()
+    .min(1, 'Write a note to return the step.')
+    .max(500),
+});
+export type StepReturnRequest = z.infer<typeof StepReturnRequestSchema>;
+
+/** §5.29 [8]: the answer to Verify and Return. */
+export const StepDecisionResponseSchema = z.object({
+  spk: z.object({
+    id: z.number().int(),
+    status: z.enum(SPK_STATUSES),
+    version: z.number().int(),
+  }),
+  step: SpkDetailStepSchema,
+});
+export type StepDecisionResponse = z.infer<typeof StepDecisionResponseSchema>;
 
 /** The SPK and its steps after the submit (REQ-ENG-002, T7, T11). */
 export const StepSubmitResponseSchema = z.object({
@@ -276,6 +318,12 @@ export const StepWorkspaceSchema = z.object({
     paused: z
       .object({ at: z.string(), reason: z.enum(PAUSE_REASONS), note: z.string().nullable() })
       .nullable(),
+    /** StepLocked card "Verified by" (information only, DEC-154). */
+    verifierRole: z.enum(ROLES),
+    /** StepLocked: "Waits for step n−1 <name> to be submitted"; null for step 1. */
+    previous: z.object({ sequenceNo: z.number().int(), name: z.string() }).nullable(),
+    /** StepReturned: the Return event of the current attempt, while Open or In_Progress. */
+    returned: z.object({ by: PersonSchema, at: z.string(), note: z.string() }).nullable(),
   }),
   /** The server's time, so the Start earlier choices never trust the browser clock. */
   serverNow: z.string(),
@@ -284,3 +332,46 @@ export const StepWorkspaceSchema = z.object({
 export type StepWorkspace = z.infer<typeof StepWorkspaceSchema>;
 export const StepWorkspaceResponseSchema = z.object({ workspace: StepWorkspaceSchema });
 export type StepWorkspaceResponse = z.infer<typeof StepWorkspaceResponseSchema>;
+
+/** §5.29, StepVerify: the evidence of one submitted step, GET /spks/:id/steps/:stepId/verification. */
+export const StepVerificationSchema = z.object({
+  spk: z.object({
+    id: z.number().int(),
+    spkNumber: z.string(),
+    licensePlate: z.string(),
+    title: z.string(),
+    status: z.enum(SPK_STATUSES),
+  }),
+  step: z.object({
+    id: z.number().int(),
+    sequenceNo: z.number().int(),
+    stepCount: z.number().int(),
+    name: z.string(),
+    status: z.enum(ASG_STATUSES),
+    attemptNo: z.number().int(),
+    tracksWorkTime: z.boolean(),
+  }),
+  /** The last Submit event; null before any submit. */
+  submitted: z
+    .object({ by: PersonSchema, at: z.string(), onBehalfOf: z.string().nullable() })
+    .nullable(),
+  /** DEC-155 [7]: the submitted attempt's effective times; null when not tracked (REQ-ENG-017). */
+  times: z
+    .object({
+      attemptNo: z.number().int(),
+      workedSeconds: z.number().int(),
+      pausedSeconds: z.number().int(),
+      pauseReasons: z.array(z.enum(PAUSE_REASONS)),
+      totalWorkedSeconds: z.number().int(),
+      totalPausedSeconds: z.number().int(),
+    })
+    .nullable(),
+  /** The step's files by slot, in the §9.1 order of attachment_t. */
+  slots: z.array(z.object({ slot: z.enum(ATTACHMENT_TYPES), files: z.array(StoredFileSchema) })),
+  allowedActions: z.array(z.enum(STEP_ACTIONS)),
+  /** C-18: why Verify is refused, so the button shows disabled with its reason. */
+  verifyRefusal: z.string().nullable(),
+});
+export type StepVerification = z.infer<typeof StepVerificationSchema>;
+export const StepVerificationResponseSchema = z.object({ verification: StepVerificationSchema });
+export type StepVerificationResponse = z.infer<typeof StepVerificationResponseSchema>;

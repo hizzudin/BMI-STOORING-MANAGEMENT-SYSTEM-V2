@@ -274,8 +274,13 @@ export class SpkService {
         userId: actor.user.id,
         userRole: role,
       });
-      if (before.createdBy !== actor.user.id) {
-        await gateways.notifications.send([before.createdBy], {
+      // DEC-140, DEC-156: the creator, every step holder and last submitter, each once; never
+      // the actor; an inactive step person is left out (DEC-157 [8]).
+      const recipients = [
+        ...new Set([before.createdBy, ...(await gateways.spks.stepPeople(id))]),
+      ].filter((userId) => userId !== actor.user.id);
+      if (recipients.length > 0) {
+        await gateways.notifications.send(recipients, {
           kind: 'Approval',
           title: `${before.spkNumber} was cancelled`,
           body: request.reason,

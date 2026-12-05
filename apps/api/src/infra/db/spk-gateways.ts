@@ -297,6 +297,23 @@ export class DrizzleSpkGateway implements SpkGateway {
       .orderBy(asc(vehicles.licensePlate), asc(vehicles.id));
   }
 
+  async stepPeople(spkId: number): Promise<number[]> {
+    const rows = await this.db
+      .select({ assignedTo: spkAssignments.assignedTo, executedBy: spkAssignments.executedBy })
+      .from(spkAssignments)
+      .where(eq(spkAssignments.spkId, spkId));
+    const ids = [
+      ...new Set(rows.flatMap((row) => [row.assignedTo, row.executedBy])),
+    ].filter((userId): userId is number => userId !== null);
+    if (ids.length === 0) return [];
+    const active = await this.db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(inArray(users.id, ids), eq(users.isActive, true), isNull(users.deletedAt)))
+      .orderBy(asc(users.id));
+    return active.map((row) => row.id);
+  }
+
   async detail(id: number): Promise<SpkDetailRow | null> {
     const [row] = await this.headers(and(eq(spks.id, id), isNull(spks.deletedAt)));
     if (!row) return null;

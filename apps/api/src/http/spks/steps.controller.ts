@@ -1,4 +1,10 @@
 import {
+  StepAssigneesSchema,
+  StepAssignRequestSchema,
+  StepReleaseRequestSchema,
+  type StepAssignees,
+  type StepAssignRequest,
+  type StepReleaseRequest,
   StepDecisionResponseSchema,
   StepReturnRequestSchema,
   StepVerificationResponseSchema,
@@ -48,6 +54,7 @@ import {
   StepNotFoundError,
   StepService,
 } from '../../engine/step-service.js';
+import { StepAssignService } from '../../engine/step-assign-service.js';
 import { StepTimeService } from '../../engine/step-time-service.js';
 import { StepVerifyService } from '../../engine/step-verify-service.js';
 import {
@@ -76,7 +83,74 @@ export class StepsController {
     @Inject(StepService) private readonly steps: StepService,
     @Inject(StepTimeService) private readonly times: StepTimeService,
     @Inject(StepVerifyService) private readonly decisions: StepVerifyService,
+    @Inject(StepAssignService) private readonly assignments: StepAssignService,
   ) {}
+
+  @Get(':stepId/assignees')
+  @RequireCapability('step.assign')
+  @ApiContract({
+    operationId: 'getStepAssignees',
+    summary:
+      'AssignStep: the active users of the step executor roles and the System Admin who may execute it, without the current assignee (REQ-ENG-011, DEC-156)',
+    response: { name: 'StepAssignees', schema: StepAssigneesSchema },
+  })
+  async assignees(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('stepId', ParseIntPipe) stepId: number,
+  ): Promise<StepAssignees> {
+    return this.assignments.assignees(actorOf(session), id, stepId);
+  }
+
+  @Post(':stepId/assign')
+  @HttpCode(200)
+  @RequireCapability('step.assign')
+  @ApiContract({
+    operationId: 'assignStep',
+    summary:
+      'Assign a Locked, Open or In_Progress step, or reassign it with a reason; the users are notified (REQ-ENG-011, AC-ENG-006, DEC-156); needs an Idempotency-Key',
+    body: { name: 'StepAssignRequest', schema: StepAssignRequestSchema },
+    response: Decision,
+  })
+  async assign(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('stepId', ParseIntPipe) stepId: number,
+    @ValidBody() body: StepAssignRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+  ): Promise<StepDecisionResponse> {
+    const outcome = await this.assignments.assign(actorOf(session), id, stepId, body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    return outcome.body as StepDecisionResponse;
+  }
+
+  @Post(':stepId/release')
+  @HttpCode(200)
+  @UseGuards(ModuleExecuteGuard)
+  @ApiContract({
+    operationId: 'releaseStep',
+    summary:
+      'Release a held Open or paused step with a reason; it becomes unassigned and the Planners are notified (REQ-ENG-011, DEC-156); needs an Idempotency-Key',
+    body: { name: 'StepReleaseRequest', schema: StepReleaseRequestSchema },
+    response: Workspace,
+  })
+  async release(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('stepId', ParseIntPipe) stepId: number,
+    @ValidBody() body: StepReleaseRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+  ): Promise<StepWorkspaceResponse> {
+    const outcome = await this.assignments.release(actorOf(session), id, stepId, body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    return outcome.body as StepWorkspaceResponse;
+  }
 
   @Get(':stepId/verification')
   @RequireCapability('spk.view')

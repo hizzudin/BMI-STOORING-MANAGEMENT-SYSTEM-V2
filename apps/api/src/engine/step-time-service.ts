@@ -289,7 +289,7 @@ export class StepTimeService {
       userId: actor.user.id,
       userRole: role,
     });
-    return this.respond(gateways, actor, spkId, stepId);
+    return this.respondIn(gateways, actor, spkId, stepId);
   }
 
   /** REQ-ENG-013: Pause with a reason, or Resume; the stored status stays In_Progress. */
@@ -345,7 +345,7 @@ export class StepTimeService {
       userId: actor.user.id,
       userRole: role,
     });
-    return this.respond(gateways, actor, spkId, stepId);
+    return this.respondIn(gateways, actor, spkId, stepId);
   }
 
   /** REQ-ENG-014, DEC-152, DEC-153: one correction row; the event itself never changes. */
@@ -421,7 +421,8 @@ export class StepTimeService {
     };
   }
 
-  private async respond(
+  /** The step page after an action, on the caller's transaction (TASK-206 release reuses it). */
+  async respondIn(
     gateways: EngineGateways,
     actor: Actor,
     spkId: number,

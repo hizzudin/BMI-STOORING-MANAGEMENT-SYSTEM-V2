@@ -1,6 +1,8 @@
 import type { ApiClient } from '@bmi/api-client';
 import type {
+  StepAssignRequest,
   StepPauseRequest,
+  StepReleaseRequest,
   StepResumeRequest,
   StepReturnRequest,
   StepStartEarlierRequest,
@@ -13,7 +15,7 @@ import { browserApi, settle } from './auth-api';
 
 /**
  * TASK-204 (DEC-152): the step page and the time correction through the generated client; TASK-205
- * adds the verification read, Verify and Return. Every
+ * adds the verification read, Verify and Return; TASK-206 the assignee list, Assign and Release. Every
  * action sends an Idempotency-Key; a retry of the same action sends the same key (NFR-01).
  */
 export function stepsApi(given?: ApiClient) {
@@ -87,6 +89,27 @@ export function stepsApi(given?: ApiClient) {
     returnStep: (spkId: number, stepId: number, body: StepReturnRequest, idempotencyKey: string) =>
       settle(
         client().POST('/spks/{id}/steps/{stepId}/return', {
+          ...path(spkId, stepId),
+          body,
+          ...key(idempotencyKey),
+        }),
+      ),
+    /** REQ-ENG-011, DEC-156, DEC-158: who may be named for the step, and its current assignee. */
+    assignees: (spkId: number, stepId: number) =>
+      settle(client().GET('/spks/{id}/steps/{stepId}/assignees', path(spkId, stepId))),
+    /** REQ-ENG-011, AC-ENG-006: assign or reassign the step; a reassign carries a reason. */
+    assign: (spkId: number, stepId: number, body: StepAssignRequest, idempotencyKey: string) =>
+      settle(
+        client().POST('/spks/{id}/steps/{stepId}/assign', {
+          ...path(spkId, stepId),
+          body,
+          ...key(idempotencyKey),
+        }),
+      ),
+    /** DEC-156: the holder or the System Admin releases the paused or not started step. */
+    release: (spkId: number, stepId: number, body: StepReleaseRequest, idempotencyKey: string) =>
+      settle(
+        client().POST('/spks/{id}/steps/{stepId}/release', {
           ...path(spkId, stepId),
           body,
           ...key(idempotencyKey),

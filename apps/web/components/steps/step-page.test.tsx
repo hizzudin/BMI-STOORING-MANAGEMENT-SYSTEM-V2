@@ -281,3 +281,53 @@ describe('TASK-205 StepLocked and StepReturned (DEC-154)', () => {
     expect(screen.queryByRole('button', { name: 'Submit step' })).toBeNull();
   });
 });
+
+describe('TASK-206 Release step (REQ-ENG-011, DEC-156)', () => {
+  const held = workspace(
+    {
+      status: 'In_Progress',
+      startedAt: minutesBefore(10),
+      assignee: { name: 'Dedi', role: 'Mechanic' },
+      paused: { at: minutesBefore(5), reason: 'Break_Shift_End', note: null },
+    },
+    ['resume', 'release'],
+  );
+
+  it('DEC-93 Release step shows only when the step lists release', async () => {
+    await show(held);
+    expect(screen.getByRole('button', { name: 'Release step' })).toBeTruthy();
+    expect(screen.queryByText(/Read only\./)).toBeNull();
+    cleanup();
+    await show(paused);
+    expect(screen.queryByRole('button', { name: 'Release step' })).toBeNull();
+  });
+
+  it('DEC-156 Release step asks for a reason, releases and goes back to the SPK', async () => {
+    const { api, navigate } = await show(held);
+    (api as unknown as Record<string, unknown>).release = vi
+      .fn()
+      .mockResolvedValue({ ok: true, data: { workspace: workspace() } });
+    fireEvent.click(screen.getByRole('button', { name: 'Release step' }));
+    const dialog = screen.getByRole('dialog', { name: 'Release this step?' });
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Shift ended' } });
+    await act(async () => {
+      fireEvent.click(dialog.querySelector('button.btn-danger') as HTMLButtonElement);
+    });
+    expect(api.release).toHaveBeenCalledWith(9, 3, { reason: 'Shift ended' }, expect.any(String));
+    expect(navigate).toHaveBeenCalledWith('/spk/9');
+  });
+
+  it('REQ-ENG-013 a refused release shows its sentence in the dialog', async () => {
+    const { api } = await show(held);
+    (api as unknown as Record<string, unknown>).release = vi
+      .fn()
+      .mockResolvedValue({ ok: false, status: 409, message: 'Pause the step before you release it.' });
+    fireEvent.click(screen.getByRole('button', { name: 'Release step' }));
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Shift ended' } });
+    const dialog = screen.getByRole('dialog', { name: 'Release this step?' });
+    await act(async () => {
+      fireEvent.click(dialog.querySelector('button.btn-danger') as HTMLButtonElement);
+    });
+    expect(screen.getByText('Pause the step before you release it.')).toBeTruthy();
+  });
+});

@@ -16,6 +16,7 @@ import { StatusPill } from '../kit/StatusPill';
 import { PageHead } from '../shell/AppShell';
 import { personText, roleText, STEP_TONES, statusText } from '../spk/spk-format';
 import { PauseStepDialog } from './PauseStepDialog';
+import { ReleaseStepDialog } from './ReleaseStepDialog';
 import { StartEarlierPanel } from './StartEarlierPanel';
 
 const time = (iso: string) => formatTimeWib(new Date(iso));
@@ -26,7 +27,8 @@ type Outcome = { ok: true; data: { workspace: StepWorkspace } } | { ok: false; m
  * DEC-152, specs/design.md 5.28: the shared step page. The head and the time bar of the step
  * artboards (C-19 to C-22); every button comes from the step's `allowedActions` (DEC-93). Each module
  * task puts its form here later, and TASK-211 the full banner. TASK-205 (DEC-154): a Locked step
- * shows StepLocked, a returned step the StepReturned note and "Submit step again".
+ * shows StepLocked, a returned step the StepReturned note and "Submit step again". TASK-206
+ * (DEC-156): Release step with a reason, then back to the SPK.
  */
 export function StepPage({
   api,
@@ -48,7 +50,7 @@ export function StepPage({
     setWorkspaceState(next);
   };
   const [error, setError] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<'pause' | 'earlier' | null>(null);
+  const [dialog, setDialog] = useState<'pause' | 'earlier' | 'release' | null>(null);
   // NFR-01: a retry of the same action sends the same key.
   const keys = useRef(new Map<string, string>());
   const keyOf = (action: string) => {
@@ -165,9 +167,14 @@ export function StepPage({
         </div>
       )}
       <Refusal message={dialog ? null : error} />
-      {(can('pause') || can('resume') || can('submit')) && (
+      {(can('pause') || can('resume') || can('submit') || can('release')) && (
         <div className="bar">
           <span className="grow" />
+          {can('release') && (
+            <Button variant="danger" onClick={() => setDialog('release')}>
+              Release step
+            </Button>
+          )}
           {can('pause') && (
             <Button onClick={() => setDialog('pause')}>
               <Icon name="pause" />
@@ -193,6 +200,17 @@ export function StepPage({
           send={async (body) =>
             apply('pause', (await api.pause(spkId, stepId, body, keyOf('pause'))) as Outcome)
           }
+        />
+      )}
+      {dialog === 'release' && (
+        <ReleaseStepDialog
+          onClose={() => setDialog(null)}
+          send={async (body) => {
+            const outcome = await api.release(spkId, stepId, body, keyOf('release'));
+            if (!outcome.ok) return outcome.message;
+            navigate(`/spk/${spkId}`);
+            return null;
+          }}
         />
       )}
       {dialog === 'earlier' && (

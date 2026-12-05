@@ -15,6 +15,7 @@ import { Tabs } from '../kit/Tabs';
 import { PageHead } from '../shell/AppShell';
 import { Button } from '../kit/Button';
 import { ApprovalBlock, approvalOf } from './ApprovalBlock';
+import { AssignStepDialog } from './AssignStepDialog';
 import { ApproverCancelDialog } from './CancelSpkDialog';
 import {
   correctionText,
@@ -59,8 +60,8 @@ export function SpkDetail({
   navigate,
 }: {
   api: SpksApi;
-  /** TASK-204: the time correction of the System Admin (REQ-ENG-014). */
-  steps?: Pick<StepsApi, 'correctTime'>;
+  /** TASK-204: the time correction of the System Admin (REQ-ENG-014); TASK-206 Assign (DEC-156). */
+  steps?: Pick<StepsApi, 'correctTime'> & Partial<Pick<StepsApi, 'assignees' | 'assign'>>;
   id: number;
   navigate: (path: string) => void;
 }) {
@@ -68,6 +69,7 @@ export function SpkDetail({
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [correcting, setCorrecting] = useState(false);
+  const [assigning, setAssigning] = useState<number | null>(null);
   // T15: a cancel reloads the detail so the status and the History row come from the server.
   const [loads, setLoads] = useState(0);
 
@@ -125,6 +127,11 @@ export function SpkDetail({
       })),
     ]),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const assignApi =
+    stepsApi?.assignees && stepsApi.assign
+      ? { assignees: stepsApi.assignees, assign: stepsApi.assign }
+      : null;
+  const assigned = steps.find((step) => step.id === assigning) ?? null;
   const correctable = Boolean(stepsApi) && timeEvents.some((event) => event.correctable);
   // ui.md 7.4 SPKDetailVerify: while Pending_Verification the cards read who submitted or verified,
   // with no tracker and no Context card (TASK-205, DEC-154).
@@ -185,6 +192,7 @@ export function SpkDetail({
                         spkId={spk.id}
                         variant={verifying ? 'verify' : 'detail'}
                         log={logOf(step.id)}
+                        {...(assignApi ? { onAssign: () => setAssigning(step.id) } : {})}
                       />
                     ))}
                     {steps.length === 0 && <p className="muted">No steps yet.</p>}
@@ -258,6 +266,19 @@ export function SpkDetail({
           onClose={() => setCorrecting(false)}
           onSaved={() => {
             setCorrecting(false);
+            setLoads((count) => count + 1);
+          }}
+        />
+      )}
+      {assigned && assignApi && (
+        <AssignStepDialog
+          api={assignApi}
+          spkId={spk.id}
+          step={assigned}
+          onClose={() => setAssigning(null)}
+          onReload={() => setLoads((count) => count + 1)}
+          onDone={() => {
+            setAssigning(null);
             setLoads((count) => count + 1);
           }}
         />

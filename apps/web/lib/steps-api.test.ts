@@ -32,6 +32,8 @@ describe('TASK-204 the step page asks the API through the generated client (DEC-
     ['pause', '/api/spks/9/steps/3/pause', { reason: 'Waiting_Parts' }],
     ['resume', '/api/spks/9/steps/3/resume', {}],
     ['submit', '/api/spks/9/steps/3/submit', { fileIds: [] }],
+    ['assign', '/api/spks/9/steps/3/assign', { userId: 4, expectedAssigneeId: null }],
+    ['release', '/api/spks/9/steps/3/release', { reason: 'Shift ended' }],
     [
       'correctTime',
       '/api/spks/9/steps/3/time-corrections',
@@ -54,6 +56,14 @@ describe('TASK-204 the step page asks the API through the generated client (DEC-
       expect(await request.json()).toEqual(body);
     },
   );
+
+  it('REQ-ENG-011 DEC-158 the AssignStep list reads the step assignees', async () => {
+    const { fetchStub, api } = stubbed();
+    await api.assignees(9, 3);
+    const request = fetchStub.mock.calls[0]?.[0] as Request;
+    expect(new URL(request.url).pathname).toBe('/api/spks/9/steps/3/assignees');
+    expect(request.method).toBe('GET');
+  });
 
   it('NFR-01 every new key is different', () => {
     expect(newIdempotencyKey()).not.toBe(newIdempotencyKey());

@@ -109,6 +109,12 @@ export function runModuleContractSuite({
         expect(row.code).toBe(code);
       });
 
+      it(`REQ-REG-006 ${code} onVerify is a function or absent; the bound hooks always verify`, () => {
+        const { onVerify } = module.contract;
+        expect(onVerify === undefined || typeof onVerify === 'function').toBe(true);
+        expect(typeof module.bind({} as never).verify).toBe('function');
+      });
+
       it(`REQ-REG-006 ${code} every executor role holds its execute capability ${executeCapability}`, () => {
         for (const role of row.executorRoles)
           expect(holds(role, executeCapability), role).toBe(true);

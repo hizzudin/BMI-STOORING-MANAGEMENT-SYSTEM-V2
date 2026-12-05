@@ -81,7 +81,7 @@ export function codelessRow(code: string, name: string, roles: Role[] = ['Mechan
  */
 export function testModule(
   code: string,
-  hooks: Pick<ModuleContract<DbTransaction>, 'validateSubmit' | 'onSubmit'> = {},
+  hooks: Pick<ModuleContract<DbTransaction>, 'validateSubmit' | 'onSubmit' | 'onVerify'> = {},
   change: Partial<ModuleRow> = {},
   executeCapability: PermissionCode = 'mechanic.execute',
 ): RegisteredModule {

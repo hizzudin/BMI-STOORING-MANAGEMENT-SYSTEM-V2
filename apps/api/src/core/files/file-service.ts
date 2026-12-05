@@ -10,7 +10,7 @@ import {
 } from '@bmi/shared';
 import { randomUUID } from 'node:crypto';
 import type { ClockPort } from '../../ports/clock.js';
-import type { FileGateways, FileJobs, StoredFileRow } from '../../ports/files.js';
+import type { FileGateways, FileJobs, FileViews, StoredFileRow } from '../../ports/files.js';
 import type { IdempotentRequest } from '../../ports/idempotency.js';
 import type { StoragePort } from '../../ports/storage.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
@@ -49,7 +49,7 @@ export const incomingKey = (key: string) => `incoming/${key}`;
 export const thumbKeyOf = (key: string) => key.replace(/\.(jpg|pdf)$/, '-thumb.jpg');
 
 /** 8.1 steps 4 and 8: upload links, the uploaded signal and the file's detail. */
-export class FileService {
+export class FileService implements FileViews {
   constructor(
     private readonly unitOfWork: UnitOfWork<FileGateways>,
     private readonly storage: StoragePort,
@@ -116,6 +116,21 @@ export class FileService {
       const row = await this.load(files, actor, id);
       if (row.status === 'Pending') await this.jobs.enqueueProcessing(row.id);
       return { status: 200, body: { file: await this.view(row) } };
+    });
+  }
+
+  /**
+   * DEC-155 [5] (FileViews): attached files only, in the order asked, without the uploader check;
+   * the engine authorises the reader (spk.view and the step's attachment row).
+   */
+  views(fileIds: readonly number[]): Promise<StoredFile[]> {
+    return this.unitOfWork.run(async ({ files }) => {
+      const rows = await files.findByIds(fileIds);
+      const attached = fileIds.flatMap((id) => {
+        const row = rows.find((r) => r.id === id && r.attachedAt !== null);
+        return row ? [row] : [];
+      });
+      return Promise.all(attached.map((row) => this.view(row)));
     });
   }
 

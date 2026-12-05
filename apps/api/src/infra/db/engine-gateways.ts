@@ -1,5 +1,6 @@
-import type { AsgStatus, Role, SpkStatus } from '@bmi/shared';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import type { AsgStatus, AttachmentType, Role, SpkStatus } from '@bmi/shared';
+import { Logger } from '@nestjs/common';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type {
   Claim,
   EngineFileRow,
@@ -19,6 +20,7 @@ import { updateWithVersion } from './optimistic-lock.js';
 import {
   assignmentModules,
   spkAssignments,
+  spkAttachments,
   spks,
   stepTimeCorrections,
   stepTimeEvents,
@@ -88,6 +90,8 @@ export class DrizzleStepGateway implements StepGateway {
         startEntered: spkAssignments.startEntered,
         submittedAt: spkAssignments.submittedAt,
         executedBy: spkAssignments.executedBy,
+        returnNote: spkAssignments.returnNote,
+        verifierRole: spkAssignments.verifierRole,
       })
       .from(spkAssignments)
       .innerJoin(assignmentModules, eq(assignmentModules.code, spkAssignments.module))
@@ -112,6 +116,7 @@ export class DrizzleStepGateway implements StepGateway {
         ...row,
         status: row.status as AsgStatus,
         executorRoles: row.executorRoles as Role[],
+        verifierRole: row.verifierRole as Role,
         assigneeName: person?.name ?? null,
         assigneeRole: (person?.role as Role | null | undefined) ?? null,
         ...(facts.get(row.id) ?? {
@@ -255,6 +260,64 @@ export class DrizzleStepGateway implements StepGateway {
       .where(inArray(storedFiles.id, [...fileIds]));
   }
 
+  async markVerified(
+    stepId: number,
+    verified: { by: number; at: Date; selfVerified: boolean },
+  ): Promise<void> {
+    await this.db
+      .update(spkAssignments)
+      .set({
+        status: 'Verified',
+        verifiedBy: verified.by,
+        verifiedAt: verified.at,
+        selfVerified: verified.selfVerified,
+        updatedAt: new Date(),
+      })
+      .where(eq(spkAssignments.id, stepId));
+  }
+
+  async markReturned(stepId: number, returned: { note: string }): Promise<number> {
+    // REQ-ENG-015, DEC-155 [3]: executed_by, the assignee and the cached times stay.
+    const [row] = await this.db
+      .update(spkAssignments)
+      .set({
+        status: 'Open',
+        attemptNo: sql`${spkAssignments.attemptNo} + 1`,
+        returnNote: returned.note,
+        startedAt: null,
+        startEntered: false,
+        submittedAt: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(spkAssignments.id, stepId))
+      .returning({ attemptNo: spkAssignments.attemptNo });
+    return Number(row?.attemptNo);
+  }
+
+  async attachments(
+    spkId: number,
+    stepId: number,
+  ): Promise<{ slot: AttachmentType; fileId: number }[]> {
+    // DEC-155 [6]: spk_attachments has no soft delete; the enum sorts in its §9.1 order.
+    const rows = await this.db
+      .select({
+        id: spkAttachments.id,
+        slot: spkAttachments.attachmentType,
+        fileId: storedFiles.id,
+      })
+      .from(spkAttachments)
+      .leftJoin(storedFiles, eq(storedFiles.storageKey, spkAttachments.fileUrl))
+      .where(and(eq(spkAttachments.spkId, spkId), eq(spkAttachments.assignmentId, stepId)))
+      .orderBy(asc(spkAttachments.attachmentType), asc(spkAttachments.id));
+    return rows.flatMap((row) => {
+      if (row.fileId === null) {
+        logger.warn(`spk_attachments ${row.id} has no stored file; it is not shown.`);
+        return [];
+      }
+      return [{ slot: row.slot, fileId: row.fileId }];
+    });
+  }
+
   moveSpk(spkId: number, version: number, status: SpkStatus, startedAt?: Date): Promise<void> {
     return updateWithVersion(this.db, spks, spkId, version, {
       status,
@@ -262,6 +325,8 @@ export class DrizzleStepGateway implements StepGateway {
     });
   }
 }
+
+const logger = new Logger('DrizzleStepGateway');
 
 /** REQ-ENG-011: an unassigned step's claim, at the time of the action. */
 const claimColumns = (claim: Claim) =>

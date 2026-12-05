@@ -138,12 +138,14 @@ Every control drawn in the canvas, with what it does, where it goes and the rule
 | [SPKDetail](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) | Cancel SPK | CancelSPK (Supervisor, GM, System Admin only) | FLW-APR-05 |
 | [SPKDetail](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) | Reverse issue | StockReversal (Warehouse Manager, System Admin) | FLW-WHM-02 |
 | [SPKDetail](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) | Open step | The step screen | NAV-1 |
+| [SPKDetail](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) | View step (every step card without Open step) | The step screen, read only; [StepLocked](<../../Design Artifact/spk/StepLocked.html#StepLocked>) for a Locked step | DEC-154 |
 | [SPKDetail](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) | Assign / Reassign | Assign step dialog: pick an active user of the step's executor roles; Reassign also needs a reason; the user is notified | FLW-PLN-09, \[New\] dialog |
 | [SPKDetail](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) | Correct time (System Admin, on a step's time line) | Correct step time dialog: event (one recorded event, by step, attempt and time; DEC-152), new time, reason → Save; writes step\_time\_corrections and the audit log. Shown with `step.correct_time` | REQ-ENG-014, DEC-152, \[New\] dialog |
 | [SPKDetailVerify](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) | SPK document (PDF) | C-27 | REQ-SPKD-001 |
 | [SPKDetailVerify](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) | Reverse issue | [StockReversal](<../../Design Artifact/steps/StockReversal.html#StockReversal>) | FLW-WHM-02 |
 | [SPKDetailVerify](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) | Verify | StepVerify (PartCheckVerify for Part Check) | FLW-PLN-05 |
 | [SPKDetailVerify](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) | Return | StepVerify with the note field focused | FLW-PLN-05 |
+| [SPKDetailVerify](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) | View step | As on SPKDetail | DEC-154 |
 | [SPKDetailVerify](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) | Request completion approval | Disabled with the reason until every step is Verified or Skipped; sends to CompletionReview | FLW-PLN-07 |
 | [StepVerify](<../../Design Artifact/steps/StepVerify.html#StepVerify>) | Return to executor | Needs the note; the step becomes Open (Returned) and the executor is notified (StepReturned) | REQ-ENG-005, REQ-ENG-015 |
 | [StepVerify](<../../Design Artifact/steps/StepVerify.html#StepVerify>) | Verify | Adds the verifier stamp; back to SPKDetailVerify | REQ-ENG-005 |

@@ -2,15 +2,18 @@ import type { ApiClient } from '@bmi/api-client';
 import type {
   StepPauseRequest,
   StepResumeRequest,
+  StepReturnRequest,
   StepStartEarlierRequest,
   StepStartRequest,
   StepSubmitRequest,
   StepTimeCorrectionRequest,
+  StepVerifyRequest,
 } from '@bmi/shared';
 import { browserApi, settle } from './auth-api';
 
 /**
- * TASK-204 (DEC-152): the step page and the time correction through the generated client. Every
+ * TASK-204 (DEC-152): the step page and the time correction through the generated client; TASK-205
+ * adds the verification read, Verify and Return. Every
  * action sends an Idempotency-Key; a retry of the same action sends the same key (NFR-01).
  */
 export function stepsApi(given?: ApiClient) {
@@ -63,6 +66,27 @@ export function stepsApi(given?: ApiClient) {
     submit: (spkId: number, stepId: number, body: StepSubmitRequest, idempotencyKey: string) =>
       settle(
         client().POST('/spks/{id}/steps/{stepId}/submit', {
+          ...path(spkId, stepId),
+          body,
+          ...key(idempotencyKey),
+        }),
+      ),
+    /** TASK-205 (REQ-ENG-010): StepVerify, the submitted step with its times and files. */
+    getVerification: (spkId: number, stepId: number) =>
+      settle(client().GET('/spks/{id}/steps/{stepId}/verification', path(spkId, stepId))),
+    /** REQ-ENG-005, REQ-ENG-007: Verify, never the actor's own submit outside Setup mode. */
+    verify: (spkId: number, stepId: number, body: StepVerifyRequest, idempotencyKey: string) =>
+      settle(
+        client().POST('/spks/{id}/steps/{stepId}/verify', {
+          ...path(spkId, stepId),
+          body,
+          ...key(idempotencyKey),
+        }),
+      ),
+    /** REQ-ENG-005, REQ-ENG-015: Return with a note; the step opens in a new attempt. */
+    returnStep: (spkId: number, stepId: number, body: StepReturnRequest, idempotencyKey: string) =>
+      settle(
+        client().POST('/spks/{id}/steps/{stepId}/return', {
           ...path(spkId, stepId),
           body,
           ...key(idempotencyKey),

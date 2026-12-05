@@ -221,6 +221,7 @@ function stepOf(
     hasTimeEvents: row.hasTimeEvents,
     assignedTo: row.assignedTo,
     assigneeName: row.assignee?.name ?? null,
+    executedBy: row.executedBy,
   };
   return {
     id: row.id,
@@ -233,6 +234,10 @@ function stepOf(
     submittedAt: iso(row.submittedAt),
     verifiedAt: iso(row.verifiedAt),
     verifiedBy: row.verifiedBy,
+    selfVerified: row.selfVerified,
+    returnCount: row.attemptNo - 1,
+    // SM-STEP "Open, shown as Returned": not yet submitted in an attempt after a Return.
+    returned: row.attemptNo > 1 && (row.status === 'Open' || row.status === 'In_Progress'),
     allowedActions: allowedActions(policies, actor, item),
   };
 }

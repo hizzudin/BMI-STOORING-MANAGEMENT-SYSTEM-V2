@@ -22,6 +22,8 @@ describe('TASK-204 step time contract', () => {
       'pause',
       'resume',
       'correctTime',
+      'verify',
+      'return',
     ]);
   });
 

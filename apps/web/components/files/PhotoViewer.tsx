@@ -23,6 +23,8 @@ export interface PhotoViewerProps {
   start: number;
   context: ViewerContext;
   onClose: () => void;
+  /** DEC-155 [9]: the slot of each file when the files come from several slots (StepVerify). */
+  slotOf?: (file: StoredFile) => string;
   /** Only for the uploader before submit (REQ-FUP-016); otherwise the viewer is read only. */
   onRemove?: (id: number) => void;
 }
@@ -94,7 +96,14 @@ function PdfPages({ url, zoom }: { url: string; zoom: number }) {
  * PhotoViewer (REQ-FUP-016, DEC-33): one viewer for every photo and PDF. Zoom and pan, previous and
  * next across the files of the record (C-29), a PDF page by page, and the file's details.
  */
-export function PhotoViewer({ files, start, context, onClose, onRemove }: PhotoViewerProps) {
+export function PhotoViewer({
+  files,
+  start,
+  context,
+  slotOf,
+  onClose,
+  onRemove,
+}: PhotoViewerProps) {
   const [index, setIndex] = useState(start);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -194,7 +203,7 @@ export function PhotoViewer({ files, start, context, onClose, onRemove }: PhotoV
           </div>
           <div className="row">
             <div className="grow">Slot</div>
-            <span>{context.slot}</span>
+            <span>{slotOf ? slotOf(file) : context.slot}</span>
           </div>
           <div className="row">
             <div className="grow">Taken at</div>

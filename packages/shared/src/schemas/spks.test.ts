@@ -7,6 +7,11 @@ import {
   SpkListQuerySchema,
   SpkRequestSchema,
   SpkUpdateRequestSchema,
+  STEP_ACTIONS,
+  StepDecisionResponseSchema,
+  StepReturnRequestSchema,
+  StepVerificationSchema,
+  StepVerifyRequestSchema,
 } from './spks.js';
 
 const draft = {
@@ -90,5 +95,121 @@ describe('T6 DEC-129 the creator cancels a Draft or Rejected SPK', () => {
     expect(
       SpkCancelRequestSchema.safeParse({ version: 2, reason: ' ' }).error?.issues[0]?.message,
     ).toBe('Give a reason to cancel.');
+  });
+});
+
+describe('REQ-ENG-005 REQ-ENG-007 verify and return a step', () => {
+  it('REQ-ENG-005 verify and return are step actions', () => {
+    expect(STEP_ACTIONS).toContain('verify');
+    expect(STEP_ACTIONS).toContain('return');
+  });
+
+  it('REQ-ENG-005 return needs a note', () => {
+    for (const note of ['', '   ']) {
+      expect(StepReturnRequestSchema.safeParse({ note }).error?.issues[0]?.message).toBe(
+        'Write a note to return the step.',
+      );
+    }
+    expect(StepReturnRequestSchema.safeParse({}).success).toBe(false);
+    expect(StepReturnRequestSchema.safeParse({ note: 'x'.repeat(501) }).success).toBe(false);
+    expect(StepReturnRequestSchema.parse({ note: '  Photo is blurry  ' })).toEqual({
+      note: 'Photo is blurry',
+    });
+  });
+
+  it('REQ-ENG-005 a blank verify note is absent', () => {
+    expect(StepVerifyRequestSchema.parse({ note: '  ' })).toEqual({});
+    expect(StepVerifyRequestSchema.parse({})).toEqual({});
+    expect(StepVerifyRequestSchema.parse({ note: ' Good work ' })).toEqual({ note: 'Good work' });
+    expect(StepVerifyRequestSchema.safeParse({ note: 'x'.repeat(501) }).success).toBe(false);
+  });
+
+  it('REQ-ENG-005 the verify and return bodies refuse an unknown key', () => {
+    expect(StepVerifyRequestSchema.safeParse({ version: 1 }).success).toBe(false);
+    expect(StepReturnRequestSchema.safeParse({ note: 'Redo', version: 1 }).success).toBe(false);
+  });
+
+  it('REQ-ENG-005 the verification lists the files by slot; times are null when not tracked', () => {
+    const file = {
+      id: 9,
+      profile: 'Photo',
+      status: 'Ready',
+      rejectReason: null,
+      originalName: 'brake.jpg',
+      originalBytes: 2000,
+      storedBytes: 1000,
+      width: 1600,
+      height: 1200,
+      pageCount: null,
+      capturedAt: null,
+      thumbnailUrl: '/t/9',
+      fileUrl: '/f/9',
+      uploadedBy: { name: 'Mechanic Budi', role: 'Mechanic' },
+      uploadedAt: '2026-12-05T01:00:00.000Z',
+    };
+    const sample = {
+      spk: { id: 1, spkNumber: 'SPK-1', licensePlate: 'B 1 X', title: 'PM', status: 'In_Progress' },
+      step: {
+        id: 2,
+        sequenceNo: 1,
+        stepCount: 2,
+        name: 'Dummy',
+        status: 'Submitted',
+        attemptNo: 1,
+        tracksWorkTime: false,
+      },
+      submitted: {
+        by: { name: 'Mechanic Budi', role: 'Mechanic' },
+        at: '2026-12-05T02:00:00.000Z',
+        onBehalfOf: null,
+      },
+      times: null,
+      slots: [
+        { slot: 'Invoice', files: [file] },
+        { slot: 'Repair_Photo', files: [{ ...file, id: 10 }] },
+      ],
+      allowedActions: ['verify', 'return'],
+      verifyRefusal: null,
+    };
+    expect(StepVerificationSchema.parse(sample).slots.map((s) => s.slot)).toEqual([
+      'Invoice',
+      'Repair_Photo',
+    ]);
+    expect(
+      StepVerificationSchema.safeParse({
+        ...sample,
+        times: {
+          attemptNo: 2,
+          workedSeconds: 60,
+          pausedSeconds: 0,
+          pauseReasons: ['Waiting_Parts'],
+          totalWorkedSeconds: 120,
+          totalPausedSeconds: 30,
+        },
+      }).success,
+    ).toBe(true);
+  });
+
+  it('REQ-ENG-005 a decision answers with the SPK and the step list item', () => {
+    const step = {
+      id: 2,
+      sequenceNo: 1,
+      name: 'Dummy',
+      status: 'Open',
+      executorRoles: ['Mechanic'],
+      assignee: null,
+      openedAt: null,
+      submittedAt: null,
+      verifiedAt: null,
+      verifiedBy: null,
+      selfVerified: false,
+      returnCount: 1,
+      returned: true,
+      allowedActions: [],
+    };
+    expect(
+      StepDecisionResponseSchema.parse({ spk: { id: 1, status: 'In_Progress', version: 4 }, step })
+        .step.returnCount,
+    ).toBe(1);
   });
 });

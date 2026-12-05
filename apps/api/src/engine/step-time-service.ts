@@ -432,8 +432,15 @@ export class StepTimeService {
     steps: readonly EngineStepRow[],
     step: EngineStepRow,
   ): Promise<StepWorkspace> {
-    const events = asTimeEvents(await gateways.steps.stepEvents(step.id));
+    const stored = await gateways.steps.stepEvents(step.id);
+    const events = asTimeEvents(stored);
     const item = stepItemOf(spk.status, step, this.catalog);
+    const previous = steps.find((s) => s.sequenceNo === step.sequenceNo - 1);
+    // StepReturned (DEC-154): the Return that began the current attempt, until it is submitted.
+    const returnEvent =
+      step.status === 'Open' || step.status === 'In_Progress'
+        ? stored.find((e) => e.event === 'Return' && e.attemptNo === step.attemptNo)
+        : undefined;
     return {
       spk: {
         id: spk.id,
@@ -463,6 +470,15 @@ export class StepTimeService {
           step.paused && step.pausedAt && step.pauseReason
             ? { at: step.pausedAt.toISOString(), reason: step.pauseReason, note: step.pauseNote }
             : null,
+        verifierRole: step.verifierRole,
+        previous: previous ? { sequenceNo: previous.sequenceNo, name: previous.moduleName } : null,
+        returned: returnEvent
+          ? {
+              by: returnEvent.actor ?? { name: '', role: null },
+              at: returnEvent.at.toISOString(),
+              note: returnEvent.note ?? '',
+            }
+          : null,
       },
       serverNow: this.clock.now().toISOString(),
       allowedActions: allowedActions(this.policies, actor, item),

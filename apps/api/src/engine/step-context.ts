@@ -93,6 +93,7 @@ export function stepItemOf(
     hasTimeEvents: step.hasTimeEvents,
     assignedTo: step.assignedTo,
     assigneeName: step.assigneeName,
+    executedBy: step.executedBy,
   };
 }
 

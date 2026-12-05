@@ -1,4 +1,5 @@
-import { join } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import { formatDocumentNumber, NumberingConfigSchema } from '@bmi/shared';
 import pg from 'pg';
 import { ScryptPasswordHasher } from '../crypto/scrypt-password-hasher.js';
@@ -18,6 +19,11 @@ interface Account {
 }
 
 const E2E_DATABASE = 'bmi_e2e';
+/** A 1 × 1 JPEG, enough for the browser to draw the thumbnail and the viewer (TASK-205). */
+const PHOTO = Buffer.from(
+  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
+  'base64',
+);
 const testUrl = process.env.TEST_DATABASE_URL;
 if (!testUrl) throw new Error('TEST_DATABASE_URL is required');
 const accounts = JSON.parse(process.env.E2E_ACCOUNTS ?? '[]') as Account[];
@@ -209,4 +215,76 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
     [journeyStep[0]?.id],
   );
   await db.query(`UPDATE spks SET status = 'Active' WHERE id = $1`, [journey[0]?.id]);
+
+  // FLW-PLN-05 and FLW-MEC-04 (TASK-205): two In_Progress SPKs whose dummy step 1 the Mechanic
+  // submitted with one Ready repair photo attached, and step 2 opened at that submit (T11).
+  const { rows: mechanic } = await db.query<{ id: string }>(
+    `SELECT id FROM users WHERE email = 'agus@e2e.test'`,
+  );
+  const mechanicId = mechanic[0]?.id;
+  if (!mechanicId) return;
+  for (const title of ['Verify me', 'Return me']) {
+    const { rows: number } = await db.query<{ value: string }>(
+      `SELECT nextval('spk_number_seq')::text AS value`,
+    );
+    const { rows: spk } = await db.query<{ id: string }>(
+      `INSERT INTO spks (spk_number, vehicle_id, title, category, request_source, description, status,
+         priority, created_by, created_at)
+       VALUES ($1, $2, $3, 'Corrective', 'Manual_Planner', 'Brake pads worn.', 'Draft', 'Normal', $4,
+         $5::timestamptz AT TIME ZONE 'UTC')
+       RETURNING id`,
+      [
+        formatDocumentNumber('SPK', BigInt(number[0]?.value ?? '0'), createdAt, numbering),
+        vehicle[0]?.id,
+        title,
+        plannerId,
+        createdAt.toISOString(),
+      ],
+    );
+    const spkId = spk[0]?.id;
+    const { rows: steps } = await db.query<{ id: string; sequence_no: number }>(
+      `INSERT INTO spk_assignments (spk_id, sequence_no, module, executor_roles, verifier_role, status,
+         assigned_to, executed_by, opened_at, started_at, submitted_at)
+       VALUES ($1, 1, 'Dummy', '{Mechanic}', 'Planner', 'Submitted', $2, $2,
+                (now() AT TIME ZONE 'UTC') - interval '2 hours',
+                (now() AT TIME ZONE 'UTC') - interval '90 minutes',
+                (now() AT TIME ZONE 'UTC') - interval '30 minutes'),
+              ($1, 2, 'Dummy', '{Mechanic}', 'Planner', 'Open', NULL, NULL,
+                (now() AT TIME ZONE 'UTC') - interval '30 minutes', NULL, NULL)
+       RETURNING id, sequence_no`,
+      [spkId, mechanicId],
+    );
+    const first = steps.find((step) => step.sequence_no === 1)?.id;
+    const second = steps.find((step) => step.sequence_no === 2)?.id;
+    await db.query(
+      `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+       SELECT id, 1, 'Open', opened_at, opened_at, NULL::bigint FROM spk_assignments WHERE id = $1
+       UNION ALL SELECT id, 1, 'Start', started_at, started_at, $3::bigint FROM spk_assignments WHERE id = $1
+       UNION ALL SELECT id, 1, 'Submit', submitted_at, submitted_at, $3::bigint FROM spk_assignments WHERE id = $1
+       UNION ALL SELECT id, 1, 'Open', opened_at, opened_at, NULL::bigint FROM spk_assignments WHERE id = $2`,
+      [first, second, mechanicId],
+    );
+    // The photo lies in the API's file storage (STORAGE_FS_ROOT, set by playwright.config.ts).
+    const key = `e2e/${title.toLowerCase().replace(/\s+/g, '-')}-pads.jpg`;
+    const thumb = key.replace(/\.jpg$/, '-thumb.jpg');
+    const root = resolve(process.env.STORAGE_FS_ROOT ?? '.data/storage');
+    for (const file of [key, thumb]) {
+      await mkdir(dirname(join(root, file)), { recursive: true });
+      await writeFile(join(root, file), PHOTO);
+    }
+    await db.query(
+      `INSERT INTO stored_files (storage_key, thumb_key, profile, mime_type, original_name, original_bytes,
+         stored_bytes, width, height, sha256, status, uploaded_by, attached_at)
+       VALUES ($1, $2, 'Photo', 'image/jpeg', 'pads.jpg', $3, $3, 1, 1, repeat('0', 64), 'Ready', $4,
+         now() AT TIME ZONE 'UTC')`,
+      [key, thumb, PHOTO.length, mechanicId],
+    );
+    await db.query(
+      `INSERT INTO spk_attachments (spk_id, assignment_id, attachment_type, file_url, file_name, mime_type,
+         size_bytes, uploaded_by)
+       VALUES ($1, $2, 'Repair_Photo', $3, 'pads.jpg', 'image/jpeg', $4, $5)`,
+      [spkId, first, key, PHOTO.length, mechanicId],
+    );
+    await db.query(`UPDATE spks SET status = 'In_Progress' WHERE id = $1`, [spkId]);
+  }
 }

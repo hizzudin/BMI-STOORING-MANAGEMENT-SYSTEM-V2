@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 3100;
@@ -8,6 +9,9 @@ const SERVER_START_MS = Number(process.env.E2E_SERVER_START_MS ?? 120_000);
 const inCi = Boolean(process.env.CI);
 const API_PORT = 3001;
 const LOCAL_TEST_DATABASE_URL = 'postgres://bmi:bmi_local_dev@localhost:5432/bmi_dev';
+// TASK-205: one file storage folder for the API under test and the e2e seed (e2e/global-setup.ts),
+// which runs in apps/api, so both resolve the same absolute path.
+process.env.STORAGE_FS_ROOT ??= resolve('.data/e2e-storage');
 
 // The API under test runs on the bmi_e2e database that e2e/global-setup.ts rebuilds (TASK-104).
 function e2eDatabaseUrl(): string {

@@ -153,3 +153,22 @@ describe('PhotoViewer (REQ-FUP-016, C-29, DEC-33)', () => {
     expect(screen.getByText('Taken at').nextSibling?.textContent).toBe('—');
   });
 });
+
+describe('PhotoViewer slotOf (TASK-205, C-29)', () => {
+  it('REQ-ENG-010 with slotOf each file shows its own slot while previous and next walk every file', () => {
+    render(
+      <PhotoViewer
+        files={[file(1), invoice]}
+        start={0}
+        context={context}
+        slotOf={(item) => (item.profile === 'PDF' ? 'Invoice' : 'Repair photo')}
+        onClose={() => {}}
+      />,
+    );
+    const slot = () =>
+      within(screen.getByRole('dialog')).getByText('Slot').nextSibling?.textContent;
+    expect(slot()).toBe('Repair photo');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(slot()).toBe('Invoice');
+  });
+});

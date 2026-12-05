@@ -15,7 +15,7 @@ export interface TimeEvent {
 }
 
 export const STEP_TIME_MESSAGES = {
-  beforeOpen: 'A step cannot start before it opened.',
+  beforeOpen: 'A step cannot start before it opened or was returned.',
   tooFarBack: 'You can start at most 2 hours back.',
   inFuture: 'The time cannot be in the future.',
   beforeLastEvent: "This time is before the step's last event.",

@@ -1,4 +1,11 @@
-import type { AsgStatus, PauseReason, Role, SpkStatus, TimeEventKind } from '@bmi/shared';
+import type {
+  AsgStatus,
+  AttachmentType,
+  PauseReason,
+  Role,
+  SpkStatus,
+  TimeEventKind,
+} from '@bmi/shared';
 import type { AuditGateway } from './accounts.js';
 import type { FileStatus } from './files.js';
 import type { IdempotencyGateway } from './idempotency.js';
@@ -38,6 +45,9 @@ export interface EngineStepRow extends StepTimeFacts {
   startEntered: boolean;
   submittedAt: Date | null;
   executedBy: number | null;
+  /** TASK-205 (§9.6): the note of the last Return, and the role that verifies (information only). */
+  returnNote: string | null;
+  verifierRole: Role;
 }
 
 /** TASK-204: what the step time log says of a step now (specs/design.md 5.28). */
@@ -159,6 +169,18 @@ export interface StepGateway {
   cacheTimes(stepId: number, worked: number, paused: number): Promise<void>;
   /** REQ-FUP-009: attached files are never expired. */
   attachFiles(fileIds: readonly number[], at: Date): Promise<void>;
+  /** REQ-ENG-005: Submitted to Verified with the verifier and the Setup-mode mark (BR-03). */
+  markVerified(
+    stepId: number,
+    verified: { by: number; at: Date; selfVerified: boolean },
+  ): Promise<void>;
+  /**
+   * REQ-ENG-005, REQ-ENG-015: Submitted to Open in a new attempt with the return note; the next
+   * attempt needs Start again. Returns the new attempt number.
+   */
+  markReturned(stepId: number, returned: { note: string }): Promise<number>;
+  /** REQ-ENG-010: the step's attached files by slot (§9.1 attachment_t order), then id. */
+  attachments(spkId: number, stepId: number): Promise<{ slot: AttachmentType; fileId: number }[]>;
   /** NFR-03 on the version read under the lock; `startedAt` with T7. */
   moveSpk(spkId: number, version: number, status: SpkStatus, startedAt?: Date): Promise<void>;
 }

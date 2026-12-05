@@ -8,6 +8,7 @@ import {
   STEP_MESSAGES,
   stepPolicies,
   submitConflict,
+  verifyConflict,
   type StepItem,
 } from './step-policies.js';
 
@@ -28,6 +29,7 @@ const step = (change: Partial<StepItem> = {}): StepItem => ({
   hasTimeEvents: false,
   assignedTo: null,
   assigneeName: null,
+  executedBy: null,
   ...change,
 });
 
@@ -119,5 +121,64 @@ describe('TASK-204 step time policies (REQ-ENG-012 to REQ-ENG-017, DEC-152, DEC-
     expect(
       listed(step({ spkStatus: 'Completed', status: 'Verified', hasTimeEvents: true }), admin),
     ).toEqual(['correctTime']);
+  });
+});
+
+describe('TASK-205 verify and return policies (REQ-ENG-005, REQ-ENG-007, BR-03, DEC-154)', () => {
+  const planner = actor(['step.verify'], 'Planner', 3);
+  const submitted = (change: Partial<StepItem> = {}) =>
+    step({ spkStatus: 'In_Progress', status: 'Submitted', executedBy: 7, ...change });
+
+  it('REQ-ENG-005 verify and return refuse with 409 in Draft, Active, Pending_Amendment, Completed', () => {
+    for (const spkStatus of ['Draft', 'Active', 'Pending_Amendment', 'Completed'] as const) {
+      expect(verifyConflict(submitted({ spkStatus }))).toBe(
+        'The steps of this SPK cannot be verified now.',
+      );
+      expect(listed(submitted({ spkStatus }), planner)).toEqual([]);
+    }
+    expect(verifyConflict(submitted({ spkStatus: 'Pending_Verification' }))).toBeNull();
+  });
+
+  it('REQ-ENG-005 a Locked, Open, In_Progress or Skipped step is not submitted', () => {
+    for (const status of ['Locked', 'Open', 'In_Progress', 'Skipped'] as const) {
+      expect(verifyConflict(submitted({ status }))).toBe('This step is not submitted.');
+    }
+  });
+
+  it('REQ-ENG-005 a Verified step is already verified', () => {
+    expect(verifyConflict(submitted({ status: 'Verified' }))).toBe(
+      'This step is already verified.',
+    );
+  });
+
+  it('REQ-ENG-005 a verifier may verify and return a submitted step', () => {
+    expect(listed(submitted(), planner)).toEqual(['verify', 'return']);
+  });
+
+  it('REQ-ENG-007 the last submitter is refused verify while Live', () => {
+    const self = actor(['step.verify'], 'System_Admin', 7);
+    expect(refusalOf(policies, self, submitted(), 'verify')).toBe(
+      'You submitted this step, so you cannot verify it.',
+    );
+    expect(listed(submitted(), self)).toEqual(['return']);
+  });
+
+  it('REQ-ENG-007 the last submitter may verify in Setup mode', () => {
+    const self: Actor = { ...actor(['step.verify'], 'System_Admin', 7), systemMode: 'Setup' };
+    expect(refusalOf(policies, self, submitted(), 'verify')).toBeNull();
+  });
+
+  it('REQ-ENG-005 the executor may return its own step', () => {
+    const own = actor(['step.verify', 'mechanic.execute'], 'Mechanic', 7);
+    expect(refusalOf(policies, own, submitted(), 'return')).toBeNull();
+  });
+
+  it('REQ-ENG-005 without step.verify both are refused', () => {
+    expect(refusalOf(policies, mechanic, submitted(), 'verify')).toBe(
+      'You do not have permission to do this.',
+    );
+    expect(refusalOf(policies, mechanic, submitted(), 'return')).toBe(
+      'You do not have permission to do this.',
+    );
   });
 });

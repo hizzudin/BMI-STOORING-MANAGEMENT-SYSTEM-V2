@@ -206,7 +206,7 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
       key(),
     );
     expect(tooFar.status).toBe(400);
-    expect(await messageOf(tooFar)).toBe('A step cannot start before it opened.');
+    expect(await messageOf(tooFar)).toBe('A step cannot start before it opened or was returned.');
     const beforeOpen = await stepAction(
       engine,
       'agus',
@@ -220,7 +220,7 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
       key(),
     );
     expect(beforeOpen.status).toBe(400);
-    expect(await messageOf(beforeOpen)).toBe('A step cannot start before it opened.');
+    expect(await messageOf(beforeOpen)).toBe('A step cannot start before it opened or was returned.');
 
     const accepted = await stepAction(
       engine,

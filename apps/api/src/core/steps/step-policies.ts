@@ -7,7 +7,7 @@ import {
   type SpkStatus,
   type StepAction,
 } from '@bmi/shared';
-import { NOT_ALLOWED, type Policies, type Rule } from '../iam/actions.js';
+import { NOT_ALLOWED, notOwnWork, type Policies, type Rule } from '../iam/actions.js';
 
 /** One step of an SPK, as the step policies judge it. */
 export interface StepItem {
@@ -26,6 +26,8 @@ export interface StepItem {
   /** REQ-ENG-011, DEC-153: the claimed or named executor. */
   assignedTo: number | null;
   assigneeName: string | null;
+  /** BR-03, DEC-154: the submitter of the last submitted attempt. */
+  executedBy: number | null;
 }
 
 export const STEP_MESSAGES = {
@@ -45,6 +47,10 @@ export const STEP_MESSAGES = {
   notStarted: 'This step is not started yet.',
   noWorkTime: 'This step does not track work time.',
   noTime: 'This step has no recorded time to correct.',
+  notVerifiable: 'The steps of this SPK cannot be verified now.',
+  alreadyVerified: 'This step is already verified.',
+  notSubmitted: 'This step is not submitted.',
+  ownSubmit: 'You submitted this step, so you cannot verify it.',
 } as const;
 
 /** T7 to T11, T8: steps are acted on only while the SPK runs; Pending_Amendment freezes them. */
@@ -92,6 +98,17 @@ export function resumeConflict(item: StepItem): string | null {
   return null;
 }
 
+/** DEC-154: a submitted step is verified or returned while the SPK runs or awaits verification. */
+export const VERIFIABLE_SPK: readonly SpkStatus[] = ['In_Progress', 'Pending_Verification'];
+
+/** REQ-ENG-005, DEC-154: the conflict of verify and return (409). */
+export function verifyConflict(item: StepItem): string | null {
+  if (!VERIFIABLE_SPK.includes(item.spkStatus)) return STEP_MESSAGES.notVerifiable;
+  if (item.status === 'Verified') return STEP_MESSAGES.alreadyVerified;
+  if (item.status !== 'Submitted') return STEP_MESSAGES.notSubmitted;
+  return null;
+}
+
 /** The conflict of each execute action, for the service to answer 409. */
 export const STEP_CONFLICTS = {
   submit: submitConflict,
@@ -99,6 +116,8 @@ export const STEP_CONFLICTS = {
   startEarlier: startConflict,
   pause: pauseConflict,
   resume: resumeConflict,
+  verify: verifyConflict,
+  return: verifyConflict,
 } as const satisfies Partial<Record<StepAction, (item: StepItem) => string | null>>;
 
 /** L1 of REQ-ENG-003: the execute capability the step's own module declares (DEC-148). */
@@ -144,5 +163,12 @@ export function stepPolicies(
     pause: execute(pauseConflict),
     resume: execute(resumeConflict),
     correctTime: { anyOf: ['step.correct_time'], rules: [hasTime] },
+    // BR-03, REQ-ENG-007, DEC-154: never the last submitter, except in Setup mode.
+    verify: {
+      anyOf: ['step.verify'],
+      rules: [asRule(verifyConflict), notOwnWork((item) => item.executedBy, STEP_MESSAGES.ownSubmit)],
+    },
+    // DEC-154: the executor may return its own step.
+    return: { anyOf: ['step.verify'], rules: [asRule(verifyConflict)] },
   };
 }

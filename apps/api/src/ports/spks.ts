@@ -144,6 +144,10 @@ export interface SpkStepRow extends StepTimeFacts {
   /** TASK-204 (DEC-95, DEC-153): what the step policies read. */
   assignedTo: number | null;
   tracksWorkTime: boolean;
+  /** TASK-205 (BR-03, REQ-ENG-015): the last submitter, the Setup-mode mark and the attempt. */
+  executedBy: number | null;
+  selfVerified: boolean;
+  attemptNo: number;
 }
 
 /** SPKList: the SPK, its creator and its current step (DEC-147, `currentStepOf`). */

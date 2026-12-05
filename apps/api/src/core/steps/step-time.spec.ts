@@ -107,7 +107,9 @@ describe('TASK-204 step time rules (core/steps/step-time.ts)', () => {
     });
     it('AC-ENG-009 refuses a time before the step opened', () => {
       expect(startEarlierRefusal(wib('14:19'), opened, now)).toBe(STEP_TIME_MESSAGES.beforeOpen);
-      expect(STEP_TIME_MESSAGES.beforeOpen).toBe('A step cannot start before it opened.');
+      expect(STEP_TIME_MESSAGES.beforeOpen).toBe(
+        'A step cannot start before it opened or was returned.',
+      );
     });
     it('AC-ENG-009 refuses 3 hours back and accepts exactly 2 hours, with 60 seconds of grace', () => {
       const early = wib('08:00');

@@ -446,6 +446,9 @@ export class DrizzleSpkGateway implements SpkGateway {
         verifiedAt: spkAssignments.verifiedAt,
         verifiedBy: spkAssignments.verifiedBy,
         tracksWorkTime: assignmentModules.tracksWorkTime,
+        executedBy: spkAssignments.executedBy,
+        selfVerified: spkAssignments.selfVerified,
+        attemptNo: spkAssignments.attemptNo,
       })
       .from(spkAssignments)
       .innerJoin(assignmentModules, eq(assignmentModules.code, spkAssignments.module))
@@ -474,6 +477,9 @@ export class DrizzleSpkGateway implements SpkGateway {
         verifiedBy: row.verifiedBy === null ? null : (people.get(row.verifiedBy) ?? null),
         assignedTo: row.assignedTo,
         tracksWorkTime: row.tracksWorkTime,
+        executedBy: row.executedBy,
+        selfVerified: row.selfVerified,
+        attemptNo: row.attemptNo,
         ...(facts.get(row.id) ?? {
           paused: false,
           pausedAt: null,

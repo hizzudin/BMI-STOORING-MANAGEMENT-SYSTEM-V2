@@ -112,7 +112,11 @@ export function SpkDetail({
       {
         at: event.at,
         who: event.actor ? personText(event.actor) : 'System',
-        what: timeEventText(event),
+        // DEC-155 [15]: "Self-verified" reads the step's self_verified (one Verify per step).
+        what: timeEventText(
+          event,
+          steps.some((step) => step.id === event.stepId && step.selfVerified),
+        ),
       },
       ...event.corrections.map((correction) => ({
         at: correction.correctedAt,
@@ -122,6 +126,9 @@ export function SpkDetail({
     ]),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const correctable = Boolean(stepsApi) && timeEvents.some((event) => event.correctable);
+  // ui.md 7.4 SPKDetailVerify: while Pending_Verification the cards read who submitted or verified,
+  // with no tracker and no Context card (TASK-205, DEC-154).
+  const verifying = spk.status === 'Pending_Verification';
 
   return (
     <>
@@ -157,30 +164,33 @@ export function SpkDetail({
             label: 'Steps',
             content: (
               <>
-                {steps.length > 0 && <StepTracker steps={steps} />}
+                {steps.length > 0 && !verifying && <StepTracker steps={steps} />}
                 <div className="grid g2 spk-body">
                   <div>
                     {steps.map((step) => (
                       <StepCard
                         key={step.id}
                         step={step}
-                        href={`/spk/${spk.id}/steps/${step.id}`}
+                        spkId={spk.id}
+                        variant={verifying ? 'verify' : 'detail'}
                       />
                     ))}
                     {steps.length === 0 && <p className="muted">No steps yet.</p>}
                   </div>
                   <div className="spk-side">
-                    <div className="card">
-                      <h2>Context</h2>
-                      <div className="kv-row">
-                        <span className="grow">Odometer</span>
-                        <b>{formatKm(vehicle.currentOdometer)}</b>
+                    {!verifying && (
+                      <div className="card">
+                        <h2>Context</h2>
+                        <div className="kv-row">
+                          <span className="grow">Odometer</span>
+                          <b>{formatKm(vehicle.currentOdometer)}</b>
+                        </div>
+                        <div className="kv-row">
+                          <span className="grow">Cost so far</span>
+                          <b>{formatRupiah(costs.total)}</b>
+                        </div>
                       </div>
-                      <div className="kv-row">
-                        <span className="grow">Cost so far</span>
-                        <b>{formatRupiah(costs.total)}</b>
-                      </div>
-                    </div>
+                    )}
                     <ApprovalBlock approvals={approvals} />
                   </div>
                 </div>

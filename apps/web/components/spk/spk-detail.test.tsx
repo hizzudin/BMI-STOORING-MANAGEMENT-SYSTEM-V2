@@ -42,6 +42,9 @@ const detail: Detail = {
       submittedAt: '2026-11-03T01:02:11Z',
       verifiedAt: '2026-11-03T01:20:40Z',
       verifiedBy: { name: 'Sari', role: 'Planner' },
+      selfVerified: false,
+      returnCount: 0,
+      returned: false,
       allowedActions: [],
     },
     {
@@ -55,6 +58,9 @@ const detail: Detail = {
       submittedAt: null,
       verifiedAt: null,
       verifiedBy: null,
+      selfVerified: false,
+      returnCount: 0,
+      returned: false,
       allowedActions: [],
     },
     {
@@ -68,6 +74,9 @@ const detail: Detail = {
       submittedAt: null,
       verifiedAt: null,
       verifiedBy: null,
+      selfVerified: false,
+      returnCount: 0,
+      returned: false,
       allowedActions: [],
     },
   ],
@@ -382,5 +391,129 @@ describe('SPKDetail Cancel SPK for an Approver (REQ-SPK-011, T15, DEC-140)', () 
       fireEvent.click(screen.getByRole('tab', { name: 'History' }));
     });
     expect(screen.getByText('Cancelled the SPK: Vehicle sold')).toBeTruthy();
+  });
+});
+
+describe('TASK-205 verification on SPKDetail (REQ-ENG-005, REQ-ENG-007, DEC-154)', () => {
+  const withStep = (sequenceNo: number, change: Partial<Detail['steps'][number]>): Detail => ({
+    ...detail,
+    steps: detail.steps.map((step) =>
+      step.sequenceNo === sequenceNo ? { ...step, ...change } : step,
+    ),
+  });
+  const submitted = withStep(2, {
+    status: 'Submitted',
+    assignee: { name: 'Joko', role: 'Mechanic' },
+    submittedAt: '2026-11-03T07:10:05Z',
+    allowedActions: ['verify', 'return'],
+  });
+
+  it('REQ-ENG-005 a step that lists verify and return shows Verify and Return; View step on every card without Open step', async () => {
+    await show(vi.fn(() => ok({ detail: submitted })));
+    expect(screen.getByRole('link', { name: 'Verify' }).getAttribute('href')).toBe(
+      '/spk/9/steps/2/verify',
+    );
+    expect(screen.getByRole('link', { name: 'Return' }).getAttribute('href')).toBe(
+      '/spk/9/steps/2/verify?focus=note',
+    );
+    expect(
+      screen.getAllByRole('link', { name: 'View step' }).map((link) => link.getAttribute('href')),
+    ).toEqual(['/spk/9/steps/1', '/spk/9/steps/2', '/spk/9/steps/3']);
+  });
+
+  it('DEC-93 Verify and Return hide when the step does not list them', async () => {
+    await show(
+      vi.fn(() => ok({ detail: withStep(2, { status: 'Submitted', allowedActions: [] }) })),
+    );
+    expect(screen.queryByRole('link', { name: 'Verify' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Return' })).toBeNull();
+  });
+
+  it('REQ-ENG-007 a self-verified step reads self-verified by', async () => {
+    await show(
+      vi.fn(() =>
+        ok({
+          detail: withStep(1, {
+            selfVerified: true,
+            verifiedBy: { name: 'Yusuf', role: 'System_Admin' },
+          }),
+        }),
+      ),
+    );
+    expect(screen.getByText('Submitted 08:02:11 · self-verified by Yusuf 08:20:40')).toBeTruthy();
+  });
+
+  it('REQ-ENG-015 a returned Open step wears the pill Returned and waits to start since the Return', async () => {
+    await show(
+      vi.fn(() =>
+        ok({
+          detail: withStep(2, {
+            status: 'Open',
+            returned: true,
+            returnCount: 1,
+            openedAt: '2026-11-03T08:02:44Z',
+          }),
+        }),
+      ),
+    );
+    expect(screen.getByText('Returned', { selector: '.pill' })).toBeTruthy();
+    expect(screen.getByText('Returned · waiting to start since 15:02:44')).toBeTruthy();
+  });
+
+  it('ui.md 7.4 SPKDetailVerify while Pending_Verification: verify-style cards, no tracker, no Context card', async () => {
+    const pending: Detail = {
+      ...submitted,
+      spk: { ...submitted.spk, status: 'Pending_Verification' },
+      steps: submitted.steps.map((step) =>
+        step.sequenceNo === 3
+          ? { ...step, status: 'Verified', verifiedBy: { name: 'Sari', role: 'Planner' } }
+          : step,
+      ),
+    };
+    await show(vi.fn(() => ok({ detail: pending })));
+    expect(screen.queryByRole('list', { name: 'Steps' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Context' })).toBeNull();
+    expect(screen.getByText('Submitted by Joko 14:10:05')).toBeTruthy();
+    expect(screen.getAllByText('Verified by Sari')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Verify' })).toBeTruthy();
+    expect(screen.getByText('Not approved yet')).toBeTruthy();
+  });
+
+  it('REQ-SPK-011 History reads Verified with its note, Self-verified and Returned with its note', async () => {
+    const decided: Detail = {
+      ...withStep(1, { selfVerified: true }),
+      approvals: [],
+      timeEvents: [
+        timeEvent({ id: 1, event: 'Verify', note: 'pads fitted', at: '2026-11-03T03:00:00Z' }),
+        timeEvent({
+          id: 2,
+          stepId: 1,
+          sequenceNo: 1,
+          stepName: 'Stock',
+          event: 'Verify',
+          at: '2026-11-03T02:00:00Z',
+        }),
+        timeEvent({
+          id: 3,
+          event: 'Return',
+          note: 'add a photo',
+          attemptNo: 2,
+          at: '2026-11-03T01:00:00Z',
+        }),
+      ],
+    };
+    await show(vi.fn(() => ok({ detail: decided })));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: 'History' }));
+    });
+    const whats = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.lastChild?.textContent);
+    expect(whats).toEqual([
+      'Verified step 2 Part Purchase: pads fitted',
+      'Self-verified step 1 Stock',
+      'Returned step 2 Part Purchase: add a photo',
+    ]);
   });
 });

@@ -36,6 +36,9 @@ const workspace = (
     startedAt: null,
     startEntered: false,
     paused: null,
+    verifierRole: 'Planner',
+    previous: { sequenceNo: 2, name: 'Part Purchase' },
+    returned: null,
     ...change,
   },
   serverNow: NOW,
@@ -226,5 +229,55 @@ describe('TASK-204 the shared step page (DEC-152)', () => {
       .find((b) => dialog.contains(b)) as HTMLElement;
     await act(async () => fireEvent.click(confirm));
     expect(screen.getByRole('alert').textContent).toBe('This step is already paused.');
+  });
+});
+
+describe('TASK-205 StepLocked and StepReturned (DEC-154)', () => {
+  it('REQ-ENG-005 a Locked step shows StepLocked: what it waits for, the lock note and who executes and verifies', async () => {
+    await show(workspace({ status: 'Locked', attemptStart: null }, []));
+    expect(screen.getByRole('link', { name: 'Back to SPK' }).getAttribute('href')).toBe('/spk/9');
+    expect(screen.getAllByText('Locked', { selector: '.pill' }).length).toBeGreaterThan(0);
+    expect(screen.getByText('Waits for step 2 Part Purchase to be submitted')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'This step opens when step 2 Part Purchase is submitted. You get a notification.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Executor and verifier' })).toBeTruthy();
+    expect(screen.getByText('Executed by').nextSibling?.textContent).toBe('Mechanic');
+    expect(screen.getByText('Verified by').nextSibling?.textContent).toBe('Planner');
+    expect(screen.queryByRole('button', { name: 'Start work' })).toBeNull();
+    expect(screen.queryByText(/Waiting to start since/)).toBeNull();
+  });
+
+  it('REQ-ENG-005 step 1 waits for the SPK approval', async () => {
+    await show(
+      workspace({ status: 'Locked', sequenceNo: 1, previous: null, attemptStart: null }, []),
+    );
+    expect(screen.getByText('Waits for the SPK approval')).toBeTruthy();
+    expect(
+      screen.getByText('This step opens when the SPK is approved. You get a notification.'),
+    ).toBeTruthy();
+  });
+
+  it('REQ-ENG-015 AC-ENG-005 a returned step shows StepReturned with the note, and Submit reads Submit step again', async () => {
+    const returned = {
+      by: { name: 'Sari', role: 'Planner' as const },
+      at: '2026-11-03T08:02:44.000Z',
+      note: 'add a photo of the new pads fitted.',
+    };
+    await show(
+      workspace({ status: 'In_Progress', startedAt: minutesBefore(10), attemptNo: 2, returned }, [
+        'submit',
+        'pause',
+      ]),
+    );
+    expect(
+      screen.getByText(
+        'Returned by Sari · 2026-11-03 15:02:44: add a photo of the new pads fitted.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Submit step again' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Submit step' })).toBeNull();
   });
 });

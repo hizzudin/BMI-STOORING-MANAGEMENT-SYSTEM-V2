@@ -800,6 +800,25 @@ textarea:focus-visible {
   margin-bottom: 12px;
 }
 
+/* TASK-205, StepReturned and StepLocked: the returned note above the head, the lock note under the card. */
+.note.bad.step-returned {
+  margin: 0 0 12px;
+}
+.note.step-locked {
+  margin: 12px 0 0;
+}
+.step-locked-body,
+.verify-body {
+  margin-top: 14px;
+  align-items: start;
+}
+/* TASK-205, StepVerify: the files by slot under the times. */
+.verify-files {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
 /* Sign-in screens: one raised sheet, brand on the left and the form on the right (WebLogin). */
 .auth-stage {
   padding: 0 18px;

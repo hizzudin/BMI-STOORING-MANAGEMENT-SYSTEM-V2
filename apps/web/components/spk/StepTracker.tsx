@@ -35,12 +35,21 @@ function stepLine(step: SpkDetailStep): string {
     case 'Verified': {
       const submitted = step.submittedAt ? `Submitted ${time(step.submittedAt)} · ` : '';
       const by = step.verifiedBy ? ` by ${step.verifiedBy.name}` : '';
-      return `${submitted}verified${by}${step.verifiedAt ? ` ${time(step.verifiedAt)}` : ''}`;
+      // REQ-ENG-007: the System Admin's own step verified in Setup mode.
+      const verb = step.selfVerified ? 'self-verified' : 'verified';
+      return `${submitted}${verb}${by}${step.verifiedAt ? ` ${time(step.verifiedAt)}` : ''}`;
     }
     case 'Submitted':
       return step.submittedAt ? `Submitted ${time(step.submittedAt)}` : 'Submitted';
-    case 'Open':
-      return step.openedAt ? `Waiting to start since ${time(step.openedAt)}` : 'Waiting to start';
+    case 'Open': {
+      const waiting = step.openedAt
+        ? `waiting to start since ${time(step.openedAt)}`
+        : 'waiting to start';
+      // REQ-ENG-015: a returned step opened again at the Return.
+      return step.returned
+        ? `Returned · ${waiting}`
+        : waiting.charAt(0).toUpperCase() + waiting.slice(1);
+    }
     case 'In_Progress':
       return 'In progress';
     case 'Skipped':
@@ -60,28 +69,69 @@ const EXECUTE: readonly SpkDetailStep['allowedActions'][number][] = [
   'submit',
 ];
 
+/** SPKDetailVerify (ui.md 7.4): who submitted the step and when, or who verified it. */
+function verifyLine(step: SpkDetailStep): string {
+  if (step.status === 'Verified') {
+    const verb = step.selfVerified ? 'Self-verified' : 'Verified';
+    return step.verifiedBy ? `${verb} by ${step.verifiedBy.name}` : verb;
+  }
+  if (step.status === 'Submitted') {
+    const by = step.assignee ? ` by ${step.assignee.name}` : '';
+    return `Submitted${by}${step.submittedAt ? ` ${time(step.submittedAt)}` : ''}`;
+  }
+  return stepLine(step);
+}
+
 /**
  * ui.md 7.5 StepCard: one card per step with who does it and its status. TASK-204 (DEC-152): Open
- * step leads to the shared step page when the step lists an execute action (DEC-93).
+ * step leads to the shared step page when the step lists an execute action (DEC-93). TASK-205
+ * (DEC-154): Verify and Return when the step lists them, View step on every card without Open step,
+ * the pill Returned on a returned Open step (SM-STEP), and the SPKDetailVerify style.
  */
-export function StepCard({ step, href }: { step: SpkDetailStep; href?: string }) {
-  const open = href && step.allowedActions.some((action) => EXECUTE.includes(action));
+export function StepCard({
+  step,
+  spkId,
+  variant = 'detail',
+}: {
+  step: SpkDetailStep;
+  spkId: number;
+  variant?: 'detail' | 'verify';
+}) {
+  const href = `/spk/${spkId}/steps/${step.id}`;
+  const open = step.allowedActions.some((action) => EXECUTE.includes(action));
   const who = step.assignee
     ? personText(step.assignee)
     : step.executorRoles.map(roleText).join(', ');
+  const returned = step.returned && step.status === 'Open';
   return (
     <div className={step.status === 'Locked' ? 'stepcard locked' : 'stepcard'}>
       <span className="num">{step.sequenceNo}</span>
       <div className="grow">
-        <b>
-          {step.name} · {who}
-        </b>
-        <div className="small muted">{stepLine(step)}</div>
+        <b>{variant === 'verify' ? step.name : `${step.name} · ${who}`}</b>
+        <div className="small muted">
+          {variant === 'verify' ? verifyLine(step) : stepLine(step)}
+        </div>
       </div>
-      <StatusPill tone={STEP_TONES[step.status]}>{statusText(step.status)}</StatusPill>
-      {open && (
+      <StatusPill tone={returned ? 'danger' : STEP_TONES[step.status]}>
+        {returned ? 'Returned' : statusText(step.status)}
+      </StatusPill>
+      {step.allowedActions.includes('verify') && (
+        <a className="btn btn-secondary" href={`${href}/verify`}>
+          Verify
+        </a>
+      )}
+      {step.allowedActions.includes('return') && (
+        <a className="btn btn-secondary" href={`${href}/verify?focus=note`}>
+          Return
+        </a>
+      )}
+      {open ? (
         <a className="btn btn-primary" href={href}>
           Open step
+        </a>
+      ) : (
+        <a className="btn btn-ghost" href={href}>
+          View step
         </a>
       )}
     </div>

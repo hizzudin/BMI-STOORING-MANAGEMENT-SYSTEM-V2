@@ -1,6 +1,11 @@
 'use client';
 
-import { formatTimeWib, PAUSE_REASON_LABELS, type StepWorkspace } from '@bmi/shared';
+import {
+  formatDateTimeWib,
+  formatTimeWib,
+  PAUSE_REASON_LABELS,
+  type StepWorkspace,
+} from '@bmi/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { newIdempotencyKey, stepsApi, type StepsApi } from '../../lib/steps-api';
@@ -20,7 +25,8 @@ type Outcome = { ok: true; data: { workspace: StepWorkspace } } | { ok: false; m
 /**
  * DEC-152, specs/design.md 5.28: the shared step page. The head and the time bar of the step
  * artboards (C-19 to C-22); every button comes from the step's `allowedActions` (DEC-93). Each module
- * task puts its form here later, and TASK-211 the full banner.
+ * task puts its form here later, and TASK-211 the full banner. TASK-205 (DEC-154): a Locked step
+ * shows StepLocked, a returned step the StepReturned note and "Submit step again".
  */
 export function StepPage({
   api,
@@ -90,6 +96,8 @@ export function StepPage({
   }
 
   const { spk, step, allowedActions } = workspace;
+  const crumb = `${spk.spkNumber} · ${spk.licensePlate} · Step ${step.sequenceNo} of ${step.stepCount}`;
+  if (step.status === 'Locked') return <StepLocked spkId={spkId} crumb={crumb} step={step} />;
   const can = (action: (typeof allowedActions)[number]) => allowedActions.includes(action);
   const executors = [...step.executorRoles.map(roleText), 'System Admin'];
   const readOnlyFor =
@@ -109,6 +117,12 @@ export function StepPage({
 
   return (
     <>
+      {step.returned && (
+        <div className="note bad step-returned" role="status">
+          <Icon name="close" />
+          <div>{`Returned by ${step.returned.by.name} · ${formatDateTimeWib(new Date(step.returned.at))}: ${step.returned.note}`}</div>
+        </div>
+      )}
       {step.paused && (
         <div className="note warn step-paused" role="status">
           <Icon name="pause" />
@@ -119,7 +133,7 @@ export function StepPage({
         </div>
       )}
       <PageHead
-        crumb={`${spk.spkNumber} · ${spk.licensePlate} · Step ${step.sequenceNo} of ${step.stepCount}`}
+        crumb={crumb}
         title={step.name}
         status={<StatusPill tone={STEP_TONES[step.status]}>{statusText(step.status)}</StatusPill>}
       />
@@ -166,7 +180,11 @@ export function StepPage({
               Resume
             </BusyButton>
           )}
-          {can('submit') && <BusyButton onClick={submit}>Submit step</BusyButton>}
+          {can('submit') && (
+            <BusyButton onClick={submit}>
+              {step.returned ? 'Submit step again' : 'Submit step'}
+            </BusyButton>
+          )}
         </div>
       )}
       {dialog === 'pause' && (
@@ -190,6 +208,67 @@ export function StepPage({
           }
         />
       )}
+    </>
+  );
+}
+
+/**
+ * StepLocked (DEC-154): what the step waits for, the lock note, and who executes and verifies it.
+ * The module's "Work to do" waits for its module task.
+ */
+function StepLocked({
+  spkId,
+  crumb,
+  step,
+}: {
+  spkId: number;
+  crumb: string;
+  step: StepWorkspace['step'];
+}) {
+  const waits = step.previous ? `step ${step.previous.sequenceNo} ${step.previous.name}` : null;
+  return (
+    <>
+      <PageHead
+        crumb={crumb}
+        title={step.name}
+        status={<StatusPill tone="neutral">Locked</StatusPill>}
+        actions={
+          <a className="btn btn-secondary" href={`/spk/${spkId}`}>
+            Back to SPK
+          </a>
+        }
+      />
+      <div className="stepcard locked">
+        <span className="num">{step.sequenceNo}</span>
+        <div className="grow">
+          <b>{step.name}</b>
+          <div className="small muted">
+            {waits ? `Waits for ${waits} to be submitted` : 'Waits for the SPK approval'}
+          </div>
+        </div>
+        <StatusPill tone="neutral">Locked</StatusPill>
+      </div>
+      <div className="note step-locked">
+        <Icon name="lock" />
+        <div>
+          {waits
+            ? `This step opens when ${waits} is submitted. You get a notification.`
+            : 'This step opens when the SPK is approved. You get a notification.'}
+        </div>
+      </div>
+      <div className="grid g2 step-locked-body">
+        <div className="card">
+          <h2>Executor and verifier</h2>
+          <div className="kv-row">
+            <span className="grow">Executed by</span>
+            <b>{step.executorRoles.map(roleText).join(' or ')}</b>
+          </div>
+          <div className="kv-row">
+            <span className="grow">Verified by</span>
+            <b>{roleText(step.verifierRole)}</b>
+          </div>
+        </div>
+      </div>
     </>
   );
 }

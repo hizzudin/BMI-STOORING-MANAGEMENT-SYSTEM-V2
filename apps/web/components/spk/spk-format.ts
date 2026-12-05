@@ -65,9 +65,17 @@ const EVENT_VERBS: Record<StepTimeEventView['event'], string> = {
 const clock = (iso: string) => formatTimeWib(new Date(iso));
 const stepOf = (event: StepTimeEventView) => `step ${event.sequenceNo} ${event.stepName}`;
 
-/** TASK-204, DEC-153: the History tab's What of one step time event. */
-export function timeEventText(event: StepTimeEventView): string {
-  let text = `${EVENT_VERBS[event.event]} ${stepOf(event)}`;
+/**
+ * TASK-204, DEC-153: the History tab's What of one step time event. TASK-205: a Verify reads
+ * "Self-verified" when the step was self-verified (DEC-155 [15]); Verify and Return carry their note.
+ */
+export function timeEventText(event: StepTimeEventView, selfVerified = false): string {
+  const verb =
+    event.event === 'Verify' && selfVerified ? 'Self-verified' : EVENT_VERBS[event.event];
+  let text = `${verb} ${stepOf(event)}`;
+  if ((event.event === 'Verify' || event.event === 'Return') && event.note) {
+    text += `: ${event.note}`;
+  }
   if (event.event === 'Start' && event.enteredLate) {
     text += ` from ${clock(event.at)}${event.note ? `: ${event.note}` : ''}`;
   }
@@ -87,3 +95,9 @@ export function correctionText(
 ): string {
   return `Corrected the ${event.event} of ${stepOf(event)} from ${clock(correction.oldAt)} to ${clock(correction.newAt)}: ${correction.reason}`;
 }
+
+/** An attachment slot as people read it: Repair_Photo reads "Repair photo", DVIR_Photo "DVIR photo". */
+export const slotText = (slot: string) => {
+  const [first = '', ...rest] = slot.split('_');
+  return [first, ...rest.map((word) => word.toLowerCase())].join(' ');
+};

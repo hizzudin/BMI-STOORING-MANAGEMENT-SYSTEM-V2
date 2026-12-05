@@ -110,6 +110,15 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
       role: 'Mechanic',
       mustChangePassword: false,
     },
+    {
+      // TASK-206: the second Mechanic of FLW-PLN-09, who takes over Agus's step.
+      key: 'secondMechanic',
+      name: 'Dedi E2E',
+      email: 'dedi@e2e.test',
+      password: password(),
+      role: 'Mechanic',
+      mustChangePassword: false,
+    },
   ];
   const serialized = JSON.stringify(accounts);
   execFileSync('pnpm', ['--filter', '@bmi/api', 'e2e:db'], {

@@ -216,6 +216,37 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
   );
   await db.query(`UPDATE spks SET status = 'Active' WHERE id = $1`, [journey[0]?.id]);
 
+  // FLW-PLN-09 (TASK-206, DEC-156): an Active SPK whose one Dummy step is Open and unassigned, for
+  // Agus to claim, the Planner to reassign to Dedi and Dedi to release.
+  const { rows: assignNumber } = await db.query<{ value: string }>(
+    `SELECT nextval('spk_number_seq')::text AS value`,
+  );
+  const { rows: assignSpk } = await db.query<{ id: string }>(
+    `INSERT INTO spks (spk_number, vehicle_id, title, category, request_source, description, status,
+       priority, created_by, created_at)
+     VALUES ($1, $2, 'Assign me', 'Corrective', 'Manual_Planner', 'Clutch slips under load.',
+       'Draft', 'Normal', $3, $4::timestamptz AT TIME ZONE 'UTC')
+     RETURNING id`,
+    [
+      formatDocumentNumber('SPK', BigInt(assignNumber[0]?.value ?? '0'), createdAt, numbering),
+      vehicle[0]?.id,
+      plannerId,
+      createdAt.toISOString(),
+    ],
+  );
+  const { rows: assignStep } = await db.query<{ id: string }>(
+    `INSERT INTO spk_assignments (spk_id, sequence_no, module, executor_roles, verifier_role, status, opened_at)
+     VALUES ($1, 1, 'Dummy', '{Mechanic}', 'Planner', 'Open', (now() AT TIME ZONE 'UTC') - interval '1 hour')
+     RETURNING id`,
+    [assignSpk[0]?.id],
+  );
+  await db.query(
+    `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at)
+     SELECT id, 1, 'Open', opened_at, opened_at FROM spk_assignments WHERE id = $1`,
+    [assignStep[0]?.id],
+  );
+  await db.query(`UPDATE spks SET status = 'Active' WHERE id = $1`, [assignSpk[0]?.id]);
+
   // FLW-PLN-05 and FLW-MEC-04 (TASK-205): two In_Progress SPKs whose dummy step 1 the Mechanic
   // submitted with one Ready repair photo attached, and step 2 opened at that submit (T11).
   const { rows: mechanic } = await db.query<{ id: string }>(

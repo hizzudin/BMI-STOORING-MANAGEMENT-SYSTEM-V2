@@ -90,8 +90,7 @@ class FakeRegistry {
     modules: this.modules,
     audit: {
       write: (entry) => {
-        this.audits.push(entry);
-        return Promise.resolve();
+        return Promise.resolve(this.audits.push(entry));
       },
     },
     idempotency: {

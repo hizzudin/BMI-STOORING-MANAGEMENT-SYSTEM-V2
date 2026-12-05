@@ -1,6 +1,6 @@
-import { SPK_MACHINE, transition, type SpkStatus } from '@bmi/shared';
-import { ActionRefusedError, type Actor } from '../core/iam/actions.js';
-import { STEP_MESSAGES, type StepItem } from '../core/steps/step-policies.js';
+import { SPK_MACHINE, transition, type SpkDetailStep, type SpkStatus } from '@bmi/shared';
+import { ActionRefusedError, allowedActions, type Actor } from '../core/iam/actions.js';
+import { STEP_MESSAGES, stepPolicies, type StepItem } from '../core/steps/step-policies.js';
 import { clockFlag, STEP_TIME_MESSAGES, type TimeEvent } from '../core/steps/step-time.js';
 import type {
   EngineFileRow,
@@ -94,6 +94,50 @@ export function stepItemOf(
     assignedTo: step.assignedTo,
     assigneeName: step.assigneeName,
     executedBy: step.executedBy,
+  };
+}
+
+/**
+ * DEC-157 [6]: the claim an action makes of an unassigned step, for the `after` of its audit
+ * record; nothing when the step already had an assignee.
+ */
+export function claimAudit(
+  step: EngineStepRow,
+  actor: Actor,
+): { assignedTo?: { before: null; after: { id: number; name: string } } } {
+  if (step.assignedTo !== null) return {};
+  return { assignedTo: { before: null, after: { id: actor.user.id, name: actor.user.name } } };
+}
+
+/** The SPK detail's step list item after a step action (DEC-155 [8], DEC-157 [14]). */
+export function spkDetailStepOf(
+  policies: ReturnType<typeof stepPolicies>,
+  catalog: ModuleCatalog,
+  actor: Actor,
+  spkStatus: SpkStatus,
+  step: EngineStepRow,
+  stamps: Pick<SpkDetailStep, 'verifiedBy' | 'selfVerified'> & {
+    submittedAt: Date | null;
+    verifiedAt: Date | null;
+  },
+): SpkDetailStep {
+  const item = stepItemOf(spkStatus, step, catalog);
+  return {
+    id: step.id,
+    sequenceNo: step.sequenceNo,
+    name: step.moduleName,
+    status: step.status,
+    executorRoles: step.executorRoles,
+    assignee:
+      step.assignedTo === null ? null : { name: step.assigneeName ?? '', role: step.assigneeRole },
+    openedAt: step.openedAt?.toISOString() ?? null,
+    submittedAt: stamps.submittedAt?.toISOString() ?? null,
+    verifiedAt: stamps.verifiedAt?.toISOString() ?? null,
+    verifiedBy: stamps.verifiedBy,
+    selfVerified: stamps.selfVerified,
+    returnCount: step.attemptNo - 1,
+    returned: step.attemptNo > 1 && (step.status === 'Open' || step.status === 'In_Progress'),
+    allowedActions: allowedActions(policies, actor, item),
   };
 }
 

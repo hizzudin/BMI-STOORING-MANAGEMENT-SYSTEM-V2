@@ -5,7 +5,6 @@ import {
   transition,
   type AsgStatus,
   type PauseReason,
-  type SpkDetailStep,
   type SpkStatus,
   type StepDecisionResponse,
   type StepReturnRequest,
@@ -41,6 +40,7 @@ import {
   lockStep,
   StepConflictError,
   stepItemOf,
+  spkDetailStepOf,
   StepNotFoundError,
   stepOf,
 } from './step-context.js';
@@ -209,7 +209,7 @@ export class StepVerifyService {
       status: 200,
       body: {
         spk: { id: spk.id, status: spk.status, version: spk.version },
-        step: this.decisionStep(actor, spk.status, after, {
+        step: spkDetailStepOf(this.policies, this.catalog, actor, spk.status, after, {
           submittedAt: step.submittedAt,
           verifiedAt: now,
           verifiedBy: { name: actor.user.name, role },
@@ -291,45 +291,13 @@ export class StepVerifyService {
       status: 200,
       body: {
         spk: { id: spk.id, status, version },
-        step: this.decisionStep(actor, status, after, {
+        step: spkDetailStepOf(this.policies, this.catalog, actor, status, after, {
           submittedAt: null,
           verifiedAt: null,
           verifiedBy: null,
           selfVerified: false,
         }),
       },
-    };
-  }
-
-  /** The SPK detail's step list item after a decision (DEC-155 [8]). */
-  private decisionStep(
-    actor: Actor,
-    spkStatus: SpkStatus,
-    step: EngineStepRow,
-    stamps: Pick<SpkDetailStep, 'verifiedBy' | 'selfVerified'> & {
-      submittedAt: Date | null;
-      verifiedAt: Date | null;
-    },
-  ): SpkDetailStep {
-    const item = stepItemOf(spkStatus, step, this.catalog);
-    return {
-      id: step.id,
-      sequenceNo: step.sequenceNo,
-      name: step.moduleName,
-      status: step.status,
-      executorRoles: step.executorRoles,
-      assignee:
-        step.assignedTo === null
-          ? null
-          : { name: step.assigneeName ?? '', role: step.assigneeRole },
-      openedAt: step.openedAt?.toISOString() ?? null,
-      submittedAt: stamps.submittedAt?.toISOString() ?? null,
-      verifiedAt: stamps.verifiedAt?.toISOString() ?? null,
-      verifiedBy: stamps.verifiedBy,
-      selfVerified: stamps.selfVerified,
-      returnCount: step.attemptNo - 1,
-      returned: step.attemptNo > 1 && (step.status === 'Open' || step.status === 'In_Progress'),
-      allowedActions: allowedActions(this.policies, actor, item),
     };
   }
 

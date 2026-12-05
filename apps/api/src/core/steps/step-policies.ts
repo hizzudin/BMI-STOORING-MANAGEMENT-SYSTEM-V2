@@ -1,6 +1,8 @@
 import {
+  ASSIGNABLE_STEP,
   passesAssigneeCheck,
   passesExecutorCheck,
+  passesHolderCheck,
   type AsgStatus,
   type PermissionCode,
   type Role,
@@ -51,6 +53,13 @@ export const STEP_MESSAGES = {
   alreadyVerified: 'This step is already verified.',
   notSubmitted: 'This step is not submitted.',
   ownSubmit: 'You submitted this step, so you cannot verify it.',
+  notAssignable: 'The steps of this SPK cannot be assigned now.',
+  assignClosed: 'This step can no longer be assigned.',
+  notReleasable: 'The steps of this SPK cannot be released now.',
+  releaseClosed: 'This step can no longer be released.',
+  notAssigned: 'This step is not assigned.',
+  pauseBeforeRelease: 'Pause the step before you release it.',
+  notHolder: 'Only the assignee of this step may release it.',
 } as const;
 
 /** T7 to T11, T8: steps are acted on only while the SPK runs; Pending_Amendment freezes them. */
@@ -109,6 +118,26 @@ export function verifyConflict(item: StepItem): string | null {
   return null;
 }
 
+/** REQ-ENG-011, DEC-156: a step is assigned while the SPK runs and the step is not done (409). */
+export function assignConflict(item: StepItem): string | null {
+  if (!SUBMITTABLE_SPK.includes(item.spkStatus)) return STEP_MESSAGES.notAssignable;
+  if (!ASSIGNABLE_STEP.includes(item.status)) return STEP_MESSAGES.assignClosed;
+  return null;
+}
+
+/**
+ * REQ-ENG-011, DEC-156, DEC-157 [1]: the holder releases an Open step, a paused one, or a running
+ * step of a module without work time (no clock runs on it) (409).
+ */
+export function releaseConflict(item: StepItem): string | null {
+  if (!SUBMITTABLE_SPK.includes(item.spkStatus)) return STEP_MESSAGES.notReleasable;
+  if (!SUBMITTABLE_STEP.includes(item.status)) return STEP_MESSAGES.releaseClosed;
+  if (item.assignedTo === null) return STEP_MESSAGES.notAssigned;
+  if (item.status === 'In_Progress' && item.tracksWorkTime && !item.paused)
+    return STEP_MESSAGES.pauseBeforeRelease;
+  return null;
+}
+
 /** The conflict of each execute action, for the service to answer 409. */
 export const STEP_CONFLICTS = {
   submit: submitConflict,
@@ -118,6 +147,8 @@ export const STEP_CONFLICTS = {
   resume: resumeConflict,
   verify: verifyConflict,
   return: verifyConflict,
+  assign: assignConflict,
+  release: releaseConflict,
 } as const satisfies Partial<Record<StepAction, (item: StepItem) => string | null>>;
 
 /** L1 of REQ-ENG-003: the execute capability the step's own module declares (DEC-148). */
@@ -135,6 +166,12 @@ const isAssignee: Rule<StepItem> = (actor, item) =>
   passesAssigneeCheck(actor.user.role, actor.user.id, item.assignedTo)
     ? null
     : `This step is assigned to ${item.assigneeName ?? 'another user'}.`;
+
+/** DEC-156: only the holder of a held step, or the System Admin (RL-3), releases it. */
+const isHolder: Rule<StepItem> = (actor, item) =>
+  passesHolderCheck(actor.user.role, actor.user.id, item.assignedTo)
+    ? null
+    : STEP_MESSAGES.notHolder;
 
 const hasTime: Rule<StepItem> = (_actor, item) =>
   item.hasTimeEvents ? null : STEP_MESSAGES.noTime;
@@ -173,5 +210,11 @@ export function stepPolicies(
     },
     // DEC-154: the executor may return its own step.
     return: { anyOf: ['step.verify'], rules: [asRule(verifyConflict)] },
+    // DEC-156: naming who does the work needs no module capability.
+    assign: { anyOf: ['step.assign'], rules: [asRule(assignConflict)] },
+    release: {
+      anyOf: executeCodes,
+      rules: [asRule(releaseConflict), holdsModuleCapability, isHolder],
+    },
   };
 }

@@ -121,18 +121,23 @@ export class DrizzleAccountGateway implements AccountGateway {
 export class DrizzleAuditGateway implements AuditGateway {
   constructor(private readonly tx: DbTransaction) {}
 
-  async write(entry: AuditEntry): Promise<void> {
-    await this.tx.insert(auditLogs).values({
-      entity: entry.entity,
-      entityId: entry.entityId,
-      action: entry.action,
-      before: entry.before ?? null,
-      after: entry.after ?? null,
-      reason: entry.reason ?? null,
-      selfDecision: entry.selfDecision ?? false,
-      userId: entry.userId,
-      userRole: entry.userRole,
-    });
+  async write(entry: AuditEntry): Promise<number> {
+    const [row] = await this.tx
+      .insert(auditLogs)
+      .values({
+        entity: entry.entity,
+        entityId: entry.entityId,
+        action: entry.action,
+        before: entry.before ?? null,
+        after: entry.after ?? null,
+        reason: entry.reason ?? null,
+        selfDecision: entry.selfDecision ?? false,
+        userId: entry.userId,
+        userRole: entry.userRole,
+      })
+      .returning({ id: auditLogs.id });
+    if (!row) throw new Error('The audit record was not written.');
+    return Number(row.id);
   }
 }
 

@@ -106,6 +106,11 @@ export interface SpkGateway {
   vehiclesWithSpks(): Promise<{ id: number; licensePlate: string }[]>;
   /** REQ-SPK-011: the steps, approval rows, vehicle and creator of one SPK. */
   detail(id: number): Promise<SpkDetailRow | null>;
+  /**
+   * DEC-140, DEC-156, DEC-157 [8]: the distinct active users that hold a step of the SPK or last
+   * submitted one (`assigned_to`, `executed_by`), by id.
+   */
+  stepPeople(spkId: number): Promise<number[]>;
 }
 
 /** Plain filters for SPKList (no SQL here: the gateway turns them into a query). */

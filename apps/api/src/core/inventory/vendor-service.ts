@@ -116,7 +116,7 @@ export class VendorService {
     action: string,
     before: VendorRow | null,
     after: VendorRow,
-  ): Promise<void> {
+  ): Promise<number> {
     return gateways.audit.write({
       entity: 'vendor',
       entityId: after.id,

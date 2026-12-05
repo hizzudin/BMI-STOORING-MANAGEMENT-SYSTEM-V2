@@ -322,6 +322,38 @@ describe('FLW-APR-05 approver cancel (REQ-SPK-008, T15, TX-14, DEC-140)', () => 
     expect(tab.items.map((item) => item.id)).toContain(spkId);
   });
 
+  it('DEC-156 DEC-157 [8] the cancel notice reaches every active assignee and last submitter once, never the actor', async () => {
+    await account('tono', 'Warehouse_Manager');
+    await testPool().query(`UPDATE users SET is_active = false WHERE id = $1`, [ids.get('tono')]);
+    const spkId = await insertSpk('Draft');
+    // Step 1 (from insertSpk): held by Andi, last submitted by the creator Rina.
+    await testPool().query(
+      `UPDATE spk_assignments SET assigned_to = $2, executed_by = $3 WHERE spk_id = $1`,
+      [spkId, ids.get('andi'), ids.get('rina')],
+    );
+    // Step 2 held by the canceller, last submitted by Gita; step 3 held by the inactive Tono.
+    await testPool().query(
+      `INSERT INTO spk_assignments (spk_id, sequence_no, module, executor_roles, verifier_role, status, assigned_to, executed_by)
+       VALUES ($1, 2, 'Cancel_Step', '{Warehouse_Manager}', 'Planner', 'Locked', $2, $3),
+              ($1, 3, 'Cancel_Step', '{Warehouse_Manager}', 'Planner', 'Locked', $4, NULL)`,
+      [spkId, ids.get('budi'), ids.get('gita'), ids.get('tono')],
+    );
+    await testPool().query(`UPDATE spks SET status = 'Active' WHERE id = $1`, [spkId]);
+    const { version, spkNumber } = await spkOf('budi', spkId);
+    expect((await approverCancel('budi', spkId, { version, reason: 'Vehicle sold' })).status).toBe(
+      200,
+    );
+    const { rows } = await testPool().query<{ user_id: string; kind: string; title: string }>(
+      `SELECT user_id::text, kind, title FROM notifications WHERE link_record = $1 ORDER BY user_id`,
+      [`/spk/${spkId}`],
+    );
+    const expected = ['rina', 'andi', 'gita'].map((who) => String(ids.get(who))).sort();
+    expect(rows.map((row) => row.user_id).sort()).toEqual(expected);
+    for (const row of rows) {
+      expect(row).toMatchObject({ kind: 'Approval', title: `${spkNumber} was cancelled` });
+    }
+  });
+
   // Last: it switches the system to Setup mode, where only the System Admin may work (DEC-56).
   it('DEC-133 the System Admin cancels its own SPK in Setup mode; the audit record is not a self-decision', async () => {
     const spkId = await insertSpk('Draft', 'yusuf');

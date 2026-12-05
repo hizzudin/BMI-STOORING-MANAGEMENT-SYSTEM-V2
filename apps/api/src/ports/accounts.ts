@@ -43,7 +43,8 @@ export interface AuditEntry {
 }
 
 export interface AuditGateway {
-  write(entry: AuditEntry): Promise<void>;
+  /** Returns the id of the new record (DEC-157 [2]: a notice dedupe key names it). */
+  write(entry: AuditEntry): Promise<number>;
 }
 
 export interface AccountGateways extends IamGateways {

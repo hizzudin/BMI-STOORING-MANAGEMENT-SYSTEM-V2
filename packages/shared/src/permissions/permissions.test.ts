@@ -5,6 +5,7 @@ import {
   menuFor,
   passesAssigneeCheck,
   passesExecutorCheck,
+  passesHolderCheck,
   PERMISSION_CODES,
   type PermissionCode,
 } from './index.js';
@@ -255,5 +256,14 @@ describe('DEC-146 step execution', () => {
     expect(passesAssigneeCheck('Mechanic', 8, 7)).toBe(false);
     expect(passesAssigneeCheck('System_Admin', 1, 7)).toBe(true);
     expect(passesAssigneeCheck(null, 7, 3)).toBe(false);
+  });
+
+  it('DEC-156 only the holder or the System Admin releases a held step; an unassigned step has no holder', () => {
+    expect(passesHolderCheck('Mechanic', 7, 7)).toBe(true);
+    expect(passesHolderCheck('Mechanic', 8, 7)).toBe(false);
+    expect(passesHolderCheck('System_Admin', 1, 7)).toBe(true);
+    expect(passesHolderCheck('System_Admin', 1, null)).toBe(false);
+    expect(passesHolderCheck('Mechanic', 7, null)).toBe(false);
+    expect(passesHolderCheck(null, 7, 7)).toBe(false);
   });
 });

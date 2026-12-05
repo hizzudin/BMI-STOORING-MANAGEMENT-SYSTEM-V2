@@ -74,6 +74,7 @@ import { spkGateways } from './infra/db/spk-gateways.js';
 import { approvalGateways } from './infra/db/approval-gateways.js';
 import { engineGateways } from './infra/db/engine-gateways.js';
 import { StepService } from './engine/step-service.js';
+import { StepAssignService } from './engine/step-assign-service.js';
 import { StepTimeService } from './engine/step-time-service.js';
 import { StepVerifyService } from './engine/step-verify-service.js';
 import { StepErrorFilter, StepsController } from './http/spks/steps.controller.js';
@@ -334,6 +335,18 @@ const authHttpConfig = (): AuthHttpConfig => ({
       inject: [PG_POOL, CLOCK, MODULE_CATALOG],
       useFactory: (pool: pg.Pool, clock: ClockPort, catalog: ModuleCatalog) =>
         new StepTimeService(new DrizzleUnitOfWork(pool, engineGateways), clock, catalog),
+    },
+    // TASK-206 (specs/design.md 5.30): assign, reassign and release; release answers the step page.
+    {
+      provide: StepAssignService,
+      inject: [PG_POOL, CLOCK, MODULE_CATALOG, StepTimeService],
+      useFactory: (
+        pool: pg.Pool,
+        clock: ClockPort,
+        catalog: ModuleCatalog,
+        times: StepTimeService,
+      ) =>
+        new StepAssignService(new DrizzleUnitOfWork(pool, engineGateways), clock, catalog, times),
     },
     // TASK-205 (specs/design.md 5.29): Verify, Return and the verification read; the files reach
     // the engine only through the FileViews port (DEC-155 [5]).

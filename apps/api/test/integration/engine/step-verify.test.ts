@@ -265,7 +265,8 @@ describe('TASK-205 AC-ENG-005 REQ-ENG-015 Return with a note starts a new attemp
       by: { role: 'Planner' },
       note: 'Photo is blurry.',
     });
-    expect(page.allowedActions).toEqual(['start', 'startEarlier']);
+    // DEC-156: the returned step stays with its holder, who may release it while it is Open.
+    expect(page.allowedActions).toEqual(['start', 'startEarlier', 'release']);
     const resubmit = await submitStep(engine, 'joko', spkId, stepId, key());
     expect(resubmit.status).toBe(409);
     expect(await messageOf(resubmit)).toBe('Press Start before you submit this step.');

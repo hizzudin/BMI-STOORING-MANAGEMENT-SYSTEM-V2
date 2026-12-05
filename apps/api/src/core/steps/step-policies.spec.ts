@@ -2,7 +2,9 @@ import type { PermissionCode, Role, SessionUser } from '@bmi/shared';
 import { describe, expect, it } from 'vitest';
 import { allowedActions, refusalOf, type Actor } from '../iam/actions.js';
 import {
+  assignConflict,
   pauseConflict,
+  releaseConflict,
   resumeConflict,
   startConflict,
   STEP_MESSAGES,
@@ -103,10 +105,12 @@ describe('TASK-204 step time policies (REQ-ENG-012 to REQ-ENG-017, DEC-152, DEC-
     expect(listed(assigned, actor(['mechanic.execute'], 'Mechanic', 3))).toEqual([
       'start',
       'startEarlier',
+      'release',
     ]);
     expect(listed(assigned, actor(['mechanic.execute'], 'System_Admin', 1))).toEqual([
       'start',
       'startEarlier',
+      'release',
     ]);
   });
 
@@ -180,5 +184,93 @@ describe('TASK-205 verify and return policies (REQ-ENG-005, REQ-ENG-007, BR-03, 
     expect(refusalOf(policies, mechanic, submitted(), 'return')).toBe(
       'You do not have permission to do this.',
     );
+  });
+});
+
+describe('TASK-206 assign and release policies (REQ-ENG-011, DEC-156, DEC-157)', () => {
+  const planner = actor(['step.assign'], 'Planner', 2);
+  const admin = actor(['step.assign', 'mechanic.execute'], 'System_Admin', 1);
+  const held = (change: Partial<StepItem> = {}) =>
+    step({ assignedTo: 7, assigneeName: 'Agus', ...change });
+
+  it('DEC-156 a Locked, Open or In_Progress step may be assigned while the SPK runs', () => {
+    for (const status of ['Locked', 'Open', 'In_Progress'] as const) {
+      for (const spkStatus of ['Active', 'In_Progress'] as const) {
+        expect(assignConflict(step({ status, spkStatus }))).toBeNull();
+        expect(listed(step({ status, spkStatus }), planner)).toContain('assign');
+      }
+    }
+  });
+
+  it('DEC-156 assign refuses 409 in any other SPK state, Pending_Amendment included', () => {
+    for (const spkStatus of [
+      'Draft',
+      'Pending_Approval',
+      'Rejected',
+      'Pending_Amendment',
+      'Pending_Verification',
+      'Completed',
+      'Cancelled',
+    ] as const) {
+      expect(assignConflict(step({ spkStatus }))).toBe(
+        'The steps of this SPK cannot be assigned now.',
+      );
+    }
+  });
+
+  it('DEC-156 a Submitted, Verified or Skipped step can no longer be assigned', () => {
+    for (const status of ['Submitted', 'Verified', 'Skipped'] as const) {
+      expect(assignConflict(step({ spkStatus: 'In_Progress', status }))).toBe(
+        'This step can no longer be assigned.',
+      );
+    }
+  });
+
+  it('DEC-156 assign needs step.assign; a step whose module has no code may still be assigned', () => {
+    expect(refusalOf(policies, mechanic, step(), 'assign')).toBe(
+      'You do not have permission to do this.',
+    );
+    expect(refusalOf(policies, planner, step({ executeCapability: null }), 'assign')).toBeNull();
+  });
+
+  it('DEC-156 the holder releases an Open step or a paused one', () => {
+    expect(refusalOf(policies, mechanic, held(), 'release')).toBeNull();
+    expect(
+      refusalOf(policies, mechanic, held({ status: 'In_Progress', paused: true }), 'release'),
+    ).toBeNull();
+  });
+
+  it('DEC-156 a running tracked step is paused before it is released', () => {
+    expect(releaseConflict(held({ status: 'In_Progress' }))).toBe(
+      'Pause the step before you release it.',
+    );
+    expect(listed(held({ status: 'In_Progress' }))).not.toContain('release');
+  });
+
+  it('DEC-157 [1] a running step of a module without work time may be released', () => {
+    expect(releaseConflict(held({ status: 'In_Progress', tracksWorkTime: false }))).toBeNull();
+  });
+
+  it('DEC-156 an unassigned step is not released', () => {
+    expect(releaseConflict(step())).toBe('This step is not assigned.');
+  });
+
+  it('DEC-156 a done step can no longer be released; Pending_Amendment refuses with its sentence', () => {
+    expect(releaseConflict(held({ spkStatus: 'In_Progress', status: 'Submitted' }))).toBe(
+      'This step can no longer be released.',
+    );
+    expect(releaseConflict(held({ status: 'Locked' }))).toBe(
+      'This step can no longer be released.',
+    );
+    expect(releaseConflict(held({ spkStatus: 'Pending_Amendment' }))).toBe(
+      'The steps of this SPK cannot be released now.',
+    );
+  });
+
+  it('DEC-156 another executor is refused 403; the System Admin releases any held step', () => {
+    expect(refusalOf(policies, actor(['mechanic.execute'], 'Mechanic', 8), held(), 'release')).toBe(
+      'Only the assignee of this step may release it.',
+    );
+    expect(refusalOf(policies, admin, held(), 'release')).toBeNull();
   });
 });

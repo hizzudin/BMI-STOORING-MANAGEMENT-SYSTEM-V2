@@ -80,6 +80,8 @@ function recorder(status: SpkStatus, failAt?: keyof SpkCancelSteps) {
         return record('cancel', cancelled);
       },
       insertApproval: (approval: unknown) => record('insertApproval', approval),
+      // DEC-156: no step people here; the integration test covers them.
+      stepPeople: () => Promise.resolve([]),
     },
     audit: { write: (entry: unknown) => record('audit', entry) },
     notifications: {

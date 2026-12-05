@@ -209,6 +209,11 @@ describe('TASK-204 the shared step page (DEC-152)', () => {
     expect(screen.queryByRole('button', { name: 'Start work' })).toBeNull();
   });
 
+  it('DEC-153 DEC-156 a Planner who may assign still reads the step held by someone else as read only', async () => {
+    await show(workspace({ assignee: { name: 'Agus', role: 'Mechanic' } }, ['assign']));
+    expect(screen.getByText('Assigned to Mechanic Agus. Read only.')).toBeTruthy();
+  });
+
   it('REQ-ENG-002 Submit step submits and goes back to the SPK', async () => {
     const { api, navigate } = await show(running);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Submit step' })));
@@ -279,5 +284,72 @@ describe('TASK-205 StepLocked and StepReturned (DEC-154)', () => {
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Submit step again' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Submit step' })).toBeNull();
+  });
+});
+
+describe('TASK-206 Release step (REQ-ENG-011, DEC-156)', () => {
+  const held = workspace(
+    {
+      status: 'In_Progress',
+      startedAt: minutesBefore(10),
+      assignee: { name: 'Dedi', role: 'Mechanic' },
+      paused: { at: minutesBefore(5), reason: 'Break_Shift_End', note: null },
+    },
+    ['resume', 'release'],
+  );
+
+  it('DEC-93 Release step shows only when the step lists release', async () => {
+    await show(held);
+    expect(screen.getByRole('button', { name: 'Release step' })).toBeTruthy();
+    expect(screen.queryByText(/Read only\./)).toBeNull();
+    cleanup();
+    await show(paused);
+    expect(screen.queryByRole('button', { name: 'Release step' })).toBeNull();
+  });
+
+  it('QA ReleaseStep artboard: on an Open step Release step is a ghost button at the end of the time bar', async () => {
+    await show(
+      workspace({ assignee: { name: 'Dedi', role: 'Mechanic' } }, [
+        'start',
+        'startEarlier',
+        'release',
+      ]),
+    );
+    const release = screen.getByRole('button', { name: 'Release step' });
+    expect(release.className).toContain('btn-ghost');
+    expect(release.closest('.bar-start')).toBe(
+      screen.getByRole('button', { name: 'Start work' }).closest('.bar-start'),
+    );
+  });
+
+  it('DEC-156 Release step asks for a reason, releases and goes back to the SPK', async () => {
+    const { api, navigate } = await show(held);
+    (api as unknown as Record<string, unknown>).release = vi
+      .fn()
+      .mockResolvedValue({ ok: true, data: { workspace: workspace() } });
+    fireEvent.click(screen.getByRole('button', { name: 'Release step' }));
+    const dialog = screen.getByRole('dialog', { name: 'Release this step?' });
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Shift ended' } });
+    await act(async () => {
+      fireEvent.click(dialog.querySelector('button.btn-danger') as HTMLButtonElement);
+    });
+    expect(api.release).toHaveBeenCalledWith(9, 3, { reason: 'Shift ended' }, expect.any(String));
+    expect(navigate).toHaveBeenCalledWith('/spk/9');
+  });
+
+  it('REQ-ENG-013 a refused release shows its sentence in the dialog', async () => {
+    const { api } = await show(held);
+    (api as unknown as Record<string, unknown>).release = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 409,
+      message: 'Pause the step before you release it.',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Release step' }));
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Shift ended' } });
+    const dialog = screen.getByRole('dialog', { name: 'Release this step?' });
+    await act(async () => {
+      fireEvent.click(dialog.querySelector('button.btn-danger') as HTMLButtonElement);
+    });
+    expect(screen.getByText('Pause the step before you release it.')).toBeTruthy();
   });
 });

@@ -512,7 +512,11 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
       ['submit', 'pause'],
       [],
     ]);
-    expect((await detailOf('rina')).map((step) => step.allowedActions)).toEqual([[], []]);
+    // DEC-156: the Planner holds step.assign; a Locked or In_Progress step can be assigned.
+    expect((await detailOf('rina')).map((step) => step.allowedActions)).toEqual([
+      ['assign'],
+      ['assign'],
+    ]);
     expect((await submit('joko', spkId, stepIds[0] ?? 0)).status).toBe(200);
     expect((await detailOf('joko')).map((step) => step.allowedActions)).toEqual([
       [],
@@ -585,6 +589,8 @@ async function sendAction(who: string, spkId: number, stepId: number, action: St
     correctTime: 'time-corrections',
     verify: 'verify',
     return: 'return',
+    assign: 'assign',
+    release: 'release',
   }[action];
   const startAt = startEvent.rows[0]?.at ?? clock.now();
   const body = {
@@ -602,6 +608,9 @@ async function sendAction(who: string, spkId: number, stepId: number, action: St
     },
     verify: {},
     return: { note: 'Contract.' },
+    // TASK-206: the System Admin passes every executor check (RL-3), so it is a valid target.
+    assign: { userId: idOf('yusuf'), expectedAssigneeId: null },
+    release: { reason: 'Contract.' },
   }[action];
   return fetch(`${baseUrl}/spks/${spkId}/steps/${stepId}/${route}`, {
     method: 'POST',

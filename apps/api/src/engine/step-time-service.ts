@@ -44,6 +44,7 @@ import {
   actionTime,
   assertAfterLastEvent,
   assertModuleAvailable,
+  claimAudit,
   asTimeEvents,
   lockStep,
   startSpkIfActive,
@@ -202,7 +203,7 @@ export class StepTimeService {
       entityId: step.id,
       action: 'step_first_action',
       before: { status: step.status },
-      after: { status: 'In_Progress' },
+      after: { status: 'In_Progress', ...claimAudit(step, actor) },
       userId: actor.user.id,
       userRole: actor.user.role,
     });
@@ -279,12 +280,16 @@ export class StepTimeService {
       entityId: step.id,
       action: earlier ? 'step_start_earlier' : 'step_start',
       before: { status: step.status },
-      after: { status: 'In_Progress', ...this.timeAudit(time, now, onBehalfOf) },
+      after: {
+        status: 'In_Progress',
+        ...this.timeAudit(time, now, onBehalfOf),
+        ...claimAudit(step, actor),
+      },
       ...(earlier ? { reason: START_EARLIER_LABELS[earlier.reason] } : {}),
       userId: actor.user.id,
       userRole: role,
     });
-    return this.respond(gateways, actor, spkId, stepId);
+    return this.respondIn(gateways, actor, spkId, stepId);
   }
 
   /** REQ-ENG-013: Pause with a reason, or Resume; the stored status stays In_Progress. */
@@ -308,6 +313,10 @@ export class StepTimeService {
     const time = actionTime(body, now);
     assertAfterLastEvent(await gateways.steps.stepEvents(step.id), time.at);
     transition(STEP_MACHINE, stepState(step), action === 'pause' ? 'Pause' : 'Resume');
+    // DEC-157 [6]: a Pause or Resume of an unassigned step claims it at the action's time.
+    if (step.assignedTo === null) {
+      await gateways.steps.claim(step.id, { userId: actor.user.id, at: time.at });
+    }
     const pause = action === 'pause' ? (body as StepPauseRequest) : null;
     const note = pause?.note?.trim();
     await gateways.steps.appendTimeEvent({
@@ -331,11 +340,12 @@ export class StepTimeService {
         paused: action === 'pause',
         ...(pause ? { pauseReason: pause.reason, note: note ?? null } : {}),
         ...this.timeAudit(time, now, body.onBehalfOf),
+        ...claimAudit(step, actor),
       },
       userId: actor.user.id,
       userRole: role,
     });
-    return this.respond(gateways, actor, spkId, stepId);
+    return this.respondIn(gateways, actor, spkId, stepId);
   }
 
   /** REQ-ENG-014, DEC-152, DEC-153: one correction row; the event itself never changes. */
@@ -411,7 +421,8 @@ export class StepTimeService {
     };
   }
 
-  private async respond(
+  /** The step page after an action, on the caller's transaction (TASK-206 release reuses it). */
+  async respondIn(
     gateways: EngineGateways,
     actor: Actor,
     spkId: number,
@@ -501,7 +512,7 @@ export class StepTimeService {
     step: EngineStepRow,
     action: 'step_pause' | 'step_resume',
     after: Record<string, unknown>,
-  ): Promise<void> {
+  ): Promise<number> {
     return gateways.audit.write({
       entity: 'spk_assignment',
       entityId: step.id,

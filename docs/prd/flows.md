@@ -360,7 +360,7 @@ Until the mobile app ships in R1 step 7, the System Admin enters inspections and
 **FLW-PLN-09 Assign a step** (REQ-ENG-011).
 
 1. [`SPKDetail`](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) → a step card → Assign (or Reassign with a reason) → pick a user of the step's executor role. The assignee is notified.
-2. Without an assignment, the first executor who opens the step claims it; others see it read only. The assignee can Release it with a reason; the draft stays with the step.
+2. Without an assignment, the first executor who acts on the step (Start, or its first action) claims it; opening it claims nothing (DEC-156); others see it read only. The assignee can Release it with a reason while it is Open or paused; the Planners are notified and the draft stays with the step.
 
 **FLW-WHM-10 Receive parts of a cancelled SPK** (REQ-SPK-008).
 

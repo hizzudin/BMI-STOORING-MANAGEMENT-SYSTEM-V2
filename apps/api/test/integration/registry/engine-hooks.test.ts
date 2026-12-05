@@ -178,7 +178,8 @@ describe('TASK-203 the engine runs registered modules (REQ-REG-006, DEC-148, DEC
       headers: engine.auth('yusuf'),
     });
     const body = (await detail.json()) as SpkDetailResponse;
-    expect(body.detail.steps[0]?.allowedActions).toEqual([]);
+    // DEC-157 [5]: Assign keeps no module check, so the System Admin may still assign the step.
+    expect(body.detail.steps[0]?.allowedActions).toEqual(['assign']);
     const response = await submitStep(engine, 'joko', spkId, stepIds[0] ?? 0, key());
     expect(response.status).toBe(403);
     expect(await messageOf(response)).toBe('The module of this step is not available yet.');
@@ -191,7 +192,7 @@ describe('TASK-203 the engine runs registered modules (REQ-REG-006, DEC-148, DEC
       headers: engine.auth('yusuf'),
     });
     const body = (await detail.json()) as SpkDetailResponse;
-    expect(body.detail.steps[0]?.allowedActions).toEqual(['start', 'startEarlier']);
+    expect(body.detail.steps[0]?.allowedActions).toEqual(['start', 'startEarlier', 'assign']);
   });
 
   it('REQ-ENG-003 a user with no execute capability is refused 403 at the guard, even for an unknown SPK', async () => {

@@ -11,7 +11,8 @@ export interface E2eAccount {
     | 'driver'
     | 'accounting'
     | 'supervisor'
-    | 'mechanic';
+    | 'mechanic'
+    | 'secondMechanic';
   name: string;
   email: string;
   password: string;

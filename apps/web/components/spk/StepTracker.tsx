@@ -1,4 +1,5 @@
 import { currentStepOf, formatTimeWib, type SpkDetailStep } from '@bmi/shared';
+import { Button } from '../kit/Button';
 import { StatusPill } from '../kit/StatusPill';
 import { personText, roleText, STEP_TONES, statusText } from './spk-format';
 
@@ -94,18 +95,21 @@ function verifyLine(step: SpkDetailStep, log: StepCardLog): string {
  * ui.md 7.5 StepCard: one card per step with who does it and its status. TASK-204 (DEC-152): Open
  * step leads to the shared step page when the step lists an execute action (DEC-93). TASK-205
  * (DEC-154): Verify and Return when the step lists them, View step on every card without Open step,
- * the pill Returned on a returned Open step (SM-STEP), and the SPKDetailVerify style.
+ * the pill Returned on a returned Open step (SM-STEP), and the SPKDetailVerify style. TASK-206
+ * (DEC-156): Assign, or Reassign on an assigned step, when the step lists assign.
  */
 export function StepCard({
   step,
   spkId,
   variant = 'detail',
   log = NO_LOG,
+  onAssign,
 }: {
   step: SpkDetailStep;
   spkId: number;
   variant?: 'detail' | 'verify';
   log?: StepCardLog;
+  onAssign?: () => void;
 }) {
   const href = `/spk/${spkId}/steps/${step.id}`;
   const open = step.allowedActions.some((action) => EXECUTE.includes(action));
@@ -125,6 +129,9 @@ export function StepCard({
       <StatusPill tone={returned ? 'danger' : STEP_TONES[step.status]}>
         {returned ? 'Returned' : statusText(step.status)}
       </StatusPill>
+      {onAssign && step.allowedActions.includes('assign') && (
+        <Button onClick={onAssign}>{step.assignee ? 'Reassign' : 'Assign'}</Button>
+      )}
       {step.allowedActions.includes('verify') && (
         <a className="btn btn-secondary" href={`${href}/verify`}>
           Verify

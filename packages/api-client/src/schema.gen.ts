@@ -642,6 +642,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/spks/{id}/steps/{stepId}/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AssignStep: the active users of the step executor roles and the System Admin who may execute it, without the current assignee (REQ-ENG-011, DEC-156) */
+        get: operations["getStepAssignees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spks/{id}/steps/{stepId}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign a Locked, Open or In_Progress step, or reassign it with a reason; the users are notified (REQ-ENG-011, AC-ENG-006, DEC-156); needs an Idempotency-Key */
+        post: operations["assignStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spks/{id}/steps/{stepId}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release a held Open or paused step with a reason; it becomes unassigned and the Planners are notified (REQ-ENG-011, DEC-156); needs an Idempotency-Key */
+        post: operations["releaseStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/spks/{id}/steps/{stepId}/verification": {
         parameters: {
             query?: never;
@@ -1837,7 +1888,7 @@ export interface components {
                     selfVerified: boolean;
                     returnCount: number;
                     returned: boolean;
-                    allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime" | "verify" | "return")[];
+                    allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime" | "verify" | "return" | "assign" | "release")[];
                 }[];
                 approvals: {
                     /** @enum {string} */
@@ -1957,6 +2008,111 @@ export interface components {
             version: number;
             reason: string;
         };
+        StepAssignees: {
+            users: {
+                id: number;
+                name: string;
+                /** @enum {string} */
+                role: "Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting";
+            }[];
+            assignee: {
+                id: number;
+                name: string;
+                /** @enum {string} */
+                role: "Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting";
+            } | null;
+        };
+        StepDecisionResponse: {
+            spk: {
+                id: number;
+                /** @enum {string} */
+                status: "Draft" | "Pending_Approval" | "Rejected" | "Active" | "In_Progress" | "Pending_Verification" | "Pending_Amendment" | "Completed" | "Cancelled";
+                version: number;
+            };
+            step: {
+                id: number;
+                sequenceNo: number;
+                name: string;
+                /** @enum {string} */
+                status: "Locked" | "Open" | "In_Progress" | "Submitted" | "Verified" | "Skipped";
+                executorRoles: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting")[];
+                assignee: {
+                    name: string;
+                    role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                } | null;
+                openedAt: string | null;
+                submittedAt: string | null;
+                verifiedAt: string | null;
+                verifiedBy: {
+                    name: string;
+                    role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                } | null;
+                selfVerified: boolean;
+                returnCount: number;
+                returned: boolean;
+                allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime" | "verify" | "return" | "assign" | "release")[];
+            };
+        };
+        StepAssignRequest: {
+            userId: number;
+            reason?: string;
+            expectedAssigneeId: number | null;
+        };
+        StepWorkspaceResponse: {
+            workspace: {
+                spk: {
+                    id: number;
+                    spkNumber: string;
+                    licensePlate: string;
+                    title: string;
+                    /** @enum {string} */
+                    status: "Draft" | "Pending_Approval" | "Rejected" | "Active" | "In_Progress" | "Pending_Verification" | "Pending_Amendment" | "Completed" | "Cancelled";
+                };
+                step: {
+                    id: number;
+                    sequenceNo: number;
+                    stepCount: number;
+                    name: string;
+                    /** @enum {string} */
+                    status: "Locked" | "Open" | "In_Progress" | "Submitted" | "Verified" | "Skipped";
+                    executorRoles: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting")[];
+                    assignee: {
+                        name: string;
+                        role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                    } | null;
+                    tracksWorkTime: boolean;
+                    attemptNo: number;
+                    attemptStart: string | null;
+                    startedAt: string | null;
+                    startEntered: boolean;
+                    paused: {
+                        at: string;
+                        /** @enum {string} */
+                        reason: "Waiting_Parts" | "Waiting_Vehicle" | "Waiting_Vendor_Agency" | "Break_Shift_End" | "Change_Request" | "Other";
+                        note: string | null;
+                    } | null;
+                    /** @enum {string} */
+                    verifierRole: "Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting";
+                    previous: {
+                        sequenceNo: number;
+                        name: string;
+                    } | null;
+                    returned: {
+                        by: {
+                            name: string;
+                            role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                        };
+                        at: string;
+                        note: string;
+                    } | null;
+                };
+                serverNow: string;
+                allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime" | "verify" | "return" | "assign" | "release")[];
+            };
+        };
+        StepReleaseRequest: {
+            reason: string;
+        };
         StepVerificationResponse: {
             verification: {
                 spk: {
@@ -2019,39 +2175,8 @@ export interface components {
                         uploadedAt: string;
                     }[];
                 }[];
-                allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime" | "verify" | "return")[];
+                allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime" | "verify" | "return" | "assign" | "release")[];
                 verifyRefusal: string | null;
-            };
-        };
-        StepDecisionResponse: {
-            spk: {
-                id: number;
-                /** @enum {string} */
-                status: "Draft" | "Pending_Approval" | "Rejected" | "Active" | "In_Progress" | "Pending_Verification" | "Pending_Amendment" | "Completed" | "Cancelled";
-                version: number;
-            };
-            step: {
-                id: number;
-                sequenceNo: number;
-                name: string;
-                /** @enum {string} */
-                status: "Locked" | "Open" | "In_Progress" | "Submitted" | "Verified" | "Skipped";
-                executorRoles: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting")[];
-                assignee: {
-                    name: string;
-                    role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
-                } | null;
-                openedAt: string | null;
-                submittedAt: string | null;
-                verifiedAt: string | null;
-                verifiedBy: {
-                    name: string;
-                    role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
-                } | null;
-                selfVerified: boolean;
-                returnCount: number;
-                returned: boolean;
-                allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime" | "verify" | "return")[];
             };
         };
         StepVerifyRequest: {
@@ -2059,58 +2184,6 @@ export interface components {
         };
         StepReturnRequest: {
             note: string;
-        };
-        StepWorkspaceResponse: {
-            workspace: {
-                spk: {
-                    id: number;
-                    spkNumber: string;
-                    licensePlate: string;
-                    title: string;
-                    /** @enum {string} */
-                    status: "Draft" | "Pending_Approval" | "Rejected" | "Active" | "In_Progress" | "Pending_Verification" | "Pending_Amendment" | "Completed" | "Cancelled";
-                };
-                step: {
-                    id: number;
-                    sequenceNo: number;
-                    stepCount: number;
-                    name: string;
-                    /** @enum {string} */
-                    status: "Locked" | "Open" | "In_Progress" | "Submitted" | "Verified" | "Skipped";
-                    executorRoles: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting")[];
-                    assignee: {
-                        name: string;
-                        role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
-                    } | null;
-                    tracksWorkTime: boolean;
-                    attemptNo: number;
-                    attemptStart: string | null;
-                    startedAt: string | null;
-                    startEntered: boolean;
-                    paused: {
-                        at: string;
-                        /** @enum {string} */
-                        reason: "Waiting_Parts" | "Waiting_Vehicle" | "Waiting_Vendor_Agency" | "Break_Shift_End" | "Change_Request" | "Other";
-                        note: string | null;
-                    } | null;
-                    /** @enum {string} */
-                    verifierRole: "Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting";
-                    previous: {
-                        sequenceNo: number;
-                        name: string;
-                    } | null;
-                    returned: {
-                        by: {
-                            name: string;
-                            role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
-                        };
-                        at: string;
-                        note: string;
-                    } | null;
-                };
-                serverNow: string;
-                allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime" | "verify" | "return")[];
-            };
         };
         StepSubmitResponse: {
             spk: {
@@ -3640,6 +3713,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpkResponse"];
+                };
+            };
+        };
+    };
+    getStepAssignees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AssignStep: the active users of the step executor roles and the System Admin who may execute it, without the current assignee (REQ-ENG-011, DEC-156) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepAssignees"];
+                };
+            };
+        };
+    };
+    assignStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepAssignRequest"];
+            };
+        };
+        responses: {
+            /** @description Assign a Locked, Open or In_Progress step, or reassign it with a reason; the users are notified (REQ-ENG-011, AC-ENG-006, DEC-156); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepDecisionResponse"];
+                };
+            };
+        };
+    };
+    releaseStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepReleaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Release a held Open or paused step with a reason; it becomes unassigned and the Planners are notified (REQ-ENG-011, DEC-156); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepWorkspaceResponse"];
                 };
             };
         };

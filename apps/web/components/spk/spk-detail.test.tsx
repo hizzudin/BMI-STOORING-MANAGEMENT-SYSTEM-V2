@@ -538,3 +538,67 @@ describe('TASK-205 verification on SPKDetail (REQ-ENG-005, REQ-ENG-007, DEC-154)
     ]);
   });
 });
+
+describe('TASK-206 Assign and Reassign on the step card (REQ-ENG-011, DEC-156)', () => {
+  const withActions = (assignee: Detail['steps'][number]['assignee']): Detail => ({
+    ...detail,
+    steps: detail.steps.map((step) =>
+      step.sequenceNo === 2 ? { ...step, assignee, allowedActions: ['assign'] } : step,
+    ),
+  });
+
+  async function showAssign(shown: Detail) {
+    const steps = {
+      correctTime: vi.fn(),
+      assignees: vi.fn(() =>
+        ok({
+          users: [{ id: 6, name: 'Dedi', role: 'Field_Coordinator' as const }],
+          assignee: null,
+        }),
+      ),
+      assign: vi.fn(() => ok({})),
+    };
+    const getDetail = vi.fn(() => ok({ detail: shown }));
+    await act(async () => {
+      render(
+        <SpkDetail
+          api={{ getDetail } as unknown as SpksApi}
+          steps={steps as never}
+          id={9}
+          navigate={vi.fn()}
+        />,
+      );
+    });
+    return { steps, getDetail };
+  }
+
+  it('DEC-93 Assign shows on a card whose step lists assign and has no assignee; Reassign when it has one', async () => {
+    await showAssign(withActions(null));
+    expect(screen.getAllByRole('button', { name: 'Assign' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Reassign' })).toBeNull();
+    cleanup();
+    await showAssign(withActions({ name: 'Agus', role: 'Field_Coordinator' }));
+    expect(screen.getAllByRole('button', { name: 'Reassign' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Assign' })).toBeNull();
+  });
+
+  it('DEC-93 no Assign button when no step lists assign', async () => {
+    await showAssign(detail);
+    expect(screen.queryByRole('button', { name: /^(Re)?[Aa]ssign$/ })).toBeNull();
+  });
+
+  it('REQ-ENG-011 Assign opens AssignStep for that step; a done assign reloads the SPK', async () => {
+    const { steps, getDetail } = await showAssign(withActions(null));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    });
+    expect(steps.assignees).toHaveBeenCalledWith(9, 2);
+    const dialog = screen.getByRole('dialog', { name: 'Assign step 2 Part Purchase' });
+    fireEvent.change(screen.getByLabelText('Assign to'), { target: { value: '6' } });
+    await act(async () => {
+      fireEvent.click(dialog.querySelector('button.btn-primary') as HTMLButtonElement);
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(getDetail).toHaveBeenCalledTimes(2);
+  });
+});

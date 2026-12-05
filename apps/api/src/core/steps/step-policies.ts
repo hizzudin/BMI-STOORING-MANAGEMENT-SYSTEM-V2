@@ -169,7 +169,9 @@ const isAssignee: Rule<StepItem> = (actor, item) =>
 
 /** DEC-156: only the holder of a held step, or the System Admin (RL-3), releases it. */
 const isHolder: Rule<StepItem> = (actor, item) =>
-  passesHolderCheck(actor.user.role, actor.user.id, item.assignedTo) ? null : STEP_MESSAGES.notHolder;
+  passesHolderCheck(actor.user.role, actor.user.id, item.assignedTo)
+    ? null
+    : STEP_MESSAGES.notHolder;
 
 const hasTime: Rule<StepItem> = (_actor, item) =>
   item.hasTimeEvents ? null : STEP_MESSAGES.noTime;

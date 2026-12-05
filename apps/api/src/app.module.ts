@@ -345,7 +345,8 @@ const authHttpConfig = (): AuthHttpConfig => ({
         clock: ClockPort,
         catalog: ModuleCatalog,
         times: StepTimeService,
-      ) => new StepAssignService(new DrizzleUnitOfWork(pool, engineGateways), clock, catalog, times),
+      ) =>
+        new StepAssignService(new DrizzleUnitOfWork(pool, engineGateways), clock, catalog, times),
     },
     // TASK-205 (specs/design.md 5.29): Verify, Return and the verification read; the files reach
     // the engine only through the FileViews port (DEC-155 [5]).

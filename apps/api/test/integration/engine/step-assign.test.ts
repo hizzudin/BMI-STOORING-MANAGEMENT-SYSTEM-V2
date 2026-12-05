@@ -70,10 +70,9 @@ const workspace = async (who: string, spkId: number, stepId: number) => {
 
 const stepRow = async (stepId: number) =>
   (
-    await testPool().query<Record<string, unknown>>(
-      `SELECT * FROM spk_assignments WHERE id = $1`,
-      [stepId],
-    )
+    await testPool().query<Record<string, unknown>>(`SELECT * FROM spk_assignments WHERE id = $1`, [
+      stepId,
+    ])
   ).rows[0] ?? fail();
 const holderOf = async (stepId: number) => {
   const value = (await stepRow(stepId)).assigned_to;

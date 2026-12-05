@@ -302,9 +302,9 @@ export class DrizzleSpkGateway implements SpkGateway {
       .select({ assignedTo: spkAssignments.assignedTo, executedBy: spkAssignments.executedBy })
       .from(spkAssignments)
       .where(eq(spkAssignments.spkId, spkId));
-    const ids = [
-      ...new Set(rows.flatMap((row) => [row.assignedTo, row.executedBy])),
-    ].filter((userId): userId is number => userId !== null);
+    const ids = [...new Set(rows.flatMap((row) => [row.assignedTo, row.executedBy]))].filter(
+      (userId): userId is number => userId !== null,
+    );
     if (ids.length === 0) return [];
     const active = await this.db
       .select({ id: users.id })

@@ -551,7 +551,10 @@ describe('TASK-206 Assign and Reassign on the step card (REQ-ENG-011, DEC-156)',
     const steps = {
       correctTime: vi.fn(),
       assignees: vi.fn(() =>
-        ok({ users: [{ id: 6, name: 'Dedi', role: 'Field_Coordinator' as const }], assignee: null }),
+        ok({
+          users: [{ id: 6, name: 'Dedi', role: 'Field_Coordinator' as const }],
+          assignee: null,
+        }),
       ),
       assign: vi.fn(() => ok({})),
     };

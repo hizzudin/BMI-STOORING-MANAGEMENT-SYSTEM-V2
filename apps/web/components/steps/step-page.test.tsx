@@ -321,7 +321,11 @@ describe('TASK-206 Release step (REQ-ENG-011, DEC-156)', () => {
     const { api } = await show(held);
     (api as unknown as Record<string, unknown>).release = vi
       .fn()
-      .mockResolvedValue({ ok: false, status: 409, message: 'Pause the step before you release it.' });
+      .mockResolvedValue({
+        ok: false,
+        status: 409,
+        message: 'Pause the step before you release it.',
+      });
     fireEvent.click(screen.getByRole('button', { name: 'Release step' }));
     fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Shift ended' } });
     const dialog = screen.getByRole('dialog', { name: 'Release this step?' });

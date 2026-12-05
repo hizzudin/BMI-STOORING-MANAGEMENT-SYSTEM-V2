@@ -78,9 +78,7 @@ test.describe('FLW-PLN-09 Assign a step', () => {
   }) => {
     await signIn(page, 'planner');
     await openSeededSpk(page, TITLE);
-    await expect(
-      stepCard(page).getByRole('button', { name: 'Assign', exact: true }),
-    ).toBeVisible();
+    await expect(stepCard(page).getByRole('button', { name: 'Assign', exact: true })).toBeVisible();
     await page.getByRole('button', { name: /^Notifications/ }).click();
     const panel = page.getByRole('dialog', { name: 'Notifications' });
     await expect(

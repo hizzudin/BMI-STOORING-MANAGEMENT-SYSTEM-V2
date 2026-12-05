@@ -585,6 +585,8 @@ async function sendAction(who: string, spkId: number, stepId: number, action: St
     correctTime: 'time-corrections',
     verify: 'verify',
     return: 'return',
+    assign: 'assign',
+    release: 'release',
   }[action];
   const startAt = startEvent.rows[0]?.at ?? clock.now();
   const body = {
@@ -602,6 +604,9 @@ async function sendAction(who: string, spkId: number, stepId: number, action: St
     },
     verify: {},
     return: { note: 'Contract.' },
+    // TASK-206: the System Admin passes every executor check (RL-3), so it is a valid target.
+    assign: { userId: idOf('yusuf'), expectedAssigneeId: null },
+    release: { reason: 'Contract.' },
   }[action];
   return fetch(`${baseUrl}/spks/${spkId}/steps/${stepId}/${route}`, {
     method: 'POST',

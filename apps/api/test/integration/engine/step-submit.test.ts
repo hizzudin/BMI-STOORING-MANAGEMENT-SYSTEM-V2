@@ -583,6 +583,8 @@ async function sendAction(who: string, spkId: number, stepId: number, action: St
     pause: 'pause',
     resume: 'resume',
     correctTime: 'time-corrections',
+    verify: 'verify',
+    return: 'return',
   }[action];
   const startAt = startEvent.rows[0]?.at ?? clock.now();
   const body = {
@@ -598,6 +600,8 @@ async function sendAction(who: string, spkId: number, stepId: number, action: St
       newAt: new Date(startAt.getTime() - 60_000).toISOString(),
       reason: 'Contract',
     },
+    verify: {},
+    return: { note: 'Contract.' },
   }[action];
   return fetch(`${baseUrl}/spks/${spkId}/steps/${stepId}/${route}`, {
     method: 'POST',

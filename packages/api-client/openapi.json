@@ -1302,6 +1302,134 @@
         }
       }
     },
+    "/spks/{id}/steps/{stepId}/verification": {
+      "get": {
+        "operationId": "getStepVerification",
+        "summary": "StepVerify: the submitted step, its times and its attached files by slot, with allowedActions (REQ-ENG-010)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stepId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "StepVerify: the submitted step, its times and its attached files by slot, with allowedActions (REQ-ENG-010)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepVerificationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/spks/{id}/steps/{stepId}/verify": {
+      "post": {
+        "operationId": "verifyStep",
+        "summary": "Verify a submitted step, never your own submit outside Setup mode (REQ-ENG-005, REQ-ENG-007, BR-03); needs an Idempotency-Key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stepId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verify a submitted step, never your own submit outside Setup mode (REQ-ENG-005, REQ-ENG-007, BR-03); needs an Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepDecisionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/spks/{id}/steps/{stepId}/return": {
+      "post": {
+        "operationId": "returnStep",
+        "summary": "Return a submitted step to its executor with a note; it opens in a new attempt (REQ-ENG-005, REQ-ENG-015, T12); needs an Idempotency-Key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stepId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepReturnRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Return a submitted step to its executor with a note; it opens in a new attempt (REQ-ENG-005, REQ-ENG-015, T12); needs an Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepDecisionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/spks/{id}/steps/{stepId}": {
       "get": {
         "operationId": "getStepWorkspace",
@@ -6039,6 +6167,17 @@
                         }
                       ]
                     },
+                    "selfVerified": {
+                      "type": "boolean"
+                    },
+                    "returnCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "returned": {
+                      "type": "boolean"
+                    },
                     "allowedActions": {
                       "type": "array",
                       "items": {
@@ -6049,7 +6188,9 @@
                           "startEarlier",
                           "pause",
                           "resume",
-                          "correctTime"
+                          "correctTime",
+                          "verify",
+                          "return"
                         ]
                       }
                     }
@@ -6065,6 +6206,9 @@
                     "submittedAt",
                     "verifiedAt",
                     "verifiedBy",
+                    "selfVerified",
+                    "returnCount",
+                    "returned",
                     "allowedActions"
                   ],
                   "additionalProperties": false
@@ -6754,6 +6898,714 @@
         ],
         "additionalProperties": false
       },
+      "StepVerificationResponse": {
+        "type": "object",
+        "properties": {
+          "verification": {
+            "type": "object",
+            "properties": {
+              "spk": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "spkNumber": {
+                    "type": "string"
+                  },
+                  "licensePlate": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "Draft",
+                      "Pending_Approval",
+                      "Rejected",
+                      "Active",
+                      "In_Progress",
+                      "Pending_Verification",
+                      "Pending_Amendment",
+                      "Completed",
+                      "Cancelled"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "spkNumber",
+                  "licensePlate",
+                  "title",
+                  "status"
+                ],
+                "additionalProperties": false
+              },
+              "step": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "sequenceNo": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "stepCount": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "Locked",
+                      "Open",
+                      "In_Progress",
+                      "Submitted",
+                      "Verified",
+                      "Skipped"
+                    ]
+                  },
+                  "attemptNo": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "tracksWorkTime": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "sequenceNo",
+                  "stepCount",
+                  "name",
+                  "status",
+                  "attemptNo",
+                  "tracksWorkTime"
+                ],
+                "additionalProperties": false
+              },
+              "submitted": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "Planner",
+                                  "Mechanic",
+                                  "Warehouse_Manager",
+                                  "Supervisor",
+                                  "GM",
+                                  "System_Admin",
+                                  "Access_Manager",
+                                  "Driver",
+                                  "Field_Coordinator",
+                                  "Accounting"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "role"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "at": {
+                        "type": "string"
+                      },
+                      "onBehalfOf": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "at",
+                      "onBehalfOf"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "times": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "attemptNo": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "workedSeconds": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "pausedSeconds": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "pauseReasons": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "Waiting_Parts",
+                            "Waiting_Vehicle",
+                            "Waiting_Vendor_Agency",
+                            "Break_Shift_End",
+                            "Change_Request",
+                            "Other"
+                          ]
+                        }
+                      },
+                      "totalWorkedSeconds": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "totalPausedSeconds": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "attemptNo",
+                      "workedSeconds",
+                      "pausedSeconds",
+                      "pauseReasons",
+                      "totalWorkedSeconds",
+                      "totalPausedSeconds"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "slots": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "slot": {
+                      "type": "string",
+                      "enum": [
+                        "Invoice",
+                        "Repair_Photo",
+                        "Document_Scan",
+                        "Receipt",
+                        "DVIR_Photo",
+                        "Check_Photo"
+                      ]
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "profile": {
+                            "type": "string",
+                            "enum": [
+                              "Photo",
+                              "Document",
+                              "PDF"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "Pending",
+                              "Ready",
+                              "Rejected",
+                              "Expired"
+                            ]
+                          },
+                          "rejectReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "originalName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "originalBytes": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "storedBytes": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "width": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "height": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "pageCount": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "capturedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "thumbnailUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "fileUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "uploadedBy": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "role": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "uploadedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "profile",
+                          "status",
+                          "rejectReason",
+                          "originalName",
+                          "originalBytes",
+                          "storedBytes",
+                          "width",
+                          "height",
+                          "pageCount",
+                          "capturedAt",
+                          "thumbnailUrl",
+                          "fileUrl",
+                          "uploadedBy",
+                          "uploadedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "slot",
+                    "files"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "allowedActions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "submit",
+                    "start",
+                    "startEarlier",
+                    "pause",
+                    "resume",
+                    "correctTime",
+                    "verify",
+                    "return"
+                  ]
+                }
+              },
+              "verifyRefusal": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "spk",
+              "step",
+              "submitted",
+              "times",
+              "slots",
+              "allowedActions",
+              "verifyRefusal"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "verification"
+        ],
+        "additionalProperties": false
+      },
+      "StepDecisionResponse": {
+        "type": "object",
+        "properties": {
+          "spk": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "Draft",
+                  "Pending_Approval",
+                  "Rejected",
+                  "Active",
+                  "In_Progress",
+                  "Pending_Verification",
+                  "Pending_Amendment",
+                  "Completed",
+                  "Cancelled"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          "step": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "sequenceNo": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "name": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "Locked",
+                  "Open",
+                  "In_Progress",
+                  "Submitted",
+                  "Verified",
+                  "Skipped"
+                ]
+              },
+              "executorRoles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "Planner",
+                    "Mechanic",
+                    "Warehouse_Manager",
+                    "Supervisor",
+                    "GM",
+                    "System_Admin",
+                    "Access_Manager",
+                    "Driver",
+                    "Field_Coordinator",
+                    "Accounting"
+                  ]
+                }
+              },
+              "assignee": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "Planner",
+                              "Mechanic",
+                              "Warehouse_Manager",
+                              "Supervisor",
+                              "GM",
+                              "System_Admin",
+                              "Access_Manager",
+                              "Driver",
+                              "Field_Coordinator",
+                              "Accounting"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "role"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "openedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "submittedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "verifiedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "verifiedBy": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "Planner",
+                              "Mechanic",
+                              "Warehouse_Manager",
+                              "Supervisor",
+                              "GM",
+                              "System_Admin",
+                              "Access_Manager",
+                              "Driver",
+                              "Field_Coordinator",
+                              "Accounting"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "role"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "selfVerified": {
+                "type": "boolean"
+              },
+              "returnCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "returned": {
+                "type": "boolean"
+              },
+              "allowedActions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "submit",
+                    "start",
+                    "startEarlier",
+                    "pause",
+                    "resume",
+                    "correctTime",
+                    "verify",
+                    "return"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "sequenceNo",
+              "name",
+              "status",
+              "executorRoles",
+              "assignee",
+              "openedAt",
+              "submittedAt",
+              "verifiedAt",
+              "verifiedBy",
+              "selfVerified",
+              "returnCount",
+              "returned",
+              "allowedActions"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "spk",
+          "step"
+        ],
+        "additionalProperties": false
+      },
+      "StepVerifyRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "additionalProperties": false
+      },
+      "StepReturnRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "additionalProperties": false
+      },
       "StepWorkspaceResponse": {
         "type": "object",
         "properties": {
@@ -6953,6 +7805,105 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "verifierRole": {
+                    "type": "string",
+                    "enum": [
+                      "Planner",
+                      "Mechanic",
+                      "Warehouse_Manager",
+                      "Supervisor",
+                      "GM",
+                      "System_Admin",
+                      "Access_Manager",
+                      "Driver",
+                      "Field_Coordinator",
+                      "Accounting"
+                    ]
+                  },
+                  "previous": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "sequenceNo": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "sequenceNo",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "returned": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "by": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "role": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "Planner",
+                                      "Mechanic",
+                                      "Warehouse_Manager",
+                                      "Supervisor",
+                                      "GM",
+                                      "System_Admin",
+                                      "Access_Manager",
+                                      "Driver",
+                                      "Field_Coordinator",
+                                      "Accounting"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "by",
+                          "at",
+                          "note"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -6968,7 +7919,10 @@
                   "attemptStart",
                   "startedAt",
                   "startEntered",
-                  "paused"
+                  "paused",
+                  "verifierRole",
+                  "previous",
+                  "returned"
                 ],
                 "additionalProperties": false
               },
@@ -6985,7 +7939,9 @@
                     "startEarlier",
                     "pause",
                     "resume",
-                    "correctTime"
+                    "correctTime",
+                    "verify",
+                    "return"
                   ]
                 }
               }

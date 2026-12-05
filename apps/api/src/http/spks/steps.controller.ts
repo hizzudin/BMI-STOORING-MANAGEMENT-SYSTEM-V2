@@ -1,4 +1,12 @@
 import {
+  StepDecisionResponseSchema,
+  StepReturnRequestSchema,
+  StepVerificationResponseSchema,
+  StepVerifyRequestSchema,
+  type StepDecisionResponse,
+  type StepReturnRequest,
+  type StepVerificationResponse,
+  type StepVerifyRequest,
   StepPauseRequestSchema,
   StepResumeRequestSchema,
   StepStartEarlierRequestSchema,
@@ -41,6 +49,7 @@ import {
   StepService,
 } from '../../engine/step-service.js';
 import { StepTimeService } from '../../engine/step-time-service.js';
+import { StepVerifyService } from '../../engine/step-verify-service.js';
 import {
   actorOf,
   CurrentSession,
@@ -53,6 +62,7 @@ import { hashRequest, IdempotencyKey } from '../idempotency-key.decorator.js';
 import { ModuleExecuteGuard } from './module-execute.guard.js';
 
 const Workspace = { name: 'StepWorkspaceResponse', schema: StepWorkspaceResponseSchema };
+const Decision = { name: 'StepDecisionResponse', schema: StepDecisionResponseSchema };
 
 /**
  * DEC-145, DEC-152: the engine's step routes. The execute actions ask the guard for an execute
@@ -65,7 +75,74 @@ export class StepsController {
   constructor(
     @Inject(StepService) private readonly steps: StepService,
     @Inject(StepTimeService) private readonly times: StepTimeService,
+    @Inject(StepVerifyService) private readonly decisions: StepVerifyService,
   ) {}
+
+  @Get(':stepId/verification')
+  @RequireCapability('spk.view')
+  @ApiContract({
+    operationId: 'getStepVerification',
+    summary:
+      'StepVerify: the submitted step, its times and its attached files by slot, with allowedActions (REQ-ENG-010)',
+    response: { name: 'StepVerificationResponse', schema: StepVerificationResponseSchema },
+  })
+  async verification(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('stepId', ParseIntPipe) stepId: number,
+  ): Promise<StepVerificationResponse> {
+    return { verification: await this.decisions.verification(actorOf(session), id, stepId) };
+  }
+
+  @Post(':stepId/verify')
+  @HttpCode(200)
+  @RequireCapability('step.verify')
+  @ApiContract({
+    operationId: 'verifyStep',
+    summary:
+      'Verify a submitted step, never your own submit outside Setup mode (REQ-ENG-005, REQ-ENG-007, BR-03); needs an Idempotency-Key',
+    body: { name: 'StepVerifyRequest', schema: StepVerifyRequestSchema },
+    response: Decision,
+  })
+  async verify(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('stepId', ParseIntPipe) stepId: number,
+    @ValidBody() body: StepVerifyRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+  ): Promise<StepDecisionResponse> {
+    const outcome = await this.decisions.verify(actorOf(session), id, stepId, body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    return outcome.body as StepDecisionResponse;
+  }
+
+  @Post(':stepId/return')
+  @HttpCode(200)
+  @RequireCapability('step.verify')
+  @ApiContract({
+    operationId: 'returnStep',
+    summary:
+      'Return a submitted step to its executor with a note; it opens in a new attempt (REQ-ENG-005, REQ-ENG-015, T12); needs an Idempotency-Key',
+    body: { name: 'StepReturnRequest', schema: StepReturnRequestSchema },
+    response: Decision,
+  })
+  async returnStep(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('stepId', ParseIntPipe) stepId: number,
+    @ValidBody() body: StepReturnRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+  ): Promise<StepDecisionResponse> {
+    const outcome = await this.decisions.returnStep(actorOf(session), id, stepId, body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    return outcome.body as StepDecisionResponse;
+  }
 
   @Get(':stepId')
   @RequireCapability('spk.view')

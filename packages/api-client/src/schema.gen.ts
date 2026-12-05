@@ -642,6 +642,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/spks/{id}/steps/{stepId}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** StepVerify: the submitted step, its times and its attached files by slot, with allowedActions (REQ-ENG-010) */
+        get: operations["getStepVerification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spks/{id}/steps/{stepId}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a submitted step, never your own submit outside Setup mode (REQ-ENG-005, REQ-ENG-007, BR-03); needs an Idempotency-Key */
+        post: operations["verifyStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spks/{id}/steps/{stepId}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return a submitted step to its executor with a note; it opens in a new attempt (REQ-ENG-005, REQ-ENG-015, T12); needs an Idempotency-Key */
+        post: operations["returnStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/spks/{id}/steps/{stepId}": {
         parameters: {
             query?: never;
@@ -1783,7 +1834,10 @@ export interface components {
                         name: string;
                         role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
                     } | null;
-                    allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime")[];
+                    selfVerified: boolean;
+                    returnCount: number;
+                    returned: boolean;
+                    allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime" | "verify" | "return")[];
                 }[];
                 approvals: {
                     /** @enum {string} */
@@ -1903,6 +1957,109 @@ export interface components {
             version: number;
             reason: string;
         };
+        StepVerificationResponse: {
+            verification: {
+                spk: {
+                    id: number;
+                    spkNumber: string;
+                    licensePlate: string;
+                    title: string;
+                    /** @enum {string} */
+                    status: "Draft" | "Pending_Approval" | "Rejected" | "Active" | "In_Progress" | "Pending_Verification" | "Pending_Amendment" | "Completed" | "Cancelled";
+                };
+                step: {
+                    id: number;
+                    sequenceNo: number;
+                    stepCount: number;
+                    name: string;
+                    /** @enum {string} */
+                    status: "Locked" | "Open" | "In_Progress" | "Submitted" | "Verified" | "Skipped";
+                    attemptNo: number;
+                    tracksWorkTime: boolean;
+                };
+                submitted: {
+                    by: {
+                        name: string;
+                        role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                    };
+                    at: string;
+                    onBehalfOf: string | null;
+                } | null;
+                times: {
+                    attemptNo: number;
+                    workedSeconds: number;
+                    pausedSeconds: number;
+                    pauseReasons: ("Waiting_Parts" | "Waiting_Vehicle" | "Waiting_Vendor_Agency" | "Break_Shift_End" | "Change_Request" | "Other")[];
+                    totalWorkedSeconds: number;
+                    totalPausedSeconds: number;
+                } | null;
+                slots: {
+                    /** @enum {string} */
+                    slot: "Invoice" | "Repair_Photo" | "Document_Scan" | "Receipt" | "DVIR_Photo" | "Check_Photo";
+                    files: {
+                        id: number;
+                        /** @enum {string} */
+                        profile: "Photo" | "Document" | "PDF";
+                        /** @enum {string} */
+                        status: "Pending" | "Ready" | "Rejected" | "Expired";
+                        rejectReason: string | null;
+                        originalName: string | null;
+                        originalBytes: number | null;
+                        storedBytes: number | null;
+                        width: number | null;
+                        height: number | null;
+                        pageCount: number | null;
+                        capturedAt: string | null;
+                        thumbnailUrl: string | null;
+                        fileUrl: string | null;
+                        uploadedBy: {
+                            name: string;
+                            role: string | null;
+                        };
+                        uploadedAt: string;
+                    }[];
+                }[];
+                allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime" | "verify" | "return")[];
+                verifyRefusal: string | null;
+            };
+        };
+        StepDecisionResponse: {
+            spk: {
+                id: number;
+                /** @enum {string} */
+                status: "Draft" | "Pending_Approval" | "Rejected" | "Active" | "In_Progress" | "Pending_Verification" | "Pending_Amendment" | "Completed" | "Cancelled";
+                version: number;
+            };
+            step: {
+                id: number;
+                sequenceNo: number;
+                name: string;
+                /** @enum {string} */
+                status: "Locked" | "Open" | "In_Progress" | "Submitted" | "Verified" | "Skipped";
+                executorRoles: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting")[];
+                assignee: {
+                    name: string;
+                    role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                } | null;
+                openedAt: string | null;
+                submittedAt: string | null;
+                verifiedAt: string | null;
+                verifiedBy: {
+                    name: string;
+                    role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                } | null;
+                selfVerified: boolean;
+                returnCount: number;
+                returned: boolean;
+                allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime" | "verify" | "return")[];
+            };
+        };
+        StepVerifyRequest: {
+            note?: string;
+        };
+        StepReturnRequest: {
+            note: string;
+        };
         StepWorkspaceResponse: {
             workspace: {
                 spk: {
@@ -1936,9 +2093,23 @@ export interface components {
                         reason: "Waiting_Parts" | "Waiting_Vehicle" | "Waiting_Vendor_Agency" | "Break_Shift_End" | "Change_Request" | "Other";
                         note: string | null;
                     } | null;
+                    /** @enum {string} */
+                    verifierRole: "Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting";
+                    previous: {
+                        sequenceNo: number;
+                        name: string;
+                    } | null;
+                    returned: {
+                        by: {
+                            name: string;
+                            role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                        };
+                        at: string;
+                        note: string;
+                    } | null;
                 };
                 serverNow: string;
-                allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime")[];
+                allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime" | "verify" | "return")[];
             };
         };
         StepSubmitResponse: {
@@ -3469,6 +3640,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpkResponse"];
+                };
+            };
+        };
+    };
+    getStepVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description StepVerify: the submitted step, its times and its attached files by slot, with allowedActions (REQ-ENG-010) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepVerificationResponse"];
+                };
+            };
+        };
+    };
+    verifyStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Verify a submitted step, never your own submit outside Setup mode (REQ-ENG-005, REQ-ENG-007, BR-03); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepDecisionResponse"];
+                };
+            };
+        };
+    };
+    returnStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description Return a submitted step to its executor with a note; it opens in a new attempt (REQ-ENG-005, REQ-ENG-015, T12); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepDecisionResponse"];
                 };
             };
         };

@@ -1,4 +1,4 @@
-import type { ImageProfile, UploadProfileName } from '@bmi/shared';
+import type { ImageProfile, StoredFile, UploadProfileName } from '@bmi/shared';
 import type { IdempotencyGateway } from './idempotency.js';
 
 export type FileStatus = 'Pending' | 'Ready' | 'Rejected' | 'Expired';
@@ -51,11 +51,22 @@ export interface FileGateway {
   insert(file: NewStoredFile): Promise<number>;
   /** `forUpdate` holds the row, so two runs of the same job do not interleave. */
   findById(id: number, options?: { forUpdate?: boolean }): Promise<StoredFileRow | null>;
+  /** DEC-155 [5]: these files, by id; an unknown id is left out. */
+  findByIds(ids: readonly number[]): Promise<StoredFileRow[]>;
   setReady(id: number, fields: ReadyFields): Promise<void>;
   setRejected(id: number, reason: string): Promise<void>;
   /** REQ-FUP-009: Pending or Rejected, never attached, created before `before`. */
   listExpirable(before: Date): Promise<StoredFileRow[]>;
   setExpired(id: number): Promise<void>;
+}
+
+/**
+ * DEC-155 [5]: the narrow port through which the engine shows a step's attached files to every
+ * reader of the step (REQ-FUP-016), with the same mapping and signed links as the file detail.
+ * Only attached files are returned; the caller authorises the reader.
+ */
+export interface FileViews {
+  views(fileIds: readonly number[]): Promise<StoredFile[]>;
 }
 
 export interface FileGateways {

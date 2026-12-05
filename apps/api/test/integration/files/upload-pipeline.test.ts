@@ -24,7 +24,7 @@ import {
   STORAGE,
 } from '../../../src/app.tokens.js';
 import { FileCleanup, FileProcessor } from '../../../src/core/files/file-jobs.js';
-import { incomingKey } from '../../../src/core/files/file-service.js';
+import { FileService, incomingKey } from '../../../src/core/files/file-service.js';
 import { ScryptPasswordHasher } from '../../../src/infra/crypto/scrypt-password-hasher.js';
 import { FsStorageAdapter } from '../../../src/infra/storage/fs-storage.js';
 import type { FileJobs } from '../../../src/ports/files.js';
@@ -407,6 +407,25 @@ describe('upload pipeline, server (8.1, REQ-FUP-001 to REQ-FUP-013)', () => {
     });
     expect((await call('planner', 'GET', `/files/${mine.file.id}`)).status).toBe(404);
     expect((await call('planner', 'POST', `/files/${mine.file.id}/uploaded`)).status).toBe(404);
+  });
+
+  it('REQ-ENG-010 views returns an attached file to a reader who did not upload it, not an unattached one', async () => {
+    const picture = async (name: string) =>
+      upload('mechanic', {
+        profile: 'Photo',
+        bytes: await photo(400, 300, { sigma: 20, quality: 80 }),
+        contentType: 'image/jpeg',
+        name,
+      });
+    const attached = await picture('attached.jpg');
+    const loose = await picture('loose.jpg');
+    await testPool().query('UPDATE stored_files SET attached_at = now() WHERE id = $1', [
+      attached.id,
+    ]);
+    const views = await app.get(FileService).views([attached.id, loose.id]);
+    expect(views.map((v) => v.id)).toEqual([attached.id]);
+    expect(views[0]?.thumbnailUrl).not.toBeNull();
+    expect(views[0]?.uploadedBy.role).toBe('Mechanic');
   });
 
   it('NFR-01 the same Idempotency-Key gives the same file, not a second one', async () => {

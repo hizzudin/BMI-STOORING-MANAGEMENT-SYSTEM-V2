@@ -47,6 +47,17 @@ module.exports = {
       to: { path: '^apps/api/src/engine/' },
     },
     {
+      name: 'engine-imports-only-iam-idempotency-steps-from-core',
+      comment:
+        'DEC-155 [13]: the engine reaches files and other core services through ports (FileViews), never by import.',
+      severity: 'error',
+      from: { path: '^apps/api/src/engine/' },
+      to: {
+        path: '^apps/api/src/core/',
+        pathNot: '^apps/api/src/core/(iam|idempotency|steps)/',
+      },
+    },
+    {
       name: 'only-the-composition-root-imports-the-module-list',
       comment: 'DEC-149: only app.module.ts and tests import the module list (app.modules.ts).',
       severity: 'error',

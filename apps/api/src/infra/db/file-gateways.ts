@@ -65,6 +65,12 @@ export class DrizzleFileGateway implements FileGateway {
     return row ? toRow(row) : null;
   }
 
+  async findByIds(ids: readonly number[]): Promise<StoredFileRow[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.joined().where(inArray(storedFiles.id, [...ids]));
+    return rows.map(toRow);
+  }
+
   async setReady(id: number, fields: ReadyFields): Promise<void> {
     await this.tx
       .update(storedFiles)

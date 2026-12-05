@@ -33,8 +33,17 @@ export const STEP_ACTIONS = [
   'correctTime',
   'verify',
   'return',
+  'assign',
+  'release',
 ] as const;
 export type StepAction = (typeof STEP_ACTIONS)[number];
+
+/** DEC-156: the step states a Planner or the System Admin may assign. */
+export const ASSIGNABLE_STEP: readonly (typeof ASG_STATUSES)[number][] = [
+  'Locked',
+  'Open',
+  'In_Progress',
+];
 
 export const SPKS_PAGE_ACTIONS = ['create'] as const;
 export type SpksPageAction = (typeof SPKS_PAGE_ACTIONS)[number];
@@ -223,6 +232,36 @@ export const StepReturnRequestSchema = z.strictObject({
     .max(500),
 });
 export type StepReturnRequest = z.infer<typeof StepReturnRequestSchema>;
+
+/**
+ * REQ-ENG-011, DEC-156: assign or reassign a step. The reason is needed only to reassign (checked by
+ * the service); `expectedAssigneeId` is the assignee the dialog showed (NFR-03, §5.30).
+ */
+export const StepAssignRequestSchema = z.strictObject({
+  userId: z.number().int().positive(),
+  reason: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    decisionNote.min(1).optional(),
+  ),
+  expectedAssigneeId: z.number().int().positive().nullable(),
+});
+export type StepAssignRequest = z.infer<typeof StepAssignRequestSchema>;
+
+/** REQ-ENG-011, DEC-59: a release needs a reason. */
+export const StepReleaseRequestSchema = z.strictObject({
+  reason: z
+    .string({ error: 'Write a reason to release the step.' })
+    .trim()
+    .min(1, 'Write a reason to release the step.')
+    .max(500),
+});
+export type StepReleaseRequest = z.infer<typeof StepReleaseRequestSchema>;
+
+/** DEC-156, DEC-157 [3]: the users the AssignStep dialog offers. */
+export const StepAssigneesSchema = z.object({
+  users: z.array(z.object({ id: z.number().int(), name: z.string(), role: z.enum(ROLES) })),
+});
+export type StepAssignees = z.infer<typeof StepAssigneesSchema>;
 
 /** §5.29 [8]: the answer to Verify and Return. */
 export const StepDecisionResponseSchema = z.object({

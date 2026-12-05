@@ -12,6 +12,9 @@ import {
   StepReturnRequestSchema,
   StepVerificationSchema,
   StepVerifyRequestSchema,
+  ASSIGNABLE_STEP,
+  StepAssignRequestSchema,
+  StepReleaseRequestSchema,
 } from './spks.js';
 
 const draft = {
@@ -211,5 +214,38 @@ describe('REQ-ENG-005 REQ-ENG-007 verify and return a step', () => {
       StepDecisionResponseSchema.parse({ spk: { id: 1, status: 'In_Progress', version: 4 }, step })
         .step.returnCount,
     ).toBe(1);
+  });
+});
+
+describe('REQ-ENG-011 DEC-156 assign and release a step', () => {
+  it('DEC-156 assign and release are step actions; Locked, Open and In_Progress are assignable', () => {
+    expect(STEP_ACTIONS).toContain('assign');
+    expect(STEP_ACTIONS).toContain('release');
+    expect(ASSIGNABLE_STEP).toEqual(['Locked', 'Open', 'In_Progress']);
+  });
+
+  it('DEC-156 the assign request is strict and needs the assignee the dialog showed', () => {
+    const ok = (body: unknown) => StepAssignRequestSchema.safeParse(body).success;
+    expect(ok({ userId: 3, expectedAssigneeId: null })).toBe(true);
+    expect(ok({ userId: 3 })).toBe(false);
+    expect(ok({ userId: 3, expectedAssigneeId: null, extra: 1 })).toBe(false);
+    expect(ok({ userId: 0, expectedAssigneeId: null })).toBe(false);
+    expect(ok({ userId: 3, expectedAssigneeId: 2, reason: 'x'.repeat(501) })).toBe(false);
+  });
+
+  it('DEC-156 a blank assign reason counts as absent', () => {
+    const parse = (reason: string) =>
+      StepAssignRequestSchema.parse({ userId: 3, expectedAssigneeId: 2, reason }).reason;
+    expect(parse('  ')).toBeUndefined();
+    expect(parse(' Sick ')).toBe('Sick');
+  });
+
+  it('DEC-156 a release needs a reason', () => {
+    for (const body of [{}, { reason: '  ' }]) {
+      expect(StepReleaseRequestSchema.safeParse(body).error?.issues[0]?.message).toBe(
+        'Write a reason to release the step.',
+      );
+    }
+    expect(StepReleaseRequestSchema.parse({ reason: ' Shift ended ' }).reason).toBe('Shift ended');
   });
 });

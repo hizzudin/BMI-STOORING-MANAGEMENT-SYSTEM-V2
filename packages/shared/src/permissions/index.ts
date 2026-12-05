@@ -467,6 +467,19 @@ export function passesAssigneeCheck(
   return assignedTo === null || assignedTo === userId || role === 'System_Admin';
 }
 
+/**
+ * DEC-156 (REQ-ENG-011): only the holder of a held step, or the System Admin (RL-3), releases it;
+ * an unassigned step has no holder, so nobody passes.
+ */
+export function passesHolderCheck(
+  role: Role | null,
+  userId: number,
+  assignedTo: number | null,
+): boolean {
+  if (!role || assignedTo === null) return false;
+  return assignedTo === userId || role === 'System_Admin';
+}
+
 export type SystemMode = 'Setup' | 'Live';
 
 /** NAV-9: the items whose codes the user holds; never chosen from the role name. */

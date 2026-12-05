@@ -637,6 +637,22 @@ describe('TASK-205 REQ-ENG-010 the verification read', () => {
     expect(verification.allowedActions).toContain('return');
     expect(verification.verifyRefusal).toBe('You submitted this step, so you cannot verify it.');
   });
+
+  it('REQ-ENG-010 a step not submitted yet reads with no submitter, no times and no files', async () => {
+    const { spkId, stepIds } = await insertSpkWithSteps(vehicleId, rina, ['Dummy', 'Dummy']);
+    const response = await get('rina', `/spks/${spkId}/steps/${stepIds[0] ?? 0}/verification`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    const { verification } = await json<StepVerificationResponse>(response);
+    expect(verification.submitted).toBeNull();
+    expect(verification.times).toBeNull();
+    expect(verification.slots).toEqual([]);
+    expect(verification.allowedActions).not.toContain('verify');
+  });
+
+  it('REQ-ENG-010 the verification of an unknown SPK is 404', async () => {
+    const response = await get('rina', `/spks/2147483000/steps/1/verification`);
+    expect(response.status).toBe(404);
+  });
 });
 
 describe('TASK-205 REQ-IAM-014 DEC-93 verify and return pass the allowedActions contract', () => {

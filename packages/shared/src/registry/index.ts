@@ -15,10 +15,21 @@ export const FieldSchema = z
     required: z.boolean(),
     options: z.array(z.string().min(1)).optional(),
   })
-  .strict();
+  .strict()
+  .refine((field) => field.type !== 'select' || (field.options?.length ?? 0) > 0, {
+    error: 'A select field needs at least one option.',
+  });
+export type Field = z.infer<typeof FieldSchema>;
+
+/** DEC-160 (review nit 6): the composer keys values by field key, so a key is used once. */
+const distinctKeys = (fields: readonly Field[]) =>
+  new Set(fields.map((field) => field.key)).size === fields.length;
 
 /** `config_schema`: the settings the designer may give each step. */
-export const ConfigSchemaSchema = z.object({ fields: z.array(FieldSchema) }).strict();
+export const ConfigSchemaSchema = z
+  .object({ fields: z.array(FieldSchema) })
+  .strict()
+  .refine((schema) => distinctKeys(schema.fields), { error: 'Each field key is used once.' });
 
 /** The lists a creation section may hold, from the 4.3 module contract table. */
 export const CREATION_LISTS = [
@@ -36,7 +47,8 @@ export const CreationSchemaSchema = z
     lists: z.array(z.enum(CREATION_LISTS)),
     fields: z.array(FieldSchema),
   })
-  .strict();
+  .strict()
+  .refine((schema) => distinctKeys(schema.fields), { error: 'Each field key is used once.' });
 
 /** `scope_rules` (BR-02): empty until TASK-306 decides its shape and enforcement (DEC-149). */
 export const ScopeRulesSchema = z.object({}).strict();
@@ -60,6 +72,11 @@ export const ModuleRowSchema = z.object({
   tracksWorkTime: z.boolean(),
   isActive: z.boolean(),
   sortOrder: z.number().int(),
+  /** DEC-159: a web kit icon name for the palette and the step cards; null shows a generic icon. */
+  icon: z
+    .string()
+    .regex(/^[a-z][a-z0-9-]{0,39}$/)
+    .nullable(),
 });
 export type ModuleRow = z.infer<typeof ModuleRowSchema>;
 

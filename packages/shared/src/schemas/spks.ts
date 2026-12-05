@@ -10,6 +10,7 @@ import {
   SPK_STATUSES,
   VEHICLE_STATUSES,
 } from '../enums/index.js';
+import { ComposerModuleSchema, ComposerStepSchema } from '../registry/composer.js';
 import { StoredFileSchema } from './files.js';
 import { PersonSchema } from './person.js';
 import { PAUSE_REASONS, StepTimeEventViewSchema } from './step-time.js';
@@ -61,6 +62,8 @@ export const SpkSchema = z.object({
   requestSource: z.enum(SPK_SOURCES),
   status: z.enum(SPK_STATUSES),
   stepCount: z.number().int(),
+  /** REQ-SPK-017, DEC-159: the composed steps in order, 1 to n. */
+  steps: z.array(ComposerStepSchema.extend({ sequenceNo: z.number().int().min(1) })),
   /** NFR-03: sent back with a save. */
   version: z.number().int(),
   allowedActions: z.array(z.enum(SPK_ACTIONS)),
@@ -81,6 +84,8 @@ export const SpkFormOptionsResponseSchema = z.object({
     }),
   ),
   allowedActions: z.array(z.enum(SPKS_PAGE_ACTIONS)),
+  /** REQ-REG-002, DEC-159: every registry row in palette order; the palette shows the offered. */
+  modules: z.array(ComposerModuleSchema),
 });
 export type SpkFormOptionsResponse = z.infer<typeof SpkFormOptionsResponseSchema>;
 
@@ -95,6 +100,8 @@ const fields = {
   priority: z.enum(SPK_PRIORITIES, { error: 'Choose an urgency.' }),
   requiresDowntime: z.boolean(),
   description: z.string().trim().min(1, { error: 'Enter a description.' }),
+  /** REQ-SPK-017, DEC-159: the whole step list; at most 50 as an input bound (DEC-160 nit 4). */
+  steps: z.array(ComposerStepSchema).max(50, { error: 'An SPK has at most 50 steps.' }).default([]),
 };
 
 /** REQ-SPK-001, T1: the common fields of a new SPK (Save draft). */
@@ -175,7 +182,8 @@ export const SpkListResponseSchema = z.object({
 export type SpkListResponse = z.infer<typeof SpkListResponseSchema>;
 
 /** T2 and T5: Submit for approval at the version on screen. */
-export const SpkSubmitRequestSchema = z.object({ version: z.number().int() });
+/** T2, T5, DEC-160: Submit saves the fields and the steps, checks and submits in one transaction. */
+export const SpkSubmitRequestSchema = SpkUpdateRequestSchema;
 export type SpkSubmitRequest = z.infer<typeof SpkSubmitRequestSchema>;
 
 /** T6, DEC-129: the creator cancels its Draft or Rejected SPK with a reason, at the version on screen. */

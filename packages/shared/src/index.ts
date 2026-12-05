@@ -8,6 +8,8 @@ export * from './numbering/index.js';
 export * from './permissions/groups.js';
 export * from './permissions/index.js';
 export * from './registry/index.js';
+export * from './registry/composer.js';
+export * from './registry/offerable.js';
 export * from './schemas/accounts.js';
 export * from './schemas/auth.js';
 export * from './schemas/chassis-layout.js';

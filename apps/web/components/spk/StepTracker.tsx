@@ -29,8 +29,15 @@ export function StepTracker({ steps }: { steps: SpkDetailStep[] }) {
   );
 }
 
+/** What the step's time log adds to its card: the latest Return and the latest submitter. */
+export interface StepCardLog {
+  returnedAt: string | null;
+  submittedBy: string | null;
+}
+const NO_LOG: StepCardLog = { returnedAt: null, submittedBy: null };
+
 /** What has happened to the step so far, from its times (REQ-SPK-011). */
-function stepLine(step: SpkDetailStep): string {
+function stepLine(step: SpkDetailStep, log: StepCardLog): string {
   switch (step.status) {
     case 'Verified': {
       const submitted = step.submittedAt ? `Submitted ${time(step.submittedAt)} · ` : '';
@@ -42,10 +49,9 @@ function stepLine(step: SpkDetailStep): string {
     case 'Submitted':
       return step.submittedAt ? `Submitted ${time(step.submittedAt)}` : 'Submitted';
     case 'Open': {
-      const waiting = step.openedAt
-        ? `waiting to start since ${time(step.openedAt)}`
-        : 'waiting to start';
-      // REQ-ENG-015: a returned step opened again at the Return.
+      // REQ-ENG-015: a returned step waits since the Return; opened_at keeps the first opening.
+      const since = step.returned ? (log.returnedAt ?? step.openedAt) : step.openedAt;
+      const waiting = since ? `waiting to start since ${time(since)}` : 'waiting to start';
       return step.returned
         ? `Returned · ${waiting}`
         : waiting.charAt(0).toUpperCase() + waiting.slice(1);
@@ -70,16 +76,18 @@ const EXECUTE: readonly SpkDetailStep['allowedActions'][number][] = [
 ];
 
 /** SPKDetailVerify (ui.md 7.4): who submitted the step and when, or who verified it. */
-function verifyLine(step: SpkDetailStep): string {
+function verifyLine(step: SpkDetailStep, log: StepCardLog): string {
   if (step.status === 'Verified') {
     const verb = step.selfVerified ? 'Self-verified' : 'Verified';
     return step.verifiedBy ? `${verb} by ${step.verifiedBy.name}` : verb;
   }
   if (step.status === 'Submitted') {
-    const by = step.assignee ? ` by ${step.assignee.name}` : '';
+    // BR-03: the submitter is the actor of the latest Submit event, not the assignee.
+    const name = log.submittedBy ?? step.assignee?.name;
+    const by = name ? ` by ${name}` : '';
     return `Submitted${by}${step.submittedAt ? ` ${time(step.submittedAt)}` : ''}`;
   }
-  return stepLine(step);
+  return stepLine(step, log);
 }
 
 /**
@@ -92,10 +100,12 @@ export function StepCard({
   step,
   spkId,
   variant = 'detail',
+  log = NO_LOG,
 }: {
   step: SpkDetailStep;
   spkId: number;
   variant?: 'detail' | 'verify';
+  log?: StepCardLog;
 }) {
   const href = `/spk/${spkId}/steps/${step.id}`;
   const open = step.allowedActions.some((action) => EXECUTE.includes(action));
@@ -109,7 +119,7 @@ export function StepCard({
       <div className="grow">
         <b>{variant === 'verify' ? step.name : `${step.name} · ${who}`}</b>
         <div className="small muted">
-          {variant === 'verify' ? verifyLine(step) : stepLine(step)}
+          {variant === 'verify' ? verifyLine(step, log) : stepLine(step, log)}
         </div>
       </div>
       <StatusPill tone={returned ? 'danger' : STEP_TONES[step.status]}>

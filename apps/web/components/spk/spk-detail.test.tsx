@@ -447,12 +447,17 @@ describe('TASK-205 verification on SPKDetail (REQ-ENG-005, REQ-ENG-007, DEC-154)
     await show(
       vi.fn(() =>
         ok({
-          detail: withStep(2, {
-            status: 'Open',
-            returned: true,
-            returnCount: 1,
-            openedAt: '2026-11-03T08:02:44Z',
-          }),
+          detail: {
+            ...withStep(2, {
+              status: 'Open',
+              returned: true,
+              returnCount: 1,
+              openedAt: '2026-11-03T01:00:00Z',
+            }),
+            timeEvents: [
+              timeEvent({ id: 7, event: 'Return', attemptNo: 2, at: '2026-11-03T08:02:44Z' }),
+            ],
+          },
         }),
       ),
     );
@@ -470,10 +475,26 @@ describe('TASK-205 verification on SPKDetail (REQ-ENG-005, REQ-ENG-007, DEC-154)
           : step,
       ),
     };
-    await show(vi.fn(() => ok({ detail: pending })));
+    await show(
+      vi.fn(() =>
+        ok({
+          detail: {
+            ...pending,
+            timeEvents: [
+              timeEvent({
+                id: 8,
+                event: 'Submit',
+                at: '2026-11-03T07:10:05Z',
+                actor: { name: 'Yusuf', role: 'System_Admin' },
+              }),
+            ],
+          },
+        }),
+      ),
+    );
     expect(screen.queryByRole('list', { name: 'Steps' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Context' })).toBeNull();
-    expect(screen.getByText('Submitted by Joko 14:10:05')).toBeTruthy();
+    expect(screen.getByText('Submitted by Yusuf 14:10:05')).toBeTruthy();
     expect(screen.getAllByText('Verified by Sari')).toHaveLength(2);
     expect(screen.getByRole('link', { name: 'Verify' })).toBeTruthy();
     expect(screen.getByText('Not approved yet')).toBeTruthy();

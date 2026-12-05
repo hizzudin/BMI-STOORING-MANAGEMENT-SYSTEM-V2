@@ -149,7 +149,8 @@ export function StepVerify({
       navigate(`/spk/${spkId}`);
       return;
     }
-    keys.current.delete(action);
+    // NFR-01: a lost response (status 0) is retried with the same key; a refusal takes a new one.
+    if (outcome.status !== 0) keys.current.delete(action);
     setRefusal(outcome.message);
     if (outcome.status === CONFLICT) setLoads((count) => count + 1);
   };

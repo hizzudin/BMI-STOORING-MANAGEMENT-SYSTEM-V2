@@ -282,6 +282,22 @@ describe('TASK-205 StepVerify (REQ-ENG-005, REQ-ENG-010)', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('NFR-01 a retry after a network failure sends the same Idempotency-Key', async () => {
+    const api = fakeApi(verification());
+    api.verify.mockResolvedValueOnce({ ok: false, status: 0, message: 'No connection.' });
+    await act(async () => {
+      render(<StepVerify api={api} spkId={9} stepId={3} focusNote={false} navigate={vi.fn()} />);
+    });
+    await act(async () => {
+      fireEvent.click(button('Verify'));
+    });
+    await act(async () => {
+      fireEvent.click(button('Verify'));
+    });
+    expect(api.verify).toHaveBeenCalledTimes(2);
+    expect(api.verify.mock.calls[1]?.[3]).toBe(api.verify.mock.calls[0]?.[3]);
+  });
+
   it('REQ-ENG-005 Return from SPKDetail opens with the note focused', async () => {
     await show(verification(), { focusNote: true });
     expect(document.activeElement).toBe(note());

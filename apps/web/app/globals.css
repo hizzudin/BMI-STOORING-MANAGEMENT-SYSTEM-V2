@@ -804,6 +804,9 @@ textarea:focus-visible {
 .note.bad.step-returned {
   margin: 0 0 12px;
 }
+.stepcard.step-locked-card {
+  margin-top: 12px;
+}
 .note.step-locked {
   margin: 12px 0 0;
 }

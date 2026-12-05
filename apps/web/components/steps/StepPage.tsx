@@ -238,7 +238,7 @@ function StepLocked({
           </a>
         }
       />
-      <div className="stepcard locked">
+      <div className="stepcard locked step-locked-card">
         <span className="num">{step.sequenceNo}</span>
         <div className="grow">
           <b>{step.name}</b>

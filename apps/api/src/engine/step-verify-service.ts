@@ -94,8 +94,10 @@ export class StepVerifyService {
   }
 
   /** StepVerify (REQ-ENG-010): read without a lock; the route asks for spk.view (DEC-33). */
-  verification(actor: Actor, spkId: number, stepId: number): Promise<StepVerification> {
-    return this.unitOfWork.run(async (gateways) => {
+  async verification(actor: Actor, spkId: number, stepId: number): Promise<StepVerification> {
+    // Final review: the files are read after the unit of work ends, so one read never holds two
+    // pool connections (FileViews opens its own).
+    const { view, attached } = await this.unitOfWork.run(async (gateways) => {
       const spk = await gateways.steps.readSpk(spkId);
       if (!spk) throw new StepNotFoundError();
       const steps = await gateways.steps.readSteps(spkId);
@@ -109,7 +111,7 @@ export class StepVerifyService {
         !actions.includes('verify') && actor.capabilities.has('step.verify')
           ? refusalOf(this.policies, actor, item, 'verify')
           : null;
-      return {
+      const view: Omit<StepVerification, 'slots'> = {
         spk: {
           id: spk.id,
           spkNumber: spk.spkNumber,
@@ -135,11 +137,12 @@ export class StepVerifyService {
           : null,
         times:
           step.tracksWorkTime && lastSubmit ? this.timesOf(stored, lastSubmit.attemptNo) : null,
-        slots: await this.slotsOf(gateways, spk.id, step.id),
         allowedActions: actions,
         verifyRefusal,
       };
+      return { view, attached: await gateways.steps.attachments(spk.id, step.id) };
     });
+    return { ...view, slots: await this.slotsOf(attached) };
   }
 
   private async verifyIn(
@@ -358,11 +361,8 @@ export class StepVerifyService {
 
   /** REQ-ENG-010, DEC-155 [5]: the step's attached files by slot, in the §9.1 order. */
   private async slotsOf(
-    gateways: EngineGateways,
-    spkId: number,
-    stepId: number,
+    attached: Awaited<ReturnType<EngineGateways['steps']['attachments']>>,
   ): Promise<StepVerification['slots']> {
-    const attached = await gateways.steps.attachments(spkId, stepId);
     const views = await this.files.views(attached.map((a) => a.fileId));
     return ATTACHMENT_TYPES.flatMap((slot) => {
       const files = attached

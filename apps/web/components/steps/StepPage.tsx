@@ -107,6 +107,14 @@ export function StepPage({
       ? step.assignee
       : null;
 
+  // ReleaseStep artboard: Release step ends the time bar; with no time bar, the action bar.
+  const timeBar = can('start') || can('startEarlier');
+  const releaseButton = can('release') && (
+    <Button variant="ghost" onClick={() => setDialog('release')}>
+      Release step
+    </Button>
+  );
+
   const start = async () =>
     setError(apply('start', (await api.start(spkId, stepId, {}, keyOf('start'))) as Outcome));
   const resume = async () =>
@@ -153,7 +161,7 @@ export function StepPage({
           {step.startEntered && ' (entered)'}
         </p>
       )}
-      {(can('start') || can('startEarlier')) && (
+      {timeBar && (
         <div className="bar bar-start">
           {can('start') && (
             <BusyButton onClick={start}>
@@ -164,17 +172,19 @@ export function StepPage({
           {can('startEarlier') && (
             <Button onClick={() => setDialog('earlier')}>I started earlier</Button>
           )}
+          {releaseButton && (
+            <>
+              <span className="grow" />
+              {releaseButton}
+            </>
+          )}
         </div>
       )}
       <Refusal message={dialog ? null : error} />
-      {(can('pause') || can('resume') || can('submit') || can('release')) && (
+      {(can('pause') || can('resume') || can('submit') || (can('release') && !timeBar)) && (
         <div className="bar">
           <span className="grow" />
-          {can('release') && (
-            <Button variant="danger" onClick={() => setDialog('release')}>
-              Release step
-            </Button>
-          )}
+          {!timeBar && releaseButton}
           {can('pause') && (
             <Button onClick={() => setDialog('pause')}>
               <Icon name="pause" />

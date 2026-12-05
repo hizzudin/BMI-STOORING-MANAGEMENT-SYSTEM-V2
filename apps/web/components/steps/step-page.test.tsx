@@ -302,6 +302,21 @@ describe('TASK-206 Release step (REQ-ENG-011, DEC-156)', () => {
     expect(screen.queryByRole('button', { name: 'Release step' })).toBeNull();
   });
 
+  it('QA ReleaseStep artboard: on an Open step Release step is a ghost button at the end of the time bar', async () => {
+    await show(
+      workspace({ assignee: { name: 'Dedi', role: 'Mechanic' } }, [
+        'start',
+        'startEarlier',
+        'release',
+      ]),
+    );
+    const release = screen.getByRole('button', { name: 'Release step' });
+    expect(release.className).toContain('btn-ghost');
+    expect(release.closest('.bar-start')).toBe(
+      screen.getByRole('button', { name: 'Start work' }).closest('.bar-start'),
+    );
+  });
+
   it('DEC-156 Release step asks for a reason, releases and goes back to the SPK', async () => {
     const { api, navigate } = await show(held);
     (api as unknown as Record<string, unknown>).release = vi
@@ -319,13 +334,11 @@ describe('TASK-206 Release step (REQ-ENG-011, DEC-156)', () => {
 
   it('REQ-ENG-013 a refused release shows its sentence in the dialog', async () => {
     const { api } = await show(held);
-    (api as unknown as Record<string, unknown>).release = vi
-      .fn()
-      .mockResolvedValue({
-        ok: false,
-        status: 409,
-        message: 'Pause the step before you release it.',
-      });
+    (api as unknown as Record<string, unknown>).release = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 409,
+      message: 'Pause the step before you release it.',
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Release step' }));
     fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Shift ended' } });
     const dialog = screen.getByRole('dialog', { name: 'Release this step?' });

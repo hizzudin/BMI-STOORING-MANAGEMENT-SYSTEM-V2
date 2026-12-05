@@ -66,7 +66,8 @@ export function CorrectStepTimeDialog({
     if (!event || !newAt) return;
     const body = { eventId: event.id, newAt, reason: reason.trim() };
     const signature = JSON.stringify(body);
-    if (attempt.current?.body !== signature) attempt.current = { body: signature, key: newIdempotencyKey() };
+    if (attempt.current?.body !== signature)
+      attempt.current = { body: signature, key: newIdempotencyKey() };
     setBusy(true);
     const outcome = await send(event.stepId, body, attempt.current.key);
     setBusy(false);
@@ -105,7 +106,9 @@ export function CorrectStepTimeDialog({
               </option>
             ))}
           </select>
-          <span className="small muted">Every recorded Start, Pause, Resume and Submit of the SPK's steps.</span>
+          <span className="small muted">
+            Every recorded Start, Pause, Resume and Submit of the SPK's steps.
+          </span>
         </div>
         <div className="field">
           <label htmlFor={timeId}>New time</label>
@@ -119,8 +122,8 @@ export function CorrectStepTimeDialog({
             }}
           />
           <span className="small muted">
-            WIB, YYYY-MM-DD HH:MM:SS. Between the events before and after it, never in the future. The
-            original time is kept.
+            WIB, YYYY-MM-DD HH:MM:SS. Between the events before and after it, never in the future.
+            The original time is kept.
           </span>
         </div>
         <div className="field">

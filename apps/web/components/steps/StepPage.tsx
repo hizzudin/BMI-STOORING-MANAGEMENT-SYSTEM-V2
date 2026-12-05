@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  formatTimeWib,
-  PAUSE_REASON_LABELS,
-  type StepWorkspace,
-} from '@bmi/shared';
+import { formatTimeWib, PAUSE_REASON_LABELS, type StepWorkspace } from '@bmi/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { newIdempotencyKey, stepsApi, type StepsApi } from '../../lib/steps-api';
@@ -97,7 +93,9 @@ export function StepPage({
   const can = (action: (typeof allowedActions)[number]) => allowedActions.includes(action);
   const executors = [...step.executorRoles.map(roleText), 'System Admin'];
   const readOnlyFor =
-    step.assignee && !allowedActions.some((action) => action !== 'correctTime') ? step.assignee : null;
+    step.assignee && !allowedActions.some((action) => action !== 'correctTime')
+      ? step.assignee
+      : null;
 
   const start = async () =>
     setError(apply('start', (await api.start(spkId, stepId, {}, keyOf('start'))) as Outcome));
@@ -115,8 +113,8 @@ export function StepPage({
         <div className="note warn step-paused" role="status">
           <Icon name="pause" />
           <div>
-            <b>Paused {time(step.paused.at)}</b> · {PAUSE_REASON_LABELS[step.paused.reason]}. The form
-            is read only.
+            <b>Paused {time(step.paused.at)}</b> · {PAUSE_REASON_LABELS[step.paused.reason]}. The
+            form is read only.
           </div>
         </div>
       )}
@@ -147,7 +145,9 @@ export function StepPage({
               Start work
             </BusyButton>
           )}
-          {can('startEarlier') && <Button onClick={() => setDialog('earlier')}>I started earlier</Button>}
+          {can('startEarlier') && (
+            <Button onClick={() => setDialog('earlier')}>I started earlier</Button>
+          )}
         </div>
       )}
       <Refusal message={dialog ? null : error} />
@@ -172,7 +172,9 @@ export function StepPage({
       {dialog === 'pause' && (
         <PauseStepDialog
           onClose={() => setDialog(null)}
-          send={async (body) => apply('pause', (await api.pause(spkId, stepId, body, keyOf('pause'))) as Outcome)}
+          send={async (body) =>
+            apply('pause', (await api.pause(spkId, stepId, body, keyOf('pause'))) as Outcome)
+          }
         />
       )}
       {dialog === 'earlier' && (
@@ -181,7 +183,10 @@ export function StepPage({
           attemptStart={step.attemptStart}
           onClose={() => setDialog(null)}
           send={async (body) =>
-            apply('startEarlier', (await api.startEarlier(spkId, stepId, body, keyOf('startEarlier'))) as Outcome)
+            apply(
+              'startEarlier',
+              (await api.startEarlier(spkId, stepId, body, keyOf('startEarlier'))) as Outcome,
+            )
           }
         />
       )}

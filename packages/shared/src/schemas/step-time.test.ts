@@ -15,7 +15,14 @@ const at = '2026-11-04T11:25:00+07:00';
 
 describe('TASK-204 step time contract', () => {
   it('DEC-152 the step actions include the step time actions', () => {
-    expect(STEP_ACTIONS).toEqual(['submit', 'start', 'startEarlier', 'pause', 'resume', 'correctTime']);
+    expect(STEP_ACTIONS).toEqual([
+      'submit',
+      'start',
+      'startEarlier',
+      'pause',
+      'resume',
+      'correctTime',
+    ]);
   });
 
   it('C-21 the user pause reasons and their labels, without Change_Request', () => {
@@ -56,7 +63,9 @@ describe('TASK-204 step time contract', () => {
     expect(StepStartRequestSchema.safeParse({ deviceNow: at }).success).toBe(false);
     expect(StepStartRequestSchema.safeParse({ at, deviceNow: at }).success).toBe(true);
     expect(StepSubmitRequestSchema.safeParse({ fileIds: [], at }).success).toBe(false);
-    expect(StepSubmitRequestSchema.safeParse({ fileIds: [], at, deviceNow: at }).success).toBe(true);
+    expect(StepSubmitRequestSchema.safeParse({ fileIds: [], at, deviceNow: at }).success).toBe(
+      true,
+    );
   });
 
   it('REQ-ENG-016 the workshop name is 1 to 150 characters', () => {
@@ -67,20 +76,25 @@ describe('TASK-204 step time contract', () => {
 
   it('DEC-153 a time without offset is refused and unknown fields are refused', () => {
     expect(
-      StepStartEarlierRequestSchema.safeParse({ startedAt: '2026-11-04 11:25:00', reason: 'Forgot_Start' })
-        .success,
+      StepStartEarlierRequestSchema.safeParse({
+        startedAt: '2026-11-04 11:25:00',
+        reason: 'Forgot_Start',
+      }).success,
     ).toBe(false);
     expect(
-      StepStartEarlierRequestSchema.safeParse({ startedAt: at, reason: 'Forgot_Start', at }).success,
+      StepStartEarlierRequestSchema.safeParse({ startedAt: at, reason: 'Forgot_Start', at })
+        .success,
     ).toBe(false);
   });
 
   it('REQ-ENG-014 a correction needs a reason of 1 to 500 characters', () => {
     const base = { eventId: 7, newAt: at };
     expect(StepTimeCorrectionRequestSchema.safeParse({ ...base, reason: '' }).success).toBe(false);
-    expect(StepTimeCorrectionRequestSchema.safeParse({ ...base, reason: 'x'.repeat(501) }).success).toBe(
-      false,
-    );
-    expect(StepTimeCorrectionRequestSchema.safeParse({ ...base, reason: 'Salah tekan' }).success).toBe(true);
+    expect(
+      StepTimeCorrectionRequestSchema.safeParse({ ...base, reason: 'x'.repeat(501) }).success,
+    ).toBe(false);
+    expect(
+      StepTimeCorrectionRequestSchema.safeParse({ ...base, reason: 'Salah tekan' }).success,
+    ).toBe(true);
   });
 });

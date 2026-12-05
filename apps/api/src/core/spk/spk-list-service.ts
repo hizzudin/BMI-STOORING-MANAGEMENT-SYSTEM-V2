@@ -119,7 +119,9 @@ export class SpkListService {
         timeEvents: row.timeEvents.flatMap((event) => {
           const step = row.steps.find((one) => one.id === event.stepId);
           if (!step) return [];
-          const correctable = this.step(actor, row.status, step).allowedActions.includes('correctTime');
+          const correctable = this.step(actor, row.status, step).allowedActions.includes(
+            'correctTime',
+          );
           return [timeEventView(event, step, correctable)];
         }),
         approvals: row.approvals.map((approval) => ({

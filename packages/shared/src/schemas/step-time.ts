@@ -83,7 +83,11 @@ export const StepStartEarlierRequestSchema = z.strictObject({
 export type StepStartEarlierRequest = z.infer<typeof StepStartEarlierRequestSchema>;
 
 export const StepPauseRequestSchema = z
-  .strictObject({ reason: z.enum(USER_PAUSE_REASONS), note: z.string().max(500).optional(), ...offline })
+  .strictObject({
+    reason: z.enum(USER_PAUSE_REASONS),
+    note: z.string().max(500).optional(),
+    ...offline,
+  })
   .refine(pairedOffline, PAIR_MESSAGE)
   .refine((body) => body.reason !== 'Other' || (body.note ?? '').trim().length > 0, {
     message: 'Write a note for Other.',
@@ -139,5 +143,7 @@ export const StepTimeEventViewSchema = z.object({
 });
 export type StepTimeEventView = z.infer<typeof StepTimeEventViewSchema>;
 
-export const StepTimeEventsResponseSchema = z.object({ timeEvents: z.array(StepTimeEventViewSchema) });
+export const StepTimeEventsResponseSchema = z.object({
+  timeEvents: z.array(StepTimeEventViewSchema),
+});
 export type StepTimeEventsResponse = z.infer<typeof StepTimeEventsResponseSchema>;

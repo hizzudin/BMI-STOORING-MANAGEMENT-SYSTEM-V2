@@ -157,7 +157,13 @@ export function runModuleContractSuite({
         // TASK-204 (DEC-152): a module that tracks work time is started by its executor first.
         if (row.tracksWorkTime) {
           keys += 1;
-          await startStep(engine, executor, refused.spkId, refused.stepIds[0] ?? 0, `contract-start-${code}-${keys}`);
+          await startStep(
+            engine,
+            executor,
+            refused.spkId,
+            refused.stepIds[0] ?? 0,
+            `contract-start-${code}-${keys}`,
+          );
         }
         if (other) {
           keys += 1;
@@ -185,7 +191,13 @@ export function runModuleContractSuite({
         );
         if (row.tracksWorkTime) {
           keys += 1;
-          await startStep(engine, executor, spkId, stepIds[0] ?? 0, `contract-start-${code}-${keys}`);
+          await startStep(
+            engine,
+            executor,
+            spkId,
+            stepIds[0] ?? 0,
+            `contract-start-${code}-${keys}`,
+          );
         }
         const prepared = (await fixture.prepare?.({
           executorId: executorIds.get(executor) ?? 0,

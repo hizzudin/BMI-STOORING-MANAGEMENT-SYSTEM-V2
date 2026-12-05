@@ -22,7 +22,14 @@ export const SPK_ACTIONS = ['edit', 'submit', 'cancel', 'approverCancel'] as con
 export type SpkAction = (typeof SPK_ACTIONS)[number];
 
 /** DEC-145, DEC-152: what may be done on one step; verify and the others come with their tasks. */
-export const STEP_ACTIONS = ['submit', 'start', 'startEarlier', 'pause', 'resume', 'correctTime'] as const;
+export const STEP_ACTIONS = [
+  'submit',
+  'start',
+  'startEarlier',
+  'pause',
+  'resume',
+  'correctTime',
+] as const;
 export type StepAction = (typeof STEP_ACTIONS)[number];
 
 export const SPKS_PAGE_ACTIONS = ['create'] as const;
@@ -168,7 +175,6 @@ export type SpkCancelRequest = z.infer<typeof SpkCancelRequestSchema>;
 /** T15, DEC-140: an Approver cancels an open SPK with a reason, at the version on screen. */
 export const SpkApproverCancelRequestSchema = SpkCancelRequestSchema;
 export type SpkApproverCancelRequest = SpkCancelRequest;
-
 
 /** REQ-SPK-011, ui.md 7.5 StepCard: one step of the SPK. */
 export const SpkDetailStepSchema = z.object({

@@ -91,16 +91,26 @@ export class StepTimeService {
     return this.idempotent(actor, key, (g) => this.startIn(g, actor, spkId, stepId, body, null));
   }
 
-  startEarlier(actor: Actor, spkId: number, stepId: number, body: StepStartEarlierRequest, key: Key) {
+  startEarlier(
+    actor: Actor,
+    spkId: number,
+    stepId: number,
+    body: StepStartEarlierRequest,
+    key: Key,
+  ) {
     return this.idempotent(actor, key, (g) => this.startIn(g, actor, spkId, stepId, {}, body));
   }
 
   pause(actor: Actor, spkId: number, stepId: number, body: StepPauseRequest, key: Key) {
-    return this.idempotent(actor, key, (g) => this.pauseOrResumeIn(g, actor, spkId, stepId, 'pause', body));
+    return this.idempotent(actor, key, (g) =>
+      this.pauseOrResumeIn(g, actor, spkId, stepId, 'pause', body),
+    );
   }
 
   resume(actor: Actor, spkId: number, stepId: number, body: StepResumeRequest, key: Key) {
-    return this.idempotent(actor, key, (g) => this.pauseOrResumeIn(g, actor, spkId, stepId, 'resume', body));
+    return this.idempotent(actor, key, (g) =>
+      this.pauseOrResumeIn(g, actor, spkId, stepId, 'resume', body),
+    );
   }
 
   correct(actor: Actor, spkId: number, stepId: number, body: StepTimeCorrectionRequest, key: Key) {
@@ -129,7 +139,10 @@ export class StepTimeService {
         pauseReason: 'Change_Request',
         actorId: null,
       });
-      await this.auditSystem(gateways, step, 'step_pause', { spkId: spk.id, reason: 'Change_Request' });
+      await this.auditSystem(gateways, step, 'step_pause', {
+        spkId: spk.id,
+        reason: 'Change_Request',
+      });
     }
   }
 
@@ -144,7 +157,8 @@ export class StepTimeService {
   ): Promise<void> {
     const now = this.clock.now();
     for (const step of steps) {
-      if (step.status !== 'In_Progress' || !step.paused || step.pauseReason !== 'Change_Request') continue;
+      if (step.status !== 'In_Progress' || !step.paused || step.pauseReason !== 'Change_Request')
+        continue;
       transition(STEP_MACHINE, stepState(step), 'Resume');
       await gateways.steps.appendTimeEvent({
         stepId: step.id,
@@ -228,7 +242,8 @@ export class StepTimeService {
 
     const now = this.clock.now();
     const events = await gateways.steps.stepEvents(step.id);
-    const attemptStart = attemptStartOf(asTimeEvents(events), step.attemptNo) ?? step.openedAt ?? now;
+    const attemptStart =
+      attemptStartOf(asTimeEvents(events), step.attemptNo) ?? step.openedAt ?? now;
     const onBehalfOf = earlier?.onBehalfOf ?? body.onBehalfOf;
     let time = actionTime(body, now);
     if (earlier) {
@@ -435,7 +450,9 @@ export class StepTimeService {
         status: step.status,
         executorRoles: step.executorRoles,
         assignee:
-          step.assignedTo === null ? null : { name: step.assigneeName ?? '', role: step.assigneeRole },
+          step.assignedTo === null
+            ? null
+            : { name: step.assigneeName ?? '', role: step.assigneeRole },
         tracksWorkTime: step.tracksWorkTime,
         attemptNo: step.attemptNo,
         attemptStart:

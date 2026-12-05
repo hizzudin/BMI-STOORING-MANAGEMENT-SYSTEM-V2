@@ -109,7 +109,11 @@ export function SpkDetail({
   const history = [
     ...approvals.map((row) => ({ at: row.actedAt, who: personText(row.by), what: whatOf(row) })),
     ...timeEvents.flatMap((event) => [
-      { at: event.at, who: event.actor ? personText(event.actor) : 'System', what: timeEventText(event) },
+      {
+        at: event.at,
+        who: event.actor ? personText(event.actor) : 'System',
+        what: timeEventText(event),
+      },
       ...event.corrections.map((correction) => ({
         at: correction.correctedAt,
         who: personText(correction.by),
@@ -157,7 +161,11 @@ export function SpkDetail({
                 <div className="grid g2 spk-body">
                   <div>
                     {steps.map((step) => (
-                      <StepCard key={step.id} step={step} href={`/spk/${spk.id}/steps/${step.id}`} />
+                      <StepCard
+                        key={step.id}
+                        step={step}
+                        href={`/spk/${spk.id}/steps/${step.id}`}
+                      />
                     ))}
                     {steps.length === 0 && <p className="muted">No steps yet.</p>}
                   </div>

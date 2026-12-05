@@ -112,7 +112,8 @@ export class StepsController {
   @UseGuards(ModuleExecuteGuard)
   @ApiContract({
     operationId: 'startStep',
-    summary: 'Start a step: the work time starts and an unassigned step is claimed (REQ-ENG-012); needs an Idempotency-Key',
+    summary:
+      'Start a step: the work time starts and an unassigned step is claimed (REQ-ENG-012); needs an Idempotency-Key',
     body: { name: 'StepStartRequest', schema: StepStartRequestSchema },
     response: Workspace,
   })
@@ -136,7 +137,8 @@ export class StepsController {
   @UseGuards(ModuleExecuteGuard)
   @ApiContract({
     operationId: 'startStepEarlier',
-    summary: 'Start a step from an earlier time, at most 2 hours back, marked entered (REQ-ENG-014); needs an Idempotency-Key',
+    summary:
+      'Start a step from an earlier time, at most 2 hours back, marked entered (REQ-ENG-014); needs an Idempotency-Key',
     body: { name: 'StepStartEarlierRequest', schema: StepStartEarlierRequestSchema },
     response: Workspace,
   })
@@ -160,7 +162,8 @@ export class StepsController {
   @UseGuards(ModuleExecuteGuard)
   @ApiContract({
     operationId: 'pauseStep',
-    summary: 'Pause a started step with a reason; the work time stops (REQ-ENG-013); needs an Idempotency-Key',
+    summary:
+      'Pause a started step with a reason; the work time stops (REQ-ENG-013); needs an Idempotency-Key',
     body: { name: 'StepPauseRequest', schema: StepPauseRequestSchema },
     response: Workspace,
   })
@@ -208,7 +211,8 @@ export class StepsController {
   @RequireCapability('step.correct_time')
   @ApiContract({
     operationId: 'correctStepTime',
-    summary: 'Correct a recorded Start, Pause, Resume or Submit time with a reason (REQ-ENG-014, DEC-152); needs an Idempotency-Key',
+    summary:
+      'Correct a recorded Start, Pause, Resume or Submit time with a reason (REQ-ENG-014, DEC-152); needs an Idempotency-Key',
     body: { name: 'StepTimeCorrectionRequest', schema: StepTimeCorrectionRequestSchema },
     response: { name: 'StepTimeEventsResponse', schema: StepTimeEventsResponseSchema },
   })

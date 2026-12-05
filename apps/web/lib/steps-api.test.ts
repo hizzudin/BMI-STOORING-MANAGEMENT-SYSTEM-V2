@@ -24,20 +24,36 @@ describe('TASK-204 the step page asks the API through the generated client (DEC-
 
   it.each([
     ['start', '/api/spks/9/steps/3/start', {}],
-    ['startEarlier', '/api/spks/9/steps/3/start-earlier', { startedAt: '2026-11-04T04:45:00.000Z', reason: 'Forgot_Start' }],
+    [
+      'startEarlier',
+      '/api/spks/9/steps/3/start-earlier',
+      { startedAt: '2026-11-04T04:45:00.000Z', reason: 'Forgot_Start' },
+    ],
     ['pause', '/api/spks/9/steps/3/pause', { reason: 'Waiting_Parts' }],
     ['resume', '/api/spks/9/steps/3/resume', {}],
     ['submit', '/api/spks/9/steps/3/submit', { fileIds: [] }],
-    ['correctTime', '/api/spks/9/steps/3/time-corrections', { eventId: 2, newAt: '2026-11-04T09:05:00+07:00', reason: 'x' }],
-  ] as const)('NFR-01 %s posts to its route with the Idempotency-Key and the body', async (action, path, body) => {
-    const { fetchStub, api } = stubbed();
-    await (api[action] as (s: number, t: number, b: unknown, k: string) => Promise<unknown>)(9, 3, body, 'key-204');
-    const request = fetchStub.mock.calls[0]?.[0] as Request;
-    expect(new URL(request.url).pathname).toBe(path);
-    expect(request.method).toBe('POST');
-    expect(request.headers.get('Idempotency-Key')).toBe('key-204');
-    expect(await request.json()).toEqual(body);
-  });
+    [
+      'correctTime',
+      '/api/spks/9/steps/3/time-corrections',
+      { eventId: 2, newAt: '2026-11-04T09:05:00+07:00', reason: 'x' },
+    ],
+  ] as const)(
+    'NFR-01 %s posts to its route with the Idempotency-Key and the body',
+    async (action, path, body) => {
+      const { fetchStub, api } = stubbed();
+      await (api[action] as (s: number, t: number, b: unknown, k: string) => Promise<unknown>)(
+        9,
+        3,
+        body,
+        'key-204',
+      );
+      const request = fetchStub.mock.calls[0]?.[0] as Request;
+      expect(new URL(request.url).pathname).toBe(path);
+      expect(request.method).toBe('POST');
+      expect(request.headers.get('Idempotency-Key')).toBe('key-204');
+      expect(await request.json()).toEqual(body);
+    },
+  );
 
   it('NFR-01 every new key is different', () => {
     expect(newIdempotencyKey()).not.toBe(newIdempotencyKey());

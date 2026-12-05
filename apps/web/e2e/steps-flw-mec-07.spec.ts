@@ -86,7 +86,9 @@ test.describe('FLW-MEC-07 Start, pause and resume a step', () => {
     await expect(dialog).toHaveCount(0);
     await page.getByRole('tab', { name: 'History' }).click();
     await expect(
-      page.getByText(new RegExp(`^Corrected the Start of step 1 Dummy step from .+: ${CORRECTION}$`)),
+      page.getByText(
+        new RegExp(`^Corrected the Start of step 1 Dummy step from .+: ${CORRECTION}$`),
+      ),
     ).toBeVisible();
   });
 });

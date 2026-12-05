@@ -136,24 +136,34 @@ describe('TASK-204 step time rules (core/steps/step-time.ts)', () => {
     const now = wib('12:00');
 
     it('REQ-ENG-014 a Submit of attempt 1 cannot pass the Return of attempt 2', () => {
-      expect(correctionRefusal(submit ?? fail(), wib('10:05'), sequence, now)).toBe(STEP_TIME_MESSAGES.outOfOrder);
+      expect(correctionRefusal(submit ?? fail(), wib('10:05'), sequence, now)).toBe(
+        STEP_TIME_MESSAGES.outOfOrder,
+      );
     });
     it('REQ-ENG-014 a time equal to a neighbour is allowed', () => {
       expect(correctionRefusal(start ?? fail(), wib('08:00'), sequence, now)).toBeNull();
       expect(correctionRefusal(submit ?? fail(), wib('10:00'), sequence, now)).toBeNull();
     });
     it('REQ-ENG-014 a time before the previous event is refused', () => {
-      expect(correctionRefusal(start ?? fail(), wib('07:59'), sequence, now)).toBe(STEP_TIME_MESSAGES.outOfOrder);
+      expect(correctionRefusal(start ?? fail(), wib('07:59'), sequence, now)).toBe(
+        STEP_TIME_MESSAGES.outOfOrder,
+      );
     });
     it('REQ-ENG-014 the last event may move up to now but not after it', () => {
       expect(correctionRefusal(start2 ?? fail(), wib('11:59'), sequence, now)).toBeNull();
-      expect(correctionRefusal(start2 ?? fail(), wib('12:01'), sequence, now)).toBe(STEP_TIME_MESSAGES.inFuture);
+      expect(correctionRefusal(start2 ?? fail(), wib('12:01'), sequence, now)).toBe(
+        STEP_TIME_MESSAGES.inFuture,
+      );
     });
     it('REQ-ENG-014 an unchanged time is refused', () => {
-      expect(correctionRefusal(start ?? fail(), wib('08:10'), sequence, now)).toBe('Enter a different time.');
+      expect(correctionRefusal(start ?? fail(), wib('08:10'), sequence, now)).toBe(
+        'Enter a different time.',
+      );
     });
     it('REQ-ENG-014 only Start, Pause, Resume and Submit may be corrected', () => {
-      expect(correctionRefusal(open ?? fail(), wib('07:50'), sequence, now)).toBe(STEP_TIME_MESSAGES.notCorrectable);
+      expect(correctionRefusal(open ?? fail(), wib('07:50'), sequence, now)).toBe(
+        STEP_TIME_MESSAGES.notCorrectable,
+      );
     });
   });
 

@@ -57,7 +57,12 @@ async function spkWithSteps(createdBy: number, withOpenEvent: boolean): Promise<
 
 const openEvents = async (stepId: number) =>
   (
-    await testPool().query<{ attempt_no: number; at: Date; recorded_at: Date; actor_id: string | null }>(
+    await testPool().query<{
+      attempt_no: number;
+      at: Date;
+      recorded_at: Date;
+      actor_id: string | null;
+    }>(
       `SELECT attempt_no, at, recorded_at, actor_id FROM step_time_events
        WHERE assignment_id = $1 AND event = 'Open'`,
       [stepId],
@@ -99,6 +104,8 @@ describe('migration 0017 step time', () => {
       .filter((row) => row.permissionCode === 'step.correct_time')
       .map((row) => ({ role: row.role, allowed: row.allowed, is_locked: row.isLocked }))
       .sort((a, b) => a.role.localeCompare(b.role));
-    expect(rows.map((row) => ({ ...row })).sort((a, b) => a.role.localeCompare(b.role))).toEqual(expected);
+    expect(rows.map((row) => ({ ...row })).sort((a, b) => a.role.localeCompare(b.role))).toEqual(
+      expected,
+    );
   });
 });

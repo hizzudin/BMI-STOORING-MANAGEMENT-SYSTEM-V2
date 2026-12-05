@@ -2,7 +2,13 @@ import type { PauseReason, Role, TimeEventKind } from '@bmi/shared';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { effectiveAt } from '../../core/steps/step-time.js';
 import type { StepTimeFacts, StoredTimeEvent, TimePerson } from '../../ports/engine.js';
-import { spkAssignments, stepTimeCorrections, stepTimeEvents, userRoles, users } from './schema/index.js';
+import {
+  spkAssignments,
+  stepTimeCorrections,
+  stepTimeEvents,
+  userRoles,
+  users,
+} from './schema/index.js';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { DbTransaction } from './unit-of-work.js';
 
@@ -58,14 +64,23 @@ export async function readStepEvents(
     .select()
     .from(stepTimeEvents)
     .where(inArray(stepTimeEvents.assignmentId, [...stepIds]))
-    .orderBy(asc(stepTimeEvents.assignmentId), asc(stepTimeEvents.attemptNo), asc(stepTimeEvents.id));
+    .orderBy(
+      asc(stepTimeEvents.assignmentId),
+      asc(stepTimeEvents.attemptNo),
+      asc(stepTimeEvents.id),
+    );
   const corrections =
     events.length === 0
       ? []
       : await db
           .select()
           .from(stepTimeCorrections)
-          .where(inArray(stepTimeCorrections.eventId, events.map((e) => e.id)))
+          .where(
+            inArray(
+              stepTimeCorrections.eventId,
+              events.map((e) => e.id),
+            ),
+          )
           .orderBy(asc(stepTimeCorrections.id));
   const who = await people(db, [
     ...events.flatMap((e) => (e.actorId === null ? [] : [e.actorId])),

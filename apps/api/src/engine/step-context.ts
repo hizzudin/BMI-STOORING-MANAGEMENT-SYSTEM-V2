@@ -98,7 +98,8 @@ export function stepItemOf(
 
 /** DEC-148: a step whose module has no code is refused before any state check (HTTP 403). */
 export function assertModuleAvailable(item: StepItem, action: string): void {
-  if (!item.executeCapability) throw new ActionRefusedError(action, STEP_MESSAGES.moduleNotAvailable);
+  if (!item.executeCapability)
+    throw new ActionRefusedError(action, STEP_MESSAGES.moduleNotAvailable);
 }
 
 export const asTimeEvents = (events: readonly StoredTimeEvent[]): TimeEvent[] =>
@@ -115,7 +116,10 @@ export interface ActionTime {
  * REQ-ENG-016, DEC-153 (review 1, 2): an offline action keeps its phone time; a time in the future
  * is stored as now and flagged; the flag compares the phone clock with the server's.
  */
-export function actionTime(body: { at?: string | undefined; deviceNow?: string | undefined }, now: Date): ActionTime {
+export function actionTime(
+  body: { at?: string | undefined; deviceNow?: string | undefined },
+  now: Date,
+): ActionTime {
   if (body.at === undefined || body.deviceNow === undefined) {
     return { at: now, clockFlag: false, deviceNow: null };
   }
@@ -127,7 +131,10 @@ export function actionTime(body: { at?: string | undefined; deviceNow?: string |
 
 /** An action never goes before the step's last event (by id) or its attempt start (HTTP 400). */
 export function assertAfterLastEvent(events: readonly StoredTimeEvent[], at: Date): void {
-  const last = events.reduce<StoredTimeEvent | null>((latest, e) => (!latest || e.id > latest.id ? e : latest), null);
+  const last = events.reduce<StoredTimeEvent | null>(
+    (latest, e) => (!latest || e.id > latest.id ? e : latest),
+    null,
+  );
   if (last && at.getTime() < last.at.getTime()) {
     throw new StepInvalidError(STEP_TIME_MESSAGES.beforeLastEvent);
   }

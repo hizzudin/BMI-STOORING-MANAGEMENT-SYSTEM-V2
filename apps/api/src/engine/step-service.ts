@@ -159,7 +159,10 @@ export class StepService {
     });
     const durations = step.tracksWorkTime
       ? stepDurations(
-          [...asTimeEvents(events), { id: submitEventId, attemptNo: step.attemptNo, event: 'Submit', at: time.at }],
+          [
+            ...asTimeEvents(events),
+            { id: submitEventId, attemptNo: step.attemptNo, event: 'Submit', at: time.at },
+          ],
           time.at,
         )
       : null;

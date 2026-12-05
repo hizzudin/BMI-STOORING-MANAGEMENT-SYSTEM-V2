@@ -79,7 +79,11 @@ const submit = (
 const start = (who: string, spkId: number, stepId: number) =>
   fetch(`${baseUrl}/spks/${spkId}/steps/${stepId}/start`, {
     method: 'POST',
-    headers: { ...auth(who), 'Content-Type': 'application/json', 'Idempotency-Key': `start-${(keys += 1)}` },
+    headers: {
+      ...auth(who),
+      'Content-Type': 'application/json',
+      'Idempotency-Key': `start-${(keys += 1)}`,
+    },
     body: '{}',
   });
 
@@ -504,7 +508,10 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
           await fetch(`${baseUrl}/spks/${spkId}/detail`, { headers: auth(who) }),
         )
       ).detail.steps;
-    expect((await detailOf('joko')).map((step) => step.allowedActions)).toEqual([['submit', 'pause'], []]);
+    expect((await detailOf('joko')).map((step) => step.allowedActions)).toEqual([
+      ['submit', 'pause'],
+      [],
+    ]);
     expect((await detailOf('rina')).map((step) => step.allowedActions)).toEqual([[], []]);
     expect((await submit('joko', spkId, stepIds[0] ?? 0)).status).toBe(200);
     expect((await detailOf('joko')).map((step) => step.allowedActions)).toEqual([
@@ -548,13 +555,17 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
         },
       };
     };
-    const breaks = await findContractBreaks(STEP_ACTIONS, [
-      caseOf('joko', '{Mechanic}', 'Mechanic on a Mechanic step'),
-      caseOf('yusuf', '{Mechanic}', 'System Admin on a Mechanic step'),
-      caseOf('joko', '{Warehouse_Manager}', 'Mechanic on a Warehouse Manager step'),
-      caseOf('andi', '{Warehouse_Manager}', 'Warehouse Manager on a Dummy step'),
-      caseOf('rina', '{Mechanic}', 'Planner on a Mechanic step'),
-    ], [403, 409]);
+    const breaks = await findContractBreaks(
+      STEP_ACTIONS,
+      [
+        caseOf('joko', '{Mechanic}', 'Mechanic on a Mechanic step'),
+        caseOf('yusuf', '{Mechanic}', 'System Admin on a Mechanic step'),
+        caseOf('joko', '{Warehouse_Manager}', 'Mechanic on a Warehouse Manager step'),
+        caseOf('andi', '{Warehouse_Manager}', 'Warehouse Manager on a Dummy step'),
+        caseOf('rina', '{Mechanic}', 'Planner on a Mechanic step'),
+      ],
+      [403, 409],
+    );
     expect(breaks).toEqual([]);
   });
 });
@@ -576,7 +587,10 @@ async function sendAction(who: string, spkId: number, stepId: number, action: St
   const startAt = startEvent.rows[0]?.at ?? clock.now();
   const body = {
     start: {},
-    startEarlier: { startedAt: new Date(clock.now().getTime() - 60_000).toISOString(), reason: 'Forgot_Start' },
+    startEarlier: {
+      startedAt: new Date(clock.now().getTime() - 60_000).toISOString(),
+      reason: 'Forgot_Start',
+    },
     pause: { reason: 'Waiting_Parts' },
     resume: {},
     correctTime: {
@@ -587,7 +601,11 @@ async function sendAction(who: string, spkId: number, stepId: number, action: St
   }[action];
   return fetch(`${baseUrl}/spks/${spkId}/steps/${stepId}/${route}`, {
     method: 'POST',
-    headers: { ...auth(who), 'Content-Type': 'application/json', 'Idempotency-Key': `contract-${(keys += 1)}` },
+    headers: {
+      ...auth(who),
+      'Content-Type': 'application/json',
+      'Idempotency-Key': `contract-${(keys += 1)}`,
+    },
     body: JSON.stringify(body),
   });
 }

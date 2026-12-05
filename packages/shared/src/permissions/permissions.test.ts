@@ -44,7 +44,10 @@ describe('2.4 permission catalogue and 2.2 default matrix', () => {
 
   it('DEC-152 step.correct_time is granted to the System Admin only and locked for every role', () => {
     expect(rows).toHaveLength(450);
-    expect(cell('System_Admin', 'step.correct_time')).toMatchObject({ allowed: true, isLocked: true });
+    expect(cell('System_Admin', 'step.correct_time')).toMatchObject({
+      allowed: true,
+      isLocked: true,
+    });
     for (const role of ['Planner', 'Mechanic', 'Supervisor', 'GM', 'Field_Coordinator'] as const) {
       expect(cell(role, 'step.correct_time')).toMatchObject({ allowed: false, isLocked: true });
     }

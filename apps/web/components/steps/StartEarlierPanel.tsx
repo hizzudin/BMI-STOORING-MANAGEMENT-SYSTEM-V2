@@ -11,7 +11,8 @@ import { useState } from 'react';
 import { Button } from '../kit/Button';
 import { Field, Panel, Refusal } from '../kit/SidePanel';
 
-const optionLabel = (minutes: number) => (minutes < 60 ? `${minutes} min ago` : `${minutes / 60} h ago`);
+const optionLabel = (minutes: number) =>
+  minutes < 60 ? `${minutes} min ago` : `${minutes / 60} h ago`;
 
 /**
  * C-20, the StartEarlier artboard: Started 15 min, 30 min, 1 h or 2 h ago and Why. A choice before

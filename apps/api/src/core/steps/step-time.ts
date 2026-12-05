@@ -93,7 +93,8 @@ export function stepDurations(
 export function startEarlierRefusal(startedAt: Date, attemptStart: Date, now: Date): string | null {
   if (startedAt.getTime() > now.getTime()) return STEP_TIME_MESSAGES.inFuture;
   if (startedAt.getTime() < attemptStart.getTime()) return STEP_TIME_MESSAGES.beforeOpen;
-  if (now.getTime() - startedAt.getTime() > START_EARLIER_LIMIT_MS) return STEP_TIME_MESSAGES.tooFarBack;
+  if (now.getTime() - startedAt.getTime() > START_EARLIER_LIMIT_MS)
+    return STEP_TIME_MESSAGES.tooFarBack;
   return null;
 }
 

@@ -251,7 +251,9 @@ describe('SPKDetail (REQ-SPK-011, DEC-127)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Correct time' }));
     expect(screen.getByRole('dialog', { name: 'Correct step time' })).toBeTruthy();
     cleanup();
-    await show(vi.fn(() => ok({ detail: { ...detail, timeEvents: [timeEvent({ correctable: false })] } })));
+    await show(
+      vi.fn(() => ok({ detail: { ...detail, timeEvents: [timeEvent({ correctable: false })] } })),
+    );
     expect(screen.queryByRole('button', { name: 'Correct time' })).toBeNull();
   });
 

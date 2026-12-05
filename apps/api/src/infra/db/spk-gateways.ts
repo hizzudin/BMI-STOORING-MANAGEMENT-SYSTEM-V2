@@ -203,7 +203,11 @@ export class DrizzleSpkGateway implements SpkGateway {
       .select({ id: spkAssignments.id })
       .from(spkAssignments)
       .where(and(eq(spkAssignments.spkId, spkId), eq(spkAssignments.sequenceNo, 1)));
-    await insertOpenEvents(this.db, first.map((row) => row.id), at);
+    await insertOpenEvents(
+      this.db,
+      first.map((row) => row.id),
+      at,
+    );
   }
 
   cancel(id: number, version: number, cancelled: { reason: string; by: number }): Promise<void> {
@@ -328,7 +332,10 @@ export class DrizzleSpkGateway implements SpkGateway {
       vehicleUnitKind: row.unitKind as UnitKind,
       vehicleOdometer: row.currentOdometer,
       creator: people.get(row.createdBy) ?? UNKNOWN_PERSON,
-      timeEvents: await readStepEvents(this.db, (steps.get(id) ?? []).map((step) => step.id)),
+      timeEvents: await readStepEvents(
+        this.db,
+        (steps.get(id) ?? []).map((step) => step.id),
+      ),
       steps: steps.get(id) ?? [],
       approvals,
       costs: {
@@ -447,7 +454,10 @@ export class DrizzleSpkGateway implements SpkGateway {
     const people = await this.people(
       rows.flatMap((row) => [row.assignedTo, row.verifiedBy]).filter((id) => id !== null),
     );
-    const facts = await readStepTimeFacts(this.db, rows.map((row) => row.id));
+    const facts = await readStepTimeFacts(
+      this.db,
+      rows.map((row) => row.id),
+    );
     for (const row of rows) {
       const step: SpkStepRow = {
         id: row.id,

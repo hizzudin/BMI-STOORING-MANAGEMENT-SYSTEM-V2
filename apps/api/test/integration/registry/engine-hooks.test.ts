@@ -24,26 +24,42 @@ const clock = FakeClock.atWib('2026-11-28 09:00');
 // TASK-204: these modules test the submit hooks, so they do not track work time (DEC-95).
 const NO_WORK_TIME = { tracksWorkTime: false };
 const hooked = [
-  testModule('Hooked_Ok', {
-    onSubmit: async (ctx, tx) => {
-      await new DrizzleAuditGateway(tx).write({
-        entity: 'spk_assignment',
-        entityId: ctx.stepId,
-        action: 'hook_ran',
-        userId: ctx.actor.user.id,
-        userRole: ctx.actor.user.role,
-      });
+  testModule(
+    'Hooked_Ok',
+    {
+      onSubmit: async (ctx, tx) => {
+        await new DrizzleAuditGateway(tx).write({
+          entity: 'spk_assignment',
+          entityId: ctx.stepId,
+          action: 'hook_ran',
+          userId: ctx.actor.user.id,
+          userRole: ctx.actor.user.role,
+        });
+      },
     },
-  }, NO_WORK_TIME),
-  testModule('Hooked_Refuse_Input', {
-    validateSubmit: () => Promise.resolve({ status: 400, sentence: 'The odometer is missing.' }),
-  }, NO_WORK_TIME),
-  testModule('Hooked_Refuse_Conflict', {
-    validateSubmit: () => Promise.resolve({ status: 409, sentence: 'The part was taken.' }),
-  }, NO_WORK_TIME),
-  testModule('Hooked_Throw', {
-    onSubmit: () => Promise.reject(new Error('module failure')),
-  }, NO_WORK_TIME),
+    NO_WORK_TIME,
+  ),
+  testModule(
+    'Hooked_Refuse_Input',
+    {
+      validateSubmit: () => Promise.resolve({ status: 400, sentence: 'The odometer is missing.' }),
+    },
+    NO_WORK_TIME,
+  ),
+  testModule(
+    'Hooked_Refuse_Conflict',
+    {
+      validateSubmit: () => Promise.resolve({ status: 409, sentence: 'The part was taken.' }),
+    },
+    NO_WORK_TIME,
+  ),
+  testModule(
+    'Hooked_Throw',
+    {
+      onSubmit: () => Promise.reject(new Error('module failure')),
+    },
+    NO_WORK_TIME,
+  ),
 ];
 
 let engine: EngineApp;

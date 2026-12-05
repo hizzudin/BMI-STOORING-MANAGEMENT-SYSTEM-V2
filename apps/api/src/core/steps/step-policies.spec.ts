@@ -67,7 +67,9 @@ describe('TASK-204 step time policies (REQ-ENG-012 to REQ-ENG-017, DEC-152, DEC-
 
   it('REQ-ENG-013 the conflict sentences of start, pause and resume', () => {
     expect(startConflict(step({ status: 'In_Progress' }))).toBe('This step is already started.');
-    expect(pauseConflict(step({ status: 'In_Progress', paused: true }))).toBe('This step is already paused.');
+    expect(pauseConflict(step({ status: 'In_Progress', paused: true }))).toBe(
+      'This step is already paused.',
+    );
     expect(pauseConflict(step())).toBe(STEP_MESSAGES.notStarted);
     expect(resumeConflict(step({ status: 'In_Progress' }))).toBe('This step is not paused.');
     expect(startConflict(step({ status: 'Locked' }))).toBe(STEP_MESSAGES.notOpen);
@@ -84,17 +86,22 @@ describe('TASK-204 step time policies (REQ-ENG-012 to REQ-ENG-017, DEC-152, DEC-
 
   it('T8 Pending_Amendment refuses start, pause and resume', () => {
     expect(listed(step({ spkStatus: 'Pending_Amendment' }))).toEqual([]);
-    expect(startConflict(step({ spkStatus: 'Pending_Amendment' }))).toBe(STEP_MESSAGES.spkNotRunning);
-    expect(listed(step({ spkStatus: 'Pending_Amendment', status: 'In_Progress', paused: true }))).toEqual(
-      [],
+    expect(startConflict(step({ spkStatus: 'Pending_Amendment' }))).toBe(
+      STEP_MESSAGES.spkNotRunning,
     );
+    expect(
+      listed(step({ spkStatus: 'Pending_Amendment', status: 'In_Progress', paused: true })),
+    ).toEqual([]);
   });
 
   it('DEC-153 another executor is refused on an assigned step, the assignee and the System Admin pass', () => {
     const assigned = step({ assignedTo: 3, assigneeName: 'Agus' });
     expect(refusalOf(policies, mechanic, assigned, 'start')).toBe('This step is assigned to Agus.');
     expect(listed(assigned)).toEqual([]);
-    expect(listed(assigned, actor(['mechanic.execute'], 'Mechanic', 3))).toEqual(['start', 'startEarlier']);
+    expect(listed(assigned, actor(['mechanic.execute'], 'Mechanic', 3))).toEqual([
+      'start',
+      'startEarlier',
+    ]);
     expect(listed(assigned, actor(['mechanic.execute'], 'System_Admin', 1))).toEqual([
       'start',
       'startEarlier',
@@ -109,8 +116,8 @@ describe('TASK-204 step time policies (REQ-ENG-012 to REQ-ENG-017, DEC-152, DEC-
     expect(refusalOf(policies, admin, step({ hasTimeEvents: false }), 'correctTime')).toBe(
       STEP_MESSAGES.noTime,
     );
-    expect(listed(step({ spkStatus: 'Completed', status: 'Verified', hasTimeEvents: true }), admin)).toEqual(
-      ['correctTime'],
-    );
+    expect(
+      listed(step({ spkStatus: 'Completed', status: 'Verified', hasTimeEvents: true }), admin),
+    ).toEqual(['correctTime']);
   });
 });

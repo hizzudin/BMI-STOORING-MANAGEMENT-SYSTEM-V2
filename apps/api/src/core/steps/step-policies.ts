@@ -60,7 +60,8 @@ const DONE: readonly AsgStatus[] = ['Submitted', 'Verified', 'Skipped'];
  */
 export function submitConflict(item: StepItem): string | null {
   if (!SUBMITTABLE_SPK.includes(item.spkStatus)) return STEP_MESSAGES.spkNotRunning;
-  if (item.status === 'Submitted' || item.status === 'Verified') return STEP_MESSAGES.alreadySubmitted;
+  if (item.status === 'Submitted' || item.status === 'Verified')
+    return STEP_MESSAGES.alreadySubmitted;
   if (!SUBMITTABLE_STEP.includes(item.status)) return STEP_MESSAGES.notOpen;
   // DEC-152: a step that tracks work time is submitted only after Start, and never while paused.
   if (item.status === 'Open' && item.tracksWorkTime) return STEP_MESSAGES.startFirst;
@@ -71,7 +72,8 @@ export function submitConflict(item: StepItem): string | null {
 export function startConflict(item: StepItem): string | null {
   if (!SUBMITTABLE_SPK.includes(item.spkStatus)) return STEP_MESSAGES.spkNotRunning;
   if (!item.tracksWorkTime) return STEP_MESSAGES.noWorkTime;
-  if (item.status === 'In_Progress' || DONE.includes(item.status)) return STEP_MESSAGES.alreadyStarted;
+  if (item.status === 'In_Progress' || DONE.includes(item.status))
+    return STEP_MESSAGES.alreadyStarted;
   if (item.status !== 'Open') return STEP_MESSAGES.notOpen;
   return null;
 }
@@ -115,7 +117,8 @@ const isAssignee: Rule<StepItem> = (actor, item) =>
     ? null
     : `This step is assigned to ${item.assigneeName ?? 'another user'}.`;
 
-const hasTime: Rule<StepItem> = (_actor, item) => (item.hasTimeEvents ? null : STEP_MESSAGES.noTime);
+const hasTime: Rule<StepItem> = (_actor, item) =>
+  item.hasTimeEvents ? null : STEP_MESSAGES.noTime;
 
 const asRule =
   (conflict: (item: StepItem) => string | null): Rule<StepItem> =>
@@ -127,7 +130,9 @@ const asRule =
  * and checks the routes. `executeCodes` is the union of the registered modules' execute
  * capabilities (DEC-149), the same codes the routes' guard asks for.
  */
-export function stepPolicies(executeCodes: readonly PermissionCode[]): Policies<StepItem, StepAction> {
+export function stepPolicies(
+  executeCodes: readonly PermissionCode[],
+): Policies<StepItem, StepAction> {
   const execute = (conflict: (item: StepItem) => string | null) => ({
     anyOf: executeCodes,
     rules: [asRule(conflict), holdsModuleCapability, isExecutor, isAssignee],

@@ -289,6 +289,8 @@ export async function startStep(
 ): Promise<void> {
   const response = await stepAction(engine, who, spkId, stepId, 'start', {}, key);
   if (response.status !== 200) {
-    throw new Error(`Start of step ${stepId} answered ${response.status}: ${await response.text()}`);
+    throw new Error(
+      `Start of step ${stepId} answered ${response.status}: ${await response.text()}`,
+    );
   }
 }

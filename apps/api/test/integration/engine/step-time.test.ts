@@ -69,7 +69,12 @@ const eventsOf = async (stepId: number) =>
   ).rows;
 
 const asTimeEvents = (rows: EventRow[]): TimeEvent[] =>
-  rows.map((row) => ({ id: Number(row.id), attemptNo: row.attempt_no, event: row.event, at: row.at }));
+  rows.map((row) => ({
+    id: Number(row.id),
+    attemptNo: row.attempt_no,
+    event: row.event,
+    at: row.at,
+  }));
 
 const stepRow = async (stepId: number) =>
   (
@@ -188,23 +193,47 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
     const { spkId, stepIds } = await spkWith('14:20');
     const [step] = stepIds as [number];
     await engine.at(clock, '2026-11-04 14:40');
-    const tooFar = await stepAction(engine, 'agus', spkId, step, 'start-earlier', {
-      startedAt: iso('11:40'),
-      reason: 'Forgot_Start',
-    }, key());
+    const tooFar = await stepAction(
+      engine,
+      'agus',
+      spkId,
+      step,
+      'start-earlier',
+      {
+        startedAt: iso('11:40'),
+        reason: 'Forgot_Start',
+      },
+      key(),
+    );
     expect(tooFar.status).toBe(400);
     expect(await messageOf(tooFar)).toBe('A step cannot start before it opened.');
-    const beforeOpen = await stepAction(engine, 'agus', spkId, step, 'start-earlier', {
-      startedAt: iso('14:19'),
-      reason: 'Forgot_Start',
-    }, key());
+    const beforeOpen = await stepAction(
+      engine,
+      'agus',
+      spkId,
+      step,
+      'start-earlier',
+      {
+        startedAt: iso('14:19'),
+        reason: 'Forgot_Start',
+      },
+      key(),
+    );
     expect(beforeOpen.status).toBe(400);
     expect(await messageOf(beforeOpen)).toBe('A step cannot start before it opened.');
 
-    const accepted = await stepAction(engine, 'agus', spkId, step, 'start-earlier', {
-      startedAt: iso('14:22'),
-      reason: 'Forgot_Start',
-    }, key());
+    const accepted = await stepAction(
+      engine,
+      'agus',
+      spkId,
+      step,
+      'start-earlier',
+      {
+        startedAt: iso('14:22'),
+        reason: 'Forgot_Start',
+      },
+      key(),
+    );
     expect(accepted.status).toBe(200);
     const row = await stepRow(step);
     expect(row.start_entered).toBe(true);
@@ -217,10 +246,18 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
   it('AC-ENG-009 three hours back is refused when the step opened earlier still', async () => {
     const { spkId, stepIds } = await spkWith('08:00');
     await engine.at(clock, '2026-11-04 14:40');
-    const refused = await stepAction(engine, 'agus', spkId, stepIds[0] ?? fail(), 'start-earlier', {
-      startedAt: iso('11:40'),
-      reason: 'Forgot_Start',
-    }, key());
+    const refused = await stepAction(
+      engine,
+      'agus',
+      spkId,
+      stepIds[0] ?? fail(),
+      'start-earlier',
+      {
+        startedAt: iso('11:40'),
+        reason: 'Forgot_Start',
+      },
+      key(),
+    );
     expect(refused.status).toBe(400);
     expect(await messageOf(refused)).toBe('You can start at most 2 hours back.');
   });
@@ -254,7 +291,9 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
     expect(row.worked_seconds).toBeNull();
     expect(row.paused_seconds).toBeNull();
     const events = await eventsOf(step);
-    expect(events.map((e) => [e.event, e.at.toISOString(), e.actor_id && Number(e.actor_id)])).toEqual([
+    expect(
+      events.map((e) => [e.event, e.at.toISOString(), e.actor_id && Number(e.actor_id)]),
+    ).toEqual([
       ['Open', wib('13:00').toISOString(), null],
       ['Submit', wib('13:45').toISOString(), joko],
     ]);
@@ -319,9 +358,13 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
     await engine.at(clock, '2026-11-04 09:10');
     await start('agus', spkId, step);
     await engine.at(clock, '2026-11-04 10:00');
-    await inLockedSpk(spkId, (gateways, spk, steps) => service.pauseForChangeRequestIn(gateways, spk, steps));
+    await inLockedSpk(spkId, (gateways, spk, steps) =>
+      service.pauseForChangeRequestIn(gateways, spk, steps),
+    );
     await engine.at(clock, '2026-11-04 11:00');
-    await inLockedSpk(spkId, (gateways, spk, steps) => service.resumeAfterDecisionIn(gateways, spk, steps));
+    await inLockedSpk(spkId, (gateways, spk, steps) =>
+      service.resumeAfterDecisionIn(gateways, spk, steps),
+    );
     const tail = (await eventsOf(step)).slice(-2);
     expect(tail.map((e) => [e.event, e.pause_reason, e.actor_id])).toEqual([
       ['Pause', 'Change_Request', null],
@@ -335,8 +378,12 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
     await engine.at(clock, '2026-11-04 09:10');
     await start('agus', spkId, step);
     await pause('agus', spkId, step, { reason: 'Waiting_Vehicle' });
-    await inLockedSpk(spkId, (gateways, spk, steps) => service.pauseForChangeRequestIn(gateways, spk, steps));
-    await inLockedSpk(spkId, (gateways, spk, steps) => service.resumeAfterDecisionIn(gateways, spk, steps));
+    await inLockedSpk(spkId, (gateways, spk, steps) =>
+      service.pauseForChangeRequestIn(gateways, spk, steps),
+    );
+    await inLockedSpk(spkId, (gateways, spk, steps) =>
+      service.resumeAfterDecisionIn(gateways, spk, steps),
+    );
     expect((await eventsOf(step)).map((e) => e.event)).toEqual(['Open', 'Start', 'Pause']);
 
     const untracked = await spkWith('09:00', ['No_Time']);
@@ -354,7 +401,9 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
     await pause('agus', spkId, step, { reason: 'Waiting_Parts' });
     await Promise.all([
       resume('agus', spkId, step),
-      inLockedSpk(spkId, (gateways, spk, steps) => service.pauseForChangeRequestIn(gateways, spk, steps)),
+      inLockedSpk(spkId, (gateways, spk, steps) =>
+        service.pauseForChangeRequestIn(gateways, spk, steps),
+      ),
     ]);
     const events = await eventsOf(step);
     const pauseOrResume = events.filter((e) => e.event === 'Pause' || e.event === 'Resume');
@@ -376,17 +425,26 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
   it('DEC-153 two Starts in parallel: one 200, one 409, one Start event', async () => {
     const { spkId, stepIds } = await spkWith('09:00');
     await engine.at(clock, '2026-11-04 09:10');
-    const answers = await Promise.all([start('agus', spkId, stepIds[0] ?? fail()), start('agus', spkId, stepIds[0] ?? fail())]);
+    const answers = await Promise.all([
+      start('agus', spkId, stepIds[0] ?? fail()),
+      start('agus', spkId, stepIds[0] ?? fail()),
+    ]);
     expect(answers.map((r) => r.status).sort()).toEqual([200, 409]);
-    expect((await eventsOf(stepIds[0] ?? fail())).filter((e) => e.event === 'Start')).toHaveLength(1);
+    expect((await eventsOf(stepIds[0] ?? fail())).filter((e) => e.event === 'Start')).toHaveLength(
+      1,
+    );
   });
 
   it('DEC-153 a Start in parallel with a submit never leaves a Submit without a Start', async () => {
     const { spkId, stepIds } = await spkWith('09:00');
     await engine.at(clock, '2026-11-04 09:10');
-    await Promise.all([start('agus', spkId, stepIds[0] ?? fail()), submitStep(engine, 'agus', spkId, stepIds[0] ?? fail(), key())]);
+    await Promise.all([
+      start('agus', spkId, stepIds[0] ?? fail()),
+      submitStep(engine, 'agus', spkId, stepIds[0] ?? fail(), key()),
+    ]);
     const kinds = (await eventsOf(stepIds[0] ?? fail())).map((e) => e.event);
-    if (kinds.includes('Submit')) expect(kinds.indexOf('Start')).toBeLessThan(kinds.indexOf('Submit'));
+    if (kinds.includes('Submit'))
+      expect(kinds.indexOf('Start')).toBeLessThan(kinds.indexOf('Submit'));
   });
 
   it('T8 Pending_Amendment refuses Start with 409', async () => {
@@ -406,25 +464,37 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
         onBehalfOf: 'Bengkel Maju',
       });
       expect(response.status).toBe(200);
-      const event = (await eventsOf(stepIds[0] ?? fail())).find((e) => e.event === 'Start') ?? fail();
+      const event =
+        (await eventsOf(stepIds[0] ?? fail())).find((e) => e.event === 'Start') ?? fail();
       expect(event.at.toISOString()).toBe(wib('10:00').toISOString());
       expect(event.recorded_at.toISOString()).toBe(wib('12:00').toISOString());
       expect(event).toMatchObject({ clock_flag: false, on_behalf_of: 'Bengkel Maju' });
-      expect((await stepRow(stepIds[0] ?? fail())).started_at?.toISOString()).toBe(wib('10:00').toISOString());
+      expect((await stepRow(stepIds[0] ?? fail())).started_at?.toISOString()).toBe(
+        wib('10:00').toISOString(),
+      );
     });
 
     it('REQ-ENG-016 a phone clock 15 minutes off is flagged', async () => {
       const { spkId, stepIds } = await spkWith('08:00');
       await engine.at(clock, '2026-11-04 12:00');
-      await start('agus', spkId, stepIds[0] ?? fail(), { at: iso('11:45'), deviceNow: iso('11:45') });
-      expect((await eventsOf(stepIds[0] ?? fail())).find((e) => e.event === 'Start')?.clock_flag).toBe(true);
+      await start('agus', spkId, stepIds[0] ?? fail(), {
+        at: iso('11:45'),
+        deviceNow: iso('11:45'),
+      });
+      expect(
+        (await eventsOf(stepIds[0] ?? fail())).find((e) => e.event === 'Start')?.clock_flag,
+      ).toBe(true);
     });
 
     it('REQ-ENG-016 a time in the future is stored as the server time and flagged', async () => {
       const { spkId, stepIds } = await spkWith('08:00');
       await engine.at(clock, '2026-11-04 12:00');
-      await start('agus', spkId, stepIds[0] ?? fail(), { at: iso('12:30'), deviceNow: iso('12:30') });
-      const event = (await eventsOf(stepIds[0] ?? fail())).find((e) => e.event === 'Start') ?? fail();
+      await start('agus', spkId, stepIds[0] ?? fail(), {
+        at: iso('12:30'),
+        deviceNow: iso('12:30'),
+      });
+      const event =
+        (await eventsOf(stepIds[0] ?? fail())).find((e) => e.event === 'Start') ?? fail();
       expect(event.at.toISOString()).toBe(wib('12:00').toISOString());
       expect(event.clock_flag).toBe(true);
     });
@@ -432,7 +502,10 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
     it("REQ-ENG-016 a time before the step's last event is refused", async () => {
       const { spkId, stepIds } = await spkWith('11:00');
       await engine.at(clock, '2026-11-04 12:00');
-      const refused = await start('agus', spkId, stepIds[0] ?? fail(), { at: iso('10:30'), deviceNow: iso('12:00') });
+      const refused = await start('agus', spkId, stepIds[0] ?? fail(), {
+        at: iso('10:30'),
+        deviceNow: iso('12:00'),
+      });
       expect(refused.status).toBe(400);
       expect(await messageOf(refused)).toBe("This time is before the step's last event.");
     });
@@ -444,7 +517,9 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
       const k = key();
       expect((await start('agus', spkId, stepIds[0] ?? fail(), body, k)).status).toBe(200);
       expect((await start('agus', spkId, stepIds[0] ?? fail(), body, k)).status).toBe(200);
-      expect((await eventsOf(stepIds[0] ?? fail())).filter((e) => e.event === 'Start')).toHaveLength(1);
+      expect(
+        (await eventsOf(stepIds[0] ?? fail())).filter((e) => e.event === 'Start'),
+      ).toHaveLength(1);
     });
 
     it('REQ-ENG-016 an offline submit opens the next step at its own time', async () => {
@@ -454,13 +529,23 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
       await engine.at(clock, '2026-11-04 12:00');
       const response = await fetch(`${engine.baseUrl}/spks/${spkId}/steps/${stepIds[0]}/submit`, {
         method: 'POST',
-        headers: { ...engine.auth('agus'), 'Content-Type': 'application/json', 'Idempotency-Key': key() },
+        headers: {
+          ...engine.auth('agus'),
+          'Content-Type': 'application/json',
+          'Idempotency-Key': key(),
+        },
         body: JSON.stringify({ fileIds: [], at: iso('10:00'), deviceNow: iso('12:00') }),
       });
       expect(response.status).toBe(200);
-      expect((await stepRow(stepIds[0] ?? fail())).submitted_at?.toISOString()).toBe(wib('10:00').toISOString());
-      expect((await stepRow(stepIds[1] ?? fail())).opened_at?.toISOString()).toBe(wib('10:00').toISOString());
-      expect((await eventsOf(stepIds[1] ?? fail()))[0]?.at.toISOString()).toBe(wib('10:00').toISOString());
+      expect((await stepRow(stepIds[0] ?? fail())).submitted_at?.toISOString()).toBe(
+        wib('10:00').toISOString(),
+      );
+      expect((await stepRow(stepIds[1] ?? fail())).opened_at?.toISOString()).toBe(
+        wib('10:00').toISOString(),
+      );
+      expect((await eventsOf(stepIds[1] ?? fail()))[0]?.at.toISOString()).toBe(
+        wib('10:00').toISOString(),
+      );
     });
   });
 
@@ -492,7 +577,11 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
       expect(Number(rows[0]?.corrected_by)).toBe(admin);
       expect((await stepRow(step)).started_at?.toISOString()).toBe(wib('09:05').toISOString());
       expect((await spkRow(spkId)).started_at?.toISOString()).toBe(wib('09:10').toISOString());
-      const { rows: audit } = await testPool().query<{ before: unknown; after: unknown; reason: string | null }>(
+      const { rows: audit } = await testPool().query<{
+        before: unknown;
+        after: unknown;
+        reason: string | null;
+      }>(
         `SELECT before, after, reason FROM audit_logs WHERE entity = 'spk_assignment' AND entity_id = $1
          AND action = 'step_time_correct'`,
         [step],
@@ -512,7 +601,13 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
       const submitId = Number((await eventsOf(step)).find((e) => e.event === 'Submit')?.id);
       await engine.at(clock, '2026-11-04 12:00');
       expect(
-        (await correct('yusuf', spkId, step, { eventId: submitId, newAt: iso('09:30'), reason: 'Typo' })).status,
+        (
+          await correct('yusuf', spkId, step, {
+            eventId: submitId,
+            newAt: iso('09:30'),
+            reason: 'Typo',
+          })
+        ).status,
       ).toBe(200);
       expect((await stepRow(step)).worked_seconds).toBe(1800);
 
@@ -521,7 +616,11 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
         `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at) VALUES ($1, 2, 'Return', $2, $2)`,
         [step, wib('11:00')],
       );
-      const across = await correct('yusuf', spkId, step, { eventId: submitId, newAt: iso('11:30'), reason: 'x' });
+      const across = await correct('yusuf', spkId, step, {
+        eventId: submitId,
+        newAt: iso('11:30'),
+        reason: 'x',
+      });
       expect(across.status).toBe(400);
     });
 
@@ -534,7 +633,10 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
       await submitStep(engine, 'agus', spkId, step, key());
       expect((await stepRow(step)).worked_seconds).toBe(3600);
       // TASK-205 returns it: attempt 2 opens at 10:30 and is started at 11:00.
-      await testPool().query(`UPDATE spk_assignments SET attempt_no = 2, status = 'Open' WHERE id = $1`, [step]);
+      await testPool().query(
+        `UPDATE spk_assignments SET attempt_no = 2, status = 'Open' WHERE id = $1`,
+        [step],
+      );
       await testPool().query(
         `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at) VALUES ($1, 2, 'Return', $2, $2)`,
         [step, wib('10:30')],
@@ -546,7 +648,13 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
       );
       await engine.at(clock, '2026-11-04 12:00');
       expect(
-        (await correct('yusuf', spkId, step, { eventId: firstStart, newAt: iso('09:30'), reason: 'Late' })).status,
+        (
+          await correct('yusuf', spkId, step, {
+            eventId: firstStart,
+            newAt: iso('09:30'),
+            reason: 'Late',
+          })
+        ).status,
       ).toBe(200);
       // Not attempt 1 corrected plus a running attempt 2 (1800 + 3600): the cache waits for the next Submit.
       expect((await stepRow(step)).worked_seconds).toBe(3600);
@@ -556,8 +664,14 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
       const { spkId, stepIds } = await spkWith('09:00');
       await engine.at(clock, '2026-11-04 09:10');
       await start('agus', spkId, stepIds[0] ?? fail());
-      const startId = Number((await eventsOf(stepIds[0] ?? fail())).find((e) => e.event === 'Start')?.id);
-      const refused = await correct('agus', spkId, stepIds[0] ?? fail(), { eventId: startId, newAt: iso('09:05'), reason: 'x' });
+      const startId = Number(
+        (await eventsOf(stepIds[0] ?? fail())).find((e) => e.event === 'Start')?.id,
+      );
+      const refused = await correct('agus', spkId, stepIds[0] ?? fail(), {
+        eventId: startId,
+        newAt: iso('09:05'),
+        reason: 'x',
+      });
       expect(refused.status).toBe(403);
     });
 
@@ -570,7 +684,11 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
       await engine.at(clock, '2026-11-04 10:00');
       const answers = await Promise.all([
         submitStep(engine, 'agus', spkId, step, key()),
-        correct('yusuf', spkId, step, { eventId: startId, newAt: iso('09:30'), reason: 'Late start' }),
+        correct('yusuf', spkId, step, {
+          eventId: startId,
+          newAt: iso('09:30'),
+          reason: 'Late start',
+        }),
       ]);
       expect(answers.map((r) => r.status)).toEqual([200, 200]);
       expect((await stepRow(step)).worked_seconds).toBe(1800);
@@ -595,7 +713,10 @@ describe('TASK-204 step time (REQ-ENG-012 to REQ-ENG-017)', () => {
 /** The actor of a signed-in test account, as the guard would build it. */
 async function actorOf(key: string) {
   const response = await fetch(`${engine.baseUrl}/me`, { headers: engine.auth(key) });
-  const me = (await response.json()) as { user: { id: number; role: string }; capabilities: string[] };
+  const me = (await response.json()) as {
+    user: { id: number; role: string };
+    capabilities: string[];
+  };
   return {
     user: { ...me.user },
     capabilities: new Set(me.capabilities),

@@ -13,8 +13,14 @@ export async function seedRolePermissions(): Promise<void> {
     const sql = await readFile(join(import.meta.dirname, '../../../migrations', name), 'utf8');
     await testPool().query(sql);
   }
-  const stepTime = await readFile(join(import.meta.dirname, '../../../migrations', STEP_TIME_MIGRATION), 'utf8');
+  const stepTime = await readFile(
+    join(import.meta.dirname, '../../../migrations', STEP_TIME_MIGRATION),
+    'utf8',
+  );
   await testPool().query(
-    stepTime.slice(stepTime.indexOf('-- permissions:start'), stepTime.indexOf('-- permissions:end')),
+    stepTime.slice(
+      stepTime.indexOf('-- permissions:start'),
+      stepTime.indexOf('-- permissions:end'),
+    ),
   );
 }

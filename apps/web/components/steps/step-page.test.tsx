@@ -8,9 +8,13 @@ afterEach(cleanup);
 
 /** 12:00:00 WIB on 2026-11-04. */
 const NOW = '2026-11-04T05:00:00.000Z';
-const minutesBefore = (minutes: number) => new Date(Date.parse(NOW) - minutes * 60_000).toISOString();
+const minutesBefore = (minutes: number) =>
+  new Date(Date.parse(NOW) - minutes * 60_000).toISOString();
 
-const workspace = (change: Partial<StepWorkspace['step']> = {}, actions: StepWorkspace['allowedActions'] = ['start', 'startEarlier']): StepWorkspace => ({
+const workspace = (
+  change: Partial<StepWorkspace['step']> = {},
+  actions: StepWorkspace['allowedActions'] = ['start', 'startEarlier'],
+): StepWorkspace => ({
   spk: {
     id: 9,
     spkNumber: 'SPK-2611040139',
@@ -38,7 +42,10 @@ const workspace = (change: Partial<StepWorkspace['step']> = {}, actions: StepWor
   allowedActions: actions,
 });
 
-const running = workspace({ status: 'In_Progress', startedAt: minutesBefore(10) }, ['submit', 'pause']);
+const running = workspace({ status: 'In_Progress', startedAt: minutesBefore(10) }, [
+  'submit',
+  'pause',
+]);
 const paused = workspace(
   {
     status: 'In_Progress',
@@ -103,16 +110,26 @@ describe('TASK-204 the shared step page (DEC-152)', () => {
       'Other',
     ]);
     fireEvent.change(reason, { target: { value: 'Other' } });
-    const confirm = () => screen.getAllByRole('button', { name: 'Pause' }).find((b) => dialog.contains(b)) as HTMLElement;
+    const confirm = () =>
+      screen
+        .getAllByRole('button', { name: 'Pause' })
+        .find((b) => dialog.contains(b)) as HTMLElement;
     expect((confirm() as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Hujan deras' } });
     await act(async () => fireEvent.click(confirm()));
-    expect(api.pause).toHaveBeenCalledWith(9, 3, { reason: 'Other', note: 'Hujan deras' }, expect.any(String));
+    expect(api.pause).toHaveBeenCalledWith(
+      9,
+      3,
+      { reason: 'Other', note: 'Hujan deras' },
+      expect.any(String),
+    );
   });
 
   it('C-22 a paused step shows the Paused note and Resume, no Submit step', async () => {
     const { api } = await show(paused);
-    expect(screen.getByRole('status').textContent).toBe('Paused 11:55:00 · Break or shift ended. The form is read only.');
+    expect(screen.getByRole('status').textContent).toBe(
+      'Paused 11:55:00 · Break or shift ended. The form is read only.',
+    );
     expect(screen.queryByRole('button', { name: 'Submit step' })).toBeNull();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Resume' })));
     expect(api.resume).toHaveBeenCalledWith(9, 3, {}, expect.any(String));
@@ -138,7 +155,9 @@ describe('TASK-204 the shared step page (DEC-152)', () => {
       'No signal',
       'Phone was off',
     ]);
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Start from that time' })));
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Start from that time' })),
+    );
     expect(api.startEarlier).toHaveBeenCalledWith(
       9,
       3,
@@ -158,11 +177,16 @@ describe('TASK-204 the shared step page (DEC-152)', () => {
     const started = screen.getByLabelText('Started') as HTMLSelectElement;
     // Opened 30 minutes before the current server time: 15 and 30 min ago are allowed.
     expect([...started.options].map((o) => o.disabled)).toEqual([false, false, true, true]);
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Start from that time' })));
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Start from that time' })),
+    );
     expect(api.startEarlier).toHaveBeenCalledWith(
       9,
       3,
-      { startedAt: new Date(Date.parse(NOW) + 10 * 60_000 - 15 * 60_000).toISOString(), reason: 'Forgot_Start' },
+      {
+        startedAt: new Date(Date.parse(NOW) + 10 * 60_000 - 15 * 60_000).toISOString(),
+        reason: 'Forgot_Start',
+      },
       expect.any(String),
     );
     later.mockRestore();
@@ -197,7 +221,9 @@ describe('TASK-204 the shared step page (DEC-152)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
     const dialog = screen.getByRole('dialog', { name: 'Why are you pausing?' });
-    const confirm = screen.getAllByRole('button', { name: 'Pause' }).find((b) => dialog.contains(b)) as HTMLElement;
+    const confirm = screen
+      .getAllByRole('button', { name: 'Pause' })
+      .find((b) => dialog.contains(b)) as HTMLElement;
     await act(async () => fireEvent.click(confirm));
     expect(screen.getByRole('alert').textContent).toBe('This step is already paused.');
   });

@@ -56,3 +56,13 @@ export async function addVehicle(request: APIRequestContext, origin: string, run
   expect(vehicle.status()).toBe(201);
   return ((await vehicle.json()) as { vehicle: { id: number } }).vehicle.id;
 }
+
+/** TASK-205: opens SPKDetail of an SPK the e2e seed made, found by its title in SPKList. */
+export async function openSeededSpk(page: Page, title: string): Promise<void> {
+  await page.goto('/spk?tab=all');
+  await page.getByLabel('Search SPK, plate, title').fill(title);
+  const rows = page.locator('tbody tr');
+  await expect(rows).toHaveCount(1);
+  await rows.first().getByRole('link', { name: 'View' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+}

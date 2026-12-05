@@ -165,6 +165,8 @@ v2.68 (2026-12-05) adds DEC-156, product owner decision on assigning a step (TAS
 
 v2.69 (2026-12-05) adds DEC-157, product owner decision after the ADR-0002 review of the assign and release design note (approve with changes, every finding accepted): a step without work time may be released while In_Progress, the System Admin release notifies only the Planners, the assignee list checks the module execute capability, claims are written into the audit record of the claiming action, unique notices by audit id, no notices to inactive users, four more concurrency tests.
 
+v2.70 (2026-12-05) adds DEC-158, product owner decision during TASK-206: the AssignStep list also answers the current assignee with its id, which the dialog sends as `expectedAssigneeId`.
+
 v2.46 (2026-11-17) adds DEC-134, product owner decision on the vendor master: every REQ-INV-014 field with a typed code fixed once saved, deactivated vendors stay listed and can be activated again, the page is the System Admin's only, and TASK-112 gives the active vendors to pick from; the SettingsVendors artboard gains Code, Phone and Address and loses its Planner viewer.
 
 v2.45 (2026-11-17) adds DEC-133, product owner decision on Setup mode and self-decisions: Setup mode removes no capability, so the System Admin may create, submit and approve in Setup; BR-03 now forbids every self-decision while Live, the System Admin included, and allows it, still marked Self-approved or Self-verified, while in Setup mode. BR-03, RL-3, the 2.4 capability set, the glossary, REQ-IAM-010, REQ-IAM-012, AC-IAM-006, REQ-SPK-006, AC-SPK-006, REQ-ENG-007, REQ-APR-006, AC-APR-003 and AC-INV-004 are corrected.

@@ -288,3 +288,15 @@ describe('TASK-207 the step list in the SPK requests (REQ-SPK-017, DEC-159, DEC-
     expect(SpkRequestSchema.safeParse({ ...draft, steps }).success).toBe(false);
   });
 });
+
+describe('REQ-ENG-004 DEC-163 the preset an SPK started from', () => {
+  it('is null on a new SPK unless given', () => {
+    expect(SpkRequestSchema.parse(draft).presetId).toBeNull();
+    expect(SpkRequestSchema.parse({ ...draft, presetId: 3 }).presetId).toBe(3);
+  });
+
+  it('is left out of a save that does not send it, so the stored value is kept; null clears it', () => {
+    expect(SpkUpdateRequestSchema.parse({ ...draft, version: 1 }).presetId).toBeUndefined();
+    expect(SpkSubmitRequestSchema.parse({ ...draft, version: 1, presetId: null }).presetId).toBeNull();
+  });
+});

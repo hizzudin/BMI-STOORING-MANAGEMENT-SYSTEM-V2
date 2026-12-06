@@ -13,6 +13,8 @@ export const DocumentTypeSchema = z.object({
   warningDays: z.number().int(),
   receiptRequired: z.boolean(),
   classIds: z.array(z.number().int()),
+  /** DEC-86, DEC-162 (7): the SPK preset the type drafts from, at its newest version. */
+  presetId: z.number().int().nullable(),
 });
 export type DocumentType = z.infer<typeof DocumentTypeSchema>;
 
@@ -28,6 +30,15 @@ export const DocumentTypeListResponseSchema = z.object({
     }),
   ),
   allowedActions: z.array(z.enum(DOCUMENT_TYPES_PAGE_ACTIONS)),
+  /** DEC-162 (7): the active presets at their newest version, and any inactive one a type names. */
+  presets: z.array(
+    z.object({
+      id: z.number().int(),
+      name: z.string(),
+      version: z.number().int(),
+      active: z.boolean(),
+    }),
+  ),
 });
 export type DocumentTypeListResponse = z.infer<typeof DocumentTypeListResponseSchema>;
 
@@ -56,6 +67,8 @@ const fields = {
   classIds: z
     .array(z.number().int())
     .refine((ids) => new Set(ids).size === ids.length, { error: 'Tick each class once.' }),
+  /** DEC-86, DEC-162 (7): optional; the newest version of the picked preset is stored. */
+  presetId: z.number().int().positive().nullable().default(null),
 };
 
 /** DEC-121: a type's editable fields; the code is fixed once saved. */

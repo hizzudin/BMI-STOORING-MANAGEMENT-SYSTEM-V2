@@ -4,13 +4,16 @@ import {
   SPK_CATEGORIES,
   SPK_PRIORITIES,
   SpkRequestSchema,
+  canSubmit as checksPass,
+  composerChecks,
+  type ComposerStep,
   type Spk,
   type SpkCategory,
   type SpkDetailApproval,
   type SpkFormOptionsResponse,
   type SpkPriority,
 } from '@bmi/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SpksApi } from '../../lib/spks-api';
 import { Button } from '../kit/Button';
 import { Icon } from '../kit/Icon';
@@ -19,8 +22,16 @@ import { StatusPill } from '../kit/StatusPill';
 import { useLeaveGuard } from '../kit/useLeaveGuard';
 import { PageHead } from '../shell/AppShell';
 import { CancelSpkDialog } from './CancelSpkDialog';
+import { ChecksPanel } from './ChecksPanel';
+import { ModulePalette } from './ModulePalette';
 import { PRIORITY_TONES, STATUS_TONES, statusText } from './spk-format';
 import { latestRejection, RejectionNote } from './SpkRejected';
+import { newStep, StepComposer } from './StepComposer';
+
+const newKey = () =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 interface Draft {
   vehicleId: string;
@@ -49,15 +60,26 @@ const draftOf = (spk: Spk): Draft => ({
   description: spk.description,
 });
 
+/** The saved steps as the composer edits them: the number is the place (AC-REG-004). */
+const stepsOf = (spk: Spk): ComposerStep[] =>
+  spk.steps.map((step) => ({
+    module: step.module,
+    executorRoles: step.executorRoles,
+    verifierRole: step.verifierRole as ComposerStep['verifierRole'],
+    isOptional: step.isOptional,
+    options: step.options,
+    details: step.details,
+  }));
+
 type Mode =
   | { kind: 'new'; vehicleId: number | null }
   /** `saved`: the draft was just made by Save draft on /spk/new (C-15 shows Saved.). */
   | { kind: 'edit'; id: number; saved?: boolean };
 
 /**
- * REQ-SPK-001, REQ-SPK-002, REQ-SPK-013, REQ-SPK-015, T1, T2, T5: CreateSPK. DEC-126: the Steps
- * section, the module palette, Checks and the preset buttons come with TASK-207 and TASK-208;
- * until then Submit is refused for an SPK without a step.
+ * REQ-SPK-001, REQ-SPK-002, REQ-SPK-013, REQ-SPK-015, T1, T2, T5: CreateSPK. TASK-207
+ * (REQ-SPK-017, REQ-REG-001, REQ-REG-004): the Steps, the module palette and the live Checks;
+ * Submit stays off while a check is an error. The preset buttons come with TASK-208.
  */
 export function CreateSpk({
   api,
@@ -71,6 +93,13 @@ export function CreateSpk({
   const [options, setOptions] = useState<SpkFormOptionsResponse | null>(null);
   const [spk, setSpk] = useState<Spk | null>(null);
   const [draft, setDraft] = useState<Draft>(blank(mode.kind === 'new' ? mode.vehicleId : null));
+  const [steps, setSteps] = useState<ComposerStep[]>([]);
+  // NFR-01: one key per request; a retry of the same request sends the same key.
+  const attempt = useRef<{ what: string; key: string } | null>(null);
+  const keyFor = (what: string) => {
+    if (attempt.current?.what !== what) attempt.current = { what, key: newKey() };
+    return attempt.current.key;
+  };
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(mode.kind === 'edit' && mode.saved === true);
@@ -78,7 +107,7 @@ export function CreateSpk({
   const [rejection, setRejection] = useState<SpkDetailApproval | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const guard = useLeaveGuard();
-  const { dirty, setDirty, leave } = guard;
+  const { setDirty, leave } = guard;
   const editId = mode.kind === 'edit' ? mode.id : null;
 
   useEffect(() => {
@@ -91,6 +120,7 @@ export function CreateSpk({
       if (!one.ok) return setLoadError(one.message);
       setSpk(one.data.spk);
       setDraft(draftOf(one.data.spk));
+      setSteps(stepsOf(one.data.spk));
       // DEC-129: a Rejected SPK shows the latest rejection note above the form.
       if (one.data.spk.status === 'Rejected') {
         const detail = await api.getDetail(editId);
@@ -135,11 +165,26 @@ export function CreateSpk({
       : []),
   ];
 
-  const edit = (change: Partial<Draft>) => {
-    setDraft((current) => ({ ...current, ...change }));
+  // REQ-REG-004: the vehicle check reads the offered vehicles; the server checks it again.
+  const checks = composerChecks({
+    vehicleInactive:
+      draft.vehicleId !== '' && !options.vehicles.some((v) => String(v.id) === draft.vehicleId),
+    steps,
+    modules: options.modules,
+  });
+
+  const changed = () => {
     setDirty(true);
     setError(null);
     setSaved(false);
+  };
+  const edit = (change: Partial<Draft>) => {
+    setDraft((current) => ({ ...current, ...change }));
+    changed();
+  };
+  const changeSteps = (next: ComposerStep[]) => {
+    setSteps(next);
+    changed();
   };
 
   const request = () =>
@@ -150,7 +195,16 @@ export function CreateSpk({
       priority: draft.priority,
       requiresDowntime: draft.requiresDowntime,
       description: draft.description,
+      steps,
     });
+
+  /** The SPK as the server answered it is what the form shows again. */
+  const show = (saved: Spk) => {
+    setSpk(saved);
+    setDraft(draftOf(saved));
+    setSteps(stepsOf(saved));
+    setDirty(false);
+  };
 
   /** C-15: a new SPK becomes a Draft and the page follows it; a draft saves at its version. */
   const save = async (): Promise<Spk | null> => {
@@ -159,16 +213,16 @@ export function CreateSpk({
       setError(parsed.error.issues[0]?.message ?? 'Check the form.');
       return null;
     }
+    const key = keyFor(JSON.stringify(['save', spk?.id, spk?.version, parsed.data]));
     const outcome = spk
-      ? await api.update(spk.id, { ...parsed.data, version: spk.version })
-      : await api.create(parsed.data);
+      ? await api.update(spk.id, { ...parsed.data, version: spk.version }, key)
+      : await api.create(parsed.data, key);
     if (!outcome.ok) {
       setError(outcome.message);
       return null;
     }
-    setSpk(outcome.data.spk);
-    setDraft(draftOf(outcome.data.spk));
-    setDirty(false);
+    attempt.current = null;
+    show(outcome.data.spk);
     if (!spk) navigate(`/spk/${outcome.data.spk.id}/edit?saved=1`);
     return outcome.data.spk;
   };
@@ -180,14 +234,29 @@ export function CreateSpk({
     if (result) setSaved(true);
   };
 
-  /** T2, T5: the latest fields are saved first, then sent to the Approvers. */
+  /**
+   * T2, T5, DEC-160: the fields and the steps are saved, checked and sent to the Approvers in one
+   * request; a new SPK is made a Draft first.
+   */
   const submit = async () => {
+    const parsed = request();
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? 'Check the form.');
+      return;
+    }
     setBusy(true);
-    const current = dirty || !spk ? await save() : spk;
+    const current = spk ?? (await save());
     if (current) {
-      const outcome = await api.submit(current.id, { version: current.version });
-      if (outcome.ok) setSpk(outcome.data.spk);
-      else setError(outcome.message);
+      const body = { ...parsed.data, version: current.version };
+      const outcome = await api.submit(
+        current.id,
+        body,
+        keyFor(JSON.stringify(['submit', current.id, body])),
+      );
+      if (outcome.ok) {
+        attempt.current = null;
+        show(outcome.data.spk);
+      } else setError(outcome.message);
     }
     setBusy(false);
   };
@@ -205,101 +274,125 @@ export function CreateSpk({
           </div>
         </div>
       )}
-      <div className="grid g2 vehicle-body">
-        <div className="card white">
-          <h2>
-            <span className="circle-ic">
-              <Icon name="spk" size={18} />
-            </span>
-            Surat Perintah Kerja
-          </h2>
-          <div className="grid ge">
-            <Field label="Title">
+      <div className="grid g2 vehicle-body compose-grid">
+        <div>
+          <div className="card white">
+            <h2>
+              <span className="circle-ic">
+                <Icon name="spk" size={18} />
+              </span>
+              Surat Perintah Kerja
+            </h2>
+            <div className="grid ge">
+              <Field label="Title">
+                {(id) => (
+                  <input
+                    id={id}
+                    className="input"
+                    value={draft.title}
+                    disabled={!editable}
+                    onChange={(e) => edit({ title: e.target.value })}
+                  />
+                )}
+              </Field>
+              <Field label="Vehicle">
+                {(id) => (
+                  <select
+                    id={id}
+                    className="input"
+                    value={draft.vehicleId}
+                    disabled={!editable}
+                    onChange={(e) => edit({ vehicleId: e.target.value })}
+                  >
+                    {draft.vehicleId === '' && <option value="">Choose a vehicle</option>}
+                    {vehicles.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.licensePlate} · {v.className}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field label="Category">
+                {(id) => (
+                  <select
+                    id={id}
+                    className="input"
+                    value={draft.category}
+                    disabled={!editable}
+                    onChange={(e) => edit({ category: e.target.value as SpkCategory })}
+                  >
+                    {draft.category === '' && <option value="">Choose a category</option>}
+                    {SPK_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field label="Urgency">
+                {(id) => (
+                  <select
+                    id={id}
+                    className="input"
+                    value={draft.priority}
+                    disabled={!editable}
+                    onChange={(e) => edit({ priority: e.target.value as SpkPriority })}
+                  >
+                    {SPK_PRIORITIES.map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            </div>
+            <label className="check flat">
+              <input
+                type="checkbox"
+                checked={draft.requiresDowntime}
+                disabled={!editable}
+                onChange={(e) => edit({ requiresDowntime: e.target.checked })}
+              />
+              Vehicle goes to the workshop
+            </label>
+            <Field label="Description">
               {(id) => (
-                <input
+                <textarea
                   id={id}
                   className="input"
-                  value={draft.title}
+                  rows={3}
+                  value={draft.description}
                   disabled={!editable}
-                  onChange={(e) => edit({ title: e.target.value })}
+                  onChange={(e) => edit({ description: e.target.value })}
                 />
               )}
             </Field>
-            <Field label="Vehicle">
-              {(id) => (
-                <select
-                  id={id}
-                  className="input"
-                  value={draft.vehicleId}
-                  disabled={!editable}
-                  onChange={(e) => edit({ vehicleId: e.target.value })}
-                >
-                  {draft.vehicleId === '' && <option value="">Choose a vehicle</option>}
-                  {vehicles.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.licensePlate} · {v.className}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-            <Field label="Category">
-              {(id) => (
-                <select
-                  id={id}
-                  className="input"
-                  value={draft.category}
-                  disabled={!editable}
-                  onChange={(e) => edit({ category: e.target.value as SpkCategory })}
-                >
-                  {draft.category === '' && <option value="">Choose a category</option>}
-                  {SPK_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-            <Field label="Urgency">
-              {(id) => (
-                <select
-                  id={id}
-                  className="input"
-                  value={draft.priority}
-                  disabled={!editable}
-                  onChange={(e) => edit({ priority: e.target.value as SpkPriority })}
-                >
-                  {SPK_PRIORITIES.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
           </div>
-          <label className="check flat">
-            <input
-              type="checkbox"
-              checked={draft.requiresDowntime}
-              disabled={!editable}
-              onChange={(e) => edit({ requiresDowntime: e.target.checked })}
+          <section className="card white compose-steps" aria-labelledby="steps-title">
+            <h3 id="steps-title">
+              <span className="circle-ic">
+                <Icon name="route" size={18} />
+              </span>
+              Steps
+            </h3>
+            <StepComposer
+              steps={steps}
+              modules={options.modules}
+              readOnly={!editable}
+              onChange={changeSteps}
             />
-            Vehicle goes to the workshop
-          </label>
-          <Field label="Description">
-            {(id) => (
-              <textarea
-                id={id}
-                className="input"
-                rows={3}
-                value={draft.description}
-                disabled={!editable}
-                onChange={(e) => edit({ description: e.target.value })}
-              />
-            )}
-          </Field>
+          </section>
+        </div>
+        <div className="compose-side">
+          <ModulePalette
+            modules={options.modules}
+            readOnly={!editable}
+            onAdd={(module) => changeSteps([...steps, newStep(module)])}
+          />
+          {editable && <ChecksPanel checks={checks} />}
         </div>
       </div>
 
@@ -325,7 +418,11 @@ export function CreateSpk({
           </Button>
         )}
         {editable && canSubmit && (
-          <Button variant="primary" disabled={busy} onClick={() => void submit()}>
+          <Button
+            variant="primary"
+            disabled={busy || !checksPass(checks)}
+            onClick={() => void submit()}
+          >
             Submit for approval
           </Button>
         )}

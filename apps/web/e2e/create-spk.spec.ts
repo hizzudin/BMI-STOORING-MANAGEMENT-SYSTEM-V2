@@ -91,8 +91,14 @@ test.describe('Create SPK', () => {
     await expect(steps).toHaveCount(2);
 
     await page.getByRole('button', { name: 'Submit for approval' }).click();
+    // T2: the page shows the SPK read only once the server took it.
+    await expect(page.getByText('Pending approval', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove step' })).toHaveCount(0);
     await page.goto('/spk');
     await page.getByRole('tab', { name: /^Pending approval/ }).click();
-    await expect(page.getByRole('row').filter({ hasText: title })).toBeVisible();
+    // SPKList rows name the plate, not the title; the moved Optional step is step 1.
+    const row = page.getByRole('row').filter({ hasText: `B ${run}` });
+    await expect(row).toContainText('Pending approval');
+    await expect(row).toContainText('Step 1 Dummy step');
   });
 });

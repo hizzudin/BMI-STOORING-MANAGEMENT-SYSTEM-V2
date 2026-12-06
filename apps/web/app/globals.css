@@ -1250,6 +1250,92 @@ textarea:focus-visible {
 .stepcard .grow {
   min-width: 0;
 }
+
+/* Create SPK step composer (TASK-207, DEC-159): the step list, each step's details, the drop
+   places while dragging, the module palette and the Checks rows. */
+.compose-steps {
+  margin-top: 14px;
+}
+.compose-side {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.compose-grid .card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.step-item + .step-item {
+  margin-top: 8px;
+}
+.step-name {
+  margin: 0;
+  font-size: 14px;
+}
+.step-name:focus-visible {
+  outline: 2px solid var(--petrol);
+  outline-offset: 2px;
+}
+.drag-handle {
+  color: var(--border-strong);
+  cursor: grab;
+  user-select: none;
+}
+.step-details {
+  margin: 6px 0 0 56px;
+  padding: 12px 14px;
+}
+.step-roles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.step-fields {
+  display: grid;
+  gap: 0 12px;
+  margin-top: 8px;
+}
+.step-details .field label.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drop.step-drop {
+  margin: 8px 0;
+  padding: 6px;
+}
+.palette,
+.check-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.palette-row,
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--divider);
+}
+.palette-row:last-child,
+.check-row:last-child {
+  border-bottom: 0;
+}
+.palette-row {
+  cursor: grab;
+}
+.circle-ic.r {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+@media (max-width: 900px) {
+  .step-details {
+    margin-left: 0;
+  }
+}
 .spk-side {
   display: grid;
   gap: 14px;

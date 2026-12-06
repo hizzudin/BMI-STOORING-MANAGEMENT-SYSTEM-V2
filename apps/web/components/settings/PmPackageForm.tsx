@@ -371,6 +371,7 @@ export function PmPackageForm({
                 onChange={(event) => edit(() => setKm(event.target.value))}
               />
               {errorLine('km')}
+              <span className="small muted">Empty for a Towed class: it takes days only.</span>
             </div>
           )}
           <div className="field">
@@ -527,7 +528,9 @@ export function PmPackageForm({
               <Icon name="plus" size={16} />
               Add task
             </button>
-            <span className="small muted">1 to 50 tasks, 1 to 200 characters each</span>
+            <span className="small muted">
+              1 to 50 tasks, 1 to 200 characters each; drag a task or use Move up and Move down
+            </span>
           </div>
           {errorLine('tasks')}
         </div>

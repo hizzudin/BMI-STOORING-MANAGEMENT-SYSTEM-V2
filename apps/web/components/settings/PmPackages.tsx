@@ -307,7 +307,7 @@ export function PmPackages({ api }: { api: PmPackagesApi }) {
                 </div>
               </div>
             )}
-            <dl className="preset-facts">
+            <dl className="preset-facts pm-facts">
               <div>
                 <dt>Code</dt>
                 <dd>{current.code}</dd>
@@ -337,7 +337,7 @@ export function PmPackages({ api }: { api: PmPackagesApi }) {
             <span className="label" id="pm-tasks-label">
               Tasks
             </span>
-            <ol className="preset-steps" aria-labelledby="pm-tasks-label">
+            <ol className="pm-task-list" aria-labelledby="pm-tasks-label">
               {current.tasks.map((task, index) => (
                 <li key={task.id}>
                   <span className="num">{index + 1}</span>

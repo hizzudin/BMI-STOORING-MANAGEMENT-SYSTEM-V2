@@ -1,3 +1,4 @@
+import { composerChecks, type ComposerStep } from '@bmi/shared';
 import type {
   ApprovalCountResponse,
   ApprovalDecision,
@@ -29,6 +30,17 @@ import {
 import { plannerApprovalOn } from '../iam/capabilities.js';
 import { SpkInvalidError, SpkNotFoundError } from '../spk/spk-service.js';
 import { APPROVAL_MESSAGES, APPROVAL_POLICIES, inInbox, type ApprovalItem } from './can-approve.js';
+
+/**
+ * HTTP 409 (TX-02, DEC-160 S4): a step of the waiting SPK no longer passes the checks of
+ * REQ-REG-004, because a module row changed after the submit. The sentence is the check's.
+ */
+export class ApprovalStepCheckError extends Error {
+  constructor(sentence: string) {
+    super(sentence);
+    this.name = 'ApprovalStepCheckError';
+  }
+}
 
 /** DEC-127, DEC-128: Urgent and High first. */
 const URGENCY_RANK: Readonly<Record<string, number>> = { Urgent: 0, High: 1, Normal: 2 };
@@ -80,6 +92,7 @@ export class ApprovalService {
       assertAllowed(APPROVAL_POLICIES, actor, item, 'approve');
       const role = actor.user.role;
       if (!role) throw new ActionRefusedError('approve', NOT_ALLOWED);
+      await this.checkSteps(gateways, spkId);
       const now = this.clock.now();
       const selfApproved = isSelfDecision(actor, row.createdBy);
       await gateways.spks.setStatus(spkId, request.version, 'Active');
@@ -106,6 +119,22 @@ export class ApprovalService {
       await this.notifyFirstStep(gateways, row);
       return { status: 200, body: { review: await this.reviewOf(gateways, actor, spkId) } };
     });
+  }
+
+  /**
+   * TX-02, DEC-160 S4: the frozen steps against the current module rows (held FOR SHARE, after the
+   * SPK); the first error refuses, warnings never block. The vehicle is checked elsewhere.
+   */
+  private async checkSteps(gateways: ApprovalGateways, spkId: number): Promise<void> {
+    const steps = await gateways.steps.list(spkId);
+    const modules = await gateways.modules.holdForUse(steps.map((step) => step.module));
+    const refusal = composerChecks({
+      vehicleInactive: false,
+      // A stored verifier is any role; the checks do not read it.
+      steps: steps as unknown as ComposerStep[],
+      modules,
+    }).find((check) => check.level === 'error');
+    if (refusal) throw new ApprovalStepCheckError(refusal.sentence);
   }
 
   /** T4, C-25: Rejected with the reason; the creator is notified (REQ-SPK-007). */

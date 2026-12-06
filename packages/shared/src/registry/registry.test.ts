@@ -23,6 +23,7 @@ const dummy: ModuleRow = {
   tracksWorkTime: true,
   isActive: true,
   sortOrder: 0,
+  icon: null,
 };
 
 describe('TASK-203 registry row shapes (REQ-REG-006, DEC-149)', () => {

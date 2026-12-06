@@ -7,6 +7,7 @@ import {
   SpkListQuerySchema,
   SpkRequestSchema,
   SpkUpdateRequestSchema,
+  SpkSubmitRequestSchema,
   STEP_ACTIONS,
   StepDecisionResponseSchema,
   StepReturnRequestSchema,
@@ -258,5 +259,32 @@ describe('REQ-ENG-011 DEC-156 assign and release a step', () => {
       );
     }
     expect(StepReleaseRequestSchema.parse({ reason: ' Shift ended ' }).reason).toBe('Shift ended');
+  });
+});
+
+describe('TASK-207 the step list in the SPK requests (REQ-SPK-017, DEC-159, DEC-160)', () => {
+  const step = {
+    module: 'Dummy',
+    executorRoles: ['Mechanic'],
+    verifierRole: 'Planner',
+    isOptional: false,
+    options: {},
+    details: { what: 'Service' },
+  };
+
+  it('REQ-SPK-017 a new SPK without steps has an empty step list', () => {
+    expect(SpkRequestSchema.parse(draft).steps).toEqual([]);
+  });
+
+  it('REQ-SPK-017 the update and the submit carry the steps and the version (DEC-160)', () => {
+    const body = { ...draft, version: 2, steps: [step, step] };
+    expect(SpkUpdateRequestSchema.parse(body).steps).toHaveLength(2);
+    expect(SpkSubmitRequestSchema.parse(body).steps).toHaveLength(2);
+    expect(SpkSubmitRequestSchema.safeParse({ version: 2 }).success).toBe(false);
+  });
+
+  it('DEC-160 at most 50 steps', () => {
+    const steps = Array.from({ length: 51 }, () => step);
+    expect(SpkRequestSchema.safeParse({ ...draft, steps }).success).toBe(false);
   });
 });

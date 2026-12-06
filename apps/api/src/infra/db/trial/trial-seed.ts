@@ -210,7 +210,10 @@ export async function seedTrial(
       `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind, sort_order)
        VALUES ('Stock', 'Stock', 'StockStep', '{Warehouse_Manager}', '{}', '{}', 'Parts', 1),
               ('Part_Purchase', 'Part Purchase', 'PartPurchaseStep', '{Field_Coordinator}', '{}', '{}', 'Parts', 2),
-              ('Mechanic_Action', 'Mechanic Action', 'MechanicActionStep', '{Mechanic}', '{}', '{}', 'Labor', 3)
+              ('Mechanic_Action', 'Mechanic Action', 'MechanicActionStep', '{Mechanic}', '{}', '{}', 'Labor', 3),
+              -- DEC-160: the engine's test module, so the composer offers one module with code
+              -- until TASK-306; the trial-seed test keeps it equal to the dummy's contract row.
+              ('Dummy', 'Dummy step', 'DummyStep', '{Mechanic}', '{}', '{}', 'None', 4)
        ON CONFLICT (code) DO NOTHING`,
     );
 

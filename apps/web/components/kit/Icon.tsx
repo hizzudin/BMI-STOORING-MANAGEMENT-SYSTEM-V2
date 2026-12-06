@@ -42,9 +42,18 @@ const PATHS = {
   // TASK-204: Start work and Resume (play), Pause (pause), as on the step artboards.
   play: 'M8 5v14l11-7z',
   pause: 'M8 5v14M16 5v14',
+  // TASK-207: the generic module icon (DEC-159), Move step up and down, the drag handle.
+  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  up: 'M6 15l6-6 6 6',
+  down: 'M6 9l6 6 6-6',
+  grip: 'M9 6v.5M15 6v.5M9 12v.5M15 12v.5M9 18v.5M15 18v.5',
 } as const;
 
 export type IconName = keyof typeof PATHS;
+
+/** DEC-159: a registry row's icon is data; a name the kit does not draw reads as no icon. */
+export const isIconName = (name: string | null): name is IconName =>
+  name !== null && Object.hasOwn(PATHS, name);
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (

@@ -34,6 +34,7 @@ const columns = {
   tracksWorkTime: assignmentModules.tracksWorkTime,
   isActive: assignmentModules.isActive,
   sortOrder: assignmentModules.sortOrder,
+  icon: assignmentModules.icon,
   version: assignmentModules.version,
 };
 
@@ -51,6 +52,7 @@ interface Selected {
   tracksWorkTime: boolean;
   isActive: boolean;
   sortOrder: number;
+  icon: string | null;
   version: number;
 }
 
@@ -73,6 +75,7 @@ function toRow(row: Selected): StoredModuleRow {
     tracksWorkTime: row.tracksWorkTime,
     isActive: row.isActive,
     sortOrder: row.sortOrder,
+    icon: row.icon,
     version: row.version,
   };
 }
@@ -97,6 +100,11 @@ export class DrizzleRegistryGateway implements RegistryGateway {
       .from(assignmentModules)
       .orderBy(asc(assignmentModules.sortOrder), asc(assignmentModules.id));
     return rows.map(toRow);
+  }
+
+  /** TASK-207: the composer's palette reads the same rows as the list. */
+  rows(): Promise<StoredModuleRow[]> {
+    return this.list();
   }
 
   /** DEC-150, DEC-151: SPKs not Completed or Cancelled and not deleted, each once per module. */

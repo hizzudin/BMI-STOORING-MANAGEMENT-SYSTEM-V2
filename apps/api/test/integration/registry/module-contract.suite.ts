@@ -1,4 +1,12 @@
-import { defaultRolePermissions, ModuleRowSchema, ROLES, type Role } from '@bmi/shared';
+import {
+  defaultRolePermissions,
+  type Field,
+  ModuleRowSchema,
+  ROLES,
+  type Role,
+  type StepValue,
+  stepValuesProblem,
+} from '@bmi/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { RegisteredModule } from '../../../src/engine/module-contract.js';
 import { testPool } from '../harness/database.js';
@@ -59,6 +67,17 @@ interface StoredRow {
   completion_section: unknown;
   cost_kind: string;
   tracks_work_time: boolean;
+}
+
+/** DEC-160 S7: one value the composer accepts for each field, by its type. */
+function composerValues(fields: readonly Field[]): Record<string, StepValue> {
+  const sample = (field: Field): StepValue => {
+    if (field.type === 'number') return 1;
+    if (field.type === 'boolean') return true;
+    if (field.type === 'select') return field.options?.[0] ?? '';
+    return 'Sample';
+  };
+  return Object.fromEntries(fields.map((field) => [field.key, sample(field)]));
 }
 
 const holds = (role: Role, code: string) =>
@@ -221,6 +240,53 @@ export function runModuleContractSuite({
         );
         expect(response.status).toBe(200);
         expect(await stepStatus(stepIds[0] ?? 0)).toBe('Submitted');
+      });
+
+      it(`DEC-160 ${code} the module accepts every step_config the composer saves for its row`, async () => {
+        const fixture = fixtureOf(module, fixtures);
+        const executor = row.executorRoles[0] ?? 'Mechanic';
+        const optionFields = row.configSchema?.fields ?? [];
+        const detailFields = row.creationSchema?.fields ?? [];
+        const options = composerValues(optionFields);
+        const details = composerValues(detailFields);
+        // The values are ones the composer itself accepts (S7), one per field.
+        expect(stepValuesProblem(optionFields, options)).toBeNull();
+        expect(stepValuesProblem(detailFields, details)).toBeNull();
+        const base =
+          typeof fixture.stepConfig === 'object' && fixture.stepConfig !== null
+            ? fixture.stepConfig
+            : {};
+        const { spkId, stepIds } = await insertSpkWithSteps(
+          vehicleId,
+          planner,
+          [code],
+          'Active',
+          row.executorRoles,
+          { ...base, options, details },
+        );
+        if (row.tracksWorkTime) {
+          keys += 1;
+          await startStep(
+            engine,
+            executor,
+            spkId,
+            stepIds[0] ?? 0,
+            `contract-start-${code}-${keys}`,
+          );
+        }
+        const prepared = (await fixture.prepare?.({
+          executorId: executorIds.get(executor) ?? 0,
+        })) ?? { fileIds: [] };
+        keys += 1;
+        const response = await submitStep(
+          engine,
+          executor,
+          spkId,
+          stepIds[0] ?? 0,
+          `contract-${code}-${keys}`,
+          prepared.fileIds,
+        );
+        expect(response.status).toBe(200);
       });
     });
   });

@@ -102,15 +102,21 @@ export class SpksController {
   @RequireCapability('spk.create')
   @ApiContract({
     operationId: 'createSpk',
-    summary: 'Save a new SPK as Draft (T1)',
+    summary: 'Save a new SPK as Draft with its steps (T1, REQ-SPK-017); needs an Idempotency-Key',
     body: { name: 'SpkRequest', schema: SpkRequestSchema },
     response: One,
   })
   async create(
     @CurrentSession() session: SignedIn,
     @ValidBody() body: SpkRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
   ): Promise<SpkResponse> {
-    return { spk: await this.spks.create(actorOf(session), body) };
+    const outcome = await this.spks.create(actorOf(session), body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    return outcome.body as SpkResponse;
   }
 
   @Get(':id')
@@ -127,7 +133,8 @@ export class SpksController {
   @RequireCapability('spk.create')
   @ApiContract({
     operationId: 'updateSpk',
-    summary: 'Save draft (C-15)',
+    summary:
+      'Save draft: the fields and the whole step list (C-15, DEC-159); needs an Idempotency-Key',
     body: { name: 'SpkUpdateRequest', schema: SpkUpdateRequestSchema },
     response: One,
   })
@@ -135,8 +142,14 @@ export class SpksController {
     @CurrentSession() session: SignedIn,
     @Param('id', ParseIntPipe) id: number,
     @ValidBody() body: SpkUpdateRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
   ): Promise<SpkResponse> {
-    return { spk: await this.spks.update(actorOf(session), id, body) };
+    const outcome = await this.spks.update(actorOf(session), id, body, {
+      key,
+      requestHash: hashRequest('PATCH', request.path, body),
+    });
+    return outcome.body as SpkResponse;
   }
 
   @Post(':id/submit')
@@ -144,7 +157,8 @@ export class SpksController {
   @RequireCapability('spk.create')
   @ApiContract({
     operationId: 'submitSpk',
-    summary: 'Submit for approval (T2, T5)',
+    summary:
+      'Save and submit for approval in one transaction (T2, T5, REQ-REG-004); needs an Idempotency-Key',
     body: { name: 'SpkSubmitRequest', schema: SpkSubmitRequestSchema },
     response: One,
   })
@@ -152,8 +166,14 @@ export class SpksController {
     @CurrentSession() session: SignedIn,
     @Param('id', ParseIntPipe) id: number,
     @ValidBody() body: SpkSubmitRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
   ): Promise<SpkResponse> {
-    return { spk: await this.spks.submit(actorOf(session), id, body) };
+    const outcome = await this.spks.submit(actorOf(session), id, body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    return outcome.body as SpkResponse;
   }
 
   @Post(':id/cancel')

@@ -85,7 +85,10 @@ import {
 import { RegistryService } from './engine/registry/registry-service.js';
 import { registryGateways } from './infra/db/registry-gateways.js';
 import { ApprovalService } from './core/approvals/approval-service.js';
-import { ApprovalsController } from './http/approvals/approvals.controller.js';
+import {
+  ApprovalsController,
+  ApprovalStepCheckFilter,
+} from './http/approvals/approvals.controller.js';
 import { AuditLogService } from './core/audit/audit-log-service.js';
 import {
   AccessHistoryController,
@@ -206,6 +209,7 @@ const authHttpConfig = (): AuthHttpConfig => ({
     { provide: APP_FILTER, useClass: VehicleErrorFilter },
     { provide: APP_FILTER, useClass: NotificationErrorFilter },
     { provide: APP_FILTER, useClass: SpkErrorFilter },
+    { provide: APP_FILTER, useClass: ApprovalStepCheckFilter },
     { provide: APP_FILTER, useClass: StepErrorFilter },
     { provide: APP_FILTER, useClass: RegistryErrorFilter },
     { provide: APP_FILTER, useClass: AuditLogErrorFilter },
@@ -307,9 +311,9 @@ const authHttpConfig = (): AuthHttpConfig => ({
     },
     {
       provide: SpkService,
-      inject: [PG_POOL, CLOCK],
-      useFactory: (pool: pg.Pool, clock: ClockPort) =>
-        new SpkService(new DrizzleUnitOfWork(pool, spkGateways), clock),
+      inject: [PG_POOL, CLOCK, MODULE_CATALOG],
+      useFactory: (pool: pg.Pool, clock: ClockPort, catalog: ModuleCatalog) =>
+        new SpkService(new DrizzleUnitOfWork(pool, spkGateways), clock, catalog),
     },
     {
       provide: SpkListService,

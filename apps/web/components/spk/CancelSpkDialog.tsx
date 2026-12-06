@@ -1,6 +1,6 @@
 'use client';
 
-import type { Spk, SpkCancelRequest } from '@bmi/shared';
+import type { Spk, SpkCancelRequest, SpkHeader } from '@bmi/shared';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { SpksApi } from '../../lib/spks-api';
 import { Button } from '../kit/Button';
@@ -25,7 +25,8 @@ function CancelDialog({
   onCancelled,
   onClose,
 }: {
-  spk: Spk;
+  /** TASK-207: the dialog reads the header only; SPKDetail has no steps on its SPK. */
+  spk: SpkHeader;
   note: string;
   keepLabel: string;
   send: SendCancel;
@@ -95,7 +96,7 @@ function CancelDialog({
 }
 
 interface CancelDialogProps {
-  spk: Spk;
+  spk: SpkHeader;
   onCancelled: (spk: Spk) => void;
   onClose: () => void;
 }

@@ -6,7 +6,9 @@ import { spkGateways } from '../../../src/infra/db/spk-gateways.js';
 import { DrizzleUnitOfWork } from '../../../src/infra/db/unit-of-work.js';
 import { NumberingConfigError } from '../../../src/ports/numbering.js';
 import type { NewSpk, SpkGateways } from '../../../src/ports/spks.js';
+import { StepReplaceDefectError } from '../../../src/ports/spks.js';
 import { testPool } from '../harness/database.js';
+import { codelessRow, insertModuleRow } from '../harness/modules.js';
 import { insertUsers } from '../harness/users.js';
 
 /** The worker setup empties every table, so the numbering_formats row of migration 0009 is written again. */
@@ -197,5 +199,73 @@ describe('SpkGateway (§9.6, DEC-124)', () => {
     await expect(
       testPool().query(`UPDATE spk_approvals SET note = 'x' WHERE spk_id = $1`, [id]),
     ).rejects.toThrow(/append-only/);
+  });
+
+  describe('TASK-207 the step gateway (REQ-SPK-017, DEC-160)', () => {
+    const step = (options: Record<string, string | number | boolean> = {}) => ({
+      module: 'Gw_Step',
+      executorRoles: ['Mechanic' as const],
+      verifierRole: 'Planner' as const,
+      isOptional: false,
+      options,
+      details: { note: 'Check the brakes' },
+    });
+
+    beforeAll(async () => {
+      await insertModuleRow(codelessRow('Gw_Step', 'Gateway step'));
+    });
+
+    it('REQ-SPK-017 replace writes steps 1..n with step_config {options, details}', async () => {
+      const id = await insertDraft();
+      await unitOfWork().run(({ steps }) => steps.replace(id, [step({ size: 3 }), step()]));
+      await unitOfWork().run(({ steps }) => steps.replace(id, [step(), step({ size: 1 }), step()]));
+      const { rows } = await testPool().query<{ sequence_no: number; step_config: unknown }>(
+        `SELECT sequence_no, step_config FROM spk_assignments WHERE spk_id = $1 ORDER BY sequence_no`,
+        [id],
+      );
+      expect(rows).toEqual([
+        { sequence_no: 1, step_config: { options: {}, details: { note: 'Check the brakes' } } },
+        {
+          sequence_no: 2,
+          step_config: { options: { size: 1 }, details: { note: 'Check the brakes' } },
+        },
+        { sequence_no: 3, step_config: { options: {}, details: { note: 'Check the brakes' } } },
+      ]);
+      const listed = await unitOfWork().run(({ steps }) => steps.list(id));
+      expect(listed.map(({ id: _id, ...rest }) => rest)).toEqual([
+        { sequenceNo: 1, ...step() },
+        { sequenceNo: 2, ...step({ size: 1 }) },
+        { sequenceNo: 3, ...step() },
+      ]);
+    });
+
+    it('DEC-160 replace refuses a step with a location as a defect', async () => {
+      const id = await insertDraft();
+      await unitOfWork().run(({ steps }) => steps.replace(id, [step()]));
+      await testPool().query(
+        `UPDATE spk_assignments SET location_lat = -6.2, location_lng = 106.8 WHERE spk_id = $1`,
+        [id],
+      );
+      await expect(
+        unitOfWork().run(({ steps }) => steps.replace(id, [step(), step()])),
+      ).rejects.toBeInstanceOf(StepReplaceDefectError);
+      const { rows } = await testPool().query(`SELECT id FROM spk_assignments WHERE spk_id = $1`, [
+        id,
+      ]);
+      expect(rows).toHaveLength(1);
+    });
+
+    it("REQ-SPK-017 list reads a '{}' step_config as empty options and details", async () => {
+      const id = await insertDraft();
+      await testPool().query(
+        `INSERT INTO spk_assignments (spk_id, sequence_no, module, executor_roles, verifier_role)
+         VALUES ($1, 1, 'Gw_Step', '{Mechanic}', 'Planner')`,
+        [id],
+      );
+      const listed = await unitOfWork().run(({ steps }) => steps.list(id));
+      expect(listed).toEqual([
+        expect.objectContaining({ sequenceNo: 1, module: 'Gw_Step', options: {}, details: {} }),
+      ]);
+    });
   });
 });

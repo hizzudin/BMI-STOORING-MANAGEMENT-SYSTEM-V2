@@ -1,16 +1,20 @@
-import type {
-  AssignmentModule,
-  AssignmentModuleListResponse,
-  ModuleOrderRequest,
-  ModuleRenameRequest,
-  ModuleStatusChangeRequest,
+import {
+  unavailableModule,
+  type AssignmentModule,
+  type AssignmentModuleListResponse,
+  type ModuleOrderRequest,
+  type ModuleRenameRequest,
+  type ModuleStatusChangeRequest,
 } from '@bmi/shared';
 import { allowedActions, assertAllowed, type Actor } from '../../core/iam/actions.js';
 import { runIdempotent, type IdempotentResponse } from '../../core/idempotency/run-idempotent.js';
 import { ConcurrentUpdateError } from '../../ports/errors.js';
 import type { IdempotentRequest } from '../../ports/idempotency.js';
 import {
+  MODULE_USE_MESSAGES,
   ModuleNameTakenError,
+  ModuleNotFoundError,
+  ModuleUnavailableError,
   type ModuleCatalog,
   type OpenSpks,
   type RegistryGateways,
@@ -20,8 +24,7 @@ import type { UnitOfWork } from '../../ports/unit-of-work.js';
 import { MODULE_PAGE_POLICIES, MODULE_POLICIES } from './module-policies.js';
 
 export const REGISTRY_MESSAGES = {
-  notFound: 'This module was not found.',
-  unavailable: 'This module is not available for new steps.',
+  ...MODULE_USE_MESSAGES,
   orderInvalid: 'The order must list every module once.',
 } as const;
 
@@ -31,21 +34,8 @@ export const OPEN_SPK_LIMIT = 50;
 /** The audit record id of the palette order, which belongs to no one row (as the role matrix). */
 const ORDER_RECORD_ID = 0;
 
-/** HTTP 404. */
-export class ModuleNotFoundError extends Error {
-  constructor() {
-    super(REGISTRY_MESSAGES.notFound);
-    this.name = 'ModuleNotFoundError';
-  }
-}
-
-/** HTTP 409 (REQ-REG-005): a new step of an inactive or unimplemented module. */
-export class ModuleUnavailableError extends Error {
-  constructor() {
-    super(REGISTRY_MESSAGES.unavailable);
-    this.name = 'ModuleUnavailableError';
-  }
-}
+/** Moved to the port (TASK-207) so `core/spk` throws the same errors; kept here for callers. */
+export { ModuleNotFoundError, ModuleUnavailableError };
 
 /** HTTP 400 (DEC-150): an order naming a module twice or one that does not exist. */
 export class ModuleOrderInvalidError extends Error {
@@ -91,13 +81,9 @@ export class RegistryService {
     codes: readonly string[],
   ): Promise<void> {
     const rows = await gateways.modules.holdForUse(codes);
-    for (const code of new Set(codes)) {
-      const row = rows.find((found) => found.code === code);
-      if (!row) throw new ModuleNotFoundError();
-      if (!(row.isActive && this.catalog.isImplemented(row.code))) {
-        throw new ModuleUnavailableError();
-      }
-    }
+    const problem = unavailableModule(rows, codes, (code) => this.catalog.isImplemented(code));
+    if (problem === 'missing') throw new ModuleNotFoundError();
+    if (problem === 'unavailable') throw new ModuleUnavailableError();
   }
 
   /** DEC-150: a new name, trimmed, unique regardless of case; no reason; one audit record. */
@@ -258,6 +244,7 @@ export class RegistryService {
       tracksWorkTime: row.tracksWorkTime,
       isActive: row.isActive,
       sortOrder: row.sortOrder,
+      icon: row.icon,
       implemented,
       offered: implemented && row.isActive,
       version: row.version,

@@ -10,6 +10,7 @@ import {
   SPK_STATUSES,
   VEHICLE_STATUSES,
 } from '../enums/index.js';
+import { ComposerModuleSchema, ComposerStepSchema } from '../registry/composer.js';
 import { StoredFileSchema } from './files.js';
 import { PersonSchema } from './person.js';
 import { PAUSE_REASONS, StepTimeEventViewSchema } from './step-time.js';
@@ -48,7 +49,17 @@ export const ASSIGNABLE_STEP: readonly (typeof ASG_STATUSES)[number][] = [
 export const SPKS_PAGE_ACTIONS = ['create'] as const;
 export type SpksPageAction = (typeof SPKS_PAGE_ACTIONS)[number];
 
-/** §9.6 an SPK as Create SPK shows it (the steps come with TASK-207). */
+/**
+ * REQ-SPK-017: a saved step as Create SPK reads it. The verifier is any role: the composer writes
+ * Planner or System Admin, but a stored step is shown as it is.
+ */
+export const SpkStepSchema = ComposerStepSchema.extend({
+  sequenceNo: z.number().int().min(1),
+  verifierRole: z.enum(ROLES),
+});
+export type SpkStep = z.infer<typeof SpkStepSchema>;
+
+/** §9.6 an SPK as Create SPK shows it, with its composed steps (TASK-207). */
 export const SpkSchema = z.object({
   id: z.number().int(),
   spkNumber: z.string(),
@@ -61,11 +72,17 @@ export const SpkSchema = z.object({
   requestSource: z.enum(SPK_SOURCES),
   status: z.enum(SPK_STATUSES),
   stepCount: z.number().int(),
+  /** REQ-SPK-017, DEC-159: the composed steps in order, 1 to n. */
+  steps: z.array(SpkStepSchema),
   /** NFR-03: sent back with a save. */
   version: z.number().int(),
   allowedActions: z.array(z.enum(SPK_ACTIONS)),
 });
 export type Spk = z.infer<typeof SpkSchema>;
+
+/** The SPK without its steps: SPKList rows and SPKDetail, which shows the steps on their own. */
+export const SpkHeaderSchema = SpkSchema.omit({ steps: true });
+export type SpkHeader = z.infer<typeof SpkHeaderSchema>;
 
 export const SpkResponseSchema = z.object({ spk: SpkSchema });
 export type SpkResponse = z.infer<typeof SpkResponseSchema>;
@@ -81,6 +98,8 @@ export const SpkFormOptionsResponseSchema = z.object({
     }),
   ),
   allowedActions: z.array(z.enum(SPKS_PAGE_ACTIONS)),
+  /** REQ-REG-002, DEC-159: every registry row in palette order; the palette shows the offered. */
+  modules: z.array(ComposerModuleSchema),
 });
 export type SpkFormOptionsResponse = z.infer<typeof SpkFormOptionsResponseSchema>;
 
@@ -95,6 +114,8 @@ const fields = {
   priority: z.enum(SPK_PRIORITIES, { error: 'Choose an urgency.' }),
   requiresDowntime: z.boolean(),
   description: z.string().trim().min(1, { error: 'Enter a description.' }),
+  /** REQ-SPK-017, DEC-159: the whole step list; at most 50 as an input bound (DEC-160 nit 4). */
+  steps: z.array(ComposerStepSchema).max(50, { error: 'An SPK has at most 50 steps.' }).default([]),
 };
 
 /** REQ-SPK-001, T1: the common fields of a new SPK (Save draft). */
@@ -139,7 +160,7 @@ export const SpkListQuerySchema = z.object({
 export type SpkListQuery = z.infer<typeof SpkListQuerySchema>;
 
 /** REQ-SPK-010: one row of SPKList: the SPK, its current step and who it waits on. */
-export const SpkListItemSchema = SpkSchema.extend({
+export const SpkListItemSchema = SpkHeaderSchema.extend({
   /** The first step that is not Verified or Skipped; null without steps or when all are done. */
   currentStep: z
     .object({ sequenceNo: z.number().int(), name: z.string(), status: z.enum(ASG_STATUSES) })
@@ -175,7 +196,8 @@ export const SpkListResponseSchema = z.object({
 export type SpkListResponse = z.infer<typeof SpkListResponseSchema>;
 
 /** T2 and T5: Submit for approval at the version on screen. */
-export const SpkSubmitRequestSchema = z.object({ version: z.number().int() });
+/** T2, T5, DEC-160: Submit saves the fields and the steps, checks and submits in one transaction. */
+export const SpkSubmitRequestSchema = SpkUpdateRequestSchema;
 export type SpkSubmitRequest = z.infer<typeof SpkSubmitRequestSchema>;
 
 /** T6, DEC-129: the creator cancels its Draft or Rejected SPK with a reason, at the version on screen. */
@@ -307,7 +329,7 @@ export type SpkDetailApproval = z.infer<typeof SpkDetailApprovalSchema>;
 
 /** REQ-SPK-011, DEC-127: what SPKDetail shows in phase 1. */
 export const SpkDetailSchema = z.object({
-  spk: SpkSchema,
+  spk: SpkHeaderSchema,
   vehicle: z.object({
     id: z.number().int(),
     licensePlate: z.string(),

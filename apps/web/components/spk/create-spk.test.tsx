@@ -1,4 +1,4 @@
-import type { Spk, SpkFormOptionsResponse } from '@bmi/shared';
+import type { ComposerModule, Spk, SpkFormOptionsResponse } from '@bmi/shared';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SpksApi } from '../../lib/spks-api';
@@ -6,12 +6,46 @@ import { CreateSpk } from './CreateSpk';
 
 afterEach(cleanup);
 
+const dummy: ComposerModule = {
+  code: 'Dummy',
+  name: 'Dummy step',
+  uiComponent: 'DummyStep',
+  configSchema: null,
+  creationSchema: null,
+  executorRoles: ['Mechanic'],
+  costKind: 'None',
+  tracksWorkTime: true,
+  isActive: true,
+  sortOrder: 4,
+  icon: null,
+  offered: true,
+};
+
+const savedStep = {
+  sequenceNo: 1,
+  module: 'Dummy',
+  executorRoles: ['Mechanic' as const],
+  verifierRole: 'Planner' as const,
+  isOptional: false,
+  options: {},
+  details: {},
+};
+const composed = {
+  module: 'Dummy',
+  executorRoles: ['Mechanic'],
+  verifierRole: 'Planner',
+  isOptional: false,
+  options: {},
+  details: {},
+};
+
 const options: SpkFormOptionsResponse = {
   vehicles: [
     { id: 7, licensePlate: 'B 9012 KX', className: 'Tractor head', status: 'Active' },
     { id: 8, licensePlate: 'B 7710 TR', className: 'Trailer tail', status: 'OFF' },
   ],
   allowedActions: ['create'],
+  modules: [dummy],
 };
 
 const draft: Spk = {
@@ -28,6 +62,7 @@ const draft: Spk = {
   stepCount: 0,
   version: 1,
   allowedActions: ['edit', 'submit'],
+  steps: [],
 };
 
 const ok = <T,>(data: T) => Promise.resolve({ ok: true as const, data });
@@ -73,9 +108,15 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
     expect(
       (screen.getByLabelText('Vehicle goes to the workshop') as HTMLInputElement).checked,
     ).toBe(true);
-    // DEC-126: no steps, palette, Checks or presets until TASK-207 and TASK-208.
-    expect(screen.queryByText('Steps')).toBeNull();
+    // TASK-207: Steps, the palette and Checks; the presets come with TASK-208.
+    expect(screen.getByRole('list', { name: 'Steps' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add step: Dummy step' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Start from preset' })).toBeNull();
+    // REQ-REG-004: Submit is off while a check is an error.
+    expect(screen.getByText('Add at least one step before submitting.')).toBeTruthy();
+    expect(
+      (screen.getByRole('button', { name: 'Submit for approval' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
 
     type('Title', 'PM 20.000 km');
     fireEvent.change(field('Category'), { target: { value: 'PM' } });
@@ -83,14 +124,18 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
     fireEvent.click(screen.getByLabelText('Vehicle goes to the workshop'));
     type('Description', 'Service per PM package TH-20K.');
     await click('Save draft');
-    expect(api.create).toHaveBeenCalledWith({
-      vehicleId: 7,
-      title: 'PM 20.000 km',
-      category: 'PM',
-      priority: 'High',
-      requiresDowntime: false,
-      description: 'Service per PM package TH-20K.',
-    });
+    expect(api.create).toHaveBeenCalledWith(
+      {
+        vehicleId: 7,
+        title: 'PM 20.000 km',
+        category: 'PM',
+        priority: 'High',
+        requiresDowntime: false,
+        description: 'Service per PM package TH-20K.',
+        steps: [],
+      },
+      expect.any(String),
+    );
     expect(navigate).toHaveBeenCalledWith('/spk/41/edit?saved=1');
     expect(screen.getByRole('status').textContent).toBe('Saved.');
   });
@@ -106,22 +151,91 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
     expect(api.create).not.toHaveBeenCalled();
   });
 
-  it('C-15 a draft saves at its version; DEC-126 Submit shows the refusal while there is no step', async () => {
-    const api = apiWith();
+  it('C-15 a draft saves its fields and steps at its version; a retry sends the same key', async () => {
+    const update = vi
+      .fn()
+      .mockReturnValueOnce(refused('The connection was lost.'))
+      .mockReturnValue(ok({ spk: { ...draft, version: 2, steps: [savedStep] } }));
+    const api = apiWith({ update });
     await show(api, { kind: 'edit', id: 41 });
     expect(screen.getByText('Surat Perintah Kerja / SPK-2611120001')).toBeTruthy();
+    await click('Add step: Dummy step');
+    await click('Save draft');
+    await click('Save draft');
+    expect(update).toHaveBeenCalledTimes(2);
+    const [first, second] = update.mock.calls as [number, unknown, string][];
+    expect(first[1]).toEqual(expect.objectContaining({ version: 1, steps: [composed] }));
+    expect(second[2]).toBe(first[2]);
+    expect(screen.getByRole('status').textContent).toBe('Saved.');
+  });
+
+  it('T2 DEC-160 Submit sends the fields, the steps and the version at once; a refusal shows', async () => {
+    const api = apiWith({
+      get: vi.fn(() => ok({ spk: { ...draft, steps: [savedStep] } })),
+      submit: vi.fn(() => refused('This vehicle is Inactive.')),
+    });
+    await show(api, { kind: 'edit', id: 41 });
     type('Title', 'PM 20.000 km and brakes');
     await click('Submit for approval');
-    expect(api.update).toHaveBeenCalledWith(41, expect.objectContaining({ version: 1 }));
-    expect(api.submit).toHaveBeenCalledWith(41, { version: 2 });
-    expect(screen.getByRole('alert').textContent).toBe('Add at least one step before submitting.');
+    expect(api.update).not.toHaveBeenCalled();
+    expect(api.submit).toHaveBeenCalledWith(
+      41,
+      expect.objectContaining({ title: 'PM 20.000 km and brakes', version: 1, steps: [composed] }),
+      expect.any(String),
+    );
+    expect(screen.getByRole('alert').textContent).toBe('This vehicle is Inactive.');
+  });
+
+  it('T2 a refused submit of a new SPK stays on the page with its sentence', async () => {
+    const api = apiWith({ submit: vi.fn(() => refused('This vehicle is Inactive.')) });
+    const navigate = await show(api, { kind: 'new', vehicleId: 7 });
+    type('Title', 'PM 20.000 km');
+    fireEvent.change(field('Category'), { target: { value: 'PM' } });
+    type('Description', 'Service per PM package TH-20K.');
+    await click('Add step: Dummy step');
+    await click('Submit for approval');
+    expect(api.submit).toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toBe('This vehicle is Inactive.');
+  });
+
+  it('T2 a new SPK is made a Draft first, then submitted', async () => {
+    const api = apiWith({
+      submit: vi.fn(() =>
+        ok({ spk: { ...draft, status: 'Pending_Approval', allowedActions: [] } }),
+      ),
+    });
+    const navigate = await show(api, { kind: 'new', vehicleId: 7 });
+    type('Title', 'PM 20.000 km');
+    fireEvent.change(field('Category'), { target: { value: 'PM' } });
+    type('Description', 'Service per PM package TH-20K.');
+    await click('Add step: Dummy step');
+    await click('Submit for approval');
+    expect(api.create).toHaveBeenCalledWith(
+      expect.objectContaining({ steps: [composed] }),
+      expect.any(String),
+    );
+    expect(api.submit).toHaveBeenCalledWith(
+      41,
+      expect.objectContaining({ version: 1, steps: [composed] }),
+      expect.any(String),
+    );
+    // The page follows the SPK only once the submit is answered.
+    expect(navigate).toHaveBeenCalledWith('/spk/41/edit');
   });
 
   it('T2 a submitted SPK shows Pending approval read only, with its urgency pill', async () => {
     const api = apiWith({
+      get: vi.fn(() => ok({ spk: { ...draft, steps: [savedStep] } })),
       submit: vi.fn(() =>
         ok({
-          spk: { ...draft, status: 'Pending_Approval', priority: 'Urgent', allowedActions: [] },
+          spk: {
+            ...draft,
+            status: 'Pending_Approval',
+            priority: 'Urgent',
+            allowedActions: [],
+            steps: [savedStep],
+          },
         }),
       ),
     });
@@ -132,6 +246,10 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
     expect(field('Title').disabled).toBe(true);
     expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Submit for approval' })).toBeNull();
+    // The steps stay, read only.
+    expect(screen.getByTestId('step-name').textContent).toBe('Dummy step');
+    expect(screen.queryByRole('button', { name: 'Remove step' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add step: Dummy step' })).toBeNull();
   });
 
   it('C-12 Cancel asks first when there are changes', async () => {

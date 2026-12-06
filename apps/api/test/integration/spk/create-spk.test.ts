@@ -50,10 +50,18 @@ async function account(key: string, role: Role): Promise<void> {
   tokens.set(key, ((await response.json()) as { accessToken: string }).accessToken);
 }
 
+let keys = 0;
+
+/** TASK-207 (NFR-01): every write of Create SPK carries its own Idempotency-Key. */
 function call(who: string, method: string, path: string, body?: unknown): Promise<Response> {
+  keys += 1;
   return fetch(`${baseUrl}${path}`, {
     method,
-    headers: { authorization: `Bearer ${tokens.get(who)}`, 'content-type': 'application/json' },
+    headers: {
+      authorization: `Bearer ${tokens.get(who)}`,
+      'content-type': 'application/json',
+      ...(method === 'GET' ? {} : { 'idempotency-key': `create-spk-${process.pid}-${keys}` }),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
@@ -110,6 +118,23 @@ async function addStep(spkId: number): Promise<void> {
     [spkId],
   );
 }
+
+/** The step addStep writes, as Create SPK shows and sends it back with Submit (TASK-207). */
+const TEST_STEP = {
+  module: 'Test_Step',
+  executorRoles: ['Mechanic'],
+  verifierRole: 'Planner',
+  isOptional: false,
+  options: {},
+  details: {},
+};
+
+/** TASK-207: Submit sends the fields and steps on screen with the version. */
+const submitBody = (spk: Spk, steps: unknown[] = [TEST_STEP]) => ({
+  ...fields(),
+  steps,
+  version: spk.version,
+});
 
 async function audits(spkId: number): Promise<string[]> {
   const { rows } = await testPool().query<{ action: string }>(
@@ -233,9 +258,7 @@ describe('Create SPK (REQ-SPK-001, REQ-SPK-002, REQ-SPK-013, REQ-SPK-015, DEC-12
 
   it('DEC-126 Submit is refused while the SPK has no step', async () => {
     const spk = await create('rina');
-    const refused = await call('rina', 'POST', `/spks/${spk.id}/submit`, {
-      version: spk.version,
-    });
+    const refused = await call('rina', 'POST', `/spks/${spk.id}/submit`, submitBody(spk, []));
     expect(refused.status).toBe(403);
     expect(await message(refused)).toBe(SPK_MESSAGES.noStep);
   });
@@ -243,9 +266,7 @@ describe('Create SPK (REQ-SPK-001, REQ-SPK-002, REQ-SPK-013, REQ-SPK-015, DEC-12
   it('REQ-NTF-005 T2 Submit: Pending approval, one Submit row, the Approvers notified; Planners only while the switch covers creation', async () => {
     const spk = await create('rina');
     await addStep(spk.id);
-    const response = await call('rina', 'POST', `/spks/${spk.id}/submit`, {
-      version: spk.version,
-    });
+    const response = await call('rina', 'POST', `/spks/${spk.id}/submit`, submitBody(spk));
     expect(response.status).toBe(200);
     expect((await json<{ spk: Spk }>(response)).spk).toMatchObject({
       status: 'Pending_Approval',
@@ -271,7 +292,7 @@ describe('Create SPK (REQ-SPK-001, REQ-SPK-002, REQ-SPK-013, REQ-SPK-015, DEC-12
     });
     const covered = await create('rina', { priority: 'Urgent' });
     await addStep(covered.id);
-    await call('rina', 'POST', `/spks/${covered.id}/submit`, { version: covered.version });
+    await call('rina', 'POST', `/spks/${covered.id}/submit`, submitBody(covered));
     expect(await notices('dewi')).toContain(`${covered.spkNumber} waits for your approval`);
   });
 

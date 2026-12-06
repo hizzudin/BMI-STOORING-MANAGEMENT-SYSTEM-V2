@@ -16,7 +16,12 @@ async function addDraft(request: APIRequestContext, origin: string, vehicleId: n
   expect(signedIn.status()).toBe(200);
   const { accessToken } = (await signedIn.json()) as { accessToken: string };
   const created = await request.post('/api/spks', {
-    headers: { Origin: origin, authorization: `Bearer ${accessToken}` },
+    headers: {
+      Origin: origin,
+      authorization: `Bearer ${accessToken}`,
+      // TASK-207 (NFR-01): Save draft carries an Idempotency-Key.
+      'Idempotency-Key': `e2e-draft-${vehicleId}-${Date.now()}`,
+    },
     data: {
       vehicleId,
       title: 'Brake check',

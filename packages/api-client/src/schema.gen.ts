@@ -531,7 +531,7 @@ export interface paths {
         /** SPKList: one page of a tab, with every tab count (DEC-127) */
         get: operations["listSpks"];
         put?: never;
-        /** Save a new SPK as Draft (T1) */
+        /** Save a new SPK as Draft with its steps (T1, REQ-SPK-017); needs an Idempotency-Key */
         post: operations["createSpk"];
         delete?: never;
         options?: never;
@@ -587,7 +587,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Save draft (C-15) */
+        /** Save draft: the fields and the whole step list (C-15, DEC-159); needs an Idempotency-Key */
         patch: operations["updateSpk"];
         trace?: never;
     };
@@ -600,7 +600,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit for approval (T2, T5) */
+        /** Save and submit for approval in one transaction (T2, T5, REQ-REG-004); needs an Idempotency-Key */
         post: operations["submitSpk"];
         delete?: never;
         options?: never;
@@ -1954,6 +1954,41 @@ export interface components {
                 status: "Active" | "Repair" | "Blocked" | "OFF" | "Inactive";
             }[];
             allowedActions: "create"[];
+            modules: {
+                code: string;
+                name: string;
+                uiComponent: string;
+                configSchema: {
+                    fields: {
+                        key: string;
+                        label: string;
+                        /** @enum {string} */
+                        type: "text" | "number" | "boolean" | "select";
+                        required: boolean;
+                        options?: string[];
+                    }[];
+                } | null;
+                creationSchema: {
+                    required: boolean;
+                    lists: ("parts_with_quantity" | "parts" | "tyre_sizes_with_quantity" | "parts_to_check" | "vehicle_document")[];
+                    fields: {
+                        key: string;
+                        label: string;
+                        /** @enum {string} */
+                        type: "text" | "number" | "boolean" | "select";
+                        required: boolean;
+                        options?: string[];
+                    }[];
+                } | null;
+                executorRoles: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting")[];
+                /** @enum {string} */
+                costKind: "Parts" | "Labor" | "Document" | "None";
+                tracksWorkTime: boolean;
+                isActive: boolean;
+                sortOrder: number;
+                icon: string | null;
+                offered: boolean;
+            }[];
         };
         SpkResponse: {
             spk: {
@@ -1976,6 +2011,20 @@ export interface components {
                 /** @enum {string} */
                 status: "Draft" | "Pending_Approval" | "Rejected" | "Active" | "In_Progress" | "Pending_Verification" | "Pending_Amendment" | "Completed" | "Cancelled";
                 stepCount: number;
+                steps: {
+                    module: string;
+                    executorRoles: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting")[];
+                    /** @enum {string} */
+                    verifierRole: "Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting";
+                    isOptional: boolean;
+                    options: {
+                        [key: string]: string | number | boolean;
+                    };
+                    details: {
+                        [key: string]: string | number | boolean;
+                    };
+                    sequenceNo: number;
+                }[];
                 version: number;
                 allowedActions: ("edit" | "submit" | "cancel" | "approverCancel")[];
             };
@@ -1989,6 +2038,20 @@ export interface components {
             priority: "Low" | "Normal" | "High" | "Urgent";
             requiresDowntime: boolean;
             description: string;
+            /** @default [] */
+            steps: {
+                module: string;
+                executorRoles: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting")[];
+                /** @enum {string} */
+                verifierRole: "Planner" | "System_Admin";
+                isOptional: boolean;
+                options: {
+                    [key: string]: string | number | boolean;
+                };
+                details: {
+                    [key: string]: string | number | boolean;
+                };
+            }[];
         };
         SpkUpdateRequest: {
             vehicleId: number;
@@ -1999,9 +2062,45 @@ export interface components {
             priority: "Low" | "Normal" | "High" | "Urgent";
             requiresDowntime: boolean;
             description: string;
+            /** @default [] */
+            steps: {
+                module: string;
+                executorRoles: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting")[];
+                /** @enum {string} */
+                verifierRole: "Planner" | "System_Admin";
+                isOptional: boolean;
+                options: {
+                    [key: string]: string | number | boolean;
+                };
+                details: {
+                    [key: string]: string | number | boolean;
+                };
+            }[];
             version: number;
         };
         SpkSubmitRequest: {
+            vehicleId: number;
+            title: string;
+            /** @enum {string} */
+            category: "PM" | "Corrective" | "Tyre" | "Document" | "Other";
+            /** @enum {string} */
+            priority: "Low" | "Normal" | "High" | "Urgent";
+            requiresDowntime: boolean;
+            description: string;
+            /** @default [] */
+            steps: {
+                module: string;
+                executorRoles: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting")[];
+                /** @enum {string} */
+                verifierRole: "Planner" | "System_Admin";
+                isOptional: boolean;
+                options: {
+                    [key: string]: string | number | boolean;
+                };
+                details: {
+                    [key: string]: string | number | boolean;
+                };
+            }[];
             version: number;
         };
         SpkCancelRequest: {
@@ -2321,6 +2420,7 @@ export interface components {
             tracksWorkTime: boolean;
             isActive: boolean;
             sortOrder: number;
+            icon: string | null;
             implemented: boolean;
             offered: boolean;
             version: number;
@@ -3538,7 +3638,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Save a new SPK as Draft (T1) */
+            /** @description Save a new SPK as Draft with its steps (T1, REQ-SPK-017); needs an Idempotency-Key */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -3628,7 +3728,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Save draft (C-15) */
+            /** @description Save draft: the fields and the whole step list (C-15, DEC-159); needs an Idempotency-Key */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3654,7 +3754,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Submit for approval (T2, T5) */
+            /** @description Save and submit for approval in one transaction (T2, T5, REQ-REG-004); needs an Idempotency-Key */
             200: {
                 headers: {
                     [name: string]: unknown;

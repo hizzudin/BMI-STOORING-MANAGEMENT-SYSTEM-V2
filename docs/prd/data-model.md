@@ -410,7 +410,8 @@ CREATE TABLE assignment_modules (             -- OL (DEC-150); module registry (
   cost_kind VARCHAR(10) NOT NULL CHECK (cost_kind IN ('Parts','Labor','Document','None')),
   tracks_work_time BOOLEAN NOT NULL DEFAULT true, -- false: no Start, Pause or Resume and no work time; seeded false for Part_Replacement (DEC-95)
   is_active BOOLEAN NOT NULL DEFAULT true,
-  sort_order INT NOT NULL DEFAULT 0
+  sort_order INT NOT NULL DEFAULT 0,
+  icon VARCHAR(40)                             -- web kit icon name shown in the Create SPK palette and step cards; NULL = a generic icon (DEC-159)
 );
 CREATE UNIQUE INDEX uq_assignment_modules_name ON assignment_modules (lower(name));   -- a name is unique regardless of case (DEC-150)
 CREATE TABLE spk_presets (                     -- SD; saved step sequences, a starting point only (DEC-85)

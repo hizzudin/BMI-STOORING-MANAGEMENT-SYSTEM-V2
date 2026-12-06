@@ -18,6 +18,7 @@ const BASE: ModuleRow = {
   tracksWorkTime: true,
   isActive: true,
   sortOrder: 0,
+  icon: null,
 };
 
 const row = (code: string, change: Partial<ModuleRow> = {}): ModuleRow => ({

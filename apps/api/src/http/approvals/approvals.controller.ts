@@ -15,18 +15,22 @@ import {
   type ApprovalReviewResponse,
 } from '@bmi/shared';
 import {
+  Catch,
   Controller,
   Get,
   HttpCode,
+  HttpStatus,
   Inject,
   Param,
   ParseIntPipe,
   Post,
   Req,
   UseGuards,
+  type ArgumentsHost,
+  type ExceptionFilter,
 } from '@nestjs/common';
-import type { Request } from 'express';
-import { ApprovalService } from '../../core/approvals/approval-service.js';
+import type { Request, Response } from 'express';
+import { ApprovalService, ApprovalStepCheckError } from '../../core/approvals/approval-service.js';
 import {
   actorOf,
   CurrentSession,
@@ -141,5 +145,17 @@ export class ApprovalsController {
       requestHash: hashRequest('POST', request.path, body),
     });
     return outcome.body as ApprovalReviewResponse;
+  }
+}
+
+/** 409 of an approval whose steps no longer pass the checks (TX-02, DEC-160 S4). */
+@Catch(ApprovalStepCheckError)
+export class ApprovalStepCheckFilter implements ExceptionFilter<ApprovalStepCheckError> {
+  catch(error: ApprovalStepCheckError, host: ArgumentsHost): void {
+    host
+      .switchToHttp()
+      .getResponse<Response>()
+      .status(HttpStatus.CONFLICT)
+      .json({ statusCode: HttpStatus.CONFLICT, message: error.message });
   }
 }

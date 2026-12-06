@@ -16,11 +16,22 @@ export function spksApi(given?: ApiClient) {
   return {
     options: () => settle(client().GET('/spks/options')),
     get: (id: number) => settle(client().GET('/spks/{id}', path(id))),
-    create: (body: SpkRequest) => settle(client().POST('/spks', { body })),
-    update: (id: number, body: SpkUpdateRequest) =>
-      settle(client().PATCH('/spks/{id}', { ...path(id), body })),
-    submit: (id: number, body: SpkSubmitRequest) =>
-      settle(client().POST('/spks/{id}/submit', { ...path(id), body })),
+    /** TASK-207, NFR-01: create, save and submit send a key; a retry sends the same key. */
+    create: (body: SpkRequest, key: string) =>
+      settle(client().POST('/spks', { body, headers: { 'Idempotency-Key': key } })),
+    update: (id: number, body: SpkUpdateRequest, key: string) =>
+      settle(
+        client().PATCH('/spks/{id}', { ...path(id), body, headers: { 'Idempotency-Key': key } }),
+      ),
+    /** T2, DEC-160: the fields, the steps and the version, checked and submitted at once. */
+    submit: (id: number, body: SpkSubmitRequest, key: string) =>
+      settle(
+        client().POST('/spks/{id}/submit', {
+          ...path(id),
+          body,
+          headers: { 'Idempotency-Key': key },
+        }),
+      ),
     list: (query?: SpkListQuery) => settle(client().GET('/spks', { params: { query } })),
     getDetail: (id: number) => settle(client().GET('/spks/{id}/detail', path(id))),
     /** T6, DEC-129; NFR-01: a retry of the same cancel sends the same key. */

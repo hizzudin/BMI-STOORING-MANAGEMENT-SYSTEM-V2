@@ -1,7 +1,7 @@
 import {
   SPK_TABS,
   type Role,
-  type Spk,
+  type SpkHeader,
   type SpkDetail,
   type SpkDetailStep,
   type SpkListItem,
@@ -156,7 +156,7 @@ export class SpkListService {
     };
   }
 
-  private spk(actor: Actor, row: SpkRow): Spk {
+  private spk(actor: Actor, row: SpkRow): SpkHeader {
     return {
       id: row.id,
       spkNumber: row.spkNumber,

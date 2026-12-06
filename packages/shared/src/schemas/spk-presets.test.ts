@@ -28,9 +28,9 @@ describe('REQ-REG-003 DEC-162 a preset request', () => {
   it('refuses no step, 51 steps and no category, with their sentences', () => {
     const none = SpkPresetRequestSchema.safeParse({ ...valid, steps: [] });
     expect(none.error?.issues[0]?.message).toBe('Add at least one step before saving a preset.');
-    expect(SpkPresetRequestSchema.safeParse({ ...valid, steps: Array(51).fill(step) }).success).toBe(
-      false,
-    );
+    expect(
+      SpkPresetRequestSchema.safeParse({ ...valid, steps: Array(51).fill(step) }).success,
+    ).toBe(false);
     const noCategory = SpkPresetRequestSchema.safeParse({ ...valid, category: undefined });
     expect(noCategory.error?.issues[0]?.message).toBe('Choose a category before saving a preset.');
   });

@@ -25,7 +25,7 @@ export type PresetStep = ComposerStep & { sequenceNo: number };
 /** A preset at its newest version, with its steps and the masters that name it. */
 export interface StoredPreset extends PresetRow {
   steps: PresetStep[];
-  usedBy: { kind: 'Document type'; id: number; name: string }[];
+  usedBy: { kind: 'Document type' | 'PM package'; id: number; name: string }[];
 }
 
 export const PRESET_MESSAGES = {
@@ -103,6 +103,8 @@ export interface SpkPresetGateway extends PresetUseGateway {
   deactivate(ids: readonly number[]): Promise<void>;
   /** The masters that name one of `fromIds` now name `toId`; returns the moved document type ids. */
   moveReferences(fromIds: readonly number[], toId: number): Promise<number[]>;
+  /** TASK-209, DEC-164 (3), DEC-165 S6: the same for `pm_packages`, with `updated_at`. */
+  movePackageReferences(fromIds: readonly number[], toId: number): Promise<number[]>;
 }
 
 export interface SpkPresetGateways {

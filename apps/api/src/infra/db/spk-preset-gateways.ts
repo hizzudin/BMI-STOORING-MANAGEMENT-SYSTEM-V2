@@ -105,6 +105,12 @@ export class DrizzleSpkPresetGateway implements SpkPresetGateway {
           FROM document_types d JOIN spk_presets p ON p.id = d.preset_id
           WHERE d.is_active ORDER BY d.name, d.id`,
     );
+    // TASK-209, DEC-164 (3), DEC-165 S6: an inactive package still names the preset.
+    const { rows: packages } = await this.tx.execute<{ id: string; name: string; family: string }>(
+      sql`SELECT p.id, p.package_name AS name, lower(pr.name) AS family
+          FROM pm_packages p JOIN spk_presets pr ON pr.id = p.preset_id
+          ORDER BY p.package_name, p.id`,
+    );
     return rows.map((row) => ({
       ...row,
       steps: steps
@@ -121,9 +127,22 @@ export class DrizzleSpkPresetGateway implements SpkPresetGateway {
             details,
           };
         }),
-      usedBy: users
-        .filter((user) => user.family === row.name.toLowerCase())
-        .map((user) => ({ kind: 'Document type' as const, id: Number(user.id), name: user.name })),
+      usedBy: [
+        ...users
+          .filter((user) => user.family === row.name.toLowerCase())
+          .map((user) => ({
+            kind: 'Document type' as const,
+            id: Number(user.id),
+            name: user.name,
+          })),
+        ...packages
+          .filter((used) => used.family === row.name.toLowerCase())
+          .map((used) => ({
+            kind: 'PM package' as const,
+            id: Number(used.id),
+            name: used.name,
+          })),
+      ],
     }));
   }
 
@@ -189,6 +208,16 @@ export class DrizzleSpkPresetGateway implements SpkPresetGateway {
     if (fromIds.length === 0) return [];
     const { rows } = await this.tx.execute<{ id: string }>(
       sql`UPDATE document_types SET preset_id = ${toId}, updated_at = now()
+          WHERE preset_id IN (${this.idList(fromIds)}) RETURNING id`,
+    );
+    return rows.map((row) => Number(row.id)).sort((a, b) => a - b);
+  }
+
+  /** TASK-209, DEC-164 (3), DEC-165 S6: the PM packages that named an older version now name the new one. */
+  async movePackageReferences(fromIds: readonly number[], toId: number): Promise<number[]> {
+    if (fromIds.length === 0) return [];
+    const { rows } = await this.tx.execute<{ id: string }>(
+      sql`UPDATE pm_packages SET preset_id = ${toId}, updated_at = now()
           WHERE preset_id IN (${this.idList(fromIds)}) RETURNING id`,
     );
     return rows.map((row) => Number(row.id)).sort((a, b) => a - b);

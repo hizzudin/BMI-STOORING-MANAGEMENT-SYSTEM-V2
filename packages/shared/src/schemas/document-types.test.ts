@@ -15,7 +15,7 @@ const issue = (body: unknown) =>
 
 describe('REQ-DOC-002 DEC-121 a document type', () => {
   it('takes code, name, usual validity, warning days, receipt and the required classes', () => {
-    expect(DocumentTypeRequestSchema.parse(kir)).toEqual({ ...kir, name: 'KIR' });
+    expect(DocumentTypeRequestSchema.parse(kir)).toEqual({ ...kir, name: 'KIR', presetId: null });
     expect(
       DocumentTypeRequestSchema.parse({ ...kir, usualValidityMonths: null }).usualValidityMonths,
     ).toBeNull();
@@ -46,5 +46,12 @@ describe('REQ-DOC-002 DEC-121 a document type', () => {
     expect(DocumentTypeUpdateRequestSchema.parse({ ...edit, code: 'X' })).not.toHaveProperty(
       'code',
     );
+  });
+});
+
+describe('DEC-86 DEC-162 the SPK preset of a document type', () => {
+  it('is optional and null by default', () => {
+    expect(DocumentTypeRequestSchema.parse(kir).presetId).toBeNull();
+    expect(DocumentTypeUpdateRequestSchema.parse({ ...kir, presetId: 5 }).presetId).toBe(5);
   });
 });

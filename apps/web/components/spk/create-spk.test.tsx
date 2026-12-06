@@ -60,6 +60,7 @@ const draft: Spk = {
   requestSource: 'Manual_Planner',
   status: 'Draft',
   stepCount: 0,
+  presetId: null,
   version: 1,
   allowedActions: ['edit', 'submit'],
   steps: [],
@@ -108,7 +109,7 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
     expect(
       (screen.getByLabelText('Vehicle goes to the workshop') as HTMLInputElement).checked,
     ).toBe(true);
-    // TASK-207: Steps, the palette and Checks; the presets come with TASK-208.
+    // TASK-207: Steps, the palette and Checks; with no preset list there are no preset buttons.
     expect(screen.getByRole('list', { name: 'Steps' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Add step: Dummy step' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Start from preset' })).toBeNull();
@@ -133,6 +134,7 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
         requiresDowntime: false,
         description: 'Service per PM package TH-20K.',
         steps: [],
+        presetId: null,
       },
       expect.any(String),
     );

@@ -1733,3 +1733,83 @@ textarea:focus-visible {
     height: 300px;
   }
 }
+
+/* SPK presets (TASK-208, DEC-162, DEC-163): the search and category filter, the panel's facts and
+   its read-only steps as flat rows (no card in the panel), the Steps card header buttons of Create
+   SPK and the Save as preset side panel. */
+.preset-filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.preset-filters .search {
+  flex: 1;
+  margin-bottom: 0;
+}
+.preset-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+.preset-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.preset-facts dt,
+.panel > .label {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.preset-facts dd {
+  margin: 4px 0 0;
+}
+.preset-steps {
+  margin: 6px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.preset-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.preset-steps li + li {
+  border-top: 1px solid var(--divider);
+}
+.preset-steps .num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--petrol);
+  font-weight: 700;
+}
+.preset-steps .grow {
+  min-width: 0;
+}
+.compose-steps .steps-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.compose-steps .steps-head h3 {
+  margin: 0;
+}
+.compose-steps .steps-head h3:focus-visible {
+  outline: 2px solid var(--petrol);
+  outline-offset: 2px;
+}
+.panel h2.panel-heading {
+  margin: 0 0 12px;
+  font-size: 17px;
+}

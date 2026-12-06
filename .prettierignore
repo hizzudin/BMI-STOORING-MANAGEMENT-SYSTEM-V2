@@ -5,6 +5,8 @@ specs/
 .claude/
 # A copy of .claude/skills for Kiro, kept identical by specs/tools/sync-kiro-skills.mjs.
 .kiro/skills/
+# Project skills vendored as-is (third-party scripts and data), not project code.
+.dsh/
 *.md
 pnpm-lock.yaml
 .next/

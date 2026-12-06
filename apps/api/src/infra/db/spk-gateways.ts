@@ -53,6 +53,7 @@ import type {
   SpkVehicleRow,
 } from '../../ports/spks.js';
 import { StepReplaceDefectError } from '../../ports/spks.js';
+import { DrizzleSpkPresetGateway } from './spk-preset-gateways.js';
 import { DrizzleAuditGateway } from './account-gateways.js';
 import { DrizzleIdempotencyGateway } from './idempotency-gateway.js';
 import { DrizzleNotificationGateway } from './notification-gateways.js';
@@ -125,6 +126,7 @@ export function toSpkRow(row: {
   status: string;
   createdBy: number;
   stepCount: number;
+  presetId: number | null;
   version: number;
 }): SpkRow {
   return {
@@ -141,6 +143,7 @@ export function toSpkRow(row: {
     status: row.status as SpkStatus,
     createdBy: row.createdBy,
     stepCount: row.stepCount,
+    presetId: row.presetId,
     version: row.version,
   };
 }
@@ -399,6 +402,7 @@ export class DrizzleSpkGateway implements SpkGateway {
         partsCost: spks.partsCost,
         documentCost: spks.documentCost,
         stooringCost: spks.stooringCost,
+        presetId: spks.presetId,
         version: spks.version,
       })
       .from(spks)
@@ -633,4 +637,5 @@ export const spkGateways = (tx: DbTransaction): SpkGateways => ({
   cancelSteps: new NoCancelStepsYet(),
   steps: new DrizzleSpkStepGateway(tx),
   modules: new DrizzleRegistryGateway(tx),
+  presets: new DrizzleSpkPresetGateway(tx),
 });

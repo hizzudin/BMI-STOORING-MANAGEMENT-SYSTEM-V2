@@ -1,4 +1,5 @@
 import type { AuditGateway } from './accounts.js';
+import type { PresetUseGateway } from './spk-presets.js';
 
 /** §9.4 document_types with its required classes (document_type_classes). */
 export interface DocumentTypeRow {
@@ -10,6 +11,8 @@ export interface DocumentTypeRow {
   receiptRequired: boolean;
   isActive: boolean;
   classIds: number[];
+  /** DEC-86, DEC-162 (7): the SPK preset, at its newest version. */
+  presetId: number | null;
 }
 
 export type DocumentTypeFields = Omit<DocumentTypeRow, 'id' | 'code' | 'isActive' | 'classIds'>;
@@ -33,4 +36,6 @@ export interface DocumentTypeGateway {
 export interface DocumentTypeGateways {
   documentTypes: DocumentTypeGateway;
   audit: AuditGateway;
+  /** TASK-208, DEC-163: held before the type row (global lock order). */
+  presets: PresetUseGateway;
 }

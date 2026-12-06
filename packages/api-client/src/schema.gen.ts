@@ -948,6 +948,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/spk-presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every SPK preset at its newest version with its steps, users and allowed actions (REQ-REG-003) */
+        get: operations["listSpkPresets"];
+        put?: never;
+        /** Save as preset: a new preset, or the next version of the preset with this name regardless of case (DEC-162); needs an Idempotency-Key */
+        post: operations["saveSpkPreset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spk-presets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename every version of a preset, unique regardless of case, from the name on screen (DEC-162, DEC-163); needs an Idempotency-Key */
+        patch: operations["renameSpkPreset"];
+        trace?: never;
+    };
+    "/spk-presets/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate every version of a preset; SPKs and masters keep their reference (DEC-162); needs an Idempotency-Key */
+        post: operations["deactivateSpkPreset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/approvals/count": {
         parameters: {
             query?: never;
@@ -1584,6 +1636,7 @@ export interface components {
                 warningDays: number;
                 receiptRequired: boolean;
                 classIds: number[];
+                presetId: number | null;
             }[];
             classes: {
                 id: number;
@@ -1591,6 +1644,12 @@ export interface components {
                 vehicleCount: number;
             }[];
             allowedActions: ("create" | "edit" | "deactivate")[];
+            presets: {
+                id: number;
+                name: string;
+                version: number;
+                active: boolean;
+            }[];
         };
         DocumentTypeResponse: {
             documentType: {
@@ -1601,6 +1660,7 @@ export interface components {
                 warningDays: number;
                 receiptRequired: boolean;
                 classIds: number[];
+                presetId: number | null;
             };
         };
         DocumentTypeRequest: {
@@ -1610,6 +1670,8 @@ export interface components {
             warningDays: number;
             receiptRequired: boolean;
             classIds: number[];
+            /** @default null */
+            presetId: number | null;
         };
         DocumentTypeUpdateRequest: {
             name: string;
@@ -1617,6 +1679,8 @@ export interface components {
             warningDays: number;
             receiptRequired: boolean;
             classIds: number[];
+            /** @default null */
+            presetId: number | null;
         };
         VehicleListResponse: {
             vehicles: {
@@ -1798,6 +1862,7 @@ export interface components {
                 /** @enum {string} */
                 status: "Draft" | "Pending_Approval" | "Rejected" | "Active" | "In_Progress" | "Pending_Verification" | "Pending_Amendment" | "Completed" | "Cancelled";
                 stepCount: number;
+                presetId: number | null;
                 version: number;
                 allowedActions: ("edit" | "submit" | "cancel" | "approverCancel")[];
                 currentStep: {
@@ -1852,6 +1917,7 @@ export interface components {
                     /** @enum {string} */
                     status: "Draft" | "Pending_Approval" | "Rejected" | "Active" | "In_Progress" | "Pending_Verification" | "Pending_Amendment" | "Completed" | "Cancelled";
                     stepCount: number;
+                    presetId: number | null;
                     version: number;
                     allowedActions: ("edit" | "submit" | "cancel" | "approverCancel")[];
                 };
@@ -2025,6 +2091,7 @@ export interface components {
                     };
                     sequenceNo: number;
                 }[];
+                presetId: number | null;
                 version: number;
                 allowedActions: ("edit" | "submit" | "cancel" | "approverCancel")[];
             };
@@ -2052,6 +2119,8 @@ export interface components {
                     [key: string]: string | number | boolean;
                 };
             }[];
+            /** @default null */
+            presetId: number | null;
         };
         SpkUpdateRequest: {
             vehicleId: number;
@@ -2076,6 +2145,7 @@ export interface components {
                     [key: string]: string | number | boolean;
                 };
             }[];
+            presetId?: number | null;
             version: number;
         };
         SpkSubmitRequest: {
@@ -2101,6 +2171,7 @@ export interface components {
                     [key: string]: string | number | boolean;
                 };
             }[];
+            presetId?: number | null;
             version: number;
         };
         SpkCancelRequest: {
@@ -2439,6 +2510,96 @@ export interface components {
         };
         ModuleStatusChangeRequest: {
             reason: string;
+        };
+        SpkPresetListResponse: {
+            presets: {
+                id: number;
+                name: string;
+                /** @enum {string} */
+                category: "PM" | "Corrective" | "Tyre" | "Document" | "Other";
+                requiresDowntime: boolean;
+                version: number;
+                /** @enum {string} */
+                status: "Active" | "Inactive";
+                steps: {
+                    module: string;
+                    executorRoles: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting")[];
+                    /** @enum {string} */
+                    verifierRole: "Planner" | "System_Admin";
+                    isOptional: boolean;
+                    options: {
+                        [key: string]: string | number | boolean;
+                    };
+                    details: {
+                        [key: string]: string | number | boolean;
+                    };
+                    sequenceNo: number;
+                }[];
+                usedBy: {
+                    /** @enum {string} */
+                    kind: "Document type";
+                    id: number;
+                    name: string;
+                }[];
+                allowedActions: ("rename" | "deactivate")[];
+            }[];
+            allowedActions: ("create" | "compose")[];
+        };
+        SpkPresetResponse: {
+            preset: {
+                id: number;
+                name: string;
+                /** @enum {string} */
+                category: "PM" | "Corrective" | "Tyre" | "Document" | "Other";
+                requiresDowntime: boolean;
+                version: number;
+                /** @enum {string} */
+                status: "Active" | "Inactive";
+                steps: {
+                    module: string;
+                    executorRoles: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting")[];
+                    /** @enum {string} */
+                    verifierRole: "Planner" | "System_Admin";
+                    isOptional: boolean;
+                    options: {
+                        [key: string]: string | number | boolean;
+                    };
+                    details: {
+                        [key: string]: string | number | boolean;
+                    };
+                    sequenceNo: number;
+                }[];
+                usedBy: {
+                    /** @enum {string} */
+                    kind: "Document type";
+                    id: number;
+                    name: string;
+                }[];
+                allowedActions: ("rename" | "deactivate")[];
+            };
+        };
+        SpkPresetRequest: {
+            name: string;
+            /** @enum {string} */
+            category: "PM" | "Corrective" | "Tyre" | "Document" | "Other";
+            requiresDowntime: boolean;
+            steps: {
+                module: string;
+                executorRoles: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting")[];
+                /** @enum {string} */
+                verifierRole: "Planner" | "System_Admin";
+                isOptional: boolean;
+                options: {
+                    [key: string]: string | number | boolean;
+                };
+                details: {
+                    [key: string]: string | number | boolean;
+                };
+            }[];
+        };
+        SpkPresetRenameRequest: {
+            name: string;
+            currentName: string;
         };
         ApprovalCountResponse: {
             count: number;
@@ -4274,6 +4435,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssignmentModule"];
+                };
+            };
+        };
+    };
+    listSpkPresets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every SPK preset at its newest version with its steps, users and allowed actions (REQ-REG-003) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpkPresetListResponse"];
+                };
+            };
+        };
+    };
+    saveSpkPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpkPresetRequest"];
+            };
+        };
+        responses: {
+            /** @description Save as preset: a new preset, or the next version of the preset with this name regardless of case (DEC-162); needs an Idempotency-Key */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpkPresetResponse"];
+                };
+            };
+        };
+    };
+    renameSpkPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpkPresetRenameRequest"];
+            };
+        };
+        responses: {
+            /** @description Rename every version of a preset, unique regardless of case, from the name on screen (DEC-162, DEC-163); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpkPresetResponse"];
+                };
+            };
+        };
+    };
+    deactivateSpkPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deactivate every version of a preset; SPKs and masters keep their reference (DEC-162); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpkPresetResponse"];
                 };
             };
         };

@@ -52,6 +52,7 @@ function row(status: SpkStatus): SpkRow {
     status,
     createdBy: CREATOR,
     stepCount: 1,
+    presetId: null,
     version: 3,
   };
 }

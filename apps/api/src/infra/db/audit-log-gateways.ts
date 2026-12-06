@@ -13,6 +13,7 @@ import {
   auditLogs,
   documentTypes,
   exportLogs,
+  spkPresets,
   spks,
   users,
   vehicleClasses,
@@ -27,33 +28,37 @@ const subject = alias(users, 'subject');
 /** Audit records with who acted and the own name of the record each one is about. */
 function selectRows(tx: DbTransaction, condition: SQL | undefined) {
   const of = (entity: string) => eq(auditLogs.entity, entity);
-  return tx
-    .select({
-      id: auditLogs.id,
-      at: auditLogs.at,
-      entity: auditLogs.entity,
-      entityId: auditLogs.entityId,
-      action: auditLogs.action,
-      before: auditLogs.before,
-      after: auditLogs.after,
-      reason: auditLogs.reason,
-      selfDecision: auditLogs.selfDecision,
-      userId: users.id,
-      userName: users.name,
-      userRole: auditLogs.userRole,
-      recordName: sql<
-        string | null
-      >`coalesce(${spks.spkNumber}, ${vehicles.licensePlate}, ${subject.name}, ${vehicleClasses.code}, ${documentTypes.code}, ${vendors.code})`,
-    })
-    .from(auditLogs)
-    .leftJoin(users, eq(users.id, auditLogs.userId))
-    .leftJoin(spks, and(of('spk'), eq(spks.id, auditLogs.entityId)))
-    .leftJoin(vehicles, and(of('vehicle'), eq(vehicles.id, auditLogs.entityId)))
-    .leftJoin(subject, and(of('user'), eq(subject.id, auditLogs.entityId)))
-    .leftJoin(vehicleClasses, and(of('vehicle_class'), eq(vehicleClasses.id, auditLogs.entityId)))
-    .leftJoin(documentTypes, and(of('document_type'), eq(documentTypes.id, auditLogs.entityId)))
-    .leftJoin(vendors, and(of('vendor'), eq(vendors.id, auditLogs.entityId)))
-    .where(condition);
+  return (
+    tx
+      .select({
+        id: auditLogs.id,
+        at: auditLogs.at,
+        entity: auditLogs.entity,
+        entityId: auditLogs.entityId,
+        action: auditLogs.action,
+        before: auditLogs.before,
+        after: auditLogs.after,
+        reason: auditLogs.reason,
+        selfDecision: auditLogs.selfDecision,
+        userId: users.id,
+        userName: users.name,
+        userRole: auditLogs.userRole,
+        recordName: sql<
+          string | null
+        >`coalesce(${spks.spkNumber}, ${vehicles.licensePlate}, ${subject.name}, ${vehicleClasses.code}, ${documentTypes.code}, ${vendors.code}, ${spkPresets.name} || ' v' || ${spkPresets.version})`,
+      })
+      .from(auditLogs)
+      .leftJoin(users, eq(users.id, auditLogs.userId))
+      .leftJoin(spks, and(of('spk'), eq(spks.id, auditLogs.entityId)))
+      .leftJoin(vehicles, and(of('vehicle'), eq(vehicles.id, auditLogs.entityId)))
+      .leftJoin(subject, and(of('user'), eq(subject.id, auditLogs.entityId)))
+      .leftJoin(vehicleClasses, and(of('vehicle_class'), eq(vehicleClasses.id, auditLogs.entityId)))
+      .leftJoin(documentTypes, and(of('document_type'), eq(documentTypes.id, auditLogs.entityId)))
+      .leftJoin(vendors, and(of('vendor'), eq(vendors.id, auditLogs.entityId)))
+      // TASK-208: a preset version is named by its name and version, for example "PM-1 v2".
+      .leftJoin(spkPresets, and(of('spk_preset'), eq(spkPresets.id, auditLogs.entityId)))
+      .where(condition)
+  );
 }
 
 type SelectedRow = Awaited<ReturnType<typeof selectRows>>[number];

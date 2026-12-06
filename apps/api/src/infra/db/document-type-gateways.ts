@@ -6,6 +6,7 @@ import type {
   DocumentTypeRow,
 } from '../../ports/document-types.js';
 import { DrizzleAuditGateway } from './account-gateways.js';
+import { DrizzleSpkPresetGateway } from './spk-preset-gateways.js';
 import { documentTypeClasses, documentTypes, vehicleClasses } from './schema/index.js';
 import type { DbTransaction } from './unit-of-work.js';
 
@@ -94,6 +95,7 @@ export class DrizzleDocumentTypeGateway implements DocumentTypeGateway {
         warningDays: documentTypes.warningDays,
         receiptRequired: documentTypes.receiptRequired,
         isActive: documentTypes.isActive,
+        presetId: documentTypes.presetId,
       })
       .from(documentTypes)
       .where(condition)
@@ -122,4 +124,5 @@ export class DrizzleDocumentTypeGateway implements DocumentTypeGateway {
 export const documentTypeGateways = (tx: DbTransaction): DocumentTypeGateways => ({
   documentTypes: new DrizzleDocumentTypeGateway(tx),
   audit: new DrizzleAuditGateway(tx),
+  presets: new DrizzleSpkPresetGateway(tx),
 });

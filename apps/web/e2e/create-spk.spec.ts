@@ -65,8 +65,12 @@ test.describe('Create SPK', () => {
 
     await page.goto(`/spk/new?vehicle=${vehicleId}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create SPK');
-    // TASK-208 brings presets; the composer has none yet.
-    await expect(page.getByRole('button', { name: 'Start from preset' })).toHaveCount(0);
+    // TASK-208 (DEC-163): the preset buttons sit in the Steps card header.
+    await expect(
+      page
+        .getByRole('region', { name: 'Steps' })
+        .getByRole('button', { name: 'Start from preset' }),
+    ).toBeVisible();
     await expect(page.getByLabel('Vehicle', { exact: true })).toHaveValue(String(vehicleId));
     await page.getByLabel('Title').fill(title);
     await page.getByLabel('Category').selectOption('Corrective');

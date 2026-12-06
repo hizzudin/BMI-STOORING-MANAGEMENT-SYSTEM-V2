@@ -6,10 +6,61 @@
 <title>SPK presets · BMI Stooring System</title>
 <link rel="stylesheet" href="../_kit/bmi.css">
 <script src="../_kit/kit.js"></script>
+<style>
+/* TASK-208, DEC-162: the panel facts in three columns and the users of the preset */
+.pfacts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:6px}
+.pused{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.ptitle{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:17px}
+</style>
 </head>
 <body data-nav="settings" data-roles="Planner:manage|System Admin:manage" data-root="../">
 <main class="stage">
-<div class="screen"><div class="head"><div class="crumb">Settings</div><h1>SPK presets</h1><span class="grow"></span><a class="btn " href="Settings.html">Back to Settings</a><button class="btn pri" data-act="manage" type="button"><i data-i="plus"></i>New preset</button></div><section class="variant" id="SettingsSPKPresets" data-label="Presets: saved step sequences, versioned; an SPK never follows later changes"><div class="grid g2"><div class="tbl"><table><thead><tr><th>Preset</th><th>Steps</th><th>Version</th><th>Used by</th></tr></thead><tbody><tr class="sel"><td>TH-20K</td><td>4</td><td>v4</td><td>PM package TH 20.000 km</td></tr><tr><td>Brake job</td><td>3</td><td>v2</td><td>Alert rule Breakdown</td></tr></tbody></table></div><div class="panel"><div class="stepcard "><span class="num">1</span><span class="circle-ic"><i data-i="box"></i></span><div class="grow"><b>Stock</b><div class="small muted">Warehouse Manager</div></div></div><div class="stepcard "><span class="num">2</span><span class="circle-ic"><i data-i="wrench"></i></span><div class="grow"><b>Mechanic Action</b><div class="small muted">Mechanic</div></div></div><div class="bar"><a class="btn" href="../spk/CreateSPK.html" data-act="manage">Edit in composer</a></div></div></div></section></div>
+<div class="screen"><div class="head"><div class="crumb">Settings</div><h1>SPK presets</h1><span class="grow"></span><a class="btn " href="Settings.html">Back to Settings</a><a class="btn pri" data-act="manage" href="../spk/CreateSPK.html"><i data-i="plus"></i>New preset</a></div>
+<section class="variant" id="SettingsSPKPresets" data-label="Presets (REQ-REG-003, REQ-ENG-004, DEC-162): each preset once at its newest version; an SPK never follows later versions; the steps change only in Create SPK (Edit steps), saved again as a new version">
+<div class="grid g2"><div>
+<div class="filters"><input class="input search" placeholder="Search presets" aria-label="Search presets"><select class="input" aria-label="Category" style="width:180px"><option>All categories</option><option>PM</option><option>Corrective</option><option>Tyre</option><option>Document</option><option>Other</option></select></div>
+<div class="tbl"><table><thead><tr><th>Preset</th><th>Category</th><th class="num">Steps</th><th>Version</th><th>Used by</th><th>Status</th></tr></thead><tbody>
+<tr class="sel"><td><b>TH-20K</b></td><td>PM</td><td class="num">4</td><td>v4</td><td>PM package TH 20.000 km</td><td><span class="pill ok">Active</span></td></tr>
+<tr><td><b>KIR renewal</b></td><td>Document</td><td class="num">1</td><td>v2</td><td>Document type KIR</td><td><span class="pill ok">Active</span></td></tr>
+<tr><td><b>Brake job</b></td><td>Corrective</td><td class="num">3</td><td>v2</td><td>Alert rule Part item life</td><td><span class="pill ok">Active</span></td></tr>
+<tr><td><b>Tyre replace</b></td><td>Tyre</td><td class="num">2</td><td>v3</td><td class="muted">-</td><td><span class="pill ok">Active</span></td></tr>
+<tr><td><b>Clutch</b></td><td>Corrective</td><td class="num">3</td><td>v1</td><td class="muted">-</td><td><span class="pill neu">Inactive</span></td></tr>
+</tbody></table></div></div>
+<div class="panel">
+<h3 class="ptitle">TH-20K <span class="pill info">v4</span></h3>
+<div class="pfacts"><div class="field"><label>Version</label><div>4</div></div><div class="field"><label>Category</label><div>PM</div></div><div class="field"><label>Vehicle goes to the workshop</label><div>Yes</div></div></div>
+<div class="field"><label>Used by</label><div class="pused"><span>PM package TH 20.000 km</span></div><div class="small muted">Follows the newest version of this preset</div></div>
+<div class="field"><label>Steps</label></div>
+<div class="stepcard "><span class="num">1</span><span class="circle-ic"><i data-i="box"></i></span><div class="grow"><b>Stock</b><div class="small muted">Oil filter 1 · Engine oil 18 L · Air filter 1</div></div><span class="pill info">Warehouse Manager</span></div>
+<div class="stepcard "><span class="num">2</span><span class="circle-ic"><i data-i="wrench"></i></span><div class="grow"><b>Mechanic Action</b><div class="small muted">Service SVC-020 PM 20K · workshop</div></div><span class="pill info">Mechanic</span></div>
+<div class="stepcard "><span class="num">3</span><span class="circle-ic"><i data-i="cart"></i></span><div class="grow"><b>Part Purchase</b><div class="small muted">Optional</div></div><span class="pill info">Field Coordinator</span></div>
+<div class="stepcard "><span class="num">4</span><span class="circle-ic"><i data-i="search"></i></span><div class="grow"><b>Part Check</b><div class="small muted">Brake pads front · check wear</div></div><span class="pill info">Mechanic</span></div>
+<div class="bar"><a class="btn dan" data-act="manage" href="../components/DeactivateMaster.html">Deactivate</a><a class="btn " data-act="manage" href="RenamePreset.html#RenamePreset">Rename</a><a class="btn pri" data-act="manage" href="../spk/CreateSPK.html">Edit steps in Create SPK</a></div>
+</div></div>
+</section>
+<section class="variant" id="SettingsSPKPresetsInactive" data-label="An Inactive preset (DEC-162): not offered to start from or to pick in a master; SPKs keep their steps; no Activate, Save as preset with its name adds a new active version">
+<div class="grid g2"><div>
+<div class="filters"><input class="input search" placeholder="Search presets" aria-label="Search presets"><select class="input" aria-label="Category" style="width:180px"><option>All categories</option><option>PM</option><option>Corrective</option><option>Tyre</option><option>Document</option><option>Other</option></select></div>
+<div class="tbl"><table><thead><tr><th>Preset</th><th>Category</th><th class="num">Steps</th><th>Version</th><th>Used by</th><th>Status</th></tr></thead><tbody>
+<tr><td><b>TH-20K</b></td><td>PM</td><td class="num">4</td><td>v4</td><td>PM package TH 20.000 km</td><td><span class="pill ok">Active</span></td></tr>
+<tr><td><b>KIR renewal</b></td><td>Document</td><td class="num">1</td><td>v2</td><td>Document type KIR</td><td><span class="pill ok">Active</span></td></tr>
+<tr><td><b>Brake job</b></td><td>Corrective</td><td class="num">3</td><td>v2</td><td>Alert rule Part item life</td><td><span class="pill ok">Active</span></td></tr>
+<tr><td><b>Tyre replace</b></td><td>Tyre</td><td class="num">2</td><td>v3</td><td class="muted">-</td><td><span class="pill ok">Active</span></td></tr>
+<tr class="sel"><td><b>Clutch</b></td><td>Corrective</td><td class="num">3</td><td>v1</td><td class="muted">-</td><td><span class="pill neu">Inactive</span></td></tr>
+</tbody></table></div></div>
+<div class="panel">
+<h3 class="ptitle">Clutch <span class="pill info">v1</span> <span class="pill neu">Inactive</span></h3>
+<div class="note"><i data-i="lock"></i><div>Not offered to start an SPK from or to pick in a master. SPKs keep their steps. Save as preset with this name adds a new active version.</div></div>
+<div class="pfacts"><div class="field"><label>Version</label><div>1</div></div><div class="field"><label>Category</label><div>Corrective</div></div><div class="field"><label>Vehicle goes to the workshop</label><div>Yes</div></div></div>
+<div class="field"><label>Used by</label><div class="muted">Nothing uses this preset</div></div>
+<div class="field"><label>Steps</label></div>
+<div class="stepcard "><span class="num">1</span><span class="circle-ic"><i data-i="box"></i></span><div class="grow"><b>Stock</b><div class="small muted">Clutch kit 1</div></div><span class="pill info">Warehouse Manager</span></div>
+<div class="stepcard "><span class="num">2</span><span class="circle-ic"><i data-i="wrench"></i></span><div class="grow"><b>Mechanic Action</b><div class="small muted">Service SVC-041 Clutch replace</div></div><span class="pill info">Mechanic</span></div>
+<div class="stepcard "><span class="num">3</span><span class="circle-ic"><i data-i="tyre"></i></span><div class="grow"><b>Part Replacement</b><div class="small muted">Optional</div></div><span class="pill info">Mechanic</span></div>
+<div class="bar"><a class="btn " data-act="manage" href="RenamePreset.html#RenamePreset">Rename</a><a class="btn pri" data-act="manage" href="../spk/CreateSPK.html">Edit steps in Create SPK</a></div>
+</div></div>
+</section>
+</div>
 </main>
 </body>
 </html>

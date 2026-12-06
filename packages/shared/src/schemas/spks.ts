@@ -74,6 +74,8 @@ export const SpkSchema = z.object({
   stepCount: z.number().int(),
   /** REQ-SPK-017, DEC-159: the composed steps in order, 1 to n. */
   steps: z.array(SpkStepSchema),
+  /** REQ-ENG-004, DEC-163: the preset version the SPK started from; never followed. */
+  presetId: z.number().int().nullable(),
   /** NFR-03: sent back with a save. */
   version: z.number().int(),
   allowedActions: z.array(z.enum(SPK_ACTIONS)),
@@ -119,11 +121,20 @@ const fields = {
 };
 
 /** REQ-SPK-001, T1: the common fields of a new SPK (Save draft). */
-export const SpkRequestSchema = z.object(fields);
+export const SpkRequestSchema = z.object({
+  ...fields,
+  /** REQ-ENG-004, DEC-163: the preset version Start from preset used; null without one. */
+  presetId: z.number().int().positive().nullable().default(null),
+});
 export type SpkRequest = z.infer<typeof SpkRequestSchema>;
 
 /** C-15: Save draft again, with the version it was read at (NFR-03). */
-export const SpkUpdateRequestSchema = z.object({ ...fields, version: z.number().int() });
+export const SpkUpdateRequestSchema = z.object({
+  ...fields,
+  /** DEC-163: absent keeps the stored preset, null clears it. */
+  presetId: z.number().int().positive().nullable().optional(),
+  version: z.number().int(),
+});
 export type SpkUpdateRequest = z.infer<typeof SpkUpdateRequestSchema>;
 
 /** REQ-SPK-010: the tabs of SPKList, in order. */

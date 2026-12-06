@@ -17,6 +17,7 @@ import type { NotificationGateway } from './notifications.js';
 import type { DocumentNumberGateway } from './numbering.js';
 import type { PlannerApprovalState } from './planner-approval.js';
 import type { ModuleUseGateway } from './registry.js';
+import type { PresetUseGateway } from './spk-presets.js';
 import type { SpkCancelSteps } from './spk-cancel-steps.js';
 
 /** The fields a new SPK row is written with (§9.6); later tasks add the steps, parts and sources. */
@@ -42,6 +43,8 @@ export interface SpkFields {
   priority: string;
   requiresDowntime: boolean;
   description: string;
+  /** REQ-ENG-004, DEC-163: the preset version the SPK started from. */
+  presetId: number | null;
 }
 
 /** §9.6 spks: the header of one SPK, with its vehicle and the number of its steps. */
@@ -59,6 +62,8 @@ export interface SpkRow {
   status: SpkStatus;
   createdBy: number;
   stepCount: number;
+  /** REQ-ENG-004, DEC-163: the preset version the SPK started from; never followed. */
+  presetId: number | null;
   version: number;
 }
 
@@ -229,4 +234,6 @@ export interface SpkGateways {
   /** TASK-207: the composer's steps and the module rows they use. */
   steps: SpkStepGateway;
   modules: ModuleUseGateway;
+  /** TASK-208, DEC-163: the preset an SPK names (lock order: SPK, presets, modules). */
+  presets: PresetUseGateway;
 }

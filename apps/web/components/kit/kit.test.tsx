@@ -382,8 +382,9 @@ describe('NAV-6 Settings home', () => {
     expect(screen.getByRole('heading', { name: 'Surat Perintah Kerja' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Fleet and maintenance' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Alerts and system' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /SPK presets/ }).getAttribute('href')).toBe(
-      '/settings/spk-presets',
+    // TASK-208: SPK presets needs registry.manage (settings-home.test.tsx); this card needs none.
+    expect(screen.getByRole('link', { name: /Document types/ }).getAttribute('href')).toBe(
+      '/settings/document-types',
     );
     expect(screen.queryByRole('link', { name: /Users and roles/ })).toBeNull();
   });

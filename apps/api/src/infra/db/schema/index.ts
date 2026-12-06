@@ -257,6 +257,8 @@ export const documentTypes = pgTable('document_types', {
   warningDays: smallint('warning_days').notNull().default(30),
   receiptRequired: boolean('receipt_required').notNull().default(true),
   isActive: boolean('is_active').notNull().default(true),
+  /** DEC-86, DEC-162 (7): the SPK preset it drafts from, kept on the newest version (0019). */
+  presetId: bigint('preset_id', { mode: 'number' }),
 });
 
 export const documentTypeClasses = pgTable(

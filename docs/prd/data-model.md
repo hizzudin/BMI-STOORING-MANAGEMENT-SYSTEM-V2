@@ -181,7 +181,7 @@ CREATE TABLE document_types (
   name VARCHAR(100) NOT NULL,
   usual_validity_months SMALLINT,             -- prefills the new expiry on renewal (REQ-DOC-007)
   warning_days SMALLINT NOT NULL DEFAULT 30 CHECK (warning_days > 0),  -- also edited in Settings: Alert rules (DEC-86)
-  preset_id BIGINT REFERENCES spk_presets(id), -- preset of the SPK its expiry alert drafts (REQ-PM-008)
+  preset_id BIGINT REFERENCES spk_presets(id), -- preset of the SPK its expiry alert drafts (REQ-PM-008); moved to each new version of that preset (DEC-162)
   receipt_required BOOLEAN NOT NULL DEFAULT true,
   is_active BOOLEAN NOT NULL DEFAULT true
 );

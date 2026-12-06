@@ -168,6 +168,7 @@ export class SpkListService {
       description: row.description,
       requestSource: row.requestSource,
       status: row.status,
+      presetId: row.presetId,
       stepCount: row.stepCount,
       version: row.version,
       allowedActions: allowedActions(SPK_POLICIES, actor, row),

@@ -6,7 +6,7 @@ import {
   type DocumentType,
   type DocumentTypeListResponse,
 } from '@bmi/shared';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import type { DocumentTypesApi } from '../../lib/document-types-api';
 import { Button } from '../kit/Button';
 import { ConfirmDialog } from '../kit/ConfirmDialog';
@@ -26,6 +26,8 @@ interface Draft {
   warningDays: string;
   receiptRequired: boolean;
   classIds: number[];
+  /** DEC-86, DEC-162 (7): the preset an expiry alert drafts from; '' is None. */
+  presetId: string;
 }
 
 const BLANK: Draft = {
@@ -36,6 +38,7 @@ const BLANK: Draft = {
   warningDays: '30',
   receiptRequired: true,
   classIds: [],
+  presetId: '',
 };
 
 const draftOf = (type: DocumentType): Draft => ({
@@ -46,6 +49,7 @@ const draftOf = (type: DocumentType): Draft => ({
   warningDays: String(type.warningDays),
   receiptRequired: type.receiptRequired,
   classIds: [...type.classIds],
+  presetId: type.presetId === null ? '' : String(type.presetId),
 });
 
 /** An empty field is no value; anything else is read as a number for the schema to check. */
@@ -68,6 +72,7 @@ export function DocumentTypes({ api }: { api: DocumentTypesApi }) {
   const [confirm, setConfirm] = useState<Confirm>({ kind: 'none' });
   const guard = useLeaveGuard();
   const { setDirty: setGuardDirty } = guard;
+  const presetHintId = useId();
 
   const load = useCallback(
     async (select?: number) => {
@@ -176,6 +181,7 @@ export function DocumentTypes({ api }: { api: DocumentTypesApi }) {
       warningDays: numberOf(draft.warningDays),
       receiptRequired: draft.receiptRequired,
       classIds: draft.classIds,
+      presetId: draft.presetId === '' ? null : Number(draft.presetId),
     };
     if (isNew) {
       const parsed = DocumentTypeRequestSchema.safeParse({ code: draft.code, ...fields });
@@ -286,6 +292,34 @@ export function DocumentTypes({ api }: { api: DocumentTypesApi }) {
               )}
             </Field>
           </div>
+          <Field label="SPK preset">
+            {(id) => (
+              <>
+                <select
+                  id={id}
+                  className="input"
+                  value={draft.presetId}
+                  aria-describedby={presetHintId}
+                  onChange={(e) => edit({ presetId: e.target.value })}
+                >
+                  <option value="">None</option>
+                  {/* An inactive preset is listed only while this type still names it. */}
+                  {page.presets
+                    .filter((p) => p.active || String(p.id) === draft.presetId)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} v{p.version}
+                        {p.active ? '' : ' (inactive)'}
+                      </option>
+                    ))}
+                </select>
+                <div id={presetHintId} className="small muted">
+                  The SPK an expiry alert drafts starts from this preset (DEC-86); it follows the
+                  preset&apos;s newest version
+                </div>
+              </>
+            )}
+          </Field>
           <label className="check">
             <input
               type="checkbox"

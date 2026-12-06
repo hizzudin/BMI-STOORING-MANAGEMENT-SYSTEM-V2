@@ -2,10 +2,7 @@ import {
   APPROVER_CANCEL_STATUSES,
   composerChecks,
   sameSteps,
-  stepValuesProblem,
-  unavailableModule,
   type ComposerStep,
-  type StepValue,
 } from '@bmi/shared';
 import type {
   ApprovalStage,
@@ -25,12 +22,12 @@ import type { ClockPort } from '../../ports/clock.js';
 import type { IdempotentRequest } from '../../ports/idempotency.js';
 import { runIdempotent, type IdempotentResponse } from '../idempotency/run-idempotent.js';
 import { ConcurrentUpdateError } from '../../ports/errors.js';
-import {
-  ModuleUnavailableError,
-  type ModuleCatalog,
-  type StoredModuleRow,
-} from '../../ports/registry.js';
+import type { ModuleCatalog, StoredModuleRow } from '../../ports/registry.js';
+import { composeSteps, SpkInvalidError, UNKNOWN_MODULE } from './compose-steps.js';
+
+export { SpkInvalidError } from './compose-steps.js';
 import type { SavedStep, SpkGateways, SpkRow } from '../../ports/spks.js';
+import { PresetNotOfferedError, PresetUnknownError } from '../../ports/spk-presets.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
 import {
   ActionRefusedError,
@@ -55,7 +52,7 @@ export const SPK_MESSAGES = {
   /** AC-REG-001: the composer's own sentence for an SPK without steps (DEC-160 S3). */
   noStep: 'Add at least one step before submitting.',
   /** DEC-160 S2: a step of a code that has no registry row. */
-  unknownModule: 'Choose the module from the palette.',
+  unknownModule: UNKNOWN_MODULE,
   /** T6, DEC-129. */
   notCancellable: 'Only a Draft or Rejected SPK can be cancelled by its creator.',
   onlyCreatorCancels: 'Only the creator of this SPK can cancel it.',
@@ -68,14 +65,6 @@ export class SpkNotFoundError extends Error {
   constructor() {
     super(SPK_MESSAGES.notFound);
     this.name = 'SpkNotFoundError';
-  }
-}
-
-/** 400: a vehicle that does not exist or is Inactive (REQ-SPK-013). */
-export class SpkInvalidError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'SpkInvalidError';
   }
 }
 
@@ -137,17 +126,16 @@ interface Snapshot {
   steps: SavedStep[];
 }
 
-/** DEC-160 nit 5: a blank string is no value, so it is neither stored nor compared. */
-const filled = (values: Readonly<Record<string, StepValue>>): Record<string, StepValue> =>
-  Object.fromEntries(
-    Object.entries(values).filter(([, value]) => typeof value !== 'string' || value.trim() !== ''),
-  );
-
 /** A saved step as the composer compares it; a stored verifier is read as it is. */
 const composed = ({ id: _id, sequenceNo: _no, ...step }: SavedStep): ComposerStep =>
   step as ComposerStep;
 
-const fieldsOf = (request: SpkRequest) => ({
+const fieldsOf = (
+  request: Pick<
+    SpkRequest,
+    'vehicleId' | 'title' | 'category' | 'priority' | 'requiresDowntime' | 'description'
+  >,
+) => ({
   vehicleId: request.vehicleId,
   title: request.title,
   category: request.category,
@@ -207,10 +195,12 @@ export class SpkService {
     this.requireCreate(actor);
     return runIdempotent(this.unitOfWork, { ...key, userId: actor.user.id }, async (gateways) => {
       await this.checkVehicle(gateways, request.vehicleId);
-      const { steps } = await this.composeSteps(gateways, request.steps, []);
+      const presetId = await this.presetFor(gateways, request.presetId, null);
+      const { steps } = await composeSteps(gateways.modules, this.catalog, request.steps, []);
       const spkNumber = await gateways.numbers.next('SPK', this.clock.now());
       const id = await gateways.spks.insert({
         ...fieldsOf(request),
+        presetId,
         requestSource: actor.user.role === 'Planner' ? 'Manual_Planner' : 'Manual_Admin',
         createdBy: actor.user.id,
         spkNumber,
@@ -289,55 +279,15 @@ export class SpkService {
   ): Promise<{ steps: ComposerStep[]; rows: StoredModuleRow[] }> {
     if (before.row.version !== request.version) throw new ConcurrentUpdateError();
     await this.checkVehicle(gateways, request.vehicleId);
+    const presetId = await this.presetFor(gateways, request.presetId, before.row.presetId);
     const saved = before.steps.map(composed);
-    const result = await this.composeSteps(gateways, request.steps, saved);
-    await gateways.spks.update(before.row.id, request.version, fieldsOf(request));
+    const result = await composeSteps(gateways.modules, this.catalog, request.steps, saved);
+    await gateways.spks.update(before.row.id, request.version, {
+      ...fieldsOf(request),
+      presetId,
+    });
     if (!sameSteps(saved, result.steps)) await gateways.steps.replace(before.row.id, result.steps);
     return result;
-  }
-
-  /**
-   * REQ-SPK-017, DEC-160: each step's module exists (400), its executor roles are the module's
-   * (400), its values fit the module's fields (400); a module that gets more steps than it had is
-   * a new use, refused when inactive or not in code (409, REQ-REG-005). The rows are held FOR SHARE
-   * so a deactivation waits (DEC-151). Returns the steps as stored: roles in the module's order,
-   * blank values dropped.
-   */
-  private async composeSteps(
-    gateways: SpkGateways,
-    steps: readonly ComposerStep[],
-    saved: readonly ComposerStep[],
-  ): Promise<{ steps: ComposerStep[]; rows: StoredModuleRow[] }> {
-    const codes = steps.map((step) => step.module);
-    const rows = await gateways.modules.holdForUse(codes);
-    const stored = steps.map((step, index) => {
-      const row = rows.find((found) => found.code === step.module);
-      if (!row) throw new SpkInvalidError(SPK_MESSAGES.unknownModule);
-      const stepNo = index + 1;
-      const outside = step.executorRoles.filter((role) => !row.executorRoles.includes(role));
-      if (outside.length > 0) {
-        throw new SpkInvalidError(
-          `Step ${stepNo} can be done only by ${row.executorRoles.join(', ').replaceAll('_', ' ')}.`,
-        );
-      }
-      const problem =
-        stepValuesProblem(row.configSchema?.fields ?? [], step.options) ??
-        stepValuesProblem(row.creationSchema?.fields ?? [], step.details);
-      if (problem) throw new SpkInvalidError(problem);
-      return {
-        ...step,
-        executorRoles: row.executorRoles.filter((role) => step.executorRoles.includes(role)),
-        options: filled(step.options),
-        details: filled(step.details),
-      };
-    });
-    const count = (list: readonly ComposerStep[], code: string) =>
-      list.filter((step) => step.module === code).length;
-    const newUse = codes.filter((code) => count(steps, code) > count(saved, code));
-    if (unavailableModule(rows, newUse, (code) => this.catalog.isImplemented(code))) {
-      throw new ModuleUnavailableError();
-    }
-    return { steps: stored, rows };
   }
 
   /** T6, DEC-129: Cancelled with the reason and one audit record; nobody is notified. */
@@ -472,6 +422,7 @@ export class SpkService {
       status: row.status,
       stepCount: row.stepCount,
       steps: steps.map(({ id: _id, ...step }) => step),
+      presetId: row.presetId,
       version: row.version,
       allowedActions: allowedActions(SPK_POLICIES, actor, row),
     };
@@ -486,6 +437,29 @@ export class SpkService {
     const row = await gateways.spks.findById(id, { forUpdate });
     if (!row) throw new SpkNotFoundError();
     return row;
+  }
+
+  /**
+   * REQ-ENG-004, REQ-REG-005, DEC-163: the preset the SPK started from. Absent keeps the stored
+   * value and null clears it; a version of the stored preset's family is kept as stored; any other
+   * must name a version of a preset whose newest version is active, and is stored as given, since
+   * the steps were copied from that version. Held FOR SHARE after the SPK (lock order: SPK,
+   * presets, modules).
+   */
+  private async presetFor(
+    gateways: SpkGateways,
+    requested: number | null | undefined,
+    stored: number | null,
+  ): Promise<number | null> {
+    if (requested === undefined || requested === stored) return stored;
+    if (requested === null) return null;
+    const held = await gateways.presets.holdForReference(requested);
+    if (!held) throw new PresetUnknownError();
+    if (stored !== null && (await gateways.presets.newestOf(stored))?.id === held.newest.id) {
+      return stored;
+    }
+    if (!held.newest.isActive) throw new PresetNotOfferedError();
+    return requested;
   }
 
   /** REQ-SPK-013, T1: never for an Inactive vehicle. */

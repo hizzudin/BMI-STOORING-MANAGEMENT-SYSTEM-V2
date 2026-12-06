@@ -307,9 +307,9 @@ const authHttpConfig = (): AuthHttpConfig => ({
     },
     {
       provide: SpkService,
-      inject: [PG_POOL, CLOCK],
-      useFactory: (pool: pg.Pool, clock: ClockPort) =>
-        new SpkService(new DrizzleUnitOfWork(pool, spkGateways), clock),
+      inject: [PG_POOL, CLOCK, MODULE_CATALOG],
+      useFactory: (pool: pg.Pool, clock: ClockPort, catalog: ModuleCatalog) =>
+        new SpkService(new DrizzleUnitOfWork(pool, spkGateways), clock, catalog),
     },
     {
       provide: SpkListService,

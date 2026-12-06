@@ -1,4 +1,12 @@
-import { APPROVER_CANCEL_STATUSES } from '@bmi/shared';
+import {
+  APPROVER_CANCEL_STATUSES,
+  composerChecks,
+  sameSteps,
+  stepValuesProblem,
+  unavailableModule,
+  type ComposerStep,
+  type StepValue,
+} from '@bmi/shared';
 import type {
   ApprovalStage,
   Role,
@@ -16,7 +24,13 @@ import type {
 import type { ClockPort } from '../../ports/clock.js';
 import type { IdempotentRequest } from '../../ports/idempotency.js';
 import { runIdempotent, type IdempotentResponse } from '../idempotency/run-idempotent.js';
-import type { SpkGateways, SpkRow } from '../../ports/spks.js';
+import { ConcurrentUpdateError } from '../../ports/errors.js';
+import {
+  ModuleUnavailableError,
+  type ModuleCatalog,
+  type StoredModuleRow,
+} from '../../ports/registry.js';
+import type { SavedStep, SpkGateways, SpkRow } from '../../ports/spks.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
 import {
   ActionRefusedError,
@@ -38,8 +52,10 @@ export const SPK_MESSAGES = {
   unknownVehicle: 'Choose the vehicle from the list.',
   notDraft: 'This SPK is no longer a draft.',
   onlyCreator: 'Only the creator of this SPK can change or submit it.',
-  /** DEC-126: until the step composer (TASK-207). */
+  /** AC-REG-001: the composer's own sentence for an SPK without steps (DEC-160 S3). */
   noStep: 'Add at least one step before submitting.',
+  /** DEC-160 S2: a step of a code that has no registry row. */
+  unknownModule: 'Choose the module from the palette.',
   /** T6, DEC-129. */
   notCancellable: 'Only a Draft or Rejected SPK can be cancelled by its creator.',
   onlyCreatorCancels: 'Only the creator of this SPK can cancel it.',
@@ -113,6 +129,24 @@ export function cancelStageOf(status: SpkStatus): ApprovalStage {
 /** REQ-NTF-005: an SPK submitted for approval goes to these roles. */
 const APPROVER_ROLES: readonly Role[] = ['Supervisor', 'GM', 'System_Admin'];
 
+type Key = Omit<IdempotentRequest, 'userId'>;
+
+/** An SPK with its saved steps, as the responses and the audit record carry it. */
+interface Snapshot {
+  row: SpkRow;
+  steps: SavedStep[];
+}
+
+/** DEC-160 nit 5: a blank string is no value, so it is neither stored nor compared. */
+const filled = (values: Readonly<Record<string, StepValue>>): Record<string, StepValue> =>
+  Object.fromEntries(
+    Object.entries(values).filter(([, value]) => typeof value !== 'string' || value.trim() !== ''),
+  );
+
+/** A saved step as the composer compares it; a stored verifier is read as it is. */
+const composed = ({ id: _id, sequenceNo: _no, ...step }: SavedStep): ComposerStep =>
+  step as ComposerStep;
+
 const fieldsOf = (request: SpkRequest) => ({
   vehicleId: request.vehicleId,
   title: request.title,
@@ -127,13 +161,31 @@ export class SpkService {
   constructor(
     private readonly unitOfWork: UnitOfWork<SpkGateways>,
     private readonly clock: ClockPort,
+    private readonly catalog: ModuleCatalog,
   ) {}
 
-  /** The vehicles Create SPK offers (never an Inactive one) and the page action. */
+  /**
+   * The vehicles Create SPK offers (never an Inactive one), every module row in palette order with
+   * whether it is offered for a new step (REQ-REG-005, DEC-159), and the page action.
+   */
   options(actor: Actor): Promise<SpkFormOptionsResponse> {
     this.requireCreate(actor);
-    return this.unitOfWork.run(async ({ spks }) => ({
+    return this.unitOfWork.run(async ({ spks, modules }) => ({
       vehicles: await spks.vehiclesForNewSpk(),
+      modules: (await modules.rows()).map((row) => ({
+        code: row.code,
+        name: row.name,
+        uiComponent: row.uiComponent,
+        configSchema: row.configSchema,
+        creationSchema: row.creationSchema,
+        executorRoles: row.executorRoles,
+        costKind: row.costKind,
+        tracksWorkTime: row.tracksWorkTime,
+        isActive: row.isActive,
+        sortOrder: row.sortOrder,
+        icon: row.icon,
+        offered: row.isActive && this.catalog.isImplemented(row.code),
+      })),
       allowedActions: ['create'],
     }));
   }
@@ -142,14 +194,20 @@ export class SpkService {
     if (!actor.capabilities.has('spk.view') && !actor.capabilities.has('spk.create')) {
       throw new ActionRefusedError('view', NOT_ALLOWED);
     }
-    return this.unitOfWork.run(async (gateways) => this.view(actor, await this.load(gateways, id)));
+    return this.unitOfWork.run(async (gateways) =>
+      this.view(actor, await this.snapshot(gateways, id)),
+    );
   }
 
-  /** T1: a Draft with its number; the source follows the creator (REQ-SPK-002). */
-  create(actor: Actor, request: SpkRequest): Promise<Spk> {
+  /**
+   * T1: a Draft with its number and its steps (REQ-SPK-017); the source follows the creator
+   * (REQ-SPK-002). NFR-01: replayed by its Idempotency-Key.
+   */
+  create(actor: Actor, request: SpkRequest, key: Key): Promise<IdempotentResponse> {
     this.requireCreate(actor);
-    return this.unitOfWork.run(async (gateways) => {
+    return runIdempotent(this.unitOfWork, { ...key, userId: actor.user.id }, async (gateways) => {
       await this.checkVehicle(gateways, request.vehicleId);
+      const { steps } = await this.composeSteps(gateways, request.steps, []);
       const spkNumber = await gateways.numbers.next('SPK', this.clock.now());
       const id = await gateways.spks.insert({
         ...fieldsOf(request),
@@ -157,35 +215,54 @@ export class SpkService {
         createdBy: actor.user.id,
         spkNumber,
       });
-      const after = await this.load(gateways, id);
+      if (steps.length > 0) await gateways.steps.replace(id, steps);
+      const after = await this.snapshot(gateways, id);
       await this.audit(gateways, actor, id, 'create', null, after);
-      return this.view(actor, after);
+      return { status: 201, body: { spk: this.view(actor, after) } };
     });
   }
 
-  /** C-15 Save draft: the common fields again, at the version on screen (NFR-03). */
-  update(actor: Actor, id: number, request: SpkUpdateRequest): Promise<Spk> {
-    return this.unitOfWork.run(async (gateways) => {
-      const before = await this.load(gateways, id, true);
-      assertAllowed(SPK_POLICIES, actor, before, 'edit');
-      await this.checkVehicle(gateways, request.vehicleId);
-      await gateways.spks.update(id, request.version, fieldsOf(request));
-      const after = await this.load(gateways, id);
+  /** C-15 Save draft: the fields and the whole step list, at the version on screen (NFR-03). */
+  update(
+    actor: Actor,
+    id: number,
+    request: SpkUpdateRequest,
+    key: Key,
+  ): Promise<IdempotentResponse> {
+    return runIdempotent(this.unitOfWork, { ...key, userId: actor.user.id }, async (gateways) => {
+      const before = await this.snapshot(gateways, id, true);
+      assertAllowed(SPK_POLICIES, actor, before.row, 'edit');
+      await this.save(gateways, before, request);
+      const after = await this.snapshot(gateways, id);
       await this.audit(gateways, actor, id, 'update', before, after);
-      return this.view(actor, after);
+      return { status: 200, body: { spk: this.view(actor, after) } };
     });
   }
 
-  /** T2 (Draft) and T5 (Rejected): Pending approval, one Submit row, the Approvers notified. */
-  submit(actor: Actor, id: number, request: SpkSubmitRequest): Promise<Spk> {
-    return this.unitOfWork.run(async (gateways) => {
-      const before = await this.load(gateways, id, true);
-      assertAllowed(SPK_POLICIES, actor, before, 'submit');
-      if (before.stepCount === 0) throw new ActionRefusedError('submit', SPK_MESSAGES.noStep);
+  /**
+   * T2 (Draft) and T5 (Rejected), DEC-160: the fields and steps on screen are saved, the checks of
+   * REQ-REG-004 run on them, then Pending approval, one Submit row and the Approvers notified, all
+   * in one transaction; a refused check keeps the draft as it was last saved.
+   */
+  submit(
+    actor: Actor,
+    id: number,
+    request: SpkSubmitRequest,
+    key: Key,
+  ): Promise<IdempotentResponse> {
+    return runIdempotent(this.unitOfWork, { ...key, userId: actor.user.id }, async (gateways) => {
+      const before = await this.snapshot(gateways, id, true);
+      assertAllowed(SPK_POLICIES, actor, before.row, 'submit');
       const role = actor.user.role;
       if (!role) throw new ActionRefusedError('submit', NOT_ALLOWED);
-      await this.checkVehicle(gateways, before.vehicleId);
-      await gateways.spks.setStatus(id, request.version, 'Pending_Approval');
+      const { steps, rows } = await this.save(gateways, before, request);
+      // DEC-160 S3: the vehicle was checked above with its own sentences.
+      const refusal = composerChecks({ vehicleInactive: false, steps, modules: rows }).find(
+        (check) => check.level === 'error',
+      );
+      if (refusal) throw new ActionRefusedError('submit', refusal.sentence);
+      const saved = await this.load(gateways, id);
+      await gateways.spks.setStatus(id, saved.version, 'Pending_Approval');
       await gateways.spks.insertApproval({
         spkId: id,
         stage: 'Creation',
@@ -193,11 +270,74 @@ export class SpkService {
         actedBy: actor.user.id,
         approverRole: role,
       });
-      const after = await this.load(gateways, id);
+      const after = await this.snapshot(gateways, id);
       await this.audit(gateways, actor, id, 'submit', before, after);
-      await this.notifyApprovers(gateways, after, request.version);
-      return this.view(actor, after);
+      await this.notifyApprovers(gateways, after.row, request.version);
+      return { status: 200, body: { spk: this.view(actor, after) } };
     });
+  }
+
+  /**
+   * The common part of Save draft and Submit, in the order of specs/design.md 5.31: the version
+   * (409), the vehicle, the steps and their module rows (lock order: SPK, then modules), the
+   * fields, then the steps only when they changed, so a fields-only save keeps the step ids.
+   */
+  private async save(
+    gateways: SpkGateways,
+    before: Snapshot,
+    request: SpkUpdateRequest,
+  ): Promise<{ steps: ComposerStep[]; rows: StoredModuleRow[] }> {
+    if (before.row.version !== request.version) throw new ConcurrentUpdateError();
+    await this.checkVehicle(gateways, request.vehicleId);
+    const saved = before.steps.map(composed);
+    const result = await this.composeSteps(gateways, request.steps, saved);
+    await gateways.spks.update(before.row.id, request.version, fieldsOf(request));
+    if (!sameSteps(saved, result.steps)) await gateways.steps.replace(before.row.id, result.steps);
+    return result;
+  }
+
+  /**
+   * REQ-SPK-017, DEC-160: each step's module exists (400), its executor roles are the module's
+   * (400), its values fit the module's fields (400); a module that gets more steps than it had is
+   * a new use, refused when inactive or not in code (409, REQ-REG-005). The rows are held FOR SHARE
+   * so a deactivation waits (DEC-151). Returns the steps as stored: roles in the module's order,
+   * blank values dropped.
+   */
+  private async composeSteps(
+    gateways: SpkGateways,
+    steps: readonly ComposerStep[],
+    saved: readonly ComposerStep[],
+  ): Promise<{ steps: ComposerStep[]; rows: StoredModuleRow[] }> {
+    const codes = steps.map((step) => step.module);
+    const rows = await gateways.modules.holdForUse(codes);
+    const stored = steps.map((step, index) => {
+      const row = rows.find((found) => found.code === step.module);
+      if (!row) throw new SpkInvalidError(SPK_MESSAGES.unknownModule);
+      const stepNo = index + 1;
+      const outside = step.executorRoles.filter((role) => !row.executorRoles.includes(role));
+      if (outside.length > 0) {
+        throw new SpkInvalidError(
+          `Step ${stepNo} can be done only by ${row.executorRoles.join(', ').replaceAll('_', ' ')}.`,
+        );
+      }
+      const problem =
+        stepValuesProblem(row.configSchema?.fields ?? [], step.options) ??
+        stepValuesProblem(row.creationSchema?.fields ?? [], step.details);
+      if (problem) throw new SpkInvalidError(problem);
+      return {
+        ...step,
+        executorRoles: row.executorRoles.filter((role) => step.executorRoles.includes(role)),
+        options: filled(step.options),
+        details: filled(step.details),
+      };
+    });
+    const count = (list: readonly ComposerStep[], code: string) =>
+      list.filter((step) => step.module === code).length;
+    const newUse = codes.filter((code) => count(steps, code) > count(saved, code));
+    if (unavailableModule(rows, newUse, (code) => this.catalog.isImplemented(code))) {
+      throw new ModuleUnavailableError();
+    }
+    return { steps: stored, rows };
   }
 
   /** T6, DEC-129: Cancelled with the reason and one audit record; nobody is notified. */
@@ -225,7 +365,10 @@ export class SpkService {
         userId: actor.user.id,
         userRole: actor.user.role,
       });
-      return { status: 200, body: { spk: this.view(actor, after) } };
+      return {
+        status: 200,
+        body: { spk: this.view(actor, { row: after, steps: await gateways.steps.list(id) }) },
+      };
     });
   }
 
@@ -288,7 +431,10 @@ export class SpkService {
           dedupeKey: `spk:${id}:cancel`,
         });
       }
-      return { status: 200, body: { spk: this.view(actor, after) } };
+      return {
+        status: 200,
+        body: { spk: this.view(actor, { row: after, steps: await gateways.steps.list(id) }) },
+      };
     });
   }
 
@@ -312,7 +458,7 @@ export class SpkService {
     });
   }
 
-  private view(actor: Actor, row: SpkRow): Spk {
+  private view(actor: Actor, { row, steps }: Snapshot): Spk {
     return {
       id: row.id,
       spkNumber: row.spkNumber,
@@ -325,9 +471,15 @@ export class SpkService {
       requestSource: row.requestSource,
       status: row.status,
       stepCount: row.stepCount,
+      steps: steps.map(({ id: _id, ...step }) => step),
       version: row.version,
       allowedActions: allowedActions(SPK_POLICIES, actor, row),
     };
+  }
+
+  private async snapshot(gateways: SpkGateways, id: number, forUpdate = false): Promise<Snapshot> {
+    const row = await this.load(gateways, id, forUpdate);
+    return { row, steps: await gateways.steps.list(id) };
   }
 
   private async load(gateways: SpkGateways, id: number, forUpdate = false): Promise<SpkRow> {
@@ -348,15 +500,20 @@ export class SpkService {
     actor: Actor,
     id: number,
     action: string,
-    before: SpkRow | null,
-    after: SpkRow,
+    before: Snapshot | null,
+    after: Snapshot,
   ): Promise<number> {
+    // REQ-SPK-017: the record carries the steps before and after, without their row ids.
+    const record = ({ row, steps }: Snapshot) => ({
+      ...row,
+      steps: steps.map(({ id: _id, ...step }) => step),
+    });
     return gateways.audit.write({
       entity: 'spk',
       entityId: id,
       action,
-      ...(before ? { before } : {}),
-      after,
+      ...(before ? { before: record(before) } : {}),
+      after: record(after),
       userId: actor.user.id,
       userRole: actor.user.role,
     });

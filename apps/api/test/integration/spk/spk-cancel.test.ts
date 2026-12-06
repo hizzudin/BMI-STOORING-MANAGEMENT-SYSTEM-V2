@@ -187,21 +187,42 @@ describe('FLW-PLN-03 Rejected SPK (REQ-SPK-007, DEC-101, DEC-129)', () => {
   it('T5 the creator edits the rejected SPK and submits it again: Pending approval, a second Submit, Approvers notified', async () => {
     const spkId = await rejectedSpk('rina');
     const before = await spkOf('rina', spkId);
-    const saved = await send('rina', 'PATCH', `/spks/${spkId}`, {
-      vehicleId,
-      title: 'Clutch replacement, both sides',
-      category: 'Corrective',
-      priority: 'High',
-      requiresDowntime: true,
-      description: 'Kopling selip di tanjakan.',
-      version: before.version,
-    });
+    const saved = await send(
+      'rina',
+      'PATCH',
+      `/spks/${spkId}`,
+      {
+        vehicleId,
+        title: 'Clutch replacement, both sides',
+        category: 'Corrective',
+        priority: 'High',
+        requiresDowntime: true,
+        description: 'Kopling selip di tanjakan.',
+        // TASK-207: Save draft sends the steps on screen too.
+        steps: before.steps.map(({ sequenceNo: _no, ...step }) => step),
+        version: before.version,
+      },
+      `t5-save-${spkId}`,
+    );
     expect(saved.status).toBe(200);
     const edited = (await json<SpkResponse>(saved)).spk;
     expect(edited.status).toBe('Rejected');
-    const submitted = await send('rina', 'POST', `/spks/${spkId}/submit`, {
-      version: edited.version,
-    });
+    const submitted = await send(
+      'rina',
+      'POST',
+      `/spks/${spkId}/submit`,
+      {
+        vehicleId,
+        title: edited.title,
+        category: edited.category,
+        priority: edited.priority,
+        requiresDowntime: edited.requiresDowntime,
+        description: edited.description,
+        steps: edited.steps.map(({ sequenceNo: _no, ...step }) => step),
+        version: edited.version,
+      },
+      `t5-submit-${spkId}`,
+    );
     expect(submitted.status).toBe(200);
     expect((await json<SpkResponse>(submitted)).spk.status).toBe('Pending_Approval');
     const { rows } = await testPool().query<{ n: string }>(

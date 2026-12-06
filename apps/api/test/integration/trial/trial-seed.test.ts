@@ -157,8 +157,22 @@ describe('DEC-113 DEC-130 the trial seed', () => {
     const { spk } = body;
     const submitted = await fetch(`${baseUrl}/spks/${spkId}/submit`, {
       method: 'POST',
-      headers: { ...auth(planner.token), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ version: spk.version }),
+      headers: {
+        ...auth(planner.token),
+        'Content-Type': 'application/json',
+        'Idempotency-Key': `trial-submit-${spkId}`,
+      },
+      // TASK-207: Submit sends the fields and steps on screen with the version.
+      body: JSON.stringify({
+        vehicleId: spk.vehicle.id,
+        title: spk.title,
+        category: spk.category,
+        priority: spk.priority,
+        requiresDowntime: spk.requiresDowntime,
+        description: spk.description,
+        steps: spk.steps.map(({ sequenceNo: _no, ...step }) => step),
+        version: spk.version,
+      }),
     });
     expect(submitted.status).toBe(200);
     const supervisor = await signIn('Supervisor');

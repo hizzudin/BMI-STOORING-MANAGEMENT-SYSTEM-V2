@@ -5,6 +5,7 @@ import {
   type SpkStatus,
 } from '@bmi/shared';
 import { describe, expect, it } from 'vitest';
+import type { ModuleCatalog } from '../../ports/registry.js';
 import type { SpkCancelSteps } from '../../ports/spk-cancel-steps.js';
 import type { SpkGateways, SpkRow } from '../../ports/spks.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
@@ -83,6 +84,8 @@ function recorder(status: SpkStatus, failAt?: keyof SpkCancelSteps) {
       // DEC-156: no step people here; the integration test covers them.
       stepPeople: () => Promise.resolve([]),
     },
+    // TASK-207: the response carries the saved steps.
+    steps: { list: () => Promise.resolve([]) },
     audit: { write: (entry: unknown) => record('audit', entry) },
     notifications: {
       send: (userIds: readonly number[], notice: unknown) => record('notify', { userIds, notice }),
@@ -93,7 +96,11 @@ function recorder(status: SpkStatus, failAt?: keyof SpkCancelSteps) {
     },
   } as unknown as SpkGateways;
   const unitOfWork: UnitOfWork<SpkGateways> = { run: (work) => work(gateways) };
-  const service = new SpkService(unitOfWork, { now: () => NOW, wibToday: () => '2026-11-27' });
+  const service = new SpkService(
+    unitOfWork,
+    { now: () => NOW, wibToday: () => '2026-11-27' },
+    { isImplemented: () => true } as unknown as ModuleCatalog,
+  );
   return { calls, service };
 }
 

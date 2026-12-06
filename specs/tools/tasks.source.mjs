@@ -76,7 +76,7 @@ export const SCREEN_HOME = {
   MobileLogin: 'TASK-704', AMAccountForm: 'TASK-107', AMRolesPermissions: 'TASK-108', AMAccessHistory: 'TASK-110',
   OpeningBalance: 'TASK-311', MechanicMobileUpload: 'TASK-712', Placement: 'TASK-508', PlacementTrailer: 'TASK-508',
   VehicleDocuments: 'TASK-601', VehicleSPKHistory: 'TASK-606', VehicleInspections: 'TASK-609', Approvals: 'TASK-122',
-  SettingsSPKPresets: 'TASK-208', Mechanic: 'TASK-402', MechanicExternal: 'TASK-402', DocStep: 'TASK-603',
+  SettingsSPKPresets: 'TASK-208', RenamePreset: 'TASK-208', Mechanic: 'TASK-402', MechanicExternal: 'TASK-402', DocStep: 'TASK-603',
   MechanicMobileStep: 'TASK-708', StepReturned: 'TASK-205', MechanicMobileHome: 'TASK-712', ReportBreakdownForm: 'TASK-610',
   CreateSPKFromReport: 'TASK-610', UrgentReportPopup: 'TASK-610', RejectReport: 'TASK-610', MobileReportBreakdown: 'TASK-706', MobileInspection: 'TASK-706', CreateSPKFromAlert: 'TASK-607', FCMobilePurchase: 'TASK-707', StockLotPicker: 'TASK-315', PartItemHistory: 'TASK-515', InvoiceDetail: 'TASK-703',
   InvoiceList: 'TASK-703', PartsBaseline: 'TASK-511', SettingsAlertRules: 'TASK-608', DashboardDriver: 'TASK-706',

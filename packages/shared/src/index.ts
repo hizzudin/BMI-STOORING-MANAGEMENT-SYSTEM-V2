@@ -22,6 +22,7 @@ export * from './schemas/vehicles.js';
 export * from './schemas/health.js';
 export * from './schemas/notifications.js';
 export * from './schemas/person.js';
+export * from './schemas/pm-packages.js';
 export * from './schemas/spks.js';
 export * from './schemas/spk-presets.js';
 export * from './schemas/step-time.js';

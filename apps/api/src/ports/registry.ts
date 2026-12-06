@@ -73,12 +73,45 @@ export class ModuleNameTakenError extends Error {
   }
 }
 
+/** The sentences of the two errors of new use, shared by the registry and the SPK services. */
+export const MODULE_USE_MESSAGES = {
+  notFound: 'This module was not found.',
+  unavailable: 'This module is not available for new steps.',
+} as const;
+
+/** HTTP 404 in the registry, 400 for a step of an SPK (DEC-160). */
+export class ModuleNotFoundError extends Error {
+  constructor() {
+    super(MODULE_USE_MESSAGES.notFound);
+    this.name = 'ModuleNotFoundError';
+  }
+}
+
+/** HTTP 409 (REQ-REG-005, DEC-151): inactive, or no module in code. */
+export class ModuleUnavailableError extends Error {
+  constructor() {
+    super(MODULE_USE_MESSAGES.unavailable);
+    this.name = 'ModuleUnavailableError';
+  }
+}
+
+/**
+ * TASK-207 (DEC-151, DEC-160): what a service that adds steps reads of assignment_modules, so
+ * `core/spk` checks new use without the registry service.
+ */
+export interface ModuleUseGateway {
+  /** The rows of these codes held FOR SHARE in id order, so a deactivation waits. */
+  holdForUse(codes: readonly string[]): Promise<StoredModuleRow[]>;
+  /** Every row, by sort_order, then id: the composer's palette. */
+  rows(): Promise<StoredModuleRow[]>;
+}
+
 /**
  * §9.6 assignment_modules, read and changed by the registry service. DEC-151 lock rule: rows are
  * locked in id order, the writers with FOR NO KEY UPDATE (which never conflicts with the foreign
  * key of spk_assignments.module), the check for new use with FOR SHARE.
  */
-export interface RegistryGateway {
+export interface RegistryGateway extends ModuleUseGateway {
   /** Every row, by sort_order, then id. */
   list(): Promise<StoredModuleRow[]>;
   /** Per module code; a module with none is absent. With a code, only that module (merge review 1). */
@@ -87,8 +120,6 @@ export interface RegistryGateway {
   lock(code: string): Promise<StoredModuleRow | null>;
   /** Every row held for update, in id order. */
   lockAll(): Promise<StoredModuleRow[]>;
-  /** The rows of these codes held FOR SHARE in id order, so a deactivation waits. */
-  holdForUse(codes: readonly string[]): Promise<StoredModuleRow[]>;
   /** Another row has this name, regardless of case. */
   nameTaken(name: string, exceptId: number): Promise<boolean>;
   /** Each write checks the version (ConcurrentUpdateError), raises it and returns the row. */

@@ -58,6 +58,7 @@ class FakeRegistry {
   }
 
   modules: RegistryGateway = {
+    rows: () => this.modules.list(),
     list: () =>
       Promise.resolve(
         [...this.rows]

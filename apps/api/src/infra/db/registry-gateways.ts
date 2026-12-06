@@ -102,6 +102,11 @@ export class DrizzleRegistryGateway implements RegistryGateway {
     return rows.map(toRow);
   }
 
+  /** TASK-207: the composer's palette reads the same rows as the list. */
+  rows(): Promise<StoredModuleRow[]> {
+    return this.list();
+  }
+
   /** DEC-150, DEC-151: SPKs not Completed or Cancelled and not deleted, each once per module. */
   async openSpks(limit: number, code?: string): Promise<Map<string, OpenSpks>> {
     const { rows } = await this.db.execute<{ module: string; id: string; spk_number: string }>(sql`

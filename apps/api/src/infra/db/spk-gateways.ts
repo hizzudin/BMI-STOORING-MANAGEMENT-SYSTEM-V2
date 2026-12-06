@@ -1,5 +1,7 @@
 import {
   currentStepOf,
+  StepConfigSchema,
+  type ComposerStep,
   formatDocumentNumber,
   NumberingConfigSchema,
   OPEN_SPK_STATUSES,
@@ -43,22 +45,29 @@ import type {
   SpkGateway,
   SpkGateways,
   SpkListFilter,
+  SavedStep,
   SpkListRow,
   SpkRow,
+  SpkStepGateway,
   SpkStepRow,
   SpkVehicleRow,
 } from '../../ports/spks.js';
+import { StepReplaceDefectError } from '../../ports/spks.js';
 import { DrizzleAuditGateway } from './account-gateways.js';
 import { DrizzleIdempotencyGateway } from './idempotency-gateway.js';
 import { DrizzleNotificationGateway } from './notification-gateways.js';
 import { updateWithVersion } from './optimistic-lock.js';
 import { DrizzlePlannerApprovalGateway } from './planner-approval-gateways.js';
+import { DrizzleRegistryGateway } from './registry-gateways.js';
 import {
   appSettings,
   assignmentModules,
   spkApprovals,
   spkAssignments,
+  spkAttachments,
+  spkParts,
   spks,
+  stepTimeEvents,
   userRoles,
   users,
   vehicleClasses,
@@ -523,6 +532,97 @@ export class DrizzleSpkGateway implements SpkGateway {
   }
 }
 
+/**
+ * TASK-207 (REQ-SPK-017, DEC-159, DEC-160): the composer's steps. A save replaces the whole list;
+ * the freeze trigger (migration 0015) refuses it unless the SPK is Draft or Rejected.
+ */
+export class DrizzleSpkStepGateway implements SpkStepGateway {
+  constructor(private readonly db: Db) {}
+
+  async list(spkId: number): Promise<SavedStep[]> {
+    const rows = await this.db
+      .select({
+        id: spkAssignments.id,
+        sequenceNo: spkAssignments.sequenceNo,
+        module: spkAssignments.module,
+        executorRoles: spkAssignments.executorRoles,
+        verifierRole: spkAssignments.verifierRole,
+        isOptional: spkAssignments.isOptional,
+        stepConfig: spkAssignments.stepConfig,
+      })
+      .from(spkAssignments)
+      .where(eq(spkAssignments.spkId, spkId))
+      .orderBy(asc(spkAssignments.sequenceNo));
+    return rows.map(({ stepConfig, ...row }) => {
+      const { options, details } = StepConfigSchema.parse(stepConfig);
+      return {
+        ...row,
+        executorRoles: row.executorRoles as Role[],
+        verifierRole: row.verifierRole as Role,
+        options,
+        details,
+      };
+    });
+  }
+
+  async replace(spkId: number, steps: readonly ComposerStep[]): Promise<void> {
+    if (await this.carriesData(spkId)) throw new StepReplaceDefectError(spkId);
+    await this.db.delete(spkAssignments).where(eq(spkAssignments.spkId, spkId));
+    if (steps.length === 0) return;
+    await this.db.insert(spkAssignments).values(
+      steps.map((step, index) => ({
+        spkId,
+        sequenceNo: index + 1,
+        module: step.module,
+        executorRoles: [...step.executorRoles],
+        verifierRole: step.verifierRole,
+        isOptional: step.isOptional,
+        stepConfig: { options: step.options, details: step.details },
+      })),
+    );
+  }
+
+  /** DEC-160: a step with data the composer never writes, or rows that reference one. */
+  private async carriesData(spkId: number): Promise<boolean> {
+    const own = eq(spkAssignments.spkId, spkId);
+    const [row] = await this.db
+      .select({ id: spkAssignments.id })
+      .from(spkAssignments)
+      .where(
+        and(
+          own,
+          or(
+            sql`${spkAssignments.team} IS NOT NULL`,
+            sql`${spkAssignments.locationLat} IS NOT NULL`,
+            sql`${spkAssignments.stooringRateId} IS NOT NULL`,
+            sql`${spkAssignments.assignedTo} IS NOT NULL`,
+            sql`${spkAssignments.openedAt} IS NOT NULL`,
+            exists(
+              this.db
+                .select({ one: sql`1` })
+                .from(stepTimeEvents)
+                .where(eq(stepTimeEvents.assignmentId, spkAssignments.id)),
+            ),
+            exists(
+              this.db
+                .select({ one: sql`1` })
+                .from(spkAttachments)
+                .where(eq(spkAttachments.assignmentId, spkAssignments.id)),
+            ),
+            exists(
+              this.db
+                .select({ one: sql`1` })
+                .from(spkParts)
+                .where(eq(spkParts.assignmentId, spkAssignments.id)),
+            ),
+          ),
+        ),
+      )
+      .limit(1);
+    return row !== undefined;
+  }
+}
+
 export const spkGateways = (tx: DbTransaction): SpkGateways => ({
   spks: new DrizzleSpkGateway(tx),
   numbers: new DrizzleDocumentNumbers(tx),
@@ -531,4 +631,6 @@ export const spkGateways = (tx: DbTransaction): SpkGateways => ({
   plannerApproval: new DrizzlePlannerApprovalGateway(tx),
   idempotency: new DrizzleIdempotencyGateway(tx),
   cancelSteps: new NoCancelStepsYet(),
+  steps: new DrizzleSpkStepGateway(tx),
+  modules: new DrizzleRegistryGateway(tx),
 });

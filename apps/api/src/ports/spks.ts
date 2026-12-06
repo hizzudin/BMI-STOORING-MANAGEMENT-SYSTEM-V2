@@ -1,5 +1,6 @@
 import type {
   ApprovalAction,
+  ComposerStep,
   ApprovalStage,
   AsgStatus,
   Role,
@@ -15,6 +16,7 @@ import type { IdempotencyGateway } from './idempotency.js';
 import type { NotificationGateway } from './notifications.js';
 import type { DocumentNumberGateway } from './numbering.js';
 import type { PlannerApprovalState } from './planner-approval.js';
+import type { ModuleUseGateway } from './registry.js';
 import type { SpkCancelSteps } from './spk-cancel-steps.js';
 
 /** The fields a new SPK row is written with (§9.6); later tasks add the steps, parts and sources. */
@@ -183,6 +185,36 @@ export interface SpkDetailRow extends SpkRow {
   costs: { labor: string; parts: string; document: string; stooring: string };
 }
 
+/**
+ * TASK-207 (REQ-SPK-017): a step as stored, with its row id and place. The verifier is any role:
+ * the composer writes Planner or System Admin, but a stored row is read as it is.
+ */
+export type SavedStep = Omit<ComposerStep, 'verifierRole'> & {
+  id: number;
+  sequenceNo: number;
+  verifierRole: Role;
+};
+
+/**
+ * DEC-160: a replace met a step that carries data the composer does not write (a team, a location,
+ * a rate, an assignee, an open time, time events, attachments or parts). A defect, never a user
+ * error: such a step exists only past Draft, and the freeze trigger keeps steps of those SPKs.
+ */
+export class StepReplaceDefectError extends Error {
+  constructor(spkId: number) {
+    super(`SPK ${spkId} has a step with data the composer does not write; its steps were kept.`);
+    this.name = 'StepReplaceDefectError';
+  }
+}
+
+/** §9.6 spk_assignments as the composer writes them (DEC-159: the whole list on each save). */
+export interface SpkStepGateway {
+  /** By sequence_no; a step_config without options or details reads them as empty. */
+  list(spkId: number): Promise<SavedStep[]>;
+  /** Deletes the steps and writes these as 1..n with step_config { options, details }. */
+  replace(spkId: number, steps: readonly ComposerStep[]): Promise<void>;
+}
+
 export interface SpkGateways {
   spks: SpkGateway;
   numbers: DocumentNumberGateway;
@@ -194,4 +226,7 @@ export interface SpkGateways {
   idempotency: IdempotencyGateway;
   /** TX-14, DEC-140: the approver cancel's steps before Cancelled. */
   cancelSteps: SpkCancelSteps;
+  /** TASK-207: the composer's steps and the module rows they use. */
+  steps: SpkStepGateway;
+  modules: ModuleUseGateway;
 }

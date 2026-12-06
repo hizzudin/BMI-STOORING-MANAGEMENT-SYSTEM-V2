@@ -14,6 +14,7 @@ const kir: DocumentType = {
   warningDays: 30,
   receiptRequired: true,
   classIds: [1],
+  presetId: 12,
 };
 const stnk: DocumentType = {
   ...kir,
@@ -22,6 +23,7 @@ const stnk: DocumentType = {
   name: 'STNK annual',
   usualValidityMonths: 12,
   classIds: [],
+  presetId: null,
 };
 
 const page: DocumentTypeListResponse = {
@@ -31,6 +33,11 @@ const page: DocumentTypeListResponse = {
     { id: 2, name: 'Wingbox rigid', vehicleCount: 6 },
   ],
   allowedActions: ['create', 'edit', 'deactivate'],
+  presets: [
+    { id: 12, name: 'KIR renewal', version: 2, active: true },
+    { id: 30, name: 'Brake job', version: 4, active: true },
+    { id: 40, name: 'Old check', version: 1, active: false },
+  ],
 };
 
 const ok = <T,>(data: T) => Promise.resolve({ ok: true as const, data });
@@ -92,6 +99,7 @@ describe('DocumentTypes (REQ-DOC-002, DEC-121)', () => {
       warningDays: 45,
       receiptRequired: false,
       classIds: [1, 2],
+      presetId: 12,
     });
     expect(screen.getByRole('status').textContent).toBe('Saved.');
   });
@@ -117,6 +125,7 @@ describe('DocumentTypes (REQ-DOC-002, DEC-121)', () => {
       warningDays: 30,
       receiptRequired: true,
       classIds: [],
+      presetId: null,
     });
   });
 
@@ -166,6 +175,46 @@ describe('DocumentTypes (REQ-DOC-002, DEC-121)', () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Deactivate' }));
     });
     expect(api.deactivate).toHaveBeenCalledWith(3);
+  });
+
+  it('DEC-86 DEC-162 (7) the SPK preset select offers None and the presets, with its hint', async () => {
+    const api = apiWith();
+    await open(api);
+    const select = within(panel()).getByLabelText('SPK preset') as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.text)).toEqual([
+      'None',
+      'KIR renewal v2',
+      'Brake job v4',
+    ]);
+    expect(select.value).toBe('12');
+    const hint = document.getElementById(select.getAttribute('aria-describedby') ?? '');
+    expect(hint?.textContent).toBe(
+      "The SPK an expiry alert drafts starts from this preset (DEC-86); it follows the preset's newest version",
+    );
+    fireEvent.change(select, { target: { value: '30' } });
+    await act(async () => {
+      fireEvent.click(within(panel()).getByRole('button', { name: 'Save' }));
+    });
+    expect(api.update).toHaveBeenCalledWith(3, expect.objectContaining({ presetId: 30 }));
+  });
+
+  it('DEC-162 (7) an inactive preset the type still names shows as inactive; None clears it', async () => {
+    const api = apiWith({
+      list: vi.fn(() => ok({ ...page, documentTypes: [{ ...kir, presetId: 40 }, stnk] })),
+    });
+    await open(api);
+    const select = within(panel()).getByLabelText('SPK preset') as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.text)).toEqual([
+      'None',
+      'KIR renewal v2',
+      'Brake job v4',
+      'Old check v1 (inactive)',
+    ]);
+    fireEvent.change(select, { target: { value: '' } });
+    await act(async () => {
+      fireEvent.click(within(panel()).getByRole('button', { name: 'Save' }));
+    });
+    expect(api.update).toHaveBeenCalledWith(3, expect.objectContaining({ presetId: null }));
   });
 
   it('C-34 a refused list shows its sentence', async () => {

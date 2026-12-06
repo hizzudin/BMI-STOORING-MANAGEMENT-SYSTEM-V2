@@ -76,6 +76,7 @@ test.describe('SPK presets', () => {
     await start.getByRole('button', { name: 'Replace steps' }).click();
     await expect(steps).toHaveCount(2);
     await expect(page.getByLabel('Category')).toHaveValue('Corrective');
+    await page.getByLabel('Description').fill('Brakes squeal on the left.');
     await page.getByRole('button', { name: 'Save draft' }).click();
     await expect(page.getByText('Saved.')).toBeVisible();
     await expect(steps).toHaveCount(2);
@@ -107,7 +108,9 @@ test.describe('SPK presets', () => {
     await expect(adminPage).not.toHaveURL(/\/login/);
     await adminPage.goto(`${origin}/settings/document-types`);
     await adminPage.getByRole('row', { name: /^KIR/ }).click();
-    const select = adminPage.getByRole('region', { name: 'Document type' }).getByLabel('SPK preset');
+    const select = adminPage
+      .getByRole('region', { name: 'Document type' })
+      .getByLabel('SPK preset');
     await expect(select.getByRole('option', { name: 'None' })).toHaveCount(1);
     await expect(select.getByRole('option', { name: new RegExp(renamed) })).toHaveCount(0);
     await context.close();

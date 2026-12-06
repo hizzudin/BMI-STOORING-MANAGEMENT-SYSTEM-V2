@@ -3,6 +3,7 @@
 import type { SpkTab } from '@bmi/shared';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
+import { spkPresetsApi } from '../../lib/spk-presets-api';
 import { spksApi } from '../../lib/spks-api';
 import { stepsApi } from '../../lib/steps-api';
 import { CreateSpk } from './CreateSpk';
@@ -26,10 +27,48 @@ export function SpkDetailPage({ id }: { id: number }) {
   return <SpkDetail {...useWiring()} steps={steps} id={id} />;
 }
 
-export function NewSpkPage({ vehicleId }: { vehicleId: number | null }) {
-  return <CreateSpk {...useWiring()} mode={{ kind: 'new', vehicleId }} />;
+/** TASK-208: Create SPK reads the SPK presets for Start from preset and Save as preset. */
+function usePresets() {
+  return useMemo(() => spkPresetsApi(), []);
 }
 
-export function EditSpkPage({ id, saved }: { id: number; saved: boolean }) {
-  return <CreateSpk {...useWiring()} mode={{ kind: 'edit', id, saved }} />;
+export function NewSpkPage({
+  vehicleId,
+  presetId,
+  fromPresets,
+}: {
+  vehicleId: number | null;
+  presetId: number | null;
+  fromPresets: boolean;
+}) {
+  return (
+    <CreateSpk
+      {...useWiring()}
+      presets={usePresets()}
+      mode={{
+        kind: 'new',
+        vehicleId,
+        ...(presetId === null ? {} : { presetId }),
+        ...(fromPresets ? { from: 'presets' as const } : {}),
+      }}
+    />
+  );
+}
+
+export function EditSpkPage({
+  id,
+  saved,
+  fromPresets,
+}: {
+  id: number;
+  saved: boolean;
+  fromPresets: boolean;
+}) {
+  return (
+    <CreateSpk
+      {...useWiring()}
+      presets={usePresets()}
+      mode={{ kind: 'edit', id, saved, ...(fromPresets ? { from: 'presets' as const } : {}) }}
+    />
+  );
 }

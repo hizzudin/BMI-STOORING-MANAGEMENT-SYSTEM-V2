@@ -6,14 +6,18 @@ import {
   SpkRequestSchema,
   canSubmit as checksPass,
   composerChecks,
+  startFromPreset,
   type ComposerStep,
   type Spk,
   type SpkCategory,
   type SpkDetailApproval,
   type SpkFormOptionsResponse,
+  type SpkPreset,
+  type SpkPresetListResponse,
   type SpkPriority,
 } from '@bmi/shared';
 import { useEffect, useRef, useState } from 'react';
+import type { SpkPresetsApi } from '../../lib/spk-presets-api';
 import type { SpksApi } from '../../lib/spks-api';
 import { Button } from '../kit/Button';
 import { Icon } from '../kit/Icon';
@@ -25,8 +29,26 @@ import { CancelSpkDialog } from './CancelSpkDialog';
 import { ChecksPanel } from './ChecksPanel';
 import { ModulePalette } from './ModulePalette';
 import { PRIORITY_TONES, STATUS_TONES, statusText } from './spk-format';
+import { SavePresetPanel } from './SavePresetPanel';
 import { latestRejection, RejectionNote } from './SpkRejected';
+import { StartFromPresetDialog } from './StartFromPresetDialog';
 import { newStep, StepComposer } from './StepComposer';
+
+/** REQ-REG-005, DEC-149: the sentence of a preset no longer offered (409). */
+const PRESET_NOT_OFFERED = 'This preset is no longer offered.';
+const PRESET_STALE =
+  'This preset has a newer version or does not exist: open it again from SPK presets.';
+
+/** "2 steps from Brake job v2; step 3 Part Purchase left out" (the composer's live region). */
+const startedText = (
+  preset: SpkPreset,
+  count: number,
+  leftOut: { stepNo: number; name: string }[],
+) =>
+  `${count} ${count === 1 ? 'step' : 'steps'} from ${preset.name} v${preset.version}` +
+  (leftOut.length
+    ? `; ${leftOut.map((step) => `step ${step.stepNo} ${step.name}`).join(', ')} left out`
+    : '');
 
 const newKey = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -71,22 +93,29 @@ const stepsOf = (spk: Spk): ComposerStep[] =>
     details: step.details,
   }));
 
+/** `from: 'presets'`: opened from SPK presets, where Cancel returns (C-12, DEC-163). */
+type From = { from?: 'presets' };
 type Mode =
-  | { kind: 'new'; vehicleId: number | null }
+  /** `presetId`: Edit steps in Create SPK opened this preset (DEC-163). */
+  | ({ kind: 'new'; vehicleId: number | null; presetId?: number } & From)
   /** `saved`: the draft was just made by Save draft on /spk/new (C-15 shows Saved.). */
-  | { kind: 'edit'; id: number; saved?: boolean };
+  | ({ kind: 'edit'; id: number; saved?: boolean } & From);
 
 /**
  * REQ-SPK-001, REQ-SPK-002, REQ-SPK-013, REQ-SPK-015, T1, T2, T5: CreateSPK. TASK-207
  * (REQ-SPK-017, REQ-REG-001, REQ-REG-004): the Steps, the module palette and the live Checks;
- * Submit stays off while a check is an error. The preset buttons come with TASK-208.
+ * Submit stays off while a check is an error. TASK-208 (REQ-ENG-004, DEC-162, DEC-163): Start from
+ * preset and Save as preset in the Steps card header, from the preset list's allowedActions.
  */
 export function CreateSpk({
   api,
+  presets,
   mode,
   navigate,
 }: {
   api: SpksApi;
+  /** The SPK presets; without it the page shows no preset control. */
+  presets?: SpkPresetsApi;
   mode: Mode;
   navigate: (path: string) => void;
 }) {
@@ -106,21 +135,71 @@ export function CreateSpk({
   const [busy, setBusy] = useState(false);
   const [rejection, setRejection] = useState<SpkDetailApproval | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  // TASK-208: the preset list, the preset the steps were copied from, and the dialogs.
+  const [presetList, setPresetList] = useState<SpkPresetListResponse | null>(null);
+  const [presetId, setPresetId] = useState<number | null>(null);
+  const [presetName, setPresetName] = useState('');
+  const [starting, setStarting] = useState(false);
+  const [savingPreset, setSavingPreset] = useState(false);
+  const [presetMessage, setPresetMessage] = useState('');
+  // A replaced list is a new composer, so it does not announce the copied steps as added.
+  const [composerRun, setComposerRun] = useState(0);
+  const focusSteps = useRef(false);
   const guard = useLeaveGuard();
   const { setDirty, leave } = guard;
   const editId = mode.kind === 'edit' ? mode.id : null;
+  const openPreset = mode.kind === 'new' ? (mode.presetId ?? null) : null;
+  const fromPresets = mode.from === 'presets';
+  const backTo = fromPresets ? '/settings/spk-presets' : '/spk';
+
+  /** DEC-162 (5): the preset's offered steps replace the form's; title and category fill empty. */
+  const applyPreset = (preset: SpkPreset, modules: SpkFormOptionsResponse['modules']) => {
+    const { steps: copied, leftOut } = startFromPreset(preset, modules);
+    setSteps(copied);
+    setDraft((current) => ({
+      ...current,
+      title: current.title.trim() === '' ? preset.name : current.title,
+      category: current.category === '' ? preset.category : current.category,
+      requiresDowntime: preset.requiresDowntime,
+    }));
+    // REQ-REG-005: an inactive preset (Edit steps on it) copies its steps but is not referenced.
+    setPresetId(preset.status === 'Active' ? preset.id : null);
+    setComposerRun((run) => run + 1);
+    setDirty(true);
+    setSaved(false);
+    setPresetMessage(startedText(preset, copied.length, leftOut));
+    focusSteps.current = true;
+  };
+
+  useEffect(() => {
+    if (!focusSteps.current) return;
+    focusSteps.current = false;
+    document.getElementById('steps-title')?.focus();
+  });
 
   useEffect(() => {
     void (async () => {
       const list = await api.options();
       if (!list.ok) return setLoadError(list.message);
       setOptions(list.data);
+      // TASK-208: an actor who may not read the presets sees no preset control.
+      const named = presets ? await presets.list() : null;
+      if (named?.ok) setPresetList(named.data);
+      if (openPreset !== null) {
+        const preset = named?.ok ? named.data.presets.find((p) => p.id === openPreset) : undefined;
+        if (!preset) setError(PRESET_STALE);
+        else {
+          applyPreset(preset, list.data.modules);
+          setPresetName(preset.name);
+        }
+      }
       if (editId === null) return undefined;
       const one = await api.get(editId);
       if (!one.ok) return setLoadError(one.message);
       setSpk(one.data.spk);
       setDraft(draftOf(one.data.spk));
       setSteps(stepsOf(one.data.spk));
+      setPresetId(one.data.spk.presetId);
       // DEC-129: a Rejected SPK shows the latest rejection note above the form.
       if (one.data.spk.status === 'Rejected') {
         const detail = await api.getDetail(editId);
@@ -128,7 +207,8 @@ export function CreateSpk({
       }
       return undefined;
     })();
-  }, [api, editId]);
+    // applyPreset only sets state; the load runs once per page.
+  }, [api, presets, editId, openPreset]);
 
   const head = (
     <PageHead
@@ -196,6 +276,7 @@ export function CreateSpk({
       requiresDowntime: draft.requiresDowntime,
       description: draft.description,
       steps,
+      presetId,
     });
 
   /** The SPK as the server answered it is what the form shows again. */
@@ -203,7 +284,14 @@ export function CreateSpk({
     setSpk(saved);
     setDraft(draftOf(saved));
     setSteps(stepsOf(saved));
+    setPresetId(saved.presetId);
     setDirty(false);
+  };
+
+  /** REQ-REG-005: a preset no longer offered is dropped, so the next save works with the steps. */
+  const refuse = (outcome: { status: number; message: string }) => {
+    if (outcome.status === 409 && outcome.message === PRESET_NOT_OFFERED) setPresetId(null);
+    setError(outcome.message);
   };
 
   /** C-15: a new SPK becomes a Draft and the page follows it; a draft saves at its version. */
@@ -218,12 +306,14 @@ export function CreateSpk({
       ? await api.update(spk.id, { ...parsed.data, version: spk.version }, key)
       : await api.create(parsed.data, key);
     if (!outcome.ok) {
-      setError(outcome.message);
+      refuse(outcome);
       return null;
     }
     attempt.current = null;
     show(outcome.data.spk);
-    if (!spk && follow) navigate(`/spk/${outcome.data.spk.id}/edit?saved=1`);
+    if (!spk && follow) {
+      navigate(`/spk/${outcome.data.spk.id}/edit?saved=1${fromPresets ? '&from=presets' : ''}`);
+    }
     return outcome.data.spk;
   };
 
@@ -258,7 +348,7 @@ export function CreateSpk({
         attempt.current = null;
         show(outcome.data.spk);
         if (!spk) navigate(`/spk/${current.id}/edit`);
-      } else setError(outcome.message);
+      } else refuse(outcome);
     }
     setBusy(false);
   };
@@ -374,13 +464,31 @@ export function CreateSpk({
             </Field>
           </div>
           <section className="card white compose-steps" aria-labelledby="steps-title">
-            <h3 id="steps-title">
-              <span className="circle-ic">
-                <Icon name="route" size={18} />
-              </span>
-              Steps
-            </h3>
+            <div className="steps-head">
+              <h3 id="steps-title" tabIndex={-1}>
+                <span className="circle-ic">
+                  <Icon name="route" size={18} />
+                </span>
+                Steps
+              </h3>
+              <span className="grow" />
+              {/* DEC-163: the preset buttons sit only here, never in the page head. */}
+              {presetList && editable && (
+                <Button variant="ghost" onClick={() => setStarting(true)}>
+                  Start from preset
+                </Button>
+              )}
+              {presetList?.allowedActions.includes('create') && (
+                <Button variant="ghost" onClick={() => setSavingPreset(true)}>
+                  Save as preset
+                </Button>
+              )}
+            </div>
+            <p className="sr-only" aria-live="polite" data-testid="preset-live">
+              {presetMessage}
+            </p>
             <StepComposer
+              key={composerRun}
               steps={steps}
               modules={options.modules}
               readOnly={!editable}
@@ -406,7 +514,7 @@ export function CreateSpk({
           </p>
         )}
         <span className="grow" />
-        <Button disabled={busy} onClick={() => leave(() => navigate('/spk'))}>
+        <Button disabled={busy} onClick={() => leave(() => navigate(backTo))}>
           Cancel
         </Button>
         {spk?.allowedActions.includes('cancel') && (
@@ -430,6 +538,36 @@ export function CreateSpk({
         )}
       </div>
       {guard.dialog}
+      {starting && presetList && (
+        <StartFromPresetDialog
+          presets={presetList.presets}
+          modules={options.modules}
+          stepCount={steps.length}
+          onClose={() => setStarting(false)}
+          onReplace={(preset) => {
+            setStarting(false);
+            setError(null);
+            applyPreset(preset, options.modules);
+          }}
+        />
+      )}
+      {savingPreset && presets && presetList && (
+        <SavePresetPanel
+          api={presets}
+          presets={presetList.presets}
+          initialName={presetName}
+          category={draft.category}
+          requiresDowntime={draft.requiresDowntime}
+          steps={steps}
+          onClose={() => setSavingPreset(false)}
+          onSaved={() =>
+            void (async () => {
+              const named = await presets.list();
+              if (named.ok) setPresetList(named.data);
+            })()
+          }
+        />
+      )}
       {cancelling && spk && (
         <CancelSpkDialog
           api={api}

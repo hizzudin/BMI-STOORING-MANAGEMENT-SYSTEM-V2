@@ -26,6 +26,8 @@ describe('TASK-215 Settings home (REQ-REG-008, DEC-150, DEC-151)', () => {
   it('REQ-REG-008 DEC-151 without registry.manage there is no Modules card', () => {
     renderWith(['masterdata.manage']);
     expect(screen.queryByRole('link', { name: 'Modules' })).toBeNull();
+    // TASK-208 (DEC-163): SPK presets also needs registry.manage.
+    expect(screen.queryByRole('link', { name: 'SPK presets' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Vendors' })).toBeTruthy();
   });
 });

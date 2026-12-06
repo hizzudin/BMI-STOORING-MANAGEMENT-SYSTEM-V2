@@ -18,7 +18,13 @@ const GROUPS: { title: string; items: SettingsItem[] }[] = [
   {
     title: 'Surat Perintah Kerja',
     items: [
-      { label: 'SPK presets', href: '/settings/spk-presets', icon: 'spk' },
+      // TASK-208 (DEC-162, DEC-163): SPK presets, for holders of registry.manage.
+      {
+        label: 'SPK presets',
+        href: '/settings/spk-presets',
+        icon: 'spk',
+        needs: 'registry.manage',
+      },
       // REQ-REG-008, DEC-150: the module registry, for holders of registry.manage.
       { label: 'Modules', href: '/settings/modules', icon: 'box', needs: 'registry.manage' },
       { label: 'PM packages', href: '/settings/pm-packages', icon: 'schedule' },

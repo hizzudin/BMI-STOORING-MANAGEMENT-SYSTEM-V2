@@ -1,6 +1,6 @@
 # TASK-207 Step composer in Create SPK
 
-REQ-SPK-004, REQ-SPK-017, REQ-REG-001, REQ-REG-004; AC-SPK-003, AC-REG-001, AC-REG-002, AC-REG-004; DEC-65, DEC-85, DEC-149, DEC-159, DEC-160; FLW-PLN-01.
+REQ-SPK-004, REQ-SPK-017, REQ-REG-001, REQ-REG-004; AC-SPK-003, AC-REG-001, AC-REG-002, AC-REG-004; DEC-65, DEC-85, DEC-149, DEC-159, DEC-160, DEC-161; FLW-PLN-01.
 
 Branch `feat/phase2-task207-step-composer`. Design note `specs/design.md` §5.31. Plan `docs/superpowers/plans/2026-12-06-task207-step-composer.md`.
 
@@ -14,6 +14,14 @@ DEC-159 (v2.71). The owner chose the recommendation each time:
 - **Step card:** the step card keeps the artboard's summary row; under it the card shows the executor roles, Verified by, Optional and the module's fields. The artboard was corrected (f1e4ad7).
 
 DEC-160 (v2.72): the owner accepted every finding of the ADR-0002 review (below).
+
+DEC-161 (v2.73) came at the PR gate. Instead of "Ya, buat PR" the owner asked that the step card drag from the moment a module is added and to reorder, with animated feedback while dragging:
+- the whole summary row of a card drags, not only the handle;
+- the drop zones show as soon as a palette row or a card starts to drag;
+- the dragged card lifts and fades, the zone under the pointer opens and is highlighted, a landed step settles in;
+- `prefers-reduced-motion` removes the motion and keeps the states.
+
+The decision was committed (2db9b12) before its code (5adee1d).
 
 ## ADR-0002 review (critical tier, §8.4)
 
@@ -46,6 +54,7 @@ The plan was executed inline (superpowers:executing-plans), with a ledger line f
 | 1a17be4 | Web: StepComposer, StepCard, ModulePalette, ChecksPanel in Create SPK; Idempotency-Keys |
 | 690e11d | Final review fixes |
 | c6b3df9 | QA fix: role pills on the step row, a plain roles row |
+| 2db9b12, 5adee1d | DEC-161: drag by the whole card, animated drag feedback |
 
 ## TDD (RED, then GREEN)
 
@@ -60,10 +69,11 @@ The plan was executed inline (superpowers:executing-plans), with a ledger line f
 | Web `step-composer.test.tsx`, `create-spk.test.tsx` | composer missing; Submit enabled without a step | 79 passed (components/spk), 355 (web, before the review fixes) |
 | E2E `create-spk.spec.ts` FLW-PLN-01 | failed at Save draft (no Idempotency-Key) | 2 passed |
 | Final review fixes and QA fix | 6 and 1 tests failed first | passed |
+| DEC-161 `step-composer.test.tsx` (whole row drags, `is-dragging`, `is-over`, `is-new`, palette drag shows the zones) | 3 failed | components/spk 82, web 361 |
 
 ## Gates (WORKFLOW_STANDARDS §4)
 
-- **E2E:** create-spk, FLW-PLN-03, spk-list and FLW-APR-01: 8 passed. After the review fixes, create-spk and FLW-PLN-03: 4 passed.
+- **E2E:** create-spk, FLW-PLN-03, spk-list and FLW-APR-01: 8 passed. After the review fixes, and again after DEC-161, create-spk and FLW-PLN-03: 4 passed.
 - **Integration, full local run (TZ=UTC):** 494 passed, 7 failed and 1 skipped. The 7 failures are the known local-only list:
   - BR-10;
   - NFR-14;
@@ -88,6 +98,7 @@ The plan was executed inline (superpowers:executing-plans), with a ledger line f
 | CreateSPK step cards | Handle, number, icon, name, Move up, Move down, Remove; details card with Executor roles, Verified by, Optional | Drift: no role pill on the summary row, and the roles fieldset showed the browser box. Fixed test first (c6b3df9) and rechecked |
 | Checks | Vehicle, at least one step, executor role, details; unticking the only role shows "Step 1 has no executor role." in red and Submit stays off | Match |
 | Regression | The header fields, Save draft, Submit, Cancel SPK and the rejected flow | Covered by the E2E specs above |
+| DEC-161 drag | A drag of step 1 dispatched from the page (inspection only): the card faded and lifted, three zones showed, the zone after step 2 opened (22 px) and tinted; the drop moved the step, it settled in and the zones closed; "Dummy step moved to step 2 of 2." | Match |
 
 The icon buttons use the kit's round `.icon-btn` (ruling).
 

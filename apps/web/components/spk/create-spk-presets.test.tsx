@@ -263,6 +263,32 @@ describe('Create SPK with presets (TASK-208, REQ-ENG-004, REQ-REG-003, DEC-162, 
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('C-14 closing Start from preset or Save as preset returns focus to its button', async () => {
+    await show(spksWith(), presetsWith(), { kind: 'new', vehicleId: 7 });
+    await click('Start from preset');
+    await click('Cancel', startDialog());
+    expect(document.activeElement?.textContent).toBe('Start from preset');
+    await click('Save as preset');
+    fireEvent.keyDown(savePanel(), { key: 'Escape' });
+    expect(document.activeElement?.textContent).toBe('Save as preset');
+  });
+
+  it('DEC-149 two steps left out are named together', async () => {
+    const twoOut: SpkPreset = {
+      ...tyre,
+      id: 31,
+      steps: [...tyre.steps, { ...composed('Retired'), sequenceNo: 3 }],
+    };
+    await show(spksWith(), presetsWith({ list: vi.fn(() => ok({ ...list, presets: [twoOut] })) }), {
+      kind: 'new',
+      vehicleId: 7,
+    });
+    await click('Start from preset');
+    expect(startDialog().textContent).toContain(
+      'Step 2 Part Purchase, Step 3 Part Purchase are left out: their modules are no longer offered.',
+    );
+  });
+
   it('DEC-162 (6) Save as preset is refused without a category', async () => {
     const presets = presetsWith();
     await show(spksWith(), presets, { kind: 'new', vehicleId: 7 });

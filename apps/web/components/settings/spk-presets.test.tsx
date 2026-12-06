@@ -205,6 +205,43 @@ describe('SettingsSPKPresets (TASK-208, REQ-REG-003, DEC-162, DEC-163)', () => {
     expect(within(dialog).getByLabelText('Name').getAttribute('aria-describedby')).toBe(alert.id);
   });
 
+  it('NFR-03 a 409 on Rename reloads the page, so the next try sends the fresh name', async () => {
+    const list = vi
+      .fn()
+      .mockReturnValueOnce(ok(page))
+      .mockReturnValue(ok({ ...page, presets: [{ ...brake, name: 'Brake job B' }, clutch] }));
+    const api = apiWith({
+      list,
+      rename: vi.fn(() => refused(409, 'Someone changed this record. Open it again.')),
+    });
+    await open(api);
+    await click(within(panel()).getByRole('button', { name: 'Rename' }));
+    const dialog = screen.getByRole('dialog', { name: 'Rename Brake job' });
+    await click(within(dialog).getByRole('button', { name: 'Rename' }));
+    expect(within(dialog).getByRole('alert').textContent).toBe(
+      'Someone changed this record. Open it again.',
+    );
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(row(/^Brake job B/)).toBeTruthy();
+  });
+
+  it('NFR-03 a 409 on Deactivate shows its sentence and reloads the page', async () => {
+    const api = apiWith({
+      deactivate: vi.fn(() => refused(409, 'Someone changed this record. Open it again.')),
+    });
+    await open(api);
+    await click(within(panel()).getByRole('button', { name: 'Deactivate' }));
+    await click(
+      within(screen.getByRole('dialog', { name: 'Deactivate Brake job?' })).getByRole('button', {
+        name: 'Deactivate',
+      }),
+    );
+    expect(within(panel()).getByRole('alert').textContent).toBe(
+      'Someone changed this record. Open it again.',
+    );
+    expect(api.list).toHaveBeenCalledTimes(2);
+  });
+
   it('C-32 Deactivate asks first, then shows the preset Inactive', async () => {
     const api = apiWith();
     await open(api);

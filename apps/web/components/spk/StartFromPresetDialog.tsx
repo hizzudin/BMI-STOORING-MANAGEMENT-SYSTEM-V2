@@ -84,7 +84,9 @@ export function StartFromPresetDialog({
             <Icon name="lock" size={18} />
             <div id={leftOutId}>
               {leftOut.map((step) => `Step ${step.stepNo} ${step.name}`).join(', ')}{' '}
-              {leftOut.length === 1 ? 'is' : 'are'} left out: its module is no longer offered.
+              {leftOut.length === 1
+                ? 'is left out: its module is no longer offered.'
+                : 'are left out: their modules are no longer offered.'}
             </div>
           </div>
         )}

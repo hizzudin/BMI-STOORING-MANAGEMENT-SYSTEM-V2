@@ -145,6 +145,9 @@ export function CreateSpk({
   // A replaced list is a new composer, so it does not announce the copied steps as added.
   const [composerRun, setComposerRun] = useState(0);
   const focusSteps = useRef(false);
+  // C-14: a closed preset dialog gives focus back to the button that opened it.
+  const startRef = useRef<HTMLButtonElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
   const guard = useLeaveGuard();
   const { setDirty, leave } = guard;
   const editId = mode.kind === 'edit' ? mode.id : null;
@@ -474,12 +477,12 @@ export function CreateSpk({
               <span className="grow" />
               {/* DEC-163: the preset buttons sit only here, never in the page head. */}
               {presetList && editable && (
-                <Button variant="ghost" onClick={() => setStarting(true)}>
+                <Button ref={startRef} variant="ghost" onClick={() => setStarting(true)}>
                   Start from preset
                 </Button>
               )}
               {presetList?.allowedActions.includes('create') && (
-                <Button variant="ghost" onClick={() => setSavingPreset(true)}>
+                <Button ref={saveRef} variant="ghost" onClick={() => setSavingPreset(true)}>
                   Save as preset
                 </Button>
               )}
@@ -543,7 +546,10 @@ export function CreateSpk({
           presets={presetList.presets}
           modules={options.modules}
           stepCount={steps.length}
-          onClose={() => setStarting(false)}
+          onClose={() => {
+            setStarting(false);
+            startRef.current?.focus();
+          }}
           onReplace={(preset) => {
             setStarting(false);
             setError(null);
@@ -559,7 +565,10 @@ export function CreateSpk({
           category={draft.category}
           requiresDowntime={draft.requiresDowntime}
           steps={steps}
-          onClose={() => setSavingPreset(false)}
+          onClose={() => {
+            setSavingPreset(false);
+            saveRef.current?.focus();
+          }}
           onSaved={() =>
             void (async () => {
               const named = await presets.list();

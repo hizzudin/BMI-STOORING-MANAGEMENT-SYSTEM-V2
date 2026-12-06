@@ -309,6 +309,17 @@ describe('TASK-208 SPK presets (REQ-REG-003, DEC-162, DEC-163)', () => {
     expect(cleared.presetId).toBeNull();
   });
 
+  it('DEC-163 Submit with no presetId keeps the stored preset', async () => {
+    const v1 = await save(unique('Submit'));
+    const draft = await spkOf(await createSpk([step()], v1.id));
+    const submitted = await call('planner', 'POST', `/spks/${draft.id}/submit`, {
+      ...spkFields([step()]),
+      version: draft.version,
+    });
+    expect(submitted.status, await submitted.clone().text()).toBe(200);
+    expect((await spkOf(submitted)).presetId).toBe(v1.id);
+  });
+
   it('DEC-163 an older version of a family that is active again is accepted', async () => {
     const name = unique('Again');
     const v1 = await save(name);
@@ -441,15 +452,18 @@ describe('TASK-208 SPK presets (REQ-REG-003, DEC-162, DEC-163)', () => {
   it('DEC-131 the audit records sit in Settings and name the preset by its name and version', async () => {
     const name = unique('Audit');
     const v1 = await save(name);
-    const { rows } = await testPool().query<{ action: string }>(
-      `SELECT action FROM audit_logs WHERE entity = 'spk_preset' AND entity_id = $1`,
+    const { rows } = await testPool().query<{ id: string; action: string }>(
+      `SELECT id, action FROM audit_logs WHERE entity = 'spk_preset' AND entity_id = $1`,
       [v1.id],
     );
     expect(rows.map((r) => r.action)).toEqual(['create']);
-    const response = await call('admin', 'GET', '/audit-logs?area=Settings', undefined, null);
+    // The record itself, not the list: the list's date window follows the clock.
+    const response = await call('admin', 'GET', `/audit-logs/${rows[0]?.id}`, undefined, null);
     const text = await response.text();
     expect(response.status, text).toBe(200);
-    expect(text).toContain(`${name} v1`);
+    const { item } = JSON.parse(text) as { item: { area: string; record: string } };
+    expect(item.area).toBe('Settings');
+    expect(item.record).toBe(`${name} v1`);
   });
 });
 
@@ -524,10 +538,12 @@ describe('TASK-208 races on real transactions (DEC-163)', () => {
     expect(await storedPresetOfType(type.id)).toBe((await presetOf(response)).id);
   });
 
-  it('DEC-163 B2 a preset save first, then a document type picking the older version: the type ends on the newest', async () => {
+  it('DEC-163 B2 a preset save first, then a save of a document type already naming it: no deadlock, the type ends on the newest', async () => {
     const name = unique('OrderB');
     const v1 = await save(name);
-    const type = await typeOf(await createType(null));
+    // The type already names v1, so the holder's moveReferences UPDATE needs the type row: with the
+    // preset hold after the type row lock this would deadlock (review I1).
+    const type = await typeOf(await createType(v1.id));
     const held = await holder();
     const v2 = await insertVersionUnderLock(held.client, name);
     const pending = updateType(type, v1.id);

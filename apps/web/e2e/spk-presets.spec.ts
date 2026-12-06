@@ -11,7 +11,7 @@ const savePanel = (page: Page) => page.getByRole('dialog', { name: 'Save as pres
 const presetRow = (page: Page, name: string) => page.getByRole('row').filter({ hasText: name });
 
 test.describe('SPK presets', () => {
-  test('FLW-PLN-08 REQ-REG-003 REQ-ENG-004 AC-ENG-003 versions, rename, start from preset, deactivate', async ({
+  test('FLW-PLN-08 REQ-REG-003 REQ-ENG-004 versions, rename, start from preset, deactivate', async ({
     page,
     request,
     browser,
@@ -67,7 +67,7 @@ test.describe('SPK presets', () => {
     await rename.getByRole('button', { name: 'Rename' }).click();
     await expect(presetRow(page, renamed)).toContainText('v2');
 
-    // A new SPK from the preset, saved as a draft (AC-ENG-003: it keeps its own steps).
+    // A new SPK from the preset, saved as a draft with its own copy of the steps.
     await page.goto(`/spk/new?vehicle=${vehicleId}`);
     await page.getByLabel('Title').fill(`From preset ${run}`);
     await page.getByRole('button', { name: 'Start from preset' }).click();

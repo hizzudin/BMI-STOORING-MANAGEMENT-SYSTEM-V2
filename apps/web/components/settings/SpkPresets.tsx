@@ -129,7 +129,11 @@ export function SpkPresets({ api }: { api: SpkPresetsApi }) {
     if (!current) return null;
     const body = { name, currentName: current.name };
     const outcome = await api.rename(current.id, body, keyFor(JSON.stringify(['rename', body])));
-    if (!outcome.ok) return outcome.message;
+    if (!outcome.ok) {
+      // NFR-03: a changed preset is shown again, so the next try sends its fresh name.
+      if (outcome.status === 409) await load(current.id);
+      return outcome.message;
+    }
     attempt.current = null;
     setRenaming(false);
     await load(current.id);
@@ -144,7 +148,11 @@ export function SpkPresets({ api }: { api: SpkPresetsApi }) {
       current.id,
       keyFor(JSON.stringify(['deactivate', current.id])),
     );
-    if (!outcome.ok) return setError(outcome.message);
+    if (!outcome.ok) {
+      setError(outcome.message);
+      if (outcome.status === 409) await load(current.id);
+      return undefined;
+    }
     attempt.current = null;
     await load(current.id);
     return undefined;

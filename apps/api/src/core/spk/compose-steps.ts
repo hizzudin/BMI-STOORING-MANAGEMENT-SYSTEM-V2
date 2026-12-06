@@ -43,7 +43,7 @@ const filled = (values: Readonly<Record<string, StepValue>>): Record<string, Ste
  */
 export async function composeSteps(
   modules: ModuleUseGateway,
-  catalog: ModuleCatalog,
+  catalog: Pick<ModuleCatalog, 'isImplemented'>,
   steps: readonly ComposerStep[],
   saved: readonly ComposerStep[],
 ): Promise<{ steps: ComposerStep[]; rows: StoredModuleRow[] }> {

@@ -10,6 +10,7 @@ import {
 import { useId, useState, type DragEvent } from 'react';
 import { roleLabel } from '../access/UsersRoles';
 import { Icon } from '../kit/Icon';
+import { StatusPill } from '../kit/StatusPill';
 import { ModuleIcon } from './ModulePalette';
 
 type Values = Record<string, StepValue>;
@@ -196,6 +197,14 @@ export function StepCard({
             {name}
           </h4>
         </div>
+        {/* DEC-159 (4): the summary row names the chosen executor roles, as on the artboard. */}
+        <span className="step-role-pills" data-testid="step-roles">
+          {step.executorRoles.map((role) => (
+            <StatusPill key={role} tone="info">
+              {roleLabel(role)}
+            </StatusPill>
+          ))}
+        </span>
         {!readOnly && (
           <>
             <button

@@ -204,10 +204,13 @@ describe('TASK-207 the step composer (REQ-SPK-017, REQ-REG-001, AC-REG-004)', ()
     expect(roles.tagName).toBe('FIELDSET');
     const mechanic = within(roles).getByRole('checkbox', { name: 'Mechanic' }) as HTMLInputElement;
     expect(mechanic.checked).toBe(true);
+    // DEC-159 (4): the summary row names the chosen roles, as on the artboard.
+    expect(screen.getByTestId('step-roles').textContent).toBe('MechanicField Coordinator');
     await press(mechanic);
     expect(onChange).toHaveBeenLastCalledWith([
       expect.objectContaining({ executorRoles: ['Field_Coordinator'] }),
     ]);
+    expect(screen.getByTestId('step-roles').textContent).toBe('Field Coordinator');
     fireEvent.change(screen.getByLabelText('Verified by'), { target: { value: 'System_Admin' } });
     expect(onChange).toHaveBeenLastCalledWith([
       expect.objectContaining({ verifierRole: 'System_Admin' }),

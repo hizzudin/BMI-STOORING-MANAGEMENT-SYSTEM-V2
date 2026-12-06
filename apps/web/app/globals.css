@@ -1290,7 +1290,21 @@ textarea:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 8px 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.step-roles legend {
+  float: left;
+  padding: 0;
+  margin-right: 6px;
+}
+.step-role-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .step-fields {
   display: grid;

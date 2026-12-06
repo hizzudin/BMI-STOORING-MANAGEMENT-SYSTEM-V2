@@ -15,7 +15,7 @@ import { Icon } from '../kit/Icon';
 import { Refusal } from '../kit/SidePanel';
 import { StatusPill } from '../kit/StatusPill';
 import { PageHead } from '../shell/AppShell';
-import { PmPackageForm, type SaveRefusal } from './PmPackageForm';
+import { PmPackageForm, type PmField, type SaveRefusal } from './PmPackageForm';
 
 const newKey = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -31,6 +31,16 @@ const presetText = (pkg: PmPackage) =>
   pkg.preset
     ? `${pkg.preset.name} v${pkg.preset.version}${pkg.preset.active ? '' : ' (inactive)'}`
     : 'None';
+
+/** DEC-165 S7: a server 400 names its field, so the sentence sits under the control. */
+const fieldOfMessage = (message: string): PmField | undefined => {
+  if (message.includes('code')) return 'code';
+  if (message.includes('preset')) return 'preset';
+  if (message.includes('vehicle class')) return 'class';
+  if (message.includes('Towed class') || message.includes('interval in km')) return 'km';
+  if (message.includes('interval in days')) return 'days';
+  return undefined;
+};
 
 /**
  * SettingsPMPackages (TASK-209, REQ-REG-007, DEC-70, DEC-164, DEC-165): packages per vehicle class,
@@ -48,6 +58,7 @@ export function PmPackages({ api }: { api: PmPackagesApi }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState('');
   const editRef = useRef<HTMLButtonElement>(null);
+  const newRef = useRef<HTMLButtonElement>(null);
   const attempt = useRef<{ what: string; key: string } | null>(null);
   const keyFor = (what: string) => {
     if (attempt.current?.what !== what) attempt.current = { what, key: newKey() };
@@ -55,9 +66,12 @@ export function PmPackages({ api }: { api: PmPackagesApi }) {
   };
 
   const load = useCallback(
-    async (select?: number) => {
+    async (select?: number): Promise<PmPackageListResponse | null> => {
       const outcome = await api.list();
-      if (!outcome.ok) return setLoadError(outcome.message);
+      if (!outcome.ok) {
+        setLoadError(outcome.message);
+        return null;
+      }
       setPage(outcome.data);
       setSelected((current) => {
         const wanted = select ?? current;
@@ -66,7 +80,7 @@ export function PmPackages({ api }: { api: PmPackagesApi }) {
           ? (wanted ?? null)
           : (packages[0]?.id ?? null);
       });
-      return undefined;
+      return outcome.data;
     },
     [api],
   );
@@ -86,6 +100,7 @@ export function PmPackages({ api }: { api: PmPackagesApi }) {
           </a>
           {page?.allowedActions.includes('create') && (
             <Button
+              ref={newRef}
               variant="primary"
               onClick={() => {
                 setError(null);
@@ -143,16 +158,21 @@ export function PmPackages({ api }: { api: PmPackagesApi }) {
         await load(target?.id);
         return { message: outcome.message, field: 'preset' };
       }
-      // NFR-03: a stale page is reloaded, so the next try sends the fresh version.
-      if (outcome.status === 409) await load(target?.id);
-      return { message: outcome.message };
+      // NFR-03: a stale page is reloaded and the dialog resets to the saved record.
+      if (outcome.status === 409) {
+        const fresh = await load(target?.id);
+        const updated = fresh?.packages.find((one) => one.id === target?.id);
+        if (updated) setEditing(updated);
+        return { message: outcome.message };
+      }
+      return { message: outcome.message, field: fieldOfMessage(outcome.message) };
     }
     attempt.current = null;
     const stored = (outcome.data as { pmPackage: PmPackage }).pmPackage;
     setEditing(null);
     await load(stored.id);
     setSaved('Package saved.');
-    editRef.current?.focus();
+    requestAnimationFrame(() => (editRef.current ?? newRef.current)?.focus());
     return null;
   };
 

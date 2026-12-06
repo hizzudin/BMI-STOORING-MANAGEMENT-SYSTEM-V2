@@ -42,14 +42,14 @@ export const PmTaskSchema = z
   .max(200, { error: 'A task has at most 200 characters.' });
 
 const intervalKm = z
-  .number({ error: 'Enter the interval in km as a whole number.' })
-  .int({ error: 'Enter the interval in km as a whole number.' })
+  .number({ error: 'Enter the interval in km.' })
+  .int({ error: 'Enter the interval in km.' })
   .min(1, { error: 'The interval in km must be above 0.' })
   .nullable();
 
 const intervalDays = z
-  .number({ error: 'Enter the interval in days as a whole number.' })
-  .int({ error: 'Enter the interval in days as a whole number.' })
+  .number({ error: 'Enter the interval in days.' })
+  .int({ error: 'Enter the interval in days.' })
   .min(1, { error: 'The interval in days must be above 0.' });
 
 /**

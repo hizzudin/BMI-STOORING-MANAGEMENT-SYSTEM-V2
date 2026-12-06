@@ -18,6 +18,7 @@ import {
 
 const clock = FakeClock.atWib('2026-12-06 10:00');
 let engine: EngineApp;
+let vehicleId = 0;
 let poweredClass = 0;
 let towedClass = 0;
 let keys = 0;
@@ -99,7 +100,8 @@ beforeAll(async () => {
   for (const module of MODULES) await insertModuleRow(module.contract.row);
   await engine.account('planner', 'Planner');
   await engine.account('mechanic', 'Mechanic');
-  const vehicleId = await insertVehicle();
+  await engine.account('admin', 'System_Admin');
+  vehicleId = await insertVehicle();
   const { rows: powered } = await testPool().query<{ vehicle_class_id: string }>(
     'SELECT vehicle_class_id FROM vehicles WHERE id = $1',
     [vehicleId],
@@ -191,7 +193,8 @@ describe('TASK-209 PM packages (REQ-REG-007, REQ-REG-005, DEC-164, DEC-165)', ()
       nextKey(),
     );
     expect(on.status).toBe(200);
-    expect(await packageOf(on)).toMatchObject({ status: 'Active', version: 4 });
+    const active = await packageOf(on);
+    expect(active).toMatchObject({ status: 'Active', version: 4 });
 
     const { rows: audits } = await testPool().query<{
       action: string;
@@ -202,10 +205,64 @@ describe('TASK-209 PM packages (REQ-REG-007, REQ-REG-005, DEC-164, DEC-165)', ()
        WHERE entity = 'pm_package' AND entity_id = $1 ORDER BY id`,
       [before.id],
     );
-    expect(audits.map((row) => row.action)).toEqual(['create', 'update', 'deactivate', 'activate']);
+    expect(audits.map((row) => row.action).slice(0, 4)).toEqual([
+      'create',
+      'update',
+      'deactivate',
+      'activate',
+    ]);
     expect(audits[0]?.after.tasks).toEqual(['Engine oil and filter', 'Diesel filter']);
     expect(audits[1]?.before?.tasks).toEqual(['Engine oil and filter', 'Diesel filter']);
     expect(audits[1]?.after.tasks).toEqual(['Air filter']);
+
+    // DEC-165 S10: an interval change never rewrites the vehicle's schedule.
+    await testPool().query(
+      `INSERT INTO vehicle_pm_schedule
+         (vehicle_id, package_id, last_done_odometer, last_done_date, next_due_km, next_due_date)
+       VALUES ($1, $2, 0, '2026-01-01', $3, '2026-06-30')`,
+      [vehicleId, before.id, 20000],
+    );
+    const changed = await call(
+      'planner',
+      'PATCH',
+      `/pm-packages/${before.id}`,
+      {
+        code,
+        name: 'TH 30.000 km',
+        intervalKm: 30000,
+        intervalDays: 540,
+        tasks: ['Air filter'],
+        version: active.version,
+      },
+      nextKey(),
+    );
+    expect(changed.status).toBe(200);
+    const { rows: schedule } = await testPool().query<{
+      next_due_km: number;
+      next_due_date: string;
+    }>(
+      `SELECT next_due_km, to_char(next_due_date, 'YYYY-MM-DD') AS next_due_date
+       FROM vehicle_pm_schedule WHERE package_id = $1`,
+      [before.id],
+    );
+    expect(schedule[0]).toMatchObject({ next_due_km: 20000, next_due_date: '2026-06-30' });
+  });
+
+  it('REQ-IAM-007 NFR-02 the audit log names a PM package by its code in Settings', async () => {
+    const code = uniqueCode();
+    expect((await createPackage({ code })).status).toBe(201);
+    const response = await call(
+      'admin',
+      'GET',
+      '/audit-logs?area=Settings&from=2026-12-06&to=2026-12-07&pageSize=100',
+      undefined,
+      null,
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      items: { record: string; action: string }[];
+    };
+    expect(body.items.some((item) => item.record === code && item.action === 'create')).toBe(true);
   });
 
   it('DEC-164 the class decides the intervals, also from a raw request', async () => {
@@ -269,6 +326,11 @@ describe('TASK-209 PM packages (REQ-REG-007, REQ-REG-005, DEC-164, DEC-165)', ()
       createPackage({ code: raceCode.toUpperCase(), name: 'Race B' }),
     ]);
     expect([first.status, second.status].sort()).toEqual([201, 409]);
+    const { rows: codeCount } = await testPool().query<{ n: string }>(
+      'SELECT count(*)::text AS n FROM pm_packages WHERE lower(package_code) = lower($1)',
+      [raceCode],
+    );
+    expect(codeCount[0]?.n).toBe('1');
   });
 
   it('DEC-165 S6 a package follows the newest preset version; a preset deactivation keeps it and blocks a new pick', async () => {
@@ -298,6 +360,15 @@ describe('TASK-209 PM packages (REQ-REG-007, REQ-REG-005, DEC-164, DEC-165)', ()
       presetId: version2.id,
       preset: { id: version2.id, version: 2 },
     });
+    // DEC-165 S6/S10: the preset save audit records the moved package ids.
+    const { rows: presetAudits } = await testPool().query<{
+      after: { movedPmPackages?: number[] };
+    }>(
+      `SELECT after FROM audit_logs
+       WHERE entity = 'spk_preset' AND entity_id = $1 AND action = 'new_version'`,
+      [version2.id],
+    );
+    expect(presetAudits[0]?.after.movedPmPackages).toContain(pkg.id);
 
     const presets = (await (await call('planner', 'GET', '/spk-presets')).json()) as {
       presets: SpkPreset[];

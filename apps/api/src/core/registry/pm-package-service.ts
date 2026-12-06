@@ -120,12 +120,13 @@ export class PmPackageService {
       const before = await this.locked(gateways, id);
       assertAllowed(PM_PACKAGE_POLICIES, actor, before, 'edit');
       if (before.version !== request.version) throw new ConcurrentUpdateError();
+      // DEC-165: the preset is resolved before the interval and code checks, as the note orders them.
+      const presetId = await this.resolvePreset(gateways, held, before.presetId, request.presetId);
       const problem = pmIntervalProblem(before.unitKind, request.intervalKm, request.intervalDays);
       if (problem) throw new PmPackageInvalidError(problem);
       if (await gateways.pmPackages.codeTaken(before.vehicleClassId, request.code, id)) {
         throw new PmPackageCodeTakenError();
       }
-      const presetId = await this.resolvePreset(gateways, held, before.presetId, request.presetId);
       await gateways.pmPackages.update(
         id,
         {

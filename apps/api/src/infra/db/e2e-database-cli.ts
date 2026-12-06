@@ -111,17 +111,6 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
      VALUES ('E2e_Tow', 'E2E tow', 'Towed', $1)`,
     [towLayout[0]?.id],
   );
-  // TASK-209 (DEC-164): an active preset the PM package form can pick, with one dummy step.
-  const { rows: pmPreset } = await db.query<{ id: string }>(
-    `INSERT INTO spk_presets (name, category, requires_downtime, version, created_by, is_active)
-     VALUES ('E2E PM preset', 'PM', true, 1, $1, true) RETURNING id`,
-    [plannerId],
-  );
-  await db.query(
-    `INSERT INTO spk_preset_steps (preset_id, sequence_no, module, step_config, is_optional, executor_roles, verifier_role)
-     VALUES ($1, 1, 'Dummy', '{}', false, '{Mechanic}', 'Planner')`,
-    [pmPreset[0]?.id],
-  );
   const { rows: vehicle } = await db.query<{ id: string }>(
     `INSERT INTO vehicles (license_plate, vehicle_class_id, chassis_layout_id, current_odometer)
      VALUES ('B 1234 APR', $1, $2, 48210) RETURNING id`,

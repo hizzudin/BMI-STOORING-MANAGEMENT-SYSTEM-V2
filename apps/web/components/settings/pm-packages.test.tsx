@@ -286,9 +286,129 @@ describe('SettingsPMPackages (TASK-209, REQ-REG-007, DEC-164, DEC-165)', () => {
     await click(within(dialog).getAllByRole('button', { name: 'Move task up' })[1] as HTMLElement);
     expect((within(dialog).getByLabelText('Task 1') as HTMLInputElement).value).toBe('B');
     expect((within(dialog).getByLabelText('Task 2') as HTMLInputElement).value).toBe('A');
+    // Move keeps focus on the moved task's other button at the top edge.
+    expect(document.activeElement).toBe(
+      within(dialog).getAllByRole('button', { name: 'Move task down' })[0],
+    );
+    await click(
+      within(dialog).getAllByRole('button', { name: 'Move task down' })[0] as HTMLElement,
+    );
+    expect((within(dialog).getByLabelText('Task 1') as HTMLInputElement).value).toBe('A');
+    // The grip drags a task to another row.
+    const rows = Array.from(dialog.querySelectorAll('.pm-task')) as HTMLElement[];
+    const grips = within(dialog).getAllByTitle('Drag the task');
+    await act(async () => {
+      fireEvent.dragStart(grips[1] as HTMLElement, { dataTransfer: { effectAllowed: '' } });
+    });
+    await act(async () => {
+      fireEvent.dragOver(rows[0] as HTMLElement, { dataTransfer: {} });
+      fireEvent.drop(rows[0] as HTMLElement, { dataTransfer: {} });
+    });
+    expect((within(dialog).getByLabelText('Task 1') as HTMLInputElement).value).toBe('B');
     await click(within(dialog).getAllByRole('button', { name: 'Remove task' })[1] as HTMLElement);
     expect(within(dialog).getAllByLabelText(/^Task \d+$/)).toHaveLength(1);
     expect(textOf(within(dialog).getByRole('status'))).toContain('Task removed.');
+  });
+
+  it('DEC-165 S11 the dialog is modal and keeps Tab inside', async () => {
+    await open(apiWith());
+    await click(screen.getByRole('button', { name: 'New package' }));
+    const dialog = screen.getByRole('dialog', { name: 'New package' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    const save = within(dialog).getByRole('button', { name: 'Save package' });
+    save.focus();
+    await act(async () => {
+      fireEvent.keyDown(dialog, { key: 'Tab' });
+    });
+    expect(document.activeElement).toBe(within(dialog).getByLabelText('Package code'));
+    await act(async () => {
+      fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+    });
+    expect(document.activeElement).toBe(save);
+  });
+
+  it('DEC-165 S7 a blank code shows under its field and takes the focus', async () => {
+    await open(apiWith());
+    await click(screen.getByRole('button', { name: 'New package' }));
+    const dialog = screen.getByRole('dialog', { name: 'New package' });
+    await click(within(dialog).getByRole('button', { name: 'Save package' }));
+    const code = within(dialog).getByLabelText('Package code');
+    expect(code.getAttribute('aria-invalid')).toBe('true');
+    expect(textOf(within(dialog).getByRole('alert'))).toContain('Enter a package code.');
+    expect(document.activeElement).toBe(code);
+  });
+
+  it('DEC-165 S7 a preset that is no longer offered shows under the preset', async () => {
+    const api = apiWith({
+      update: vi.fn(() => refused(409, 'This preset is no longer offered.')),
+    });
+    await open(api);
+    await click(row('TH 10.000 km'));
+    await click(within(panel()).getByRole('button', { name: 'Edit package' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit package' });
+    await click(within(dialog).getByRole('button', { name: 'Save package' }));
+    const select = within(dialog).getByLabelText('SPK preset');
+    expect(select.getAttribute('aria-invalid')).toBe('true');
+    expect(textOf(within(dialog).getByRole('alert'))).toContain(
+      'This preset is no longer offered.',
+    );
+  });
+
+  it('NFR-01 a retry of a refused save sends the same Idempotency-Key', async () => {
+    const create = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false as const,
+        status: 409,
+        message: 'Another package of this class already has this code.',
+      })
+      .mockResolvedValueOnce({
+        ok: true as const,
+        data: { pmPackage: { ...active, id: 5, version: 1 } },
+      });
+    const api = apiWith({ create });
+    await open(api);
+    await click(screen.getByRole('button', { name: 'New package' }));
+    const dialog = screen.getByRole('dialog', { name: 'New package' });
+    await change(within(dialog).getByLabelText('Package code'), 'PM-9');
+    await change(within(dialog).getByLabelText('Name'), 'TH 50.000 km');
+    await change(within(dialog).getByLabelText('Vehicle class'), '1');
+    await change(within(dialog).getByLabelText('Interval in km'), '50000');
+    await change(within(dialog).getByLabelText('Interval in days'), '365');
+    await change(within(dialog).getByLabelText('Task 1'), 'Engine oil');
+    await click(within(dialog).getByRole('button', { name: 'Save package' }));
+    expect(textOf(within(dialog).getByRole('alert'))).toContain('already has this code');
+    await click(within(dialog).getByRole('button', { name: 'Save package' }));
+    expect(create).toHaveBeenCalledTimes(2);
+    expect((create.mock.calls[0] as [unknown, string])[1]).toBe(
+      (create.mock.calls[1] as [unknown, string])[1],
+    );
+  });
+
+  it('DEC-165 a successful save announces Package saved.', async () => {
+    await open(apiWith());
+    await click(screen.getByRole('button', { name: 'New package' }));
+    const dialog = screen.getByRole('dialog', { name: 'New package' });
+    await change(within(dialog).getByLabelText('Package code'), 'PM-7');
+    await change(within(dialog).getByLabelText('Name'), 'TH 70.000 km');
+    await change(within(dialog).getByLabelText('Vehicle class'), '1');
+    await change(within(dialog).getByLabelText('Interval in km'), '70000');
+    await change(within(dialog).getByLabelText('Interval in days'), '365');
+    await change(within(dialog).getByLabelText('Task 1'), 'Engine oil');
+    await click(within(dialog).getByRole('button', { name: 'Save package' }));
+    expect(screen.queryByRole('dialog', { name: 'New package' })).toBeNull();
+    expect(textOf(screen.getByRole('status'))).toContain('Package saved.');
+  });
+
+  it('DEC-164 C-07 a row is selected with Enter and carries aria-selected', async () => {
+    await open(apiWith());
+    const second = row('Pickup 10.000 km');
+    expect(second.getAttribute('aria-selected')).toBe('false');
+    await act(async () => {
+      fireEvent.keyDown(second, { key: 'Enter' });
+    });
+    expect(screen.getByRole('region', { name: 'PM package' })).toBeTruthy();
+    expect(row('Pickup 10.000 km').getAttribute('aria-selected')).toBe('true');
   });
 
   it('DEC-165 C-13 a dirty dialog asks before it closes', async () => {

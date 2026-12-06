@@ -258,6 +258,7 @@ export class RegistryService {
       tracksWorkTime: row.tracksWorkTime,
       isActive: row.isActive,
       sortOrder: row.sortOrder,
+      icon: row.icon,
       implemented,
       offered: implemented && row.isActive,
       version: row.version,

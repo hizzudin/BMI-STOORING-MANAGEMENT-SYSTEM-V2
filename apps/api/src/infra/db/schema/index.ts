@@ -324,6 +324,7 @@ export const assignmentModules = pgTable('assignment_modules', {
   tracksWorkTime: boolean('tracks_work_time').notNull().default(true),
   isActive: boolean('is_active').notNull().default(true),
   sortOrder: integer('sort_order').notNull().default(0),
+  icon: varchar('icon', { length: 40 }),
   version: integer('version').notNull().default(1),
 });
 

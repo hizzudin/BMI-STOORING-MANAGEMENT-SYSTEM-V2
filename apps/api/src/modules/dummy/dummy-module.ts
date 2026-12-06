@@ -20,5 +20,6 @@ export const dummyModule: ModuleContract = {
     tracksWorkTime: true,
     isActive: true,
     sortOrder: 0,
+    icon: null,
   },
 };

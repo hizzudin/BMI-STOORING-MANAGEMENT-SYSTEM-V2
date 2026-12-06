@@ -35,6 +35,7 @@ const row = (code: string, change: Partial<StoredModuleRow> = {}): StoredModuleR
   tracksWorkTime: true,
   isActive: true,
   sortOrder: 0,
+  icon: null,
   version: 1,
   ...change,
 });

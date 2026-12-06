@@ -34,6 +34,7 @@ const columns = {
   tracksWorkTime: assignmentModules.tracksWorkTime,
   isActive: assignmentModules.isActive,
   sortOrder: assignmentModules.sortOrder,
+  icon: assignmentModules.icon,
   version: assignmentModules.version,
 };
 
@@ -51,6 +52,7 @@ interface Selected {
   tracksWorkTime: boolean;
   isActive: boolean;
   sortOrder: number;
+  icon: string | null;
   version: number;
 }
 
@@ -73,6 +75,7 @@ function toRow(row: Selected): StoredModuleRow {
     tracksWorkTime: row.tracksWorkTime,
     isActive: row.isActive,
     sortOrder: row.sortOrder,
+    icon: row.icon,
     version: row.version,
   };
 }

@@ -13,6 +13,7 @@ import {
   TRIAL_TARGET_MESSAGE,
   trialDatabaseUrl,
 } from '../../../src/infra/db/trial/trial-target.js';
+import { dummyModule } from '../../../src/modules/dummy/dummy-module.js';
 import type { PlannerApprovalEndScheduler } from '../../../src/ports/planner-approval.js';
 import { testPool } from '../harness/database.js';
 import { seedRolePermissions } from '../harness/role-permissions.js';
@@ -171,6 +172,31 @@ describe('DEC-113 DEC-130 the trial seed', () => {
       body: JSON.stringify({ version: ((await submitted.json()) as SpkResponse).spk.version }),
     });
     expect(approved.status).toBe(200);
+  });
+
+  it('DEC-160 the trial holds the dummy row', async () => {
+    const { row } = dummyModule;
+    const { rows } = await testPool().query(
+      `SELECT name, ui_component, config_schema, creation_schema, executor_roles::text,
+         scope_rules, completion_section, cost_kind, tracks_work_time, is_active, icon
+       FROM assignment_modules WHERE code = $1`,
+      [row.code],
+    );
+    expect(rows).toEqual([
+      {
+        name: row.name,
+        ui_component: row.uiComponent,
+        config_schema: row.configSchema,
+        creation_schema: row.creationSchema,
+        executor_roles: `{${row.executorRoles.join(',')}}`,
+        scope_rules: row.scopeRules,
+        completion_section: row.completionSection,
+        cost_kind: row.costKind,
+        tracks_work_time: row.tracksWorkTime,
+        is_active: row.isActive,
+        icon: row.icon,
+      },
+    ]);
   });
 
   it('DEC-130 a database that already holds the trial is not seeded twice', async () => {

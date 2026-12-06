@@ -37,8 +37,8 @@ class NoScheduler implements PlannerApprovalEndScheduler {
 export async function insertModuleRow(row: ModuleRow): Promise<void> {
   await testPool().query(
     `INSERT INTO assignment_modules (code, name, ui_component, config_schema, creation_schema,
-       executor_roles, scope_rules, completion_section, cost_kind, tracks_work_time, is_active, sort_order)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+       executor_roles, scope_rules, completion_section, cost_kind, tracks_work_time, is_active, sort_order, icon)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
      ON CONFLICT (code) DO NOTHING`,
     [
       row.code,
@@ -53,6 +53,7 @@ export async function insertModuleRow(row: ModuleRow): Promise<void> {
       row.tracksWorkTime,
       row.isActive,
       row.sortOrder,
+      row.icon,
     ],
   );
 }
@@ -72,6 +73,7 @@ export function codelessRow(code: string, name: string, roles: Role[] = ['Mechan
     tracksWorkTime: true,
     isActive: true,
     sortOrder: 0,
+    icon: null,
   };
 }
 

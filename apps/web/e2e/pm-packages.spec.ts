@@ -58,7 +58,7 @@ test.describe('PM packages', () => {
     await page.getByRole('row').filter({ hasText: renamed }).click();
     await expect(
       page.getByRole('list', { name: 'Tasks' }).getByRole('listitem').first(),
-    ).toHaveText('Diesel filter');
+    ).toContainText('Diesel filter');
 
     // The class filter narrows the table.
     await page.getByLabel('Vehicle class').selectOption({ label: 'E2E tow' });
@@ -69,7 +69,9 @@ test.describe('PM packages', () => {
     // The preset's Used by list names the package.
     await page.goto('/settings/spk-presets');
     await page.getByRole('row').filter({ hasText: 'E2E PM preset' }).click();
-    await expect(page.getByText(`PM package ${renamed}`)).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'SPK preset' }).getByText(`PM package ${renamed}`),
+    ).toBeVisible();
 
     // Deactivate and activate the package.
     await page.goto('/settings/pm-packages');
@@ -96,3 +98,4 @@ test.describe('PM packages', () => {
     );
   });
 });
+

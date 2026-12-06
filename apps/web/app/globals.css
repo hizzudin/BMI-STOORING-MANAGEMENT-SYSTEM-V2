@@ -1813,3 +1813,36 @@ textarea:focus-visible {
   margin: 0 0 12px;
   font-size: 17px;
 }
+
+/* PM packages (TASK-209, DEC-164, DEC-165): the package dialog and its ordered task list. */
+.pm-dialog {
+  width: min(680px, 100%);
+}
+.pm-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pm-task {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-field);
+  background: var(--frost);
+}
+.pm-task .grip {
+  color: var(--border-strong);
+  letter-spacing: -2px;
+  cursor: grab;
+  user-select: none;
+}
+.pm-task .num {
+  width: 20px;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+.pm-task .input {
+  flex: 1;
+  min-width: 0;
+}

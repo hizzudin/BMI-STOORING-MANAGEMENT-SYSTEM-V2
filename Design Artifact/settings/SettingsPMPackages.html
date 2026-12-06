@@ -6,10 +6,77 @@
 <title>PM packages · BMI Stooring System</title>
 <link rel="stylesheet" href="../_kit/bmi.css">
 <script src="../_kit/kit.js"></script>
+<style>
+/* TASK-209, DEC-164: the selected package's tasks, and the drag cue of the task list */
+.tasks{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.task{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:14px;background:var(--frost)}
+.task .num{width:24px;color:var(--muted);font-variant-numeric:tabular-nums}
+.task .grip{color:var(--line-strong);letter-spacing:-2px;cursor:grab;user-select:none}
+</style>
 </head>
 <body data-nav="settings" data-roles="Planner:manage|System Admin:manage" data-root="../">
 <main class="stage">
-<div class="screen"><div class="head"><div class="crumb">Settings</div><h1>PM packages</h1><span class="grow"></span><a class="btn " href="Settings.html">Back to Settings</a><button class="btn pri" data-act="manage" type="button"><i data-i="plus"></i>New package</button></div><section class="variant" id="SettingsPMPackages" data-label="PM packages per vehicle class: interval, tasks, suggested parts, preset"><div class="tbl"><table><thead><tr><th>Package</th><th>Class</th><th>Interval</th><th>Preset</th></tr></thead><tbody><tr><td>TH 20.000 km</td><td>Tractor head</td><td>20.000 km or 180 days</td><td>TH-20K v4</td></tr><tr><td>Trailer 90 d</td><td>Trailer tail</td><td>90 days</td><td>TR-90 v1</td></tr></tbody></table></div></section></div>
+<div class="screen"><div class="head"><div class="crumb">Settings</div><h1>PM packages</h1><span class="grow"></span><a class="btn " href="Settings.html">Back to Settings</a><button class="btn pri" data-act="manage" type="button"><i data-i="plus"></i>New package</button></div>
+<section class="variant" id="SettingsPMPackages" data-label="PM packages per vehicle class (REQ-REG-007, DEC-70, DEC-164): a class may have several packages; a Towed class takes days only; the package's preset is optional and follows the preset's newest version">
+<div class="grid g2"><div>
+<div class="filters"><input class="input search" placeholder="Search packages" aria-label="Search packages"><select class="input" aria-label="Vehicle class" style="width:200px"><option>All classes</option><option>Tractor head</option><option>Trailer tail</option><option>Pickup Patrol</option><option>Wingbox Rigid</option></select></div>
+<div class="tbl"><table><thead><tr><th>Package</th><th>Class</th><th>Interval</th><th>SPK preset</th><th>Status</th></tr></thead><tbody>
+<tr><td><b>TH 10.000 km</b><div class="small muted">PM-1</div></td><td>Tractor head</td><td>10.000 km or 180 days</td><td>PM-1 v1</td><td><span class="pill ok">Active</span></td></tr>
+<tr class="sel"><td><b>TH 20.000 km</b><div class="small muted">PM-2</div></td><td>Tractor head</td><td>20.000 km or 360 days</td><td>TH-20K v4</td><td><span class="pill ok">Active</span></td></tr>
+<tr><td><b>TH 40.000 km</b><div class="small muted">PM-3</div></td><td>Tractor head</td><td>40.000 km or 720 days</td><td>PM-3 v2</td><td><span class="pill ok">Active</span></td></tr>
+<tr><td><b>Trailer 90 d</b><div class="small muted">PM-TRAILER</div></td><td>Trailer tail</td><td>90 days</td><td>TR-90 v1</td><td><span class="pill ok">Active</span></td></tr>
+<tr><td><b>Pickup 10.000 km</b><div class="small muted">PM-HILUX</div></td><td>Pickup Patrol</td><td>10.000 km or 180 days</td><td>HILUX v1</td><td><span class="pill neu">Inactive</span></td></tr>
+</tbody></table></div></div>
+<div class="panel">
+<h3 style="display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:17px">TH 20.000 km <span class="pill info">PM-2</span> <span class="pill ok">Active</span></h3>
+<div class="grid g2" style="grid-template-columns:1fr 1fr"><div class="field"><label>Code</label><div>PM-2</div></div><div class="field"><label>Vehicle class</label><div>Tractor head</div></div></div>
+<div class="grid g2" style="grid-template-columns:1fr 1fr"><div class="field"><label>Interval in km</label><div>20.000 km</div></div><div class="field"><label>Interval in days</label><div>360 days</div></div></div>
+<div class="field"><label>SPK preset</label><div>TH-20K v4</div><div class="small muted">Follows the newest version of this preset; None is allowed</div></div>
+<div class="field"><label>Tasks</label><div class="tasks">
+<div class="task"><span class="num">1</span><span class="grow">Engine oil and filter</span></div>
+<div class="task"><span class="num">2</span><span class="grow">Diesel filter</span></div>
+<div class="task"><span class="num">3</span><span class="grow">Fluid check</span></div>
+<div class="task"><span class="num">4</span><span class="grow">Tyre pressure check</span></div>
+<div class="task"><span class="num">5</span><span class="grow">Air filter</span></div>
+<div class="task"><span class="num">6</span><span class="grow">Tyre rotation</span></div>
+<div class="task"><span class="num">7</span><span class="grow">Brake pad inspection</span></div>
+</div></div>
+<div class="bar"><a class="btn dan" data-act="manage" href="../components/DeactivateMaster.html">Deactivate</a><a class="btn pri" data-act="manage" href="PMPackageForm.html#PMPackageForm">Edit package</a></div>
+</div></div>
+</section>
+<section class="variant" id="SettingsPMPackagesInactive" data-label="An Inactive package (DEC-164): not offered for new alerts or schedules; existing schedules, alerts and SPKs keep it; Activate returns it">
+<div class="grid g2"><div>
+<div class="filters"><input class="input search" placeholder="Search packages" aria-label="Search packages"><select class="input" aria-label="Vehicle class" style="width:200px"><option>All classes</option><option selected>Pickup Patrol</option><option>Tractor head</option><option>Trailer tail</option><option>Wingbox Rigid</option></select></div>
+<div class="tbl"><table><thead><tr><th>Package</th><th>Class</th><th>Interval</th><th>SPK preset</th><th>Status</th></tr></thead><tbody>
+<tr><td><b>TH 10.000 km</b><div class="small muted">PM-1</div></td><td>Tractor head</td><td>10.000 km or 180 days</td><td>PM-1 v1</td><td><span class="pill ok">Active</span></td></tr>
+<tr><td><b>TH 20.000 km</b><div class="small muted">PM-2</div></td><td>Tractor head</td><td>20.000 km or 360 days</td><td>TH-20K v4</td><td><span class="pill ok">Active</span></td></tr>
+<tr><td><b>TH 40.000 km</b><div class="small muted">PM-3</div></td><td>Tractor head</td><td>40.000 km or 720 days</td><td>PM-3 v2</td><td><span class="pill ok">Active</span></td></tr>
+<tr><td><b>Trailer 90 d</b><div class="small muted">PM-TRAILER</div></td><td>Trailer tail</td><td>90 days</td><td>TR-90 v1</td><td><span class="pill ok">Active</span></td></tr>
+<tr class="sel"><td><b>Pickup 10.000 km</b><div class="small muted">PM-HILUX</div></td><td>Pickup Patrol</td><td>10.000 km or 180 days</td><td>HILUX v1</td><td><span class="pill neu">Inactive</span></td></tr>
+</tbody></table></div></div>
+<div class="panel">
+<h3 style="display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:17px">Pickup 10.000 km <span class="pill info">PM-HILUX</span> <span class="pill neu">Inactive</span></h3>
+<div class="note"><i data-i="lock"></i><div>Not offered for new alerts or schedules. Existing schedules, alerts and SPKs keep it. Activate returns it.</div></div>
+<div class="grid g2" style="grid-template-columns:1fr 1fr"><div class="field"><label>Code</label><div>PM-HILUX</div></div><div class="field"><label>Vehicle class</label><div>Pickup Patrol</div></div></div>
+<div class="grid g2" style="grid-template-columns:1fr 1fr"><div class="field"><label>Interval in km</label><div>10.000 km</div></div><div class="field"><label>Interval in days</label><div>180 days</div></div></div>
+<div class="field"><label>SPK preset</label><div>HILUX v1</div><div class="small muted">Kept on the package; not offered to draft a new SPK while inactive</div></div>
+<div class="field"><label>Tasks</label><div class="tasks">
+<div class="task"><span class="num">1</span><span class="grow">Engine oil and filter</span></div>
+<div class="task"><span class="num">2</span><span class="grow">Air filter</span></div>
+<div class="task"><span class="num">3</span><span class="grow">Brake pad inspection</span></div>
+</div></div>
+<div class="bar"><a class="btn " data-act="manage" href="SettingsPMPackages.html#SettingsPMPackages">Activate</a><a class="btn pri" data-act="manage" href="PMPackageForm.html#PMPackageForm">Edit package</a></div>
+</div></div>
+</section>
+<section class="variant" id="SettingsPMPackagesEmpty" data-label="No packages yet: the table says so and New package is the way in">
+<div class="grid g2"><div>
+<div class="filters"><input class="input search" placeholder="Search packages" aria-label="Search packages"><select class="input" aria-label="Vehicle class" style="width:200px"><option>All classes</option><option>Tractor head</option><option>Trailer tail</option><option>Pickup Patrol</option><option>Wingbox Rigid</option></select></div>
+<div class="tbl"><table><thead><tr><th>Package</th><th>Class</th><th>Interval</th><th>SPK preset</th><th>Status</th></tr></thead><tbody>
+<tr><td colspan="5" class="muted">No PM packages yet. Create the first package for a vehicle class.</td></tr>
+</tbody></table></div></div>
+<div class="panel"><div class="field"><label>Package</label><div class="muted">Select a package to see its intervals, preset and tasks.</div></div></div></div>
+</section>
+</div>
 </main>
 </body>
 </html>

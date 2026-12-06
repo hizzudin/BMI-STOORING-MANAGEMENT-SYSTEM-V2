@@ -221,21 +221,21 @@ CREATE TABLE document_view_logs (             -- AO
 ## 9.5 Maintenance rules, part items, alerts and inspections
 
 ```sql
-CREATE TABLE pm_packages (
-  vehicle_class_id BIGINT NOT NULL REFERENCES vehicle_classes(id),   -- each package belongs to one class (DEC-70)
-  package_code VARCHAR(20) NOT NULL,          -- PM-1, PM-2, PM-3, PM-HILUX, PM-TRAILER
+CREATE TABLE pm_packages (                    -- OL (NFR-03)
+  vehicle_class_id BIGINT NOT NULL REFERENCES vehicle_classes(id),   -- each package belongs to one class (DEC-70); fixed after creation (DEC-164)
+  package_code VARCHAR(20) NOT NULL,          -- typed, 1 to 20 characters, unique per class regardless of case (DEC-164); PM-1, PM-2, PM-HILUX
   package_name VARCHAR(100) NOT NULL,
-  interval_km INT CHECK (interval_km > 0),     -- NULL for a Towed class (REQ-PLC-018)
+  interval_km INT CHECK (interval_km > 0),     -- NULL for a Towed class (REQ-PLC-018); required otherwise (DEC-164)
   interval_days INT NOT NULL CHECK (interval_days > 0),
-  preset_id BIGINT NOT NULL REFERENCES spk_presets(id),   -- steps drafted for this package's alerts (REQ-REG-007, REQ-SPK-012)
-  UNIQUE (vehicle_class_id, package_code),
+  preset_id BIGINT REFERENCES spk_presets(id),   -- steps drafted for this package's alerts (REQ-REG-007, REQ-SPK-012); NULL = no preset yet (DEC-164)
   is_active BOOLEAN NOT NULL DEFAULT true
 );
+CREATE UNIQUE INDEX uq_pm_packages_code ON pm_packages (vehicle_class_id, lower(package_code));
 CREATE TABLE pm_tasks (
   package_id BIGINT NOT NULL REFERENCES pm_packages(id),
   task_description TEXT NOT NULL,
   sort_order INT NOT NULL DEFAULT 0
-);
+);   -- the task list is replaced whole when the package is saved; the audit record keeps before and after (DEC-164)
 CREATE TABLE vehicle_pm_schedule (            -- state for the km-or-days trigger
   vehicle_id BIGINT NOT NULL REFERENCES vehicles(id),
   package_id BIGINT NOT NULL REFERENCES pm_packages(id),

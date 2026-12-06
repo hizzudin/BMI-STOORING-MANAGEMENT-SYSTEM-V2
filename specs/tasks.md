@@ -560,7 +560,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Depends_: TASK-203, TASK-121
   - _Skill_: nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-SPK-003|AC-REG-001|AC-REG-002|AC-REG-004"`; `e2e FLW-PLN-01`; regression check of CreateSPK
-- [ ] **TASK-208** SPK presets: Save as preset (versions), start from preset, presets page [REQ-REG-003, REQ-ENG-004]
+- [x] **TASK-208** SPK presets: Save as preset (versions), start from preset, presets page [REQ-REG-003, REQ-ENG-004]
   - _Scope_: An SPK never follows later preset versions. DEC-121: also adds document_types.preset_id and its preset field on DocumentTypes (DEC-86). DEC-162: a preset is a name with versions; SettingsSPKPresets corrected to 7.4 with New preset; Rename and Deactivate act on every version, no Activate; a master reference follows the newest version; Start from preset sets the workshop flag and leaves out steps of modules no longer offered; Save as preset needs a step and a category, also on a read-only SPK; Edit steps in Create SPK keeps the usual leave question.
   - _Acceptance_: AC-ENG-003, AC-REG-005
   - _Rules_: DEC-148, DEC-149, DEC-162, DEC-163

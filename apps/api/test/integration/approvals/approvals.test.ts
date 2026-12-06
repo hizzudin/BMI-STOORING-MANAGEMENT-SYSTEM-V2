@@ -212,6 +212,34 @@ describe('FLW-APR-01 ApprovalReview (REQ-SPK-005, REQ-SPK-006, REQ-SPK-007, C-24
     expect((await json<ApprovalReviewResponse>(accepted)).review.status).toBe('Active');
   });
 
+  it("TX-02 approve refuses 409 when a module row changed so a step's required section is empty", async () => {
+    const spkId = await waitingSpk('rina', { steps: 1 });
+    const before = await review('budi', spkId);
+    // DEC-160 S4: the module's row now requires a creation section the frozen step does not hold.
+    await testPool().query(
+      `UPDATE assignment_modules SET creation_schema = '{"required":true,"lists":["parts"],"fields":[]}'
+       WHERE code = 'Test_Step'`,
+    );
+    try {
+      const refused = await decide('budi', spkId, 'approve', { version: before.version });
+      expect(refused.status).toBe(409);
+      expect(((await refused.json()) as { message: string }).message).toBe(
+        'Step 1 needs its details.',
+      );
+      const { rows } = await testPool().query<{ status: string }>(
+        `SELECT status FROM spks WHERE id = $1`,
+        [spkId],
+      );
+      expect(rows[0]?.status).toBe('Pending_Approval');
+    } finally {
+      await testPool().query(
+        `UPDATE assignment_modules SET creation_schema = NULL WHERE code = 'Test_Step'`,
+      );
+    }
+    const accepted = await decide('budi', spkId, 'approve', { version: before.version });
+    expect(accepted.status).toBe(200);
+  });
+
   it('AC-SPK-002 T3 TX-02 approval: Active, step 1 Open, steps 2 and 3 Locked, one stamp', async () => {
     const spkId = await waitingSpk('rina');
     const before = await review('budi', spkId);

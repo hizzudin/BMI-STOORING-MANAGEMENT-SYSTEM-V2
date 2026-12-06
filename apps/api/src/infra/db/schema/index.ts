@@ -270,6 +270,46 @@ export const documentTypeClasses = pgTable(
   (table) => [primaryKey({ columns: [table.documentTypeId, table.vehicleClassId] })],
 );
 
+// §9.5 PM packages (TASK-209, DEC-164): the preset reference is a plain column, as document_types.
+export const pmPackages = pgTable('pm_packages', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  version: integer('version').notNull().default(1),
+  vehicleClassId: bigint('vehicle_class_id', { mode: 'number' }).notNull(),
+  code: varchar('package_code', { length: 20 }).notNull(),
+  name: varchar('package_name', { length: 100 }).notNull(),
+  intervalKm: integer('interval_km'),
+  intervalDays: integer('interval_days').notNull(),
+  presetId: bigint('preset_id', { mode: 'number' }),
+  isActive: boolean('is_active').notNull().default(true),
+});
+
+export const pmTasks = pgTable('pm_tasks', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  packageId: bigint('package_id', { mode: 'number' }).notNull(),
+  description: text('task_description').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
+});
+
+export const vehiclePmSchedule = pgTable(
+  'vehicle_pm_schedule',
+  {
+    id: id(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    vehicleId: bigint('vehicle_id', { mode: 'number' }).notNull(),
+    packageId: bigint('package_id', { mode: 'number' }).notNull(),
+    lastDoneOdometer: integer('last_done_odometer').notNull().default(0),
+    lastDoneDate: date('last_done_date').notNull(),
+    nextDueKm: integer('next_due_km').notNull(),
+    nextDueDate: date('next_due_date').notNull(),
+  },
+  (table) => [unique().on(table.vehicleId, table.packageId)],
+);
+
 // §9.3 vehicles (DEC-122): customer_id gets its reference with the customers in TASK-701.
 export const vehicleStatusEnum = pgEnum('vehicle_status_t', VEHICLE_STATUSES);
 
@@ -627,6 +667,9 @@ export const allTables: readonly PgTable[] = [
   partPositions,
   documentTypes,
   documentTypeClasses,
+  pmPackages,
+  pmTasks,
+  vehiclePmSchedule,
   vendors,
   vehicles,
   assignmentModules,

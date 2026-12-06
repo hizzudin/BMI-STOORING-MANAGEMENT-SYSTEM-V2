@@ -6,6 +6,7 @@ import type {
   VehicleClassGateways,
   VehicleClassRow,
 } from '../../ports/vehicle-classes.js';
+import type { VehicleClassLookup } from '../../ports/pm-packages.js';
 import { DrizzleAuditGateway } from './account-gateways.js';
 import { chassisLayouts, partPositions, vehicleClasses } from './schema/index.js';
 import type { DbTransaction } from './unit-of-work.js';
@@ -127,6 +128,42 @@ export class DrizzleVehicleClassGateway implements VehicleClassGateway {
         vehicleCount: row.vehicleCount,
       },
     }));
+  }
+}
+
+/** TASK-209, DEC-164: the class filter and form of PM packages read only these fields. */
+export class DrizzleVehicleClassLookup implements VehicleClassLookup {
+  constructor(private readonly tx: DbTransaction) {}
+
+  async list(): Promise<
+    { id: number; code: string; name: string; unitKind: UnitKind; isActive: boolean }[]
+  > {
+    const rows = await this.tx
+      .select({
+        id: vehicleClasses.id,
+        code: vehicleClasses.code,
+        name: vehicleClasses.name,
+        unitKind: vehicleClasses.unitKind,
+        isActive: vehicleClasses.isActive,
+      })
+      .from(vehicleClasses)
+      .orderBy(asc(vehicleClasses.name), asc(vehicleClasses.id));
+    return rows.map((row) => ({ ...row, unitKind: row.unitKind as UnitKind }));
+  }
+
+  async findById(
+    id: number,
+  ): Promise<{ id: number; name: string; unitKind: UnitKind; isActive: boolean } | null> {
+    const [row] = await this.tx
+      .select({
+        id: vehicleClasses.id,
+        name: vehicleClasses.name,
+        unitKind: vehicleClasses.unitKind,
+        isActive: vehicleClasses.isActive,
+      })
+      .from(vehicleClasses)
+      .where(eq(vehicleClasses.id, id));
+    return row ? { ...row, unitKind: row.unitKind as UnitKind } : null;
   }
 }
 

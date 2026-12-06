@@ -57,9 +57,13 @@ export const SpkPresetSchema = z.object({
   version: z.number().int(),
   status: z.enum(SPK_PRESET_STATUSES),
   steps: z.array(SpkPresetStepSchema),
-  /** PM packages (TASK-209) and alert rules (TASK-607) add their kinds. */
+  /** TASK-209 adds the PM package kind; TASK-607 adds Alert rule. */
   usedBy: z.array(
-    z.object({ kind: z.enum(['Document type']), id: z.number().int(), name: z.string() }),
+    z.object({
+      kind: z.enum(['Document type', 'PM package']),
+      id: z.number().int(),
+      name: z.string(),
+    }),
   ),
   allowedActions: z.array(z.enum(SPK_PRESET_ACTIONS)),
 });

@@ -100,6 +100,17 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
     `INSERT INTO vehicle_classes (code, name, default_chassis_layout_id) VALUES ('E2e_Apr', 'E2E head', $1) RETURNING id`,
     [layout[0]?.id],
   );
+  // TASK-209 (DEC-164): a Towed class for the days-only rule and the class filter of PM packages.
+  const { rows: towLayout } = await db.query<{ id: string }>(
+    `INSERT INTO chassis_layouts (code, name, definition, axle_count, tyre_count)
+     VALUES ('E2e_Tow_L', 'E2E tow', '{"frontDrawing":"None","spareCount":0,"axles":[{"role":"Steer","tyresPerSide":1}]}', 1, 2)
+     RETURNING id`,
+  );
+  await db.query(
+    `INSERT INTO vehicle_classes (code, name, unit_kind, default_chassis_layout_id)
+     VALUES ('E2e_Tow', 'E2E tow', 'Towed', $1)`,
+    [towLayout[0]?.id],
+  );
   const { rows: vehicle } = await db.query<{ id: string }>(
     `INSERT INTO vehicles (license_plate, vehicle_class_id, chassis_layout_id, current_odometer)
      VALUES ('B 1234 APR', $1, $2, 48210) RETURNING id`,

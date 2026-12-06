@@ -75,10 +75,9 @@ export class SpkPresetService {
         },
         steps,
       );
-      const moved = await gateways.presets.moveReferences(
-        family.map((row) => row.id),
-        id,
-      );
+      const olderIds = family.map((row) => row.id);
+      const moved = await gateways.presets.moveReferences(olderIds, id);
+      const movedPackages = await gateways.presets.movePackageReferences(olderIds, id);
       const saved = await this.stored(gateways, id);
       const { usedBy: _usedBy, ...record } = saved;
       await gateways.audit.write({
@@ -86,7 +85,7 @@ export class SpkPresetService {
         entityId: id,
         action: newest ? 'new_version' : 'create',
         ...(newest ? { before: { id: newest.id, version: newest.version } } : {}),
-        after: { ...record, movedDocumentTypes: moved },
+        after: { ...record, movedDocumentTypes: moved, movedPmPackages: movedPackages },
         userId: actor.user.id,
         userRole: actor.user.role,
       });

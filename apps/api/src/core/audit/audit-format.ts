@@ -25,6 +25,8 @@ export const AREA_OF: Readonly<Record<string, AuditArea>> = {
   assignment_modules: 'Settings',
   /** TASK-208, DEC-162: SPK presets. */
   spk_preset: 'Settings',
+  /** TASK-209, DEC-164: PM packages. */
+  pm_package: 'Settings',
   audit_archive: 'Access',
 };
 

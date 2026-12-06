@@ -1000,6 +1000,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pm-packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PM packages per vehicle class with their classes, presets and allowed actions */
+        get: operations["listPmPackages"];
+        put?: never;
+        /** New PM package (C-31); needs an Idempotency-Key */
+        post: operations["createPmPackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm-packages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Save a PM package: fields and the whole task list (C-17); needs an Idempotency-Key */
+        patch: operations["updatePmPackage"];
+        trace?: never;
+    };
+    "/pm-packages/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a PM package (C-32); needs an Idempotency-Key */
+        post: operations["deactivatePmPackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm-packages/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate a PM package again; needs an Idempotency-Key */
+        post: operations["activatePmPackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/approvals/count": {
         parameters: {
             query?: never;
@@ -2537,7 +2606,7 @@ export interface components {
                 }[];
                 usedBy: {
                     /** @enum {string} */
-                    kind: "Document type";
+                    kind: "Document type" | "PM package";
                     id: number;
                     name: string;
                 }[];
@@ -2571,7 +2640,7 @@ export interface components {
                 }[];
                 usedBy: {
                     /** @enum {string} */
-                    kind: "Document type";
+                    kind: "Document type" | "PM package";
                     id: number;
                     name: string;
                 }[];
@@ -2600,6 +2669,101 @@ export interface components {
         SpkPresetRenameRequest: {
             name: string;
             currentName: string;
+        };
+        PmPackageListResponse: {
+            packages: {
+                id: number;
+                code: string;
+                name: string;
+                vehicleClassId: number;
+                vehicleClassName: string;
+                /** @enum {string} */
+                unitKind: "Powered" | "Towed";
+                intervalKm: number | null;
+                intervalDays: number;
+                presetId: number | null;
+                preset: {
+                    id: number;
+                    name: string;
+                    version: number;
+                    active: boolean;
+                } | null;
+                isActive: boolean;
+                /** @enum {string} */
+                status: "Active" | "Inactive";
+                tasks: {
+                    id: number;
+                    description: string;
+                }[];
+                version: number;
+                allowedActions: ("edit" | "deactivate" | "activate")[];
+            }[];
+            classes: {
+                id: number;
+                code: string;
+                name: string;
+                /** @enum {string} */
+                unitKind: "Powered" | "Towed";
+                isActive: boolean;
+            }[];
+            presets: {
+                id: number;
+                name: string;
+                version: number;
+                active: boolean;
+            }[];
+            allowedActions: "create"[];
+        };
+        PmPackageResponse: {
+            pmPackage: {
+                id: number;
+                code: string;
+                name: string;
+                vehicleClassId: number;
+                vehicleClassName: string;
+                /** @enum {string} */
+                unitKind: "Powered" | "Towed";
+                intervalKm: number | null;
+                intervalDays: number;
+                presetId: number | null;
+                preset: {
+                    id: number;
+                    name: string;
+                    version: number;
+                    active: boolean;
+                } | null;
+                isActive: boolean;
+                /** @enum {string} */
+                status: "Active" | "Inactive";
+                tasks: {
+                    id: number;
+                    description: string;
+                }[];
+                version: number;
+                allowedActions: ("edit" | "deactivate" | "activate")[];
+            };
+        };
+        PmPackageRequest: {
+            code: string;
+            name: string;
+            vehicleClassId: number;
+            intervalKm: number | null;
+            intervalDays: number;
+            /** @default null */
+            presetId: number | null;
+            tasks: string[];
+        };
+        PmPackageUpdateRequest: {
+            code: string;
+            name: string;
+            intervalKm: number | null;
+            intervalDays: number;
+            presetId?: number | null;
+            tasks: string[];
+            version: number;
+        };
+        PmPackageStatusRequest: {
+            version: number;
         };
         ApprovalCountResponse: {
             count: number;
@@ -4527,6 +4691,128 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpkPresetResponse"];
+                };
+            };
+        };
+    };
+    listPmPackages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PM packages per vehicle class with their classes, presets and allowed actions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmPackageListResponse"];
+                };
+            };
+        };
+    };
+    createPmPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PmPackageRequest"];
+            };
+        };
+        responses: {
+            /** @description New PM package (C-31); needs an Idempotency-Key */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmPackageResponse"];
+                };
+            };
+        };
+    };
+    updatePmPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PmPackageUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Save a PM package: fields and the whole task list (C-17); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmPackageResponse"];
+                };
+            };
+        };
+    };
+    deactivatePmPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PmPackageStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Deactivate a PM package (C-32); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmPackageResponse"];
+                };
+            };
+        };
+    };
+    activatePmPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PmPackageStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Activate a PM package again; needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmPackageResponse"];
                 };
             };
         };

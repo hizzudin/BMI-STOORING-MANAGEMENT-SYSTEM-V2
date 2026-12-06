@@ -51,7 +51,7 @@ Each flow lists the screens of the design canvas in the order the user meets the
 **FLW-PLN-08 Maintain SPK presets and PM packages, with the System Admin** (REQ-REG-001, REQ-REG-007).
 
 1. Settings → [`SettingsSPKPresets`](<../../Design Artifact/settings/SettingsSPKPresets.html#SettingsSPKPresets>): rename or deactivate presets. A preset's steps are changed by opening it in [`CreateSPK`](<../../Design Artifact/spk/CreateSPK.html#CreateSPK>) (Edit steps in Create SPK) and saving it again with Save as preset, which adds a version.
-2. Settings → [`SettingsPMPackages`](<../../Design Artifact/settings/SettingsPMPackages.html#SettingsPMPackages>): packages grouped by vehicle class, with intervals, tasks and suggested parts.
+2. Settings → [`SettingsPMPackages`](<../../Design Artifact/settings/SettingsPMPackages.html#SettingsPMPackages>): packages with a class column and a class filter, with intervals, tasks and the optional preset; the suggested parts come with the part item types (REQ-BSL-007, TASK-510) and the REQ-PM-002 seed with TASK-607 (DEC-164).
 
 ## 6.2 Mechanic (web or tablet, and mobile from R1 step 7)
 

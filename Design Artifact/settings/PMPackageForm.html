@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New package · BMI Stooring System</title>
+<link rel="stylesheet" href="../_kit/bmi.css">
+<script src="../_kit/kit.js"></script>
+<style>
+/* TASK-209, DEC-164: the package form is a dialog; its task list drags like the step composer */
+#PMPackageFormDialog{width:min(620px,100%)}
+.tasks{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.task{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:14px;background:var(--frost)}
+.task .grip{color:var(--line-strong);letter-spacing:-2px;cursor:grab;user-select:none}
+.task .num{width:24px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.task .input{flex:1;min-width:0}
+</style>
+</head>
+<body data-nav="settings" data-roles="Planner:manage|System Admin:manage" data-root="../">
+<main class="stage">
+<div class="screen"><div class="head"><div class="crumb">Settings</div><h1>PM packages</h1><span class="grow"></span><a class="btn " href="Settings.html">Back to Settings</a><button class="btn pri" data-act="manage" type="button"><i data-i="plus"></i>New package</button></div>
+<section class="variant" id="PMPackageForm" data-label="New package (DEC-164): code, name, one fixed class, both intervals for a Powered class (days only for a Towed class), an optional SPK preset and the ordered task list; Save package saves the package and its tasks together">
+<p class="muted">Opened from New package, or from Edit package on PM packages.</p>
+</section></div>
+<div class="overlay "><div class="dialog" id="PMPackageFormDialog" role="dialog" aria-label="New package"><h3>New package</h3>
+<div class="grid g2" style="grid-template-columns:1fr 1fr"><div class="field"><label>Package code</label><input class="input" value="PM-4" maxlength="20"><div class="small muted">1 to 20 letters, digits, spaces, hyphens or underscores; unique per class in any case</div></div><div class="field"><label>Vehicle class</label><select class="input"><option selected>Tractor head</option><option>Trailer tail</option><option>Pickup Patrol</option><option>Wingbox Rigid</option></select><div class="small muted">Fixed after saving</div></div></div>
+<div class="field"><label>Name</label><input class="input" value="TH 50.000 km" maxlength="100"></div>
+<div class="grid g2" style="grid-template-columns:1fr 1fr"><div class="field"><label>Interval in km</label><input class="input" value="50.000"><div class="small muted">Empty for a Towed class: it takes days only</div></div><div class="field"><label>Interval in days</label><input class="input" value="365"></div></div>
+<div class="field"><label>SPK preset</label><select class="input"><option selected>None</option><option>PM-1 v1</option><option>TH-20K v4</option><option>PM-3 v2</option><option>TR-90 v1</option></select><div class="small muted">Optional. Alert rules refuses Save when a drafting package has no preset.</div></div>
+<div class="field"><label>Tasks</label><div class="tasks">
+<div class="task"><span class="grip" aria-hidden="true">⋮⋮</span><span class="num">1</span><input class="input" value="Engine oil and filter"><button class="btn icon" type="button" aria-label="Move task up" title="Move task up"><i data-i="expand"></i></button><button class="btn icon" type="button" aria-label="Move task down" title="Move task down"><i data-i="chev"></i></button><button class="btn icon" type="button" aria-label="Remove task" title="Remove task"><i data-i="x"></i></button></div>
+<div class="task"><span class="grip" aria-hidden="true">⋮⋮</span><span class="num">2</span><input class="input" value="Diesel filter"><button class="btn icon" type="button" aria-label="Move task up" title="Move task up"><i data-i="expand"></i></button><button class="btn icon" type="button" aria-label="Move task down" title="Move task down"><i data-i="chev"></i></button><button class="btn icon" type="button" aria-label="Remove task" title="Remove task"><i data-i="x"></i></button></div>
+<div class="task"><span class="grip" aria-hidden="true">⋮⋮</span><span class="num">3</span><input class="input" value="Fluid check"><button class="btn icon" type="button" aria-label="Move task up" title="Move task up"><i data-i="expand"></i></button><button class="btn icon" type="button" aria-label="Move task down" title="Move task down"><i data-i="chev"></i></button><button class="btn icon" type="button" aria-label="Remove task" title="Remove task"><i data-i="x"></i></button></div>
+<div class="task"><span class="grip" aria-hidden="true">⋮⋮</span><span class="num">4</span><input class="input" value="Tyre pressure check"><button class="btn icon" type="button" aria-label="Move task up" title="Move task up"><i data-i="expand"></i></button><button class="btn icon" type="button" aria-label="Move task down" title="Move task down"><i data-i="chev"></i></button><button class="btn icon" type="button" aria-label="Remove task" title="Remove task"><i data-i="x"></i></button></div>
+</div><button class="btn " type="button"><i data-i="plus"></i>Add task</button><div class="small muted">1 to 50 tasks, 1 to 200 characters each; drag a task or use Move up and Move down</div></div>
+<div class="bar"><a class="btn " href="SettingsPMPackages.html#SettingsPMPackages">Cancel</a><a class="btn pri" href="SettingsPMPackages.html#SettingsPMPackages">Save package</a></div>
+</div></div>
+</main>
+</body>
+</html>

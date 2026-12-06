@@ -90,6 +90,12 @@ import {
   SpkPresetErrorFilter,
   SpkPresetsController,
 } from './http/spk-presets/spk-presets.controller.js';
+import { PmPackageService } from './core/registry/pm-package-service.js';
+import { pmPackageGateways } from './infra/db/pm-package-gateways.js';
+import {
+  PmPackageErrorFilter,
+  PmPackagesController,
+} from './http/pm-packages/pm-packages.controller.js';
 import { ApprovalService } from './core/approvals/approval-service.js';
 import {
   ApprovalsController,
@@ -197,6 +203,7 @@ const authHttpConfig = (): AuthHttpConfig => ({
     StepsController,
     AssignmentModulesController,
     SpkPresetsController,
+    PmPackagesController,
     ApprovalsController,
     AuditLogController,
     AccessHistoryController,
@@ -220,6 +227,7 @@ const authHttpConfig = (): AuthHttpConfig => ({
     { provide: APP_FILTER, useClass: StepErrorFilter },
     { provide: APP_FILTER, useClass: RegistryErrorFilter },
     { provide: APP_FILTER, useClass: SpkPresetErrorFilter },
+    { provide: APP_FILTER, useClass: PmPackageErrorFilter },
     { provide: APP_FILTER, useClass: AuditLogErrorFilter },
     { provide: APP_FILTER, useClass: SystemModeErrorFilter },
     { provide: APP_FILTER, useClass: VendorErrorFilter },
@@ -386,6 +394,12 @@ const authHttpConfig = (): AuthHttpConfig => ({
       inject: [PG_POOL, MODULE_CATALOG],
       useFactory: (pool: pg.Pool, catalog: ModuleCatalog) =>
         new SpkPresetService(new DrizzleUnitOfWork(pool, spkPresetGateways), catalog),
+    },
+    {
+      provide: PmPackageService,
+      inject: [PG_POOL],
+      useFactory: (pool: pg.Pool) =>
+        new PmPackageService(new DrizzleUnitOfWork(pool, pmPackageGateways)),
     },
     {
       provide: AuditLogService,

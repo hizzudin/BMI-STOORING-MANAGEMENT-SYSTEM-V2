@@ -120,6 +120,7 @@ A fresh, read-only reviewer (`task209-final-review`) read the whole branch diff 
 - The panel facts use two columns, as the artboard; the task rows use the frost background of the artboard (127c607).
 - The E2E creates its own preset in each attempt, so a retry never depends on a preset an earlier attempt deactivated.
 - The audit integration test passes an explicit `from`/`to` window, because the local database session (Asia/Bangkok) shifts the record past the fake clock's default window; CI runs UTC.
+- Correction after the owner's question: `vehicle_pm_schedule` is written only by TASK-607 (the PM alerts and draft task); TASK-609 is inspections and Report Breakdowns. DEC-164 and §5.33 named TASK-609 too, and were corrected.
 
 ## Skills
 

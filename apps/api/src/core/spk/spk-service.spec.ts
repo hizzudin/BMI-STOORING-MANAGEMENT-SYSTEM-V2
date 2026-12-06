@@ -78,6 +78,7 @@ const SPK: SpkRow = {
   status: 'Draft',
   createdBy: 7,
   stepCount: 0,
+  presetId: null,
   version: 3,
 };
 

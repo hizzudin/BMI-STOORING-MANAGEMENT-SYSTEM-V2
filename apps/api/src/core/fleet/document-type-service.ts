@@ -50,6 +50,7 @@ const view = (row: DocumentTypeRow): DocumentType => ({
   warningDays: row.warningDays,
   receiptRequired: row.receiptRequired,
   classIds: [...row.classIds],
+  presetId: row.presetId,
 });
 
 const fieldsOf = (request: DocumentTypeUpdateRequest): DocumentTypeFields => ({
@@ -57,6 +58,7 @@ const fieldsOf = (request: DocumentTypeUpdateRequest): DocumentTypeFields => ({
   usualValidityMonths: request.usualValidityMonths,
   warningDays: request.warningDays,
   receiptRequired: request.receiptRequired,
+  presetId: request.presetId,
 });
 
 /** REQ-DOC-001, REQ-DOC-002, DEC-20, DEC-121: the document types master of the System Admin. */
@@ -65,11 +67,21 @@ export class DocumentTypeService {
 
   list(actor: Actor): Promise<DocumentTypeListResponse> {
     this.requireManager(actor);
-    return this.unitOfWork.run(async ({ documentTypes }) => ({
-      documentTypes: (await documentTypes.listActive()).map(view),
-      classes: await documentTypes.classes(),
-      allowedActions: ['create', 'edit', 'deactivate'],
-    }));
+    return this.unitOfWork.run(async ({ documentTypes, presets }) => {
+      const types = await documentTypes.listActive();
+      const named = types.flatMap((type) => (type.presetId === null ? [] : [type.presetId]));
+      return {
+        documentTypes: types.map(view),
+        classes: await documentTypes.classes(),
+        allowedActions: ['create', 'edit', 'deactivate'],
+        presets: (await presets.choices(named)).map((preset) => ({
+          id: preset.id,
+          name: preset.name,
+          version: preset.version,
+          active: preset.isActive,
+        })),
+      };
+    });
   }
 
   /** C-31: a new type with a typed code (unique without regard to case). */

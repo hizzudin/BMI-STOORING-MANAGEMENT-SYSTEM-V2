@@ -197,6 +197,60 @@ export async function seedTrial(
       await vehicle('B 7710 TR', trailer, trailerLayout),
     ];
 
+    // TASK-209, DEC-164: dummy PM packages for the local trial, typed by hand (never the artboard
+    // data). The official PM-1 to PM-3 seed of REQ-PM-002 stays with TASK-607.
+    const trialPackages = [
+      {
+        classId: head,
+        code: 'TRL-PM1',
+        name: 'Trial 10.000 km',
+        km: 10000,
+        days: 180,
+        active: true,
+        tasks: ['Engine oil and filter', 'Diesel filter', 'Fluid check'],
+      },
+      {
+        classId: head,
+        code: 'TRL-PM2',
+        name: 'Trial 20.000 km',
+        km: 20000,
+        days: 360,
+        active: true,
+        tasks: ['Engine oil and filter', 'Air filter', 'Tyre rotation', 'Brake pad inspection'],
+      },
+      {
+        classId: trailer,
+        code: 'TRL-TOW',
+        name: 'Trial trailer 90 d',
+        km: null,
+        days: 90,
+        active: true,
+        tasks: ['Brake and light check', 'Tyre pressure check'],
+      },
+      {
+        classId: head,
+        code: 'TRL-OLD',
+        name: 'Trial old package',
+        km: 40000,
+        days: 720,
+        active: false,
+        tasks: ['Transmission and differential oil'],
+      },
+    ];
+    for (const one of trialPackages) {
+      const { rows: packaged } = await db.query<{ id: string }>(
+        `INSERT INTO pm_packages (vehicle_class_id, package_code, package_name, interval_km, interval_days, is_active)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+        [one.classId, one.code, one.name, one.km, one.days, one.active],
+      );
+      for (const [index, description] of one.tasks.entries()) {
+        await db.query(
+          `INSERT INTO pm_tasks (package_id, task_description, sort_order) VALUES ($1, $2, $3)`,
+          [packaged[0]?.id, description, index + 1],
+        );
+      }
+    }
+
     // TASK-112, DEC-134: dummy vendors of three kinds for the vendor master.
     await db.query(
       `INSERT INTO vendors (code, name, vendor_type, phone, address)

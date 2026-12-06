@@ -23,12 +23,21 @@ describe('DEC-164 migration 0020 pm_packages', () => {
     const rows = await columns('pm_packages');
     const byName = Object.fromEntries(rows.map((row) => [row.column_name, row]));
     expect(byName.id).toMatchObject({ data_type: 'bigint', is_nullable: 'NO' });
-    expect(byName.created_at).toMatchObject({ data_type: 'timestamp without time zone', is_nullable: 'NO' });
+    expect(byName.created_at).toMatchObject({
+      data_type: 'timestamp without time zone',
+      is_nullable: 'NO',
+    });
     expect(byName.updated_at).toMatchObject({ is_nullable: 'YES' });
     expect(byName.version).toMatchObject({ data_type: 'integer', is_nullable: 'NO' });
     expect(byName.vehicle_class_id).toMatchObject({ data_type: 'bigint', is_nullable: 'NO' });
-    expect(byName.package_code).toMatchObject({ data_type: 'character varying', is_nullable: 'NO' });
-    expect(byName.package_name).toMatchObject({ data_type: 'character varying', is_nullable: 'NO' });
+    expect(byName.package_code).toMatchObject({
+      data_type: 'character varying',
+      is_nullable: 'NO',
+    });
+    expect(byName.package_name).toMatchObject({
+      data_type: 'character varying',
+      is_nullable: 'NO',
+    });
     expect(byName.interval_km).toMatchObject({ data_type: 'integer', is_nullable: 'YES' });
     expect(byName.interval_days).toMatchObject({ data_type: 'integer', is_nullable: 'NO' });
     expect(byName.preset_id).toMatchObject({ data_type: 'bigint', is_nullable: 'YES' });
@@ -47,7 +56,9 @@ describe('DEC-164 migration 0020 pm_packages', () => {
   });
 
   it('DEC-164 DEC-165 keeps every NOT NULL of pm_tasks', async () => {
-    const byName = Object.fromEntries((await columns('pm_tasks')).map((row) => [row.column_name, row]));
+    const byName = Object.fromEntries(
+      (await columns('pm_tasks')).map((row) => [row.column_name, row]),
+    );
     expect(byName.package_id).toMatchObject({ data_type: 'bigint', is_nullable: 'NO' });
     expect(byName.task_description).toMatchObject({ data_type: 'text', is_nullable: 'NO' });
     expect(byName.sort_order).toMatchObject({ data_type: 'integer', is_nullable: 'NO' });
@@ -66,9 +77,9 @@ describe('DEC-164 migration 0020 pm_packages', () => {
     const { rows } = await testPool().query<{ indexdef: string }>(
       `SELECT indexdef FROM pg_indexes WHERE tablename = 'vehicle_pm_schedule'`,
     );
-    expect(rows.some((row) => row.indexdef.includes('UNIQUE') && row.indexdef.includes('vehicle_id'))).toBe(
-      true,
-    );
+    expect(
+      rows.some((row) => row.indexdef.includes('UNIQUE') && row.indexdef.includes('vehicle_id')),
+    ).toBe(true);
   });
 
   it('DEC-164 every foreign key is ON DELETE RESTRICT to the table §9.5 names', async () => {
@@ -86,14 +97,24 @@ describe('DEC-164 migration 0020 pm_packages', () => {
        ORDER BY kcu.table_name, kcu.column_name`,
     );
     expect(rows).toEqual([
-      { table_name: 'pm_packages', column_name: 'preset_id', target: 'spk_presets', on_delete: 'RESTRICT' },
+      {
+        table_name: 'pm_packages',
+        column_name: 'preset_id',
+        target: 'spk_presets',
+        on_delete: 'RESTRICT',
+      },
       {
         table_name: 'pm_packages',
         column_name: 'vehicle_class_id',
         target: 'vehicle_classes',
         on_delete: 'RESTRICT',
       },
-      { table_name: 'pm_tasks', column_name: 'package_id', target: 'pm_packages', on_delete: 'RESTRICT' },
+      {
+        table_name: 'pm_tasks',
+        column_name: 'package_id',
+        target: 'pm_packages',
+        on_delete: 'RESTRICT',
+      },
       {
         table_name: 'vehicle_pm_schedule',
         column_name: 'package_id',

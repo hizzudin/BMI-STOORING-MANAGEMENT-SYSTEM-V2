@@ -233,15 +233,11 @@ export class PmPackageService {
     actor: Actor,
     row: PmPackageRow,
   ): Promise<PmPackage> {
-    const preset =
-      row.presetId === null ? null : await gateways.presets.newestOf(row.presetId);
+    const preset = row.presetId === null ? null : await gateways.presets.newestOf(row.presetId);
     return this.view(actor, row, preset);
   }
 
-  private presetOf(
-    byId: ReadonlyMap<number, PresetRow>,
-    row: PmPackageRow,
-  ): PresetRow | null {
+  private presetOf(byId: ReadonlyMap<number, PresetRow>, row: PmPackageRow): PresetRow | null {
     return row.presetId === null ? null : (byId.get(row.presetId) ?? null);
   }
 

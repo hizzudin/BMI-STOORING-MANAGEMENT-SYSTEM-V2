@@ -28,10 +28,7 @@ const row = (isActive: boolean): PmPackageRow => ({
 describe('DEC-93 REQ-REG-007 the PM package policies', () => {
   it('a holder of registry.manage may create, edit, deactivate and activate', () => {
     expect(refusalOf(PM_PACKAGE_PAGE_POLICIES, actor(), null, 'create')).toBeNull();
-    expect(allowedActions(PM_PACKAGE_POLICIES, actor(), row(true))).toEqual([
-      'edit',
-      'deactivate',
-    ]);
+    expect(allowedActions(PM_PACKAGE_POLICIES, actor(), row(true))).toEqual(['edit', 'deactivate']);
     expect(allowedActions(PM_PACKAGE_POLICIES, actor(), row(false))).toEqual(['edit', 'activate']);
   });
 
@@ -53,4 +50,3 @@ describe('DEC-93 REQ-REG-007 the PM package policies', () => {
     expect(refusalOf(PM_PACKAGE_POLICIES, actor(), row(false), 'activate')).toBeNull();
   });
 });
-

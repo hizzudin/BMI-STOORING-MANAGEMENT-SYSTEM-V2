@@ -1,9 +1,5 @@
 import type { ApiClient } from '@bmi/api-client';
-import type {
-  PmPackageRequest,
-  PmPackageStatusRequest,
-  PmPackageUpdateRequest,
-} from '@bmi/shared';
+import type { PmPackageRequest, PmPackageStatusRequest, PmPackageUpdateRequest } from '@bmi/shared';
 import { browserApi, settle } from './auth-api';
 
 /**

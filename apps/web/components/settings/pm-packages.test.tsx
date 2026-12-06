@@ -319,9 +319,7 @@ describe('SettingsPMPackages (TASK-209, REQ-REG-007, DEC-164, DEC-165)', () => {
       }),
     );
     expect(
-      textOf(
-        screen.getByText('No PM packages yet. Create the first package for a vehicle class.'),
-      ),
+      textOf(screen.getByText('No PM packages yet. Create the first package for a vehicle class.')),
     ).toContain('No PM packages yet');
   });
 });

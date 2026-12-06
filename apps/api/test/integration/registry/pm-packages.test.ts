@@ -56,8 +56,7 @@ function call(
 
 const messageOf = async (response: Response) =>
   ((await response.json()) as { message: string }).message;
-const listOf = async (response: Response) =>
-  (await response.json()) as PmPackageListResponse;
+const listOf = async (response: Response) => (await response.json()) as PmPackageListResponse;
 const packageOf = async (response: Response) =>
   ((await response.json()) as { pmPackage: PmPackage }).pmPackage;
 const presetOf = async (response: Response) =>
@@ -203,14 +202,9 @@ describe('TASK-209 PM packages (REQ-REG-007, REQ-REG-005, DEC-164, DEC-165)', ()
        WHERE entity = 'pm_package' AND entity_id = $1 ORDER BY id`,
       [before.id],
     );
-    expect(audits.map((row) => row.action)).toEqual([
-      'create',
-      'update',
-      'deactivate',
-      'activate',
-    ]);
+    expect(audits.map((row) => row.action)).toEqual(['create', 'update', 'deactivate', 'activate']);
     expect(audits[0]?.after.tasks).toEqual(['Engine oil and filter', 'Diesel filter']);
-    expect(audits[1]?.before.tasks).toEqual(['Engine oil and filter', 'Diesel filter']);
+    expect(audits[1]?.before?.tasks).toEqual(['Engine oil and filter', 'Diesel filter']);
     expect(audits[1]?.after.tasks).toEqual(['Air filter']);
   });
 
@@ -260,9 +254,7 @@ describe('TASK-209 PM packages (REQ-REG-007, REQ-REG-005, DEC-164, DEC-165)', ()
     expect((await createPackage({ code })).status).toBe(201);
     const duplicate = await createPackage({ code: code.toLowerCase() });
     expect(duplicate.status).toBe(409);
-    expect(await messageOf(duplicate)).toBe(
-      'Another package of this class already has this code.',
-    );
+    expect(await messageOf(duplicate)).toBe('Another package of this class already has this code.');
 
     const otherClass = await createPackage({
       code,
@@ -307,9 +299,9 @@ describe('TASK-209 PM packages (REQ-REG-007, REQ-REG-005, DEC-164, DEC-165)', ()
       preset: { id: version2.id, version: 2 },
     });
 
-    const presets = (await (
-      await call('planner', 'GET', '/spk-presets')
-    ).json()) as { presets: SpkPreset[] };
+    const presets = (await (await call('planner', 'GET', '/spk-presets')).json()) as {
+      presets: SpkPreset[];
+    };
     const listedPreset = presets.presets.find((one) => one.name === name);
     expect(listedPreset?.usedBy).toContainEqual({
       kind: 'PM package',

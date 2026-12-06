@@ -62,7 +62,9 @@ export function PmPackages({ api }: { api: PmPackagesApi }) {
       setSelected((current) => {
         const wanted = select ?? current;
         const packages = outcome.data.packages;
-        return packages.some((one) => one.id === wanted) ? (wanted ?? null) : (packages[0]?.id ?? null);
+        return packages.some((one) => one.id === wanted)
+          ? (wanted ?? null)
+          : (packages[0]?.id ?? null);
       });
       return undefined;
     },
@@ -296,7 +298,9 @@ export function PmPackages({ api }: { api: PmPackagesApi }) {
               </div>
               <div>
                 <dt>Interval in km</dt>
-                <dd>{current.intervalKm === null ? '-' : `${formatNumber(current.intervalKm)} km`}</dd>
+                <dd>
+                  {current.intervalKm === null ? '-' : `${formatNumber(current.intervalKm)} km`}
+                </dd>
               </div>
               <div>
                 <dt>Interval in days</dt>

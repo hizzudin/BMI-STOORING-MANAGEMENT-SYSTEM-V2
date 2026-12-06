@@ -67,13 +67,13 @@ export function PmPackageForm({
     if (pkg) return String(pkg.vehicleClassId);
     return offeredClasses.some((one) => String(one.id) === defaultClassId) ? defaultClassId : '';
   });
-  const [km, setKm] = useState(pkg?.intervalKm === null || pkg === null ? '' : String(pkg.intervalKm));
+  const [km, setKm] = useState(
+    pkg?.intervalKm === null || pkg === null ? '' : String(pkg.intervalKm),
+  );
   const [days, setDays] = useState(pkg === null ? '180' : String(pkg.intervalDays));
   const [presetId, setPresetId] = useState(pkg?.presetId ? String(pkg.presetId) : '');
   const [tasks, setTasks] = useState<DraftTask[]>(() =>
-    pkg
-      ? pkg.tasks.map((task) => newTask(task.description))
-      : [newTask()],
+    pkg ? pkg.tasks.map((task) => newTask(task.description)) : [newTask()],
   );
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -111,9 +111,7 @@ export function PmPackageForm({
     else onClose();
   };
 
-  const presetOptions = page.presets.filter(
-    (one) => one.active || String(one.id) === presetId,
-  );
+  const presetOptions = page.presets.filter((one) => one.active || String(one.id) === presetId);
 
   const moveTo = (from: number, to: number) => {
     if (from === to || to < 0 || to >= tasks.length) return;
@@ -173,7 +171,10 @@ export function PmPackageForm({
   };
 
   return (
-    <div className="overlay" onClick={(event) => event.target === event.currentTarget && requestClose()}>
+    <div
+      className="overlay"
+      onClick={(event) => event.target === event.currentTarget && requestClose()}
+    >
       <form
         className="dialog pm-dialog"
         role="dialog"
@@ -336,9 +337,7 @@ export function PmPackageForm({
                     edit(() =>
                       setTasks((current) =>
                         current.map((one) =>
-                          one.key === task.key
-                            ? { ...one, description: event.target.value }
-                            : one,
+                          one.key === task.key ? { ...one, description: event.target.value } : one,
                         ),
                       ),
                     )
@@ -423,4 +422,3 @@ export function PmPackageForm({
     </div>
   );
 }
-

@@ -10,7 +10,6 @@ import { ConcurrentUpdateError } from '../../ports/errors.js';
 import type { StoredResponse } from '../../ports/idempotency.js';
 import {
   PmPackageCodeTakenError,
-  PmPackageInvalidError,
   PmPackageNotFoundError,
   type PmPackageGateway,
   type PmPackageGateways,
@@ -37,7 +36,13 @@ const preset = (id: number, name: string, version: number, isActive = true): Pre
 });
 
 const classes = [
-  { id: 1, code: 'Tractor_Head', name: 'Tractor head', unitKind: 'Powered' as const, isActive: true },
+  {
+    id: 1,
+    code: 'Tractor_Head',
+    name: 'Tractor head',
+    unitKind: 'Powered' as const,
+    isActive: true,
+  },
   { id: 2, code: 'Trailer_Tail', name: 'Trailer tail', unitKind: 'Towed' as const, isActive: true },
   { id: 3, code: 'Old_Class', name: 'Old class', unitKind: 'Powered' as const, isActive: false },
 ];
@@ -193,12 +198,17 @@ const updateRequest = (change: Partial<PmPackageUpdateRequest> = {}): PmPackageU
   ...change,
 });
 
+const presetAt = (fake: Fake) => {
+  const row = fake.presets[0];
+  if (!row) throw new Error('missing preset');
+  return row;
+};
+
 const setup = () => {
   const fake = new Fake();
   return { fake, service: new PmPackageService(fake.unitOfWork) };
 };
-const bodyOf = (response: { body: unknown }) =>
-  response.body as { pmPackage: PmPackage };
+const bodyOf = (response: { body: unknown }) => response.body as { pmPackage: PmPackage };
 
 describe('TASK-209 the PM package service (REQ-REG-007, DEC-164, DEC-165)', () => {
   it('REQ-REG-007 create stores the fields and tasks 1 to n with one audit record', async () => {
@@ -225,7 +235,11 @@ describe('TASK-209 the PM package service (REQ-REG-007, DEC-164, DEC-165)', () =
       'Diesel filter',
     ]);
     expect(fake.audits).toMatchObject([
-      { entity: 'pm_package', action: 'create', after: { code: 'PM-1', tasks: ['Engine oil and filter', 'Diesel filter'] } },
+      {
+        entity: 'pm_package',
+        action: 'create',
+        after: { code: 'PM-1', tasks: ['Engine oil and filter', 'Diesel filter'] },
+      },
     ]);
   });
 
@@ -238,7 +252,11 @@ describe('TASK-209 the PM package service (REQ-REG-007, DEC-164, DEC-165)', () =
       service.create(actor(), createRequest({ intervalKm: null }), key()),
     ).rejects.toThrow('Enter the interval in km.');
     await expect(
-      service.create(actor(), createRequest({ vehicleClassId: 2, intervalKm: null, intervalDays: 90 }), key()),
+      service.create(
+        actor(),
+        createRequest({ vehicleClassId: 2, intervalKm: null, intervalDays: 90 }),
+        key(),
+      ),
     ).resolves.toMatchObject({ status: 201 });
     await expect(
       service.create(actor(), createRequest({ vehicleClassId: 3 }), key()),
@@ -291,7 +309,11 @@ describe('TASK-209 the PM package service (REQ-REG-007, DEC-164, DEC-165)', () =
     expect(body.tasks.map((task) => task.description)).toEqual(['Air filter']);
     expect(fake.audits.at(-1)).toMatchObject({
       action: 'update',
-      before: { name: 'TH 10.000 km', presetId: 9, tasks: ['Engine oil and filter', 'Diesel filter'] },
+      before: {
+        name: 'TH 10.000 km',
+        presetId: 9,
+        tasks: ['Engine oil and filter', 'Diesel filter'],
+      },
       after: { name: 'TH 20.000 km', presetId: 9, tasks: ['Air filter'] },
     });
   });
@@ -305,7 +327,12 @@ describe('TASK-209 the PM package service (REQ-REG-007, DEC-164, DEC-165)', () =
     const kept = await service.update(actor(), id, updateRequest(), key());
     expect(bodyOf(kept).pmPackage.presetId).toBe(9);
     expect(fake.order.filter((step) => step.startsWith('hold:'))).toEqual([]);
-    const cleared = await service.update(actor(), id, updateRequest({ presetId: null, version: 2 }), key());
+    const cleared = await service.update(
+      actor(),
+      id,
+      updateRequest({ presetId: null, version: 2 }),
+      key(),
+    );
     expect(bodyOf(cleared).pmPackage).toMatchObject({ presetId: null, preset: null });
   });
 
@@ -313,14 +340,14 @@ describe('TASK-209 the PM package service (REQ-REG-007, DEC-164, DEC-165)', () =
     const { fake, service } = setup();
     fake.presets = [preset(9, 'Old', 1, false)];
     const id = bodyOf(await service.create(actor(), createRequest(), key())).pmPackage.id;
-    fake.presets[0]!.isActive = true;
+    presetAt(fake).isActive = true;
     await service.create(actor(), createRequest({ code: 'PM-X' }), key());
     const edited = await service.update(actor(), id, updateRequest({ presetId: 9 }), key());
     expect(bodyOf(edited).pmPackage).toMatchObject({
       presetId: 9,
       preset: { name: 'Old', active: true },
     });
-    fake.presets[0]!.isActive = false;
+    presetAt(fake).isActive = false;
     const again = await service.update(
       actor(),
       id,
@@ -365,8 +392,12 @@ describe('TASK-209 the PM package service (REQ-REG-007, DEC-164, DEC-165)', () =
     const { fake, service } = setup();
     fake.presets = [preset(9, 'TH-20K', 4)];
     await service.create(actor(), createRequest({ presetId: 9 }), key());
-    fake.presets[0]!.isActive = false;
-    await service.create(actor(), createRequest({ code: 'PM-2', vehicleClassId: 2, intervalKm: null, intervalDays: 90 }), key());
+    presetAt(fake).isActive = false;
+    await service.create(
+      actor(),
+      createRequest({ code: 'PM-2', vehicleClassId: 2, intervalKm: null, intervalDays: 90 }),
+      key(),
+    );
     const listed = await service.list(actor());
     expect(listed.allowedActions).toEqual(['create']);
     expect(listed.classes).toHaveLength(3);
@@ -393,12 +424,11 @@ describe('TASK-209 the PM package service (REQ-REG-007, DEC-164, DEC-165)', () =
 
   it('REQ-REG-007 an unknown package is 404 on update and on a status change', async () => {
     const { service } = setup();
-    await expect(
-      service.update(actor(), 999, updateRequest(), key()),
-    ).rejects.toBeInstanceOf(PmPackageNotFoundError);
-    await expect(
-      service.deactivate(actor(), 999, { version: 1 }, key()),
-    ).rejects.toBeInstanceOf(PmPackageNotFoundError);
+    await expect(service.update(actor(), 999, updateRequest(), key())).rejects.toBeInstanceOf(
+      PmPackageNotFoundError,
+    );
+    await expect(service.deactivate(actor(), 999, { version: 1 }, key())).rejects.toBeInstanceOf(
+      PmPackageNotFoundError,
+    );
   });
 });
-

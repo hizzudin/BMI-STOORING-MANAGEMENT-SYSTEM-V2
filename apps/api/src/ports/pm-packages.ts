@@ -38,7 +38,9 @@ export type PmPackageFields = Pick<
 
 /** The class select and filter: a narrow read, not the whole class master. */
 export interface VehicleClassLookup {
-  list(): Promise<{ id: number; code: string; name: string; unitKind: UnitKind; isActive: boolean }[]>;
+  list(): Promise<
+    { id: number; code: string; name: string; unitKind: UnitKind; isActive: boolean }[]
+  >;
   findById(
     id: number,
   ): Promise<{ id: number; name: string; unitKind: UnitKind; isActive: boolean } | null>;
@@ -53,7 +55,11 @@ export interface PmPackageGateway {
   list(): Promise<PmPackageRow[]>;
   findById(id: number, options?: { forUpdate?: boolean }): Promise<PmPackageRow | null>;
   codeTaken(vehicleClassId: number, code: string, exceptId?: number): Promise<boolean>;
-  insert(vehicleClassId: number, fields: PmPackageFields, tasks: readonly string[]): Promise<number>;
+  insert(
+    vehicleClassId: number,
+    fields: PmPackageFields,
+    tasks: readonly string[],
+  ): Promise<number>;
   update(
     id: number,
     fields: PmPackageFields,

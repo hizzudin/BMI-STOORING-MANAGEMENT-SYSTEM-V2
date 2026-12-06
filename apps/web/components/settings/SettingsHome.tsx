@@ -27,7 +27,12 @@ const GROUPS: { title: string; items: SettingsItem[] }[] = [
       },
       // REQ-REG-008, DEC-150: the module registry, for holders of registry.manage.
       { label: 'Modules', href: '/settings/modules', icon: 'box', needs: 'registry.manage' },
-      { label: 'PM packages', href: '/settings/pm-packages', icon: 'schedule', needs: 'registry.manage' },
+      {
+        label: 'PM packages',
+        href: '/settings/pm-packages',
+        icon: 'schedule',
+        needs: 'registry.manage',
+      },
       { label: 'Alert rules', href: '/settings/alert-rules', icon: 'bell' },
       { label: 'Service catalog', href: '/settings/service-catalog', icon: 'wrench' },
     ],

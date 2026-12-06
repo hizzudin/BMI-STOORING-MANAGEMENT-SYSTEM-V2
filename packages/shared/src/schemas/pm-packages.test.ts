@@ -19,8 +19,10 @@ const request = {
   tasks: ['Engine oil and filter', ' Diesel filter '],
 };
 
-const issue = (schema: { safeParse: (value: unknown) => { error?: { issues: { message: string }[] } } }, body: unknown) =>
-  schema.safeParse(body).error?.issues[0]?.message;
+const issue = (
+  schema: { safeParse: (value: unknown) => { error?: { issues: { message: string }[] } } },
+  body: unknown,
+) => schema.safeParse(body).error?.issues[0]?.message;
 
 describe('REQ-REG-007 DEC-164 a PM package code', () => {
   it('is trimmed, 1 to 20 characters, and allows lowercase, spaces, hyphens and underscores', () => {
@@ -71,9 +73,9 @@ describe('REQ-REG-007 DEC-164 the package fields and tasks', () => {
     expect(issue(PmPackageRequestSchema, { ...request, tasks: Array(51).fill('x') })).toBe(
       'A package has at most 50 tasks.',
     );
-    expect(PmPackageRequestSchema.parse({ ...request, intervalKm: null, presetId: 7 })).toMatchObject(
-      { intervalKm: null, presetId: 7 },
-    );
+    expect(
+      PmPackageRequestSchema.parse({ ...request, intervalKm: null, presetId: 7 }),
+    ).toMatchObject({ intervalKm: null, presetId: 7 });
   });
 
   it('needs a class and whole positive intervals at the schema level', () => {

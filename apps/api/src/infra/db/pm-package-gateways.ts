@@ -46,7 +46,7 @@ export class DrizzlePmPackageGateway implements PmPackageGateway {
         .for('update');
     }
     const [row] = await this.select(eq(pmPackages.id, id));
-    return row ? (await this.withTasks([row]))[0] ?? null : null;
+    return row ? ((await this.withTasks([row]))[0] ?? null) : null;
   }
 
   async codeTaken(vehicleClassId: number, code: string, exceptId?: number): Promise<boolean> {

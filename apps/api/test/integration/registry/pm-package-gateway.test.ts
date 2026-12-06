@@ -53,18 +53,20 @@ describe('DEC-164 the pm_packages gateway', () => {
       version: 1,
     });
     expect(row?.tasks.map((task) => task.description)).toEqual(['Engine oil', 'Diesel filter']);
-    expect((await uow.run(({ pmPackages }) => pmPackages.list())).some((one) => one.id === id)).toBe(
-      true,
-    );
+    expect(
+      (await uow.run(({ pmPackages }) => pmPackages.list())).some((one) => one.id === id),
+    ).toBe(true);
   });
 
   it('DEC-164 codeTaken ignores case and looks only inside the class', async () => {
     const code = `G-${process.pid}-CASE`;
     await uow.run(({ pmPackages }) => pmPackages.insert(classId, fields(code), ['One task']));
-    expect(await uow.run(({ pmPackages }) => pmPackages.codeTaken(classId, code.toLowerCase()))).toBe(
-      true,
+    expect(
+      await uow.run(({ pmPackages }) => pmPackages.codeTaken(classId, code.toLowerCase())),
+    ).toBe(true);
+    expect(await uow.run(({ pmPackages }) => pmPackages.codeTaken(classId + 99999, code))).toBe(
+      false,
     );
-    expect(await uow.run(({ pmPackages }) => pmPackages.codeTaken(classId + 99999, code))).toBe(false);
   });
 
   it('DEC-165 B2 a duplicate code in the class is PmPackageCodeTakenError', async () => {

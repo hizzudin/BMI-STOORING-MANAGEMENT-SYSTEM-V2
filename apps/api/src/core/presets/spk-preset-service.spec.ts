@@ -128,6 +128,8 @@ class FakePresets {
       for (const t of moved) t.presetId = toId;
       return Promise.resolve(moved.map((t) => t.id));
     },
+    // TASK-209: the PM package side of the reference move, covered by the PM package suite.
+    movePackageReferences: () => Promise.resolve([]),
   };
 
   modules: ModuleUseGateway = {

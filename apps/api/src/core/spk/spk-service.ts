@@ -27,6 +27,7 @@ import { composeSteps, SpkInvalidError, UNKNOWN_MODULE } from './compose-steps.j
 
 export { SpkInvalidError } from './compose-steps.js';
 import type { SavedStep, SpkGateways, SpkRow } from '../../ports/spks.js';
+import { PresetNotOfferedError, PresetUnknownError } from '../../ports/spk-presets.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
 import {
   ActionRefusedError,
@@ -194,11 +195,12 @@ export class SpkService {
     this.requireCreate(actor);
     return runIdempotent(this.unitOfWork, { ...key, userId: actor.user.id }, async (gateways) => {
       await this.checkVehicle(gateways, request.vehicleId);
+      const presetId = await this.presetFor(gateways, request.presetId, null);
       const { steps } = await composeSteps(gateways.modules, this.catalog, request.steps, []);
       const spkNumber = await gateways.numbers.next('SPK', this.clock.now());
       const id = await gateways.spks.insert({
         ...fieldsOf(request),
-        presetId: request.presetId,
+        presetId,
         requestSource: actor.user.role === 'Planner' ? 'Manual_Planner' : 'Manual_Admin',
         createdBy: actor.user.id,
         spkNumber,
@@ -277,11 +279,12 @@ export class SpkService {
   ): Promise<{ steps: ComposerStep[]; rows: StoredModuleRow[] }> {
     if (before.row.version !== request.version) throw new ConcurrentUpdateError();
     await this.checkVehicle(gateways, request.vehicleId);
+    const presetId = await this.presetFor(gateways, request.presetId, before.row.presetId);
     const saved = before.steps.map(composed);
     const result = await composeSteps(gateways.modules, this.catalog, request.steps, saved);
     await gateways.spks.update(before.row.id, request.version, {
       ...fieldsOf(request),
-      presetId: request.presetId === undefined ? before.row.presetId : request.presetId,
+      presetId,
     });
     if (!sameSteps(saved, result.steps)) await gateways.steps.replace(before.row.id, result.steps);
     return result;
@@ -434,6 +437,29 @@ export class SpkService {
     const row = await gateways.spks.findById(id, { forUpdate });
     if (!row) throw new SpkNotFoundError();
     return row;
+  }
+
+  /**
+   * REQ-ENG-004, REQ-REG-005, DEC-163: the preset the SPK started from. Absent keeps the stored
+   * value and null clears it; a version of the stored preset's family is kept as stored; any other
+   * must name a version of a preset whose newest version is active, and is stored as given, since
+   * the steps were copied from that version. Held FOR SHARE after the SPK (lock order: SPK,
+   * presets, modules).
+   */
+  private async presetFor(
+    gateways: SpkGateways,
+    requested: number | null | undefined,
+    stored: number | null,
+  ): Promise<number | null> {
+    if (requested === undefined || requested === stored) return stored;
+    if (requested === null) return null;
+    const held = await gateways.presets.holdForReference(requested);
+    if (!held) throw new PresetUnknownError();
+    if (stored !== null && (await gateways.presets.newestOf(stored))?.id === held.newest.id) {
+      return stored;
+    }
+    if (!held.newest.isActive) throw new PresetNotOfferedError();
+    return requested;
   }
 
   /** REQ-SPK-013, T1: never for an Inactive vehicle. */

@@ -9,6 +9,11 @@ import type {
   DocumentTypeGateways,
   DocumentTypeRow,
 } from '../../ports/document-types.js';
+import {
+  PresetNotOfferedError,
+  PresetUnknownError,
+  type PresetRow,
+} from '../../ports/spk-presets.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
 import { ActionRefusedError, NOT_ALLOWED, type Actor } from '../iam/actions.js';
 
@@ -53,12 +58,15 @@ const view = (row: DocumentTypeRow): DocumentType => ({
   presetId: row.presetId,
 });
 
-const fieldsOf = (request: DocumentTypeUpdateRequest): DocumentTypeFields => ({
+const fieldsOf = (
+  request: DocumentTypeUpdateRequest,
+  presetId: number | null,
+): DocumentTypeFields => ({
   name: request.name,
   usualValidityMonths: request.usualValidityMonths,
   warningDays: request.warningDays,
   receiptRequired: request.receiptRequired,
-  presetId: request.presetId,
+  presetId,
 });
 
 /** REQ-DOC-001, REQ-DOC-002, DEC-20, DEC-121: the document types master of the System Admin. */
@@ -92,7 +100,9 @@ export class DocumentTypeService {
         throw new DocumentTypeConflictError(DOCUMENT_TYPE_MESSAGES.codeTaken);
       }
       await this.checkClasses(gateways, request.classIds);
-      const id = await gateways.documentTypes.insert(request.code, fieldsOf(request));
+      const held = await this.holdPreset(gateways, request.presetId);
+      const presetId = await this.presetFor(gateways, held, null);
+      const id = await gateways.documentTypes.insert(request.code, fieldsOf(request, presetId));
       await gateways.documentTypes.setClasses(id, request.classIds);
       const after = await this.load(gateways, id);
       await this.audit(gateways, actor, id, 'create', null, after);
@@ -104,9 +114,12 @@ export class DocumentTypeService {
   update(actor: Actor, id: number, request: DocumentTypeUpdateRequest): Promise<DocumentType> {
     this.requireManager(actor);
     return this.unitOfWork.run(async (gateways) => {
+      // DEC-163 B2: the preset rows before the type row, the global lock order.
+      const held = await this.holdPreset(gateways, request.presetId);
       const before = await this.load(gateways, id, true);
       await this.checkClasses(gateways, request.classIds);
-      await gateways.documentTypes.update(id, fieldsOf(request));
+      const presetId = await this.presetFor(gateways, held, before.presetId);
+      await gateways.documentTypes.update(id, fieldsOf(request, presetId));
       await gateways.documentTypes.setClasses(id, request.classIds);
       const after = await this.load(gateways, id);
       await this.audit(gateways, actor, id, 'update', before, after);
@@ -122,6 +135,35 @@ export class DocumentTypeService {
       await gateways.documentTypes.deactivate(id);
       await this.audit(gateways, actor, id, 'deactivate', before, { ...before, isActive: false });
     });
+  }
+
+  /** The picked preset held FOR SHARE with its family's newest version; 400 when unknown. */
+  private async holdPreset(
+    gateways: DocumentTypeGateways,
+    presetId: number | null,
+  ): Promise<{ row: PresetRow; newest: PresetRow } | null> {
+    if (presetId === null) return null;
+    const held = await gateways.presets.holdForReference(presetId);
+    if (!held) throw new PresetUnknownError();
+    return held;
+  }
+
+  /**
+   * DEC-162 (7), DEC-163: a master names the newest version. A pick in the stored preset's family
+   * keeps the stored id with no active check (a stale page that did not touch the field); any
+   * other must be active (REQ-REG-005) and stores its family's newest version.
+   */
+  private async presetFor(
+    gateways: DocumentTypeGateways,
+    held: { row: PresetRow; newest: PresetRow } | null,
+    stored: number | null,
+  ): Promise<number | null> {
+    if (!held) return null;
+    if (stored !== null && (await gateways.presets.newestOf(stored))?.id === held.newest.id) {
+      return stored;
+    }
+    if (!held.newest.isActive) throw new PresetNotOfferedError();
+    return held.newest.id;
   }
 
   private async checkClasses(gateways: DocumentTypeGateways, classIds: readonly number[]) {

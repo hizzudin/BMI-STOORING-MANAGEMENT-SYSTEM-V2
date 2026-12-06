@@ -2030,6 +2030,116 @@
         }
       }
     },
+    "/spk-presets": {
+      "get": {
+        "operationId": "listSpkPresets",
+        "summary": "Every SPK preset at its newest version with its steps, users and allowed actions (REQ-REG-003)",
+        "responses": {
+          "200": {
+            "description": "Every SPK preset at its newest version with its steps, users and allowed actions (REQ-REG-003)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpkPresetListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "saveSpkPreset",
+        "summary": "Save as preset: a new preset, or the next version of the preset with this name regardless of case (DEC-162); needs an Idempotency-Key",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpkPresetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Save as preset: a new preset, or the next version of the preset with this name regardless of case (DEC-162); needs an Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpkPresetResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/spk-presets/{id}": {
+      "patch": {
+        "operationId": "renameSpkPreset",
+        "summary": "Rename every version of a preset, unique regardless of case, from the name on screen (DEC-162, DEC-163); needs an Idempotency-Key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpkPresetRenameRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rename every version of a preset, unique regardless of case, from the name on screen (DEC-162, DEC-163); needs an Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpkPresetResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/spk-presets/{id}/deactivate": {
+      "post": {
+        "operationId": "deactivateSpkPreset",
+        "summary": "Deactivate every version of a preset; SPKs and masters keep their reference (DEC-162); needs an Idempotency-Key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deactivate every version of a preset; SPKs and masters keep their reference (DEC-162); needs an Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpkPresetResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/approvals/count": {
       "get": {
         "operationId": "countApprovals",
@@ -4427,6 +4537,18 @@
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
                   }
+                },
+                "presetId": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -4436,7 +4558,8 @@
                 "usualValidityMonths",
                 "warningDays",
                 "receiptRequired",
-                "classIds"
+                "classIds",
+                "presetId"
               ],
               "additionalProperties": false
             }
@@ -4478,12 +4601,44 @@
                 "deactivate"
               ]
             }
+          },
+          "presets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "active": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "version",
+                "active"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
           "documentTypes",
           "classes",
-          "allowedActions"
+          "allowedActions",
+          "presets"
         ],
         "additionalProperties": false
       },
@@ -4531,6 +4686,18 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 }
+              },
+              "presetId": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -4540,7 +4707,8 @@
               "usualValidityMonths",
               "warningDays",
               "receiptRequired",
-              "classIds"
+              "classIds",
+              "presetId"
             ],
             "additionalProperties": false
           }
@@ -4591,6 +4759,19 @@
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             }
+          },
+          "presetId": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4599,7 +4780,8 @@
           "usualValidityMonths",
           "warningDays",
           "receiptRequired",
-          "classIds"
+          "classIds",
+          "presetId"
         ],
         "additionalProperties": false
       },
@@ -4638,6 +4820,19 @@
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             }
+          },
+          "presetId": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4645,7 +4840,8 @@
           "usualValidityMonths",
           "warningDays",
           "receiptRequired",
-          "classIds"
+          "classIds",
+          "presetId"
         ],
         "additionalProperties": false
       },
@@ -5732,6 +5928,18 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "presetId": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "version": {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -5805,6 +6013,7 @@
                 "requestSource",
                 "status",
                 "stepCount",
+                "presetId",
                 "version",
                 "allowedActions",
                 "currentStep",
@@ -6040,6 +6249,18 @@
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
                   },
+                  "presetId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "version": {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -6070,6 +6291,7 @@
                   "requestSource",
                   "status",
                   "stepCount",
+                  "presetId",
                   "version",
                   "allowedActions"
                 ],
@@ -7184,6 +7406,18 @@
                   "additionalProperties": false
                 }
               },
+              "presetId": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "version": {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -7215,6 +7449,7 @@
               "status",
               "stepCount",
               "steps",
+              "presetId",
               "version",
               "allowedActions"
             ],
@@ -7360,6 +7595,19 @@
               ],
               "additionalProperties": false
             }
+          },
+          "presetId": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -7369,7 +7617,8 @@
           "priority",
           "requiresDowntime",
           "description",
-          "steps"
+          "steps",
+          "presetId"
         ],
         "additionalProperties": false
       },
@@ -7507,6 +7756,18 @@
               ],
               "additionalProperties": false
             }
+          },
+          "presetId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -7660,6 +7921,18 @@
               ],
               "additionalProperties": false
             }
+          },
+          "presetId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -9755,6 +10028,560 @@
         },
         "required": [
           "reason"
+        ],
+        "additionalProperties": false
+      },
+      "SpkPresetListResponse": {
+        "type": "object",
+        "properties": {
+          "presets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "PM",
+                    "Corrective",
+                    "Tyre",
+                    "Document",
+                    "Other"
+                  ]
+                },
+                "requiresDowntime": {
+                  "type": "boolean"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Active",
+                    "Inactive"
+                  ]
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "module": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "executorRoles": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "Planner",
+                            "Mechanic",
+                            "Warehouse_Manager",
+                            "Supervisor",
+                            "GM",
+                            "System_Admin",
+                            "Access_Manager",
+                            "Driver",
+                            "Field_Coordinator",
+                            "Accounting"
+                          ]
+                        }
+                      },
+                      "verifierRole": {
+                        "type": "string",
+                        "enum": [
+                          "Planner",
+                          "System_Admin"
+                        ]
+                      },
+                      "isOptional": {
+                        "type": "boolean"
+                      },
+                      "options": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            }
+                          ]
+                        }
+                      },
+                      "details": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            }
+                          ]
+                        }
+                      },
+                      "sequenceNo": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "module",
+                      "executorRoles",
+                      "verifierRole",
+                      "isOptional",
+                      "options",
+                      "details",
+                      "sequenceNo"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "usedBy": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "Document type"
+                        ]
+                      },
+                      "id": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "allowedActions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "rename",
+                      "deactivate"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "category",
+                "requiresDowntime",
+                "version",
+                "status",
+                "steps",
+                "usedBy",
+                "allowedActions"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "allowedActions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "create",
+                "compose"
+              ]
+            }
+          }
+        },
+        "required": [
+          "presets",
+          "allowedActions"
+        ],
+        "additionalProperties": false
+      },
+      "SpkPresetResponse": {
+        "type": "object",
+        "properties": {
+          "preset": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "name": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "PM",
+                  "Corrective",
+                  "Tyre",
+                  "Document",
+                  "Other"
+                ]
+              },
+              "requiresDowntime": {
+                "type": "boolean"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "Active",
+                  "Inactive"
+                ]
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "module": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "executorRoles": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "Planner",
+                          "Mechanic",
+                          "Warehouse_Manager",
+                          "Supervisor",
+                          "GM",
+                          "System_Admin",
+                          "Access_Manager",
+                          "Driver",
+                          "Field_Coordinator",
+                          "Accounting"
+                        ]
+                      }
+                    },
+                    "verifierRole": {
+                      "type": "string",
+                      "enum": [
+                        "Planner",
+                        "System_Admin"
+                      ]
+                    },
+                    "isOptional": {
+                      "type": "boolean"
+                    },
+                    "options": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "details": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "sequenceNo": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "module",
+                    "executorRoles",
+                    "verifierRole",
+                    "isOptional",
+                    "options",
+                    "details",
+                    "sequenceNo"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "usedBy": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "Document type"
+                      ]
+                    },
+                    "id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "allowedActions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "rename",
+                    "deactivate"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "category",
+              "requiresDowntime",
+              "version",
+              "status",
+              "steps",
+              "usedBy",
+              "allowedActions"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "preset"
+        ],
+        "additionalProperties": false
+      },
+      "SpkPresetRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "PM",
+              "Corrective",
+              "Tyre",
+              "Document",
+              "Other"
+            ]
+          },
+          "requiresDowntime": {
+            "type": "boolean"
+          },
+          "steps": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "module": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "executorRoles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "Planner",
+                      "Mechanic",
+                      "Warehouse_Manager",
+                      "Supervisor",
+                      "GM",
+                      "System_Admin",
+                      "Access_Manager",
+                      "Driver",
+                      "Field_Coordinator",
+                      "Accounting"
+                    ]
+                  }
+                },
+                "verifierRole": {
+                  "type": "string",
+                  "enum": [
+                    "Planner",
+                    "System_Admin"
+                  ]
+                },
+                "isOptional": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  }
+                },
+                "details": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "module",
+                "executorRoles",
+                "verifierRole",
+                "isOptional",
+                "options",
+                "details"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "name",
+          "category",
+          "requiresDowntime",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "SpkPresetRenameRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "currentName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "name",
+          "currentName"
         ],
         "additionalProperties": false
       },

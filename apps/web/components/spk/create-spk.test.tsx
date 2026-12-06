@@ -186,13 +186,26 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
     expect(screen.getByRole('alert').textContent).toBe('This vehicle is Inactive.');
   });
 
+  it('T2 a refused submit of a new SPK stays on the page with its sentence', async () => {
+    const api = apiWith({ submit: vi.fn(() => refused('This vehicle is Inactive.')) });
+    const navigate = await show(api, { kind: 'new', vehicleId: 7 });
+    type('Title', 'PM 20.000 km');
+    fireEvent.change(field('Category'), { target: { value: 'PM' } });
+    type('Description', 'Service per PM package TH-20K.');
+    await click('Add step: Dummy step');
+    await click('Submit for approval');
+    expect(api.submit).toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toBe('This vehicle is Inactive.');
+  });
+
   it('T2 a new SPK is made a Draft first, then submitted', async () => {
     const api = apiWith({
       submit: vi.fn(() =>
         ok({ spk: { ...draft, status: 'Pending_Approval', allowedActions: [] } }),
       ),
     });
-    await show(api, { kind: 'new', vehicleId: 7 });
+    const navigate = await show(api, { kind: 'new', vehicleId: 7 });
     type('Title', 'PM 20.000 km');
     fireEvent.change(field('Category'), { target: { value: 'PM' } });
     type('Description', 'Service per PM package TH-20K.');
@@ -207,6 +220,8 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
       expect.objectContaining({ version: 1, steps: [composed] }),
       expect.any(String),
     );
+    // The page follows the SPK only once the submit is answered.
+    expect(navigate).toHaveBeenCalledWith('/spk/41/edit');
   });
 
   it('T2 a submitted SPK shows Pending approval read only, with its urgency pill', async () => {

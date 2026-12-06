@@ -225,7 +225,10 @@ describe('SpkGateway (§9.6, DEC-124)', () => {
       );
       expect(rows).toEqual([
         { sequence_no: 1, step_config: { options: {}, details: { note: 'Check the brakes' } } },
-        { sequence_no: 2, step_config: { options: { size: 1 }, details: { note: 'Check the brakes' } } },
+        {
+          sequence_no: 2,
+          step_config: { options: { size: 1 }, details: { note: 'Check the brakes' } },
+        },
         { sequence_no: 3, step_config: { options: {}, details: { note: 'Check the brakes' } } },
       ]);
       const listed = await unitOfWork().run(({ steps }) => steps.list(id));
@@ -246,7 +249,9 @@ describe('SpkGateway (§9.6, DEC-124)', () => {
       await expect(
         unitOfWork().run(({ steps }) => steps.replace(id, [step(), step()])),
       ).rejects.toBeInstanceOf(StepReplaceDefectError);
-      const { rows } = await testPool().query(`SELECT id FROM spk_assignments WHERE spk_id = $1`, [id]);
+      const { rows } = await testPool().query(`SELECT id FROM spk_assignments WHERE spk_id = $1`, [
+        id,
+      ]);
       expect(rows).toHaveLength(1);
     });
 

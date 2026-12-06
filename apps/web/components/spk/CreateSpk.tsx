@@ -207,7 +207,7 @@ export function CreateSpk({
   };
 
   /** C-15: a new SPK becomes a Draft and the page follows it; a draft saves at its version. */
-  const save = async (): Promise<Spk | null> => {
+  const save = async (follow: boolean): Promise<Spk | null> => {
     const parsed = request();
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Check the form.');
@@ -223,13 +223,13 @@ export function CreateSpk({
     }
     attempt.current = null;
     show(outcome.data.spk);
-    if (!spk) navigate(`/spk/${outcome.data.spk.id}/edit?saved=1`);
+    if (!spk && follow) navigate(`/spk/${outcome.data.spk.id}/edit?saved=1`);
     return outcome.data.spk;
   };
 
   const saveDraft = async () => {
     setBusy(true);
-    const result = await save();
+    const result = await save(true);
     setBusy(false);
     if (result) setSaved(true);
   };
@@ -245,7 +245,8 @@ export function CreateSpk({
       return;
     }
     setBusy(true);
-    const current = spk ?? (await save());
+    // A new SPK stays on this page until the submit is answered, so a refusal is shown here.
+    const current = spk ?? (await save(false));
     if (current) {
       const body = { ...parsed.data, version: current.version };
       const outcome = await api.submit(
@@ -256,6 +257,7 @@ export function CreateSpk({
       if (outcome.ok) {
         attempt.current = null;
         show(outcome.data.spk);
+        if (!spk) navigate(`/spk/${current.id}/edit`);
       } else setError(outcome.message);
     }
     setBusy(false);

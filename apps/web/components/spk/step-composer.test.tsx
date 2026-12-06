@@ -154,6 +154,27 @@ describe('TASK-207 the step composer (REQ-SPK-017, REQ-REG-001, AC-REG-004)', ()
     expect(names()).toEqual(['Fields step', 'Fields step', 'Alpha step']);
   });
 
+  it('S8 removing the only step focuses the palette; drop zones are hidden from screen readers', async () => {
+    render(<Harness initial={[newStep(alpha)]} />);
+    await press(within(nth(0)).getByRole('button', { name: 'Remove step' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Add step: Alpha step' }),
+    );
+    fireEvent.dragEnter(screen.getByRole('list', { name: 'Steps' }));
+    expect(screen.getByTestId('drop-zone').getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('a cancelled drag puts the drop zones away', async () => {
+    render(<Harness initial={[newStep(alpha), newStep(fieldsModule)]} />);
+    const handle = within(nth(0)).getByTestId('drag-handle');
+    fireEvent.dragStart(handle, {
+      dataTransfer: { setData: () => undefined, effectAllowed: 'all' },
+    });
+    expect(screen.getAllByTestId('drop-zone')).toHaveLength(3);
+    fireEvent.dragEnd(handle);
+    expect(screen.queryAllByTestId('drop-zone')).toHaveLength(0);
+  });
+
   it('Remove removes at once and focuses the next Remove', async () => {
     render(<Harness initial={[newStep(alpha), newStep(fieldsModule), newStep(alpha)]} />);
     await press(within(nth(0)).getByRole('button', { name: 'Remove step' }));
@@ -171,17 +192,18 @@ describe('TASK-207 the step composer (REQ-SPK-017, REQ-REG-001, AC-REG-004)', ()
     expect(live.textContent).toBe('Alpha step added as step 1.');
     await add('Fields step');
     await press(within(nth(1)).getByRole('button', { name: 'Move step up' }));
-    expect(live.textContent).toBe('Fields step moved to step 1.');
+    expect(live.textContent).toBe('Fields step moved to step 1 of 2.');
     await press(within(nth(0)).getByRole('button', { name: 'Remove step' }));
-    expect(live.textContent).toBe('Fields step removed.');
+    expect(live.textContent).toBe('Step 1 removed.');
   });
 
   it('the executor roles fieldset toggles; Verified by and Optional change the step', async () => {
     const onChange = vi.fn();
     render(<Harness initial={[newStep(fieldsModule)]} onChange={onChange} />);
     const roles = screen.getByRole('group', { name: 'Executor roles' });
-    const mechanic = within(roles).getByRole('button', { name: 'Mechanic' });
-    expect(mechanic.getAttribute('aria-pressed')).toBe('true');
+    expect(roles.tagName).toBe('FIELDSET');
+    const mechanic = within(roles).getByRole('checkbox', { name: 'Mechanic' }) as HTMLInputElement;
+    expect(mechanic.checked).toBe(true);
     await press(mechanic);
     expect(onChange).toHaveBeenLastCalledWith([
       expect.objectContaining({ executorRoles: ['Field_Coordinator'] }),

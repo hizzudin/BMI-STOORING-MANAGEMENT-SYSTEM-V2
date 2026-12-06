@@ -96,11 +96,9 @@ function recorder(status: SpkStatus, failAt?: keyof SpkCancelSteps) {
     },
   } as unknown as SpkGateways;
   const unitOfWork: UnitOfWork<SpkGateways> = { run: (work) => work(gateways) };
-  const service = new SpkService(
-    unitOfWork,
-    { now: () => NOW, wibToday: () => '2026-11-27' },
-    { isImplemented: () => true } as unknown as ModuleCatalog,
-  );
+  const service = new SpkService(unitOfWork, { now: () => NOW, wibToday: () => '2026-11-27' }, {
+    isImplemented: () => true,
+  } as unknown as ModuleCatalog);
   return { calls, service };
 }
 

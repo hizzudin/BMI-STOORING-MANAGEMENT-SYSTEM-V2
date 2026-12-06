@@ -23,7 +23,7 @@ export function newStep(module: ComposerModule): ComposerStep {
 let lastKey = 0;
 const freshKey = () => `step-${++lastKey}`;
 
-type FocusTarget = 'heading' | 'Move step up' | 'Move step down' | 'Remove step';
+type FocusTarget = 'heading' | 'Move step up' | 'Move step down' | 'Remove step' | 'palette';
 type Pending = { key: string; target: FocusTarget } | null;
 
 const insertAt = <T,>(list: readonly T[], at: number, item: T) => [
@@ -75,6 +75,11 @@ export function StepComposer({
 
   useEffect(() => {
     const focus = (key: string, target: FocusTarget) => {
+      if (target === 'palette') {
+        // S8: with no step left, the palette's first Add step.
+        document.querySelector<HTMLElement>('button[aria-label^="Add step: "]')?.focus();
+        return;
+      }
       const card = listRef.current?.querySelector(`[data-step-key="${key}"]`);
       const selector =
         target === 'heading' ? '[data-testid="step-name"]' : `button[aria-label="${target}"]`;
@@ -94,6 +99,15 @@ export function StepComposer({
     seen.current = steps.length;
   }, [steps, modules]);
 
+  // A drag that ends anywhere (dropped elsewhere, or cancelled with Esc) puts the zones away;
+  // a palette row's dragend bubbles to the document too.
+  useEffect(() => {
+    if (!dragging) return undefined;
+    const stop = () => setDragging(false);
+    document.addEventListener('dragend', stop);
+    return () => document.removeEventListener('dragend', stop);
+  }, [dragging]);
+
   const commit = (next: ComposerStep[], nextKeys: string[], focus: Pending = null) => {
     keys.current = nextKeys;
     pending.current = focus;
@@ -108,19 +122,18 @@ export function StepComposer({
       key: keys.current[from] as string,
       target: moveFocus(by, to, steps.length),
     });
-    setMessage(`${nameOf(step)} moved to step ${to + 1}.`);
+    setMessage(`${nameOf(step)} moved to step ${to + 1} of ${steps.length}.`);
   };
 
   const remove = (at: number) => {
-    const step = steps[at] as ComposerStep;
     const nextKeys = keys.current.filter((_, index) => index !== at);
     const neighbour = nextKeys[at] ?? nextKeys[at - 1];
     commit(
       steps.filter((_, index) => index !== at),
       nextKeys,
-      neighbour ? { key: neighbour, target: 'Remove step' } : null,
+      { key: neighbour ?? '', target: neighbour ? 'Remove step' : 'palette' },
     );
-    setMessage(`${nameOf(step)} removed.`);
+    setMessage(`Step ${at + 1} removed.`);
   };
 
   const drop = (at: number, event: DragEvent) => {
@@ -148,13 +161,14 @@ export function StepComposer({
       key: keys.current[index] as string,
       target: 'heading',
     });
-    setMessage(`${nameOf(step)} moved to step ${to + 1}.`);
+    setMessage(`${nameOf(step)} moved to step ${to + 1} of ${steps.length}.`);
   };
 
   const zone = (at: number) => (
     <div
       className="drop step-drop"
       data-testid="drop-zone"
+      aria-hidden="true"
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => drop(at, event)}
     >
@@ -197,6 +211,7 @@ export function StepComposer({
                 event.dataTransfer.effectAllowed = 'move';
                 setDragging(true);
               }}
+              onDragEnd={() => setDragging(false)}
             />
           </Fragment>
         ))}

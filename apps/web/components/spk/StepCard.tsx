@@ -144,6 +144,7 @@ export function StepCard({
   onMove,
   onRemove,
   onDragStart,
+  onDragEnd,
 }: {
   stepKey: string;
   step: ComposerStep;
@@ -155,6 +156,7 @@ export function StepCard({
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
   onDragStart: (event: DragEvent) => void;
+  onDragEnd: () => void;
 }) {
   const verifierId = useId();
   const optionalId = useId();
@@ -182,6 +184,7 @@ export function StepCard({
             data-testid="drag-handle"
             draggable="true"
             onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
           >
             <Icon name="grip" />
           </span>
@@ -228,26 +231,21 @@ export function StepCard({
         )}
       </div>
       <div className="card white step-details">
-        <div className="row step-roles" role="group" aria-label="Executor roles">
-          <span className="small muted" aria-hidden="true">
-            Executor roles
-          </span>
-          {roles.map((role) => {
-            const on = step.executorRoles.includes(role);
-            return (
-              <button
-                key={role}
-                type="button"
-                className={on ? 'chip on' : 'chip'}
-                aria-pressed={on}
+        {/* S8: the executor roles are a fieldset of checkboxes. */}
+        <fieldset className="step-roles">
+          <legend className="small muted">Executor roles</legend>
+          {roles.map((role) => (
+            <label key={role} className="check flat">
+              <input
+                type="checkbox"
+                checked={step.executorRoles.includes(role)}
                 disabled={readOnly}
-                onClick={() => toggleRole(role)}
-              >
-                {roleLabel(role)}
-              </button>
-            );
-          })}
-        </div>
+                onChange={() => toggleRole(role)}
+              />
+              {roleLabel(role)}
+            </label>
+          ))}
+        </fieldset>
         <div className="grid ge step-fields">
           <div className="field">
             <label htmlFor={verifierId}>Verified by</label>

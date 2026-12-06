@@ -146,6 +146,9 @@ export function StepCard({
   onRemove,
   onDragStart,
   onDragEnd,
+  dragged = false,
+  landed = false,
+  onLanded,
 }: {
   stepKey: string;
   step: ComposerStep;
@@ -158,6 +161,10 @@ export function StepCard({
   onRemove: () => void;
   onDragStart: (event: DragEvent) => void;
   onDragEnd: () => void;
+  /** DEC-161: this card is being dragged; it just landed (settle animation, then onLanded). */
+  dragged?: boolean;
+  landed?: boolean;
+  onLanded?: () => void;
 }) {
   const verifierId = useId();
   const optionalId = useId();
@@ -176,16 +183,28 @@ export function StepCard({
   const detailFields = module?.creationSchema?.fields ?? [];
 
   return (
-    <div role="listitem" className="step-item" data-step-key={stepKey}>
-      <div className="stepcard">
+    <div
+      role="listitem"
+      className={['step-item', dragged && 'is-dragging', landed && 'is-new']
+        .filter(Boolean)
+        .join(' ')}
+      data-step-key={stepKey}
+      onAnimationEnd={landed ? onLanded : undefined}
+    >
+      {/* DEC-161: the whole summary row drags; the details below stay for typing. */}
+      <div
+        className="stepcard"
+        data-testid="step-row"
+        draggable={readOnly ? undefined : 'true'}
+        onDragStart={readOnly ? undefined : onDragStart}
+        onDragEnd={readOnly ? undefined : onDragEnd}
+      >
         {!readOnly && (
           <span
             className="small muted drag-handle"
             title="Drag to move"
             data-testid="drag-handle"
-            draggable="true"
-            onDragStart={onDragStart}
-            onDragEnd={onDragEnd}
+            aria-hidden="true"
           >
             <Icon name="grip" />
           </span>

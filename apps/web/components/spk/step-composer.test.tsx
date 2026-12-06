@@ -175,6 +175,60 @@ describe('TASK-207 the step composer (REQ-SPK-017, REQ-REG-001, AC-REG-004)', ()
     expect(screen.queryAllByTestId('drop-zone')).toHaveLength(0);
   });
 
+  it('DEC-161 the whole step row drags; the dragged card and the zone under the pointer show it', async () => {
+    render(<Harness initial={[newStep(alpha), newStep(fieldsModule)]} />);
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      setData: (type: string, value: string) => data.set(type, value),
+      getData: (type: string) => data.get(type) ?? '',
+      effectAllowed: 'all',
+      dropEffect: 'move',
+      setDragImage: () => undefined,
+    };
+    const row = within(nth(0)).getByTestId('step-row');
+    expect(row.getAttribute('draggable')).toBe('true');
+    fireEvent.dragStart(row, { dataTransfer });
+    expect(nth(0).classList.contains('is-dragging')).toBe(true);
+    const zones = screen.getAllByTestId('drop-zone');
+    expect(zones).toHaveLength(3);
+    fireEvent.dragEnter(zones[2] as HTMLElement, { dataTransfer });
+    expect(zones[2]?.classList.contains('is-over')).toBe(true);
+    fireEvent.dragLeave(zones[2] as HTMLElement, { dataTransfer });
+    expect(zones[2]?.classList.contains('is-over')).toBe(false);
+    await act(async () => {
+      fireEvent.drop(zones[2] as HTMLElement, { dataTransfer });
+    });
+    expect(names()).toEqual(['Fields step', 'Alpha step']);
+    expect(nth(1).classList.contains('is-dragging')).toBe(false);
+    // The moved step settles into its new place.
+    expect(nth(1).classList.contains('is-new')).toBe(true);
+  });
+
+  it('DEC-161 a palette row shows the drop zones as soon as it starts to drag', async () => {
+    render(<Harness initial={[newStep(alpha)]} />);
+    const dataTransfer = {
+      setData: () => undefined,
+      getData: () => '',
+      effectAllowed: 'all',
+      types: ['application/x-bmi-module'],
+    };
+    const paletteRow = screen
+      .getByRole('button', { name: 'Add step: Fields step' })
+      .closest('[draggable="true"]') as HTMLElement;
+    fireEvent.dragStart(paletteRow, { dataTransfer });
+    expect(paletteRow.classList.contains('is-dragging')).toBe(true);
+    expect(screen.getAllByTestId('drop-zone')).toHaveLength(2);
+    fireEvent.dragEnd(paletteRow);
+    expect(paletteRow.classList.contains('is-dragging')).toBe(false);
+    expect(screen.queryAllByTestId('drop-zone')).toHaveLength(0);
+  });
+
+  it('DEC-161 a step added from the palette settles in', async () => {
+    render(<Harness />);
+    await add('Alpha step');
+    expect(nth(0).classList.contains('is-new')).toBe(true);
+  });
+
   it('Remove removes at once and focuses the next Remove', async () => {
     render(<Harness initial={[newStep(alpha), newStep(fieldsModule), newStep(alpha)]} />);
     await press(within(nth(0)).getByRole('button', { name: 'Remove step' }));

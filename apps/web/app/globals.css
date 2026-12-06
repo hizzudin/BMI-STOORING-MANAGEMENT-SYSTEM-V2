@@ -1319,6 +1319,80 @@ textarea:focus-visible {
 .drop.step-drop {
   margin: 8px 0;
   padding: 6px;
+  animation: step-zone-in 160ms ease-out;
+  transition:
+    padding 160ms ease-out,
+    border-color 160ms ease-out,
+    background 160ms ease-out,
+    color 160ms ease-out;
+}
+/* DEC-161: drag feedback. The card being dragged lifts and fades, the zone under the pointer
+   opens and is highlighted, the step that lands settles into place. */
+.step-item .stepcard[draggable='true'] {
+  cursor: grab;
+  transition:
+    transform 160ms ease-out,
+    box-shadow 160ms ease-out,
+    opacity 160ms ease-out;
+}
+.step-item .stepcard[draggable='true']:hover {
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+}
+.step-item .stepcard[draggable='true']:active {
+  cursor: grabbing;
+}
+.step-item.is-dragging .stepcard {
+  opacity: 0.45;
+  transform: scale(0.98);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+.step-item.is-dragging .step-details {
+  opacity: 0.45;
+}
+.drop.step-drop.is-over {
+  padding: 22px 6px;
+  border-color: var(--petrol);
+  background: var(--mist);
+  color: var(--petrol);
+}
+.step-item.is-new {
+  animation: step-settle 320ms ease-out;
+}
+.palette-row.is-dragging {
+  opacity: 0.45;
+}
+@keyframes step-zone-in {
+  from {
+    opacity: 0;
+    transform: scaleY(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+@keyframes step-settle {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drop.step-drop,
+  .step-item.is-new {
+    animation: none;
+  }
+  .drop.step-drop,
+  .step-item .stepcard[draggable='true'] {
+    transition: none;
+  }
+  .step-item.is-dragging .stepcard {
+    transform: none;
+  }
 }
 .palette,
 .check-list {

@@ -68,6 +68,10 @@ export function StepComposer({
   const pending = useRef<Pending>(null);
   const seen = useRef(steps.length);
   const [dragging, setDragging] = useState(false);
+  // DEC-161: the card being dragged, the zone under the pointer, the step that just landed.
+  const [draggedKey, setDraggedKey] = useState<string | null>(null);
+  const [overAt, setOverAt] = useState<number | null>(null);
+  const [landedKey, setLandedKey] = useState<string | null>(null);
   const [message, setMessage] = useState('');
 
   const moduleOf = (step: ComposerStep) => modules.find((module) => module.code === step.module);
@@ -91,6 +95,7 @@ export function StepComposer({
       // A step the palette added at the end.
       const last = steps[steps.length - 1] as ComposerStep;
       focus(keys.current[steps.length - 1] as string, 'heading');
+      setLandedKey(keys.current[steps.length - 1] as string);
       setMessage(
         `${modules.find((m) => m.code === last.module)?.name ?? last.module} added as step ${steps.length}.`,
       );
@@ -103,10 +108,26 @@ export function StepComposer({
   // a palette row's dragend bubbles to the document too.
   useEffect(() => {
     if (!dragging) return undefined;
-    const stop = () => setDragging(false);
+    const stop = () => endDrag();
     document.addEventListener('dragend', stop);
     return () => document.removeEventListener('dragend', stop);
   }, [dragging]);
+
+  // DEC-161: the zones show as soon as a palette row starts to drag, before it reaches the list.
+  useEffect(() => {
+    if (readOnly) return undefined;
+    const start = (event: globalThis.DragEvent) => {
+      if (Array.from(event.dataTransfer?.types ?? []).includes(MODULE_DRAG)) setDragging(true);
+    };
+    document.addEventListener('dragstart', start);
+    return () => document.removeEventListener('dragstart', start);
+  }, [readOnly]);
+
+  function endDrag() {
+    setDragging(false);
+    setDraggedKey(null);
+    setOverAt(null);
+  }
 
   const commit = (next: ComposerStep[], nextKeys: string[], focus: Pending = null) => {
     keys.current = nextKeys;
@@ -138,7 +159,7 @@ export function StepComposer({
 
   const drop = (at: number, event: DragEvent) => {
     event.preventDefault();
-    setDragging(false);
+    endDrag();
     const code = event.dataTransfer.getData(MODULE_DRAG);
     const from = event.dataTransfer.getData(STEP_DRAG);
     if (code) {
@@ -149,6 +170,7 @@ export function StepComposer({
         key,
         target: 'heading',
       });
+      setLandedKey(key);
       setMessage(`${module.name} added as step ${at + 1}.`);
       return;
     }
@@ -157,19 +179,24 @@ export function StepComposer({
     if (!step) return;
     const to = at > index ? at - 1 : at;
     if (to === index) return;
-    commit(moveTo(steps, index, to), moveTo(keys.current, index, to), {
-      key: keys.current[index] as string,
-      target: 'heading',
-    });
+    const key = keys.current[index] as string;
+    commit(moveTo(steps, index, to), moveTo(keys.current, index, to), { key, target: 'heading' });
+    setLandedKey(key);
     setMessage(`${nameOf(step)} moved to step ${to + 1} of ${steps.length}.`);
   };
 
   const zone = (at: number) => (
     <div
-      className="drop step-drop"
+      className={overAt === at ? 'drop step-drop is-over' : 'drop step-drop'}
       data-testid="drop-zone"
       aria-hidden="true"
       onDragOver={(event) => event.preventDefault()}
+      onDragEnter={() => setOverAt(at)}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setOverAt((current) => (current === at ? null : current));
+        }
+      }}
       onDrop={(event) => drop(at, event)}
     >
       Drop here
@@ -185,7 +212,9 @@ export function StepComposer({
         className="step-list"
         onDragEnter={readOnly ? undefined : () => setDragging(true)}
         onDragLeave={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null) && !draggedKey) {
+            endDrag();
+          }
         }}
       >
         {steps.map((step, index) => (
@@ -206,12 +235,16 @@ export function StepComposer({
               }
               onMove={(by) => move(index, by)}
               onRemove={() => remove(index)}
+              dragged={draggedKey === keys.current[index]}
+              landed={landedKey === keys.current[index]}
+              onLanded={() => setLandedKey(null)}
               onDragStart={(event) => {
                 event.dataTransfer.setData(STEP_DRAG, String(index));
                 event.dataTransfer.effectAllowed = 'move';
                 setDragging(true);
+                setDraggedKey(keys.current[index] as string);
               }}
-              onDragEnd={() => setDragging(false)}
+              onDragEnd={endDrag}
             />
           </Fragment>
         ))}

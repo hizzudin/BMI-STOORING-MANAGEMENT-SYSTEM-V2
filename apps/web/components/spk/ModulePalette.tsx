@@ -1,6 +1,7 @@
 'use client';
 
 import type { ComposerModule } from '@bmi/shared';
+import { useState } from 'react';
 import { Icon, isIconName } from '../kit/Icon';
 
 /** DataTransfer type a palette row carries while dragged onto the step list (REQ-REG-001). */
@@ -32,6 +33,7 @@ export function ModulePalette({
   readOnly: boolean;
   onAdd: (module: ComposerModule) => void;
 }) {
+  const [dragged, setDragged] = useState<string | null>(null);
   if (readOnly) return null;
   const offered = modules.filter((module) => module.offered);
   return (
@@ -49,12 +51,16 @@ export function ModulePalette({
           {offered.map((module) => (
             <li
               key={module.code}
-              className="row palette-row"
+              className={
+                dragged === module.code ? 'row palette-row is-dragging' : 'row palette-row'
+              }
               draggable="true"
               onDragStart={(event) => {
                 event.dataTransfer.setData(MODULE_DRAG, module.code);
                 event.dataTransfer.effectAllowed = 'copy';
+                setDragged(module.code);
               }}
+              onDragEnd={() => setDragged(null)}
             >
               <ModuleIcon icon={module.icon} />
               <b className="grow">{module.name}</b>

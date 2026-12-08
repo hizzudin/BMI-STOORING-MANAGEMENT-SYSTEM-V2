@@ -583,7 +583,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Depends_: TASK-208
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `e2e FLW-PLN-08`; `qa` SettingsPMPackages, PMPackageForm against their artboards; regression check of SettingsSPKPresets, Settings
-- [ ] **TASK-210** Request completion and completion approval [REQ-ENG-006]
+- [x] **TASK-210** Request completion and completion approval [REQ-ENG-006]
   - _Scope_: T11 to T14 of SM-SPK, DEC-166, DEC-167 and DEC-168: a Planner or the System Admin requests completion only while every step is Verified or Skipped; one Approver approves (T13, Completed with the stamp, a no-op effects port that TASK-513, TASK-604, TASK-702 and TASK-212 fill) or rejects with a reason (T14, still Pending Verification, the request withdrawn, the Planner notified); the SPK creator never approves and the requester never approves (but may reject); a Return withdraws the request; the Approvals inbox gains the Completion chip and CompletionReview follows 7.4 with its Parts and services (the used parts of spk_parts now, the service and bought-price lines with TASK-307/309/401), Evidence, Cost and History cards.
   - _Acceptance_: AC-ENG-002
   - _Rules_: BR-05, DEC-166, TX-13, BR-16, DEC-39, DEC-167, DEC-168

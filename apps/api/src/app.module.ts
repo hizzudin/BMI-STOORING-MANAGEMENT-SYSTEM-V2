@@ -24,6 +24,7 @@ import { VehicleClassService } from './core/fleet/vehicle-class-service.js';
 import { VehicleService } from './core/fleet/vehicle-service.js';
 import { NotificationService } from './core/notifications/notification-service.js';
 import { SpkService } from './core/spk/spk-service.js';
+import { CompletionService } from './core/spk/completion-service.js';
 import { AccountService } from './core/iam/account-service.js';
 import { AuthService } from './core/iam/auth-service.js';
 import { CapabilityService } from './core/iam/capability-service.js';
@@ -330,6 +331,12 @@ const authHttpConfig = (): AuthHttpConfig => ({
       inject: [PG_POOL, CLOCK, MODULE_CATALOG],
       useFactory: (pool: pg.Pool, clock: ClockPort, catalog: ModuleCatalog) =>
         new SpkService(new DrizzleUnitOfWork(pool, spkGateways), clock, catalog),
+    },
+    {
+      provide: CompletionService,
+      inject: [PG_POOL, CLOCK],
+      useFactory: (pool: pg.Pool, clock: ClockPort) =>
+        new CompletionService(new DrizzleUnitOfWork(pool, spkGateways), clock),
     },
     {
       provide: SpkListService,

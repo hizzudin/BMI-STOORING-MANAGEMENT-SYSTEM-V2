@@ -1302,6 +1302,44 @@
         }
       }
     },
+    "/spks/{id}/request-completion": {
+      "post": {
+        "operationId": "requestCompletion",
+        "summary": "SPKDetailVerify: request completion when every step is Verified or Skipped (T13, REQ-ENG-006, DEC-166); needs an Idempotency-Key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompletionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SPKDetailVerify: request completion when every step is Verified or Skipped (T13, REQ-ENG-006, DEC-166); needs an Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletionRequestResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/spks/{id}/steps/{stepId}/assignees": {
       "get": {
         "operationId": "getStepAssignees",
@@ -2360,7 +2398,8 @@
             "schema": {
               "type": "string",
               "enum": [
-                "Creation"
+                "Creation",
+                "Completion"
               ]
             }
           },
@@ -2485,6 +2524,110 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApprovalReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/approvals/spk/{id}/completion": {
+      "get": {
+        "operationId": "getCompletionReview",
+        "summary": "CompletionReview, in any status so a decided completion still opens (DEC-166, DEC-167)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CompletionReview, in any status so a decided completion still opens (DEC-166, DEC-167)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletionReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/approvals/spk/{id}/completion/approve": {
+      "post": {
+        "operationId": "approveCompletion",
+        "summary": "Approve completion (T13, C-24, TX-13); needs an Idempotency-Key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Approve completion (T13, C-24, TX-13); needs an Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletionReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/approvals/spk/{id}/completion/reject": {
+      "post": {
+        "operationId": "rejectCompletion",
+        "summary": "Reject completion with a reason (T14, C-25); needs an Idempotency-Key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reject completion with a reason (T14, C-25); needs an Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletionReviewResponse"
                 }
               }
             }
@@ -7057,6 +7200,33 @@
                   "total"
                 ],
                 "additionalProperties": false
+              },
+              "completion": {
+                "type": "object",
+                "properties": {
+                  "refusal": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "allowedActions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "request",
+                        "approve",
+                        "reject"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "refusal",
+                  "allowedActions"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -7066,7 +7236,8 @@
               "steps",
               "approvals",
               "timeEvents",
-              "costs"
+              "costs",
+              "completion"
             ],
             "additionalProperties": false
           }
@@ -8127,6 +8298,71 @@
         "required": [
           "version",
           "reason"
+        ],
+        "additionalProperties": false
+      },
+      "CompletionRequestResponse": {
+        "type": "object",
+        "properties": {
+          "spk": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "Draft",
+                  "Pending_Approval",
+                  "Rejected",
+                  "Active",
+                  "In_Progress",
+                  "Pending_Verification",
+                  "Pending_Amendment",
+                  "Completed",
+                  "Cancelled"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "completionRequestedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "version",
+              "completionRequestedAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "spk"
+        ],
+        "additionalProperties": false
+      },
+      "CompletionRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "version"
         ],
         "additionalProperties": false
       },
@@ -11375,7 +11611,8 @@
                 "kind": {
                   "type": "string",
                   "enum": [
-                    "Creation"
+                    "Creation",
+                    "Completion"
                   ]
                 },
                 "decision": {
@@ -11564,7 +11801,8 @@
                 "kind": {
                   "type": "string",
                   "enum": [
-                    "Creation"
+                    "Creation",
+                    "Completion"
                   ]
                 },
                 "requestedBy": {
@@ -11742,7 +11980,8 @@
               "kind": {
                 "type": "string",
                 "enum": [
-                  "Creation"
+                  "Creation",
+                  "Completion"
                 ]
               },
               "requestedBy": {
@@ -11977,6 +12216,706 @@
         },
         "required": [
           "version"
+        ],
+        "additionalProperties": false
+      },
+      "CompletionReviewResponse": {
+        "type": "object",
+        "properties": {
+          "review": {
+            "type": "object",
+            "properties": {
+              "spkId": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "spkNumber": {
+                "type": "string"
+              },
+              "priority": {
+                "type": "string",
+                "enum": [
+                  "Low",
+                  "Normal",
+                  "High",
+                  "Urgent"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "PM",
+                  "Corrective",
+                  "Tyre",
+                  "Document",
+                  "Other"
+                ]
+              },
+              "description": {
+                "type": "string"
+              },
+              "vehicle": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "licensePlate": {
+                    "type": "string"
+                  },
+                  "className": {
+                    "type": "string"
+                  },
+                  "currentOdometer": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "id",
+                  "licensePlate",
+                  "className",
+                  "currentOdometer"
+                ],
+                "additionalProperties": false
+              },
+              "createdBy": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Planner",
+                          "Mechanic",
+                          "Warehouse_Manager",
+                          "Supervisor",
+                          "GM",
+                          "System_Admin",
+                          "Access_Manager",
+                          "Driver",
+                          "Field_Coordinator",
+                          "Accounting"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "role"
+                ],
+                "additionalProperties": false
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "Draft",
+                  "Pending_Approval",
+                  "Rejected",
+                  "Active",
+                  "In_Progress",
+                  "Pending_Verification",
+                  "Pending_Amendment",
+                  "Completed",
+                  "Cancelled"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "requestedBy": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Planner",
+                          "Mechanic",
+                          "Warehouse_Manager",
+                          "Supervisor",
+                          "GM",
+                          "System_Admin",
+                          "Access_Manager",
+                          "Driver",
+                          "Field_Coordinator",
+                          "Accounting"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "role"
+                ],
+                "additionalProperties": false
+              },
+              "requestedAt": {
+                "type": "string"
+              },
+              "waitingSeconds": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sequenceNo": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "Locked",
+                        "Open",
+                        "In_Progress",
+                        "Submitted",
+                        "Verified",
+                        "Skipped"
+                      ]
+                    },
+                    "executedBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "role": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "Planner",
+                                    "Mechanic",
+                                    "Warehouse_Manager",
+                                    "Supervisor",
+                                    "GM",
+                                    "System_Admin",
+                                    "Access_Manager",
+                                    "Driver",
+                                    "Field_Coordinator",
+                                    "Accounting"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "role"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "submittedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "verifiedBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "role": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "Planner",
+                                    "Mechanic",
+                                    "Warehouse_Manager",
+                                    "Supervisor",
+                                    "GM",
+                                    "System_Admin",
+                                    "Access_Manager",
+                                    "Driver",
+                                    "Field_Coordinator",
+                                    "Accounting"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "role"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "verifiedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "sequenceNo",
+                    "name",
+                    "status",
+                    "executedBy",
+                    "submittedAt",
+                    "verifiedBy",
+                    "verifiedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "item": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "Warehouse",
+                        "Part_Purchase",
+                        "Internal",
+                        "External"
+                      ]
+                    },
+                    "quantity": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "price": {
+                      "type": "string"
+                    },
+                    "total": {
+                      "type": "string"
+                    },
+                    "step": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "item",
+                    "source",
+                    "quantity",
+                    "unit",
+                    "price",
+                    "total",
+                    "step"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "costs": {
+                "type": "object",
+                "properties": {
+                  "parts": {
+                    "type": "string"
+                  },
+                  "services": {
+                    "type": "string"
+                  },
+                  "document": {
+                    "type": "string"
+                  },
+                  "stooring": {
+                    "type": "string"
+                  },
+                  "total": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "parts",
+                  "services",
+                  "document",
+                  "stooring",
+                  "total"
+                ],
+                "additionalProperties": false
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sequenceNo": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "slots": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slot": {
+                            "type": "string",
+                            "enum": [
+                              "Invoice",
+                              "Repair_Photo",
+                              "Document_Scan",
+                              "Receipt",
+                              "DVIR_Photo",
+                              "Check_Photo"
+                            ]
+                          },
+                          "files": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "profile": {
+                                  "type": "string",
+                                  "enum": [
+                                    "Photo",
+                                    "Document",
+                                    "PDF"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "Pending",
+                                    "Ready",
+                                    "Rejected",
+                                    "Expired"
+                                  ]
+                                },
+                                "rejectReason": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "originalName": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "originalBytes": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "storedBytes": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "width": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "height": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "pageCount": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "capturedAt": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "thumbnailUrl": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "fileUrl": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "uploadedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "role": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "role"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "uploadedAt": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "profile",
+                                "status",
+                                "rejectReason",
+                                "originalName",
+                                "originalBytes",
+                                "storedBytes",
+                                "width",
+                                "height",
+                                "pageCount",
+                                "capturedAt",
+                                "thumbnailUrl",
+                                "fileUrl",
+                                "uploadedBy",
+                                "uploadedAt"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "slot",
+                          "files"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "sequenceNo",
+                    "name",
+                    "slots"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "decision": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "Approve",
+                          "Reject"
+                        ]
+                      },
+                      "by": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "Planner",
+                                  "Mechanic",
+                                  "Warehouse_Manager",
+                                  "Supervisor",
+                                  "GM",
+                                  "System_Admin",
+                                  "Access_Manager",
+                                  "Driver",
+                                  "Field_Coordinator",
+                                  "Accounting"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "role"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "at": {
+                        "type": "string"
+                      },
+                      "selfApproved": {
+                        "type": "boolean"
+                      },
+                      "reason": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "by",
+                      "at",
+                      "selfApproved",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "refusal": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "allowedActions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "approve",
+                    "reject"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "spkId",
+              "spkNumber",
+              "priority",
+              "title",
+              "category",
+              "description",
+              "vehicle",
+              "createdBy",
+              "status",
+              "version",
+              "requestedBy",
+              "requestedAt",
+              "waitingSeconds",
+              "steps",
+              "lines",
+              "costs",
+              "evidence",
+              "decision",
+              "refusal",
+              "allowedActions"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "review"
         ],
         "additionalProperties": false
       },

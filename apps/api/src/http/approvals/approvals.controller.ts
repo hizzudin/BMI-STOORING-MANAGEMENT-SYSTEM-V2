@@ -6,6 +6,7 @@ import {
   ApprovalInboxQuerySchema,
   ApprovalInboxResponseSchema,
   ApprovalReviewResponseSchema,
+  CompletionReviewResponseSchema,
   type ApprovalCountResponse,
   type ApprovalDecisionRequest,
   type ApprovalHistoryQuery,
@@ -13,6 +14,7 @@ import {
   type ApprovalInboxQuery,
   type ApprovalInboxResponse,
   type ApprovalReviewResponse,
+  type CompletionReviewResponse,
 } from '@bmi/shared';
 import {
   Catch,
@@ -43,6 +45,10 @@ import { hashRequest, IdempotencyKey } from '../idempotency-key.decorator.js';
 
 const Review = { name: 'ApprovalReviewResponse', schema: ApprovalReviewResponseSchema };
 const Decision = { name: 'ApprovalDecisionRequest', schema: ApprovalDecisionRequestSchema };
+const CompletionReview = {
+  name: 'CompletionReviewResponse',
+  schema: CompletionReviewResponseSchema,
+};
 
 /** REQ-SPK-005 to REQ-SPK-007, REQ-APR-001 to REQ-APR-007, T3, T4, C-24, C-25, DEC-128. */
 @Controller('approvals')
@@ -145,6 +151,66 @@ export class ApprovalsController {
       requestHash: hashRequest('POST', request.path, body),
     });
     return outcome.body as ApprovalReviewResponse;
+  }
+
+  @Get('spk/:id/completion')
+  @RequireCapability('spk.approve')
+  @ApiContract({
+    operationId: 'getCompletionReview',
+    summary: 'CompletionReview, in any status so a decided completion still opens (DEC-166, DEC-167)',
+    response: CompletionReview,
+  })
+  completionReview(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<CompletionReviewResponse> {
+    return this.approvals.completionReview(actorOf(session), id);
+  }
+
+  @Post('spk/:id/completion/approve')
+  @HttpCode(200)
+  @RequireCapability('spk.approve')
+  @ApiContract({
+    operationId: 'approveCompletion',
+    summary: 'Approve completion (T13, C-24, TX-13); needs an Idempotency-Key',
+    body: Decision,
+    response: CompletionReview,
+  })
+  async approveCompletion(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @ValidBody() body: ApprovalDecisionRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+  ): Promise<CompletionReviewResponse> {
+    const outcome = await this.approvals.approveCompletion(actorOf(session), id, body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    return outcome.body as CompletionReviewResponse;
+  }
+
+  @Post('spk/:id/completion/reject')
+  @HttpCode(200)
+  @RequireCapability('spk.approve')
+  @ApiContract({
+    operationId: 'rejectCompletion',
+    summary: 'Reject completion with a reason (T14, C-25); needs an Idempotency-Key',
+    body: Decision,
+    response: CompletionReview,
+  })
+  async rejectCompletion(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @ValidBody() body: ApprovalDecisionRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+  ): Promise<CompletionReviewResponse> {
+    const outcome = await this.approvals.rejectCompletion(actorOf(session), id, body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    return outcome.body as CompletionReviewResponse;
   }
 }
 

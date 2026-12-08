@@ -45,7 +45,11 @@ const plannerKind: Rule<ApprovalItem> = (actor, item) =>
     : APPROVAL_MESSAGES.plannerKind;
 
 const waiting: Rule<ApprovalItem> = (_actor, item) =>
-  item.waiting ? null : APPROVAL_MESSAGES.notWaiting;
+  item.waiting
+    ? null
+    : item.kind === 'spk_completion'
+      ? APPROVAL_MESSAGES.completionNotWaiting
+      : APPROVAL_MESSAGES.notWaiting;
 
 const decision = {
   anyOf: ['spk.approve', 'count.approve'] as PermissionCode[],

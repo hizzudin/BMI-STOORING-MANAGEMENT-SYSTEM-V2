@@ -1,4 +1,6 @@
 import {
+  CompletionRequestResponseSchema,
+  CompletionRequestSchema,
   SpkCancelRequestSchema,
   SpkDetailResponseSchema,
   SpkFormOptionsResponseSchema,
@@ -8,6 +10,8 @@ import {
   SpkResponseSchema,
   SpkSubmitRequestSchema,
   SpkUpdateRequestSchema,
+  type CompletionRequest,
+  type CompletionRequestResponse,
   type SpkCancelRequest,
   type SpkDetailResponse,
   type SpkFormOptionsResponse,
@@ -36,6 +40,8 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { SpkListService } from '../../core/spk/spk-list-service.js';
+import { CompletionService } from '../../core/spk/completion-service.js';
+import { CompletionConflictError } from '../../core/spk/completion-policies.js';
 import { SpkInvalidError, SpkNotFoundError, SpkService } from '../../core/spk/spk-service.js';
 import {
   actorOf,
@@ -56,6 +62,7 @@ export class SpksController {
   constructor(
     @Inject(SpkService) private readonly spks: SpkService,
     @Inject(SpkListService) private readonly lists: SpkListService,
+    @Inject(CompletionService) private readonly completions: CompletionService,
   ) {}
 
   @Get()
@@ -222,6 +229,42 @@ export class SpksController {
       requestHash: hashRequest('POST', request.path, body),
     });
     return outcome.body as SpkResponse;
+  }
+
+  @Post(':id/request-completion')
+  @HttpCode(200)
+  @RequireCapability('step.request_completion')
+  @ApiContract({
+    operationId: 'requestCompletion',
+    summary:
+      'SPKDetailVerify: request completion when every step is Verified or Skipped (T13, REQ-ENG-006, DEC-166); needs an Idempotency-Key',
+    body: { name: 'CompletionRequest', schema: CompletionRequestSchema },
+    response: { name: 'CompletionRequestResponse', schema: CompletionRequestResponseSchema },
+  })
+  async requestCompletion(
+    @CurrentSession() session: SignedIn,
+    @Param('id', ParseIntPipe) id: number,
+    @ValidBody() body: CompletionRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+  ): Promise<CompletionRequestResponse> {
+    const outcome = await this.completions.request(actorOf(session), id, body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    return outcome.body as CompletionRequestResponse;
+  }
+}
+
+/** 409: the SPK or a step does not allow the completion request now (DEC-166, AC-ENG-002). */
+@Catch(CompletionConflictError)
+export class CompletionErrorFilter implements ExceptionFilter<CompletionConflictError> {
+  catch(error: CompletionConflictError, host: ArgumentsHost): void {
+    host
+      .switchToHttp()
+      .getResponse<Response>()
+      .status(HttpStatus.CONFLICT)
+      .json({ statusCode: HttpStatus.CONFLICT, message: error.message });
   }
 }
 

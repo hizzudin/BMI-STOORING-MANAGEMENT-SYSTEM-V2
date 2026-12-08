@@ -595,11 +595,12 @@ export class ApprovalService {
       asked?.actedById ?? null,
       await this.plannerKinds(gateways),
     );
-    if (!item.waiting) throw new CompletionConflictError(APPROVAL_MESSAGES.completionNotWaiting);
+    // DEC-167 [S10]: a loser of two parallel decisions reads no waiting item, so the policy answers
+    // 403 with the completion sentence; the steps' check stays the 409 conflict (BR-05).
+    assertAllowed(APPROVAL_POLICIES, actor, item, action);
     if (!allDone(row.steps)) {
       throw new CompletionConflictError(APPROVAL_MESSAGES.completionNotAllVerified);
     }
-    assertAllowed(APPROVAL_POLICIES, actor, item, action);
     const role = actor.user.role;
     if (!role) throw new ActionRefusedError(action, NOT_ALLOWED);
     return { spk, row, request: asked, role };

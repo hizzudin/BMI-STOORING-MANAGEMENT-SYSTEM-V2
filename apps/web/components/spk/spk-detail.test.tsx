@@ -1,5 +1,5 @@
 import type { SpkDetail as Detail, StepTimeEventView } from '@bmi/shared';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SpksApi } from '../../lib/spks-api';
 import { SpkDetail } from './SpkDetail';
@@ -106,6 +106,8 @@ const detail: Detail = {
     stooring: '0.00',
     total: '1240000.00',
   },
+  // DEC-166, DEC-167: the server answers the completion card's actions and disabled reason.
+  completion: { refusal: null, allowedActions: [] },
 };
 
 const ok = <T,>(data: T) => Promise.resolve({ ok: true as const, data });
@@ -163,7 +165,7 @@ describe('SPKDetail (REQ-SPK-011, DEC-127)', () => {
   it('ui.md 7.5 ApprovalBlock: the creation stamp is set, completion waits', async () => {
     await show();
     expect(screen.getByText('Supervisor Budi S.')).toBeTruthy();
-    expect(screen.getByText('Not approved yet')).toBeTruthy();
+    expect(screen.getByText('Not requested yet')).toBeTruthy();
   });
 
   it('REQ-SPK-011 History lists the approval rows, newest first', async () => {
@@ -497,7 +499,7 @@ describe('TASK-205 verification on SPKDetail (REQ-ENG-005, REQ-ENG-007, DEC-154)
     expect(screen.getByText('Submitted by Yusuf 14:10:05')).toBeTruthy();
     expect(screen.getAllByText('Verified by Sari')).toHaveLength(2);
     expect(screen.getByRole('link', { name: 'Verify' })).toBeTruthy();
-    expect(screen.getByText('Not approved yet')).toBeTruthy();
+    expect(screen.getByText('Not requested yet')).toBeTruthy();
   });
 
   it('REQ-SPK-011 History reads Verified with its note, Self-verified and Returned with its note', async () => {
@@ -600,5 +602,89 @@ describe('TASK-206 Assign and Reassign on the step card (REQ-ENG-011, DEC-156)',
     });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(getDetail).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('TASK-210 the Completion card (DEC-166, DEC-167)', () => {
+  const verifying = (change: Partial<Detail> = {}): Detail => ({
+    ...detail,
+    spk: { ...detail.spk, status: 'Pending_Verification' },
+    ...change,
+  });
+
+  async function showCard(change: Partial<Detail> = {}) {
+    const getDetail = vi.fn(() => ok({ detail: verifying(change) }));
+    const navigate = vi.fn();
+    const requestCompletion = vi.fn(() =>
+      ok({
+        spk: {
+          id: 9,
+          status: 'Pending_Verification',
+          version: detail.spk.version + 1,
+          completionRequestedAt: '2026-12-08T00:00:00Z',
+        },
+      }),
+    );
+    const api = { getDetail, requestCompletion } as unknown as SpksApi;
+    await act(async () => {
+      render(<SpkDetail api={api} id={9} navigate={navigate} />);
+    });
+    return { api, navigate, getDetail };
+  }
+
+  it('DEC-166 the Planner requests completion at the version on screen', async () => {
+    const { api } = await showCard({ completion: { refusal: null, allowedActions: ['request'] } });
+    const card = screen.getByRole('region', { name: 'Completion' });
+    await act(async () => {
+      fireEvent.click(
+        within(card).getByRole('button', { name: 'Request completion approval' }),
+      );
+    });
+    expect(api.requestCompletion).toHaveBeenCalledWith(
+      9,
+      { version: detail.spk.version },
+      expect.any(String),
+    );
+  });
+
+  it('AC-ENG-002 the request is disabled with its reason', async () => {
+    await showCard({
+      completion: {
+        refusal:
+          'Every step must be verified or skipped before you can request completion approval.',
+        allowedActions: [],
+      },
+    });
+    const card = screen.getByRole('region', { name: 'Completion' });
+    expect(
+      (within(card).getByRole('button', {
+        name: 'Request completion approval',
+      }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(within(card).getByText(/Every step must be verified or skipped/)).toBeTruthy();
+  });
+
+  it('DEC-167 an Approver opens CompletionReview from the requested card', async () => {
+    const requested = {
+      stage: 'Completion' as const,
+      action: 'Request_Completion' as const,
+      by: { name: 'Sari', role: 'Planner' as const },
+      actedAt: '2026-12-08T00:00:00Z',
+      note: null,
+      selfApproved: false,
+    };
+    const { navigate } = await showCard({
+      approvals: [...detail.approvals, requested],
+      completion: { refusal: null, allowedActions: ['approve', 'reject'] },
+    });
+    const card = screen.getByRole('region', { name: 'Completion' });
+    await act(async () => {
+      fireEvent.click(within(card).getByRole('button', { name: 'Approve completion' }));
+    });
+    expect(navigate).toHaveBeenCalledWith('/approvals/spk/9/completion');
+    await act(async () => {
+      fireEvent.click(within(card).getByRole('button', { name: 'Reject' }));
+    });
+    expect(navigate).toHaveBeenCalledWith('/approvals/spk/9/completion?focus=reason');
   });
 });

@@ -14,11 +14,18 @@ import { PageHead } from '../shell/AppShell';
 import { PRIORITY_TONES, personText, roleText } from '../spk/spk-format';
 import { ApprovalsTabs, waitingText } from './approval-format';
 
-/** DEC-128: the chips shown in phase 1; Amendment and Completion come with TASK-611 and TASK-210. */
+/** DEC-128, DEC-166: the chips shown now; the Amendment chip comes with TASK-611. */
 const CHIPS: { kind: InboxKind | undefined; label: string }[] = [
   { kind: undefined, label: 'All' },
   { kind: 'Creation', label: 'Creation' },
+  { kind: 'Completion', label: 'Completion' },
 ];
+
+/** DEC-166: Open review goes to the page of its kind. */
+const reviewPath = (item: ApprovalInboxItem) =>
+  item.kind === 'Completion'
+    ? `/approvals/spk/${item.spkId}/completion`
+    : `/approvals/spk/${item.spkId}`;
 
 /**
  * Approvals, Surat Perintah Kerja tab (REQ-APR-002, REQ-APR-004, REQ-APR-006, DEC-128): the waiting
@@ -152,7 +159,7 @@ export function ApprovalsInbox({ api }: { api: ApprovalsApi }) {
                     </td>
                     <td className="nowrap">{waitingText(item.waitingSeconds)}</td>
                     <td>
-                      <a className="btn" href={`/approvals/spk/${item.spkId}`}>
+                      <a className="btn" href={reviewPath(item)}>
                         Open review
                       </a>
                     </td>
@@ -204,7 +211,7 @@ function Preview({ item }: { item: ApprovalInboxItem }) {
       </dl>
       <div className="bar">
         <span className="grow" />
-        <a className="btn btn-primary" href={`/approvals/spk/${item.spkId}`}>
+        <a className="btn btn-primary" href={reviewPath(item)}>
           Open review
         </a>
       </div>

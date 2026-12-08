@@ -15,10 +15,12 @@ test('FLW-PLN-07 REQ-ENG-006 the Planner requests completion and the SPK waits i
   await expect(request).toBeEnabled();
   await request.click();
   await expect(
-    card.getByText(/^Completion requested by Planner E2E · \d{2}:\d{2}:\d{2}$/),
+    card.getByText(/^Completion requested by .*Planner E2E · \d{2}:\d{2}:\d{2}$/),
   ).toBeVisible();
 
-  // DEC-166: the request puts the SPK in the Approvals inbox under the Completion chip.
+  // DEC-166: the request puts the SPK in the Approvals inbox under the Completion chip. The
+  // Approvals menu is the Approver's (REQ-APR-001), so the Supervisor opens it.
+  await signIn(page, 'supervisor');
   await page.goto('/approvals');
   await page.getByLabel('Search SPK, plate').fill('Complete me');
   const row = page.getByRole('row', { name: /Complete me/ });

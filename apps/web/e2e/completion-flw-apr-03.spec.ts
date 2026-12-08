@@ -8,7 +8,10 @@ test('FLW-APR-03 T13 the Approver approves a completion from the review', async 
   await signIn(page, 'supervisor');
   await page.goto('/approvals');
   await page.getByLabel('Search SPK, plate').fill('Waiting completion');
-  await page.getByRole('link', { name: 'Open review' }).click();
+  const row = page.getByRole('row', { name: /Waiting completion/ });
+  // C-33: the search runs once typing pauses; wait for the filtered row before opening it.
+  await expect(row).toHaveCount(1);
+  await row.getByRole('link', { name: 'Open review' }).click();
   await expect(page).toHaveURL(/\/approvals\/spk\/\d+\/completion$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Completion review' })).toBeVisible();
   // DEC-167: the step times and the evidence are read; the decision card is the Approver's.
@@ -24,7 +27,9 @@ test('FLW-APR-03 T14 a rejection with a reason keeps the SPK Pending Verificatio
   await signIn(page, 'supervisor');
   await page.goto('/approvals');
   await page.getByLabel('Search SPK, plate').fill('Reject completion');
-  await page.getByRole('link', { name: 'Open review' }).click();
+  const row = page.getByRole('row', { name: /Reject completion/ });
+  await expect(row).toHaveCount(1);
+  await row.getByRole('link', { name: 'Open review' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Completion review' })).toBeVisible();
   const reject = page.getByRole('button', { name: 'Reject', exact: true });
   await expect(reject).toBeDisabled();

@@ -298,22 +298,30 @@ describe('TASK-210 completion request and approval', () => {
     }
   });
 
-  it('DEC-167 [S1] a completion that was not requested is refused with its sentence', async () => {
+  it('DEC-167 [I4] a completion that was not requested is refused 409 with its sentence', async () => {
     const { spkId, version } = await seedSpk();
     const response = await approve('supervisor', spkId, version);
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(409);
     expect(await messageOf(response)).toBe('This SPK is not waiting for completion approval.');
   });
 
-  it('DEC-167 [S10] two decisions in parallel: one 200 and one 403', async () => {
+  it('DEC-167 [S10] two decisions in parallel: one 200 and one 403, one decision row', async () => {
     const { spkId } = await seedSpk({ requestedAt: new Date('2026-12-08T00:00:00Z') });
     const version = (await spkRow(spkId))?.version ?? 1;
-    const [first, second] = await Promise.all([
+    const [approveResponse, rejectResponse] = await Promise.all([
       approve('supervisor', spkId, version),
       reject('supervisor', spkId, version, 'Second decision.'),
     ]);
-    expect([first.status, second.status].sort()).toEqual([200, 403]);
-    expect((await spkRow(spkId))?.status).toBe('Completed');
+    expect([approveResponse.status, rejectResponse.status].sort()).toEqual([200, 403]);
+    // Winner-agnostic: the state and the one decision row follow whichever call won.
+    const winnerApprove = approveResponse.status === 200;
+    const row = await spkRow(spkId);
+    expect(row?.status).toBe(winnerApprove ? 'Completed' : 'Pending_Verification');
+    const decisions = (await approvalRows(spkId)).filter(
+      (one) => one.action === 'Approve' || one.action === 'Reject',
+    );
+    expect(decisions).toHaveLength(1);
+    expect(decisions[0]?.action).toBe(winnerApprove ? 'Approve' : 'Reject');
   });
 
   it('NFR-03 a stale version on approve is 409', async () => {
@@ -417,5 +425,187 @@ describe('TASK-210 completion request and approval', () => {
     expect(again.status).toBe(200);
     const rows = await approvalRows(spkId);
     expect(rows.filter((one) => one.action === 'Request_Completion')).toHaveLength(1);
+  });
+
+  it('DEC-167 [C1] a rejected completion requested again waits with no decision', async () => {
+    const { spkId } = await seedSpk();
+    let version = (await spkRow(spkId))?.version ?? 1;
+    expect((await request('planner', spkId, version)).status).toBe(200);
+    version = (await spkRow(spkId))?.version ?? version + 1;
+    expect((await reject('supervisor', spkId, version, 'Not finished.')).status).toBe(200);
+    version = (await spkRow(spkId))?.version ?? version + 1;
+    expect((await request('planner', spkId, version)).status).toBe(200);
+    const second = await review('supervisor', spkId);
+    expect(second.waiting).toBe(true);
+    expect(second.decision).toBeNull();
+    expect(second.allowedActions).toEqual(['approve', 'reject']);
+  });
+
+  it('DEC-166 [I3] the inbox kind filter reads only the asked kind', async () => {
+    await seedSpk({ requestedAt: new Date('2026-12-08T00:00:00Z') });
+    const completionResponse = await get('supervisor', '/approvals/spk?kind=Completion');
+    expect(completionResponse.status).toBe(200);
+    const completionBody = await json<{ items: { kind: string }[] }>(completionResponse);
+    expect(completionBody.items.length).toBeGreaterThan(0);
+    expect(completionBody.items.every((item) => item.kind === 'Completion')).toBe(true);
+    const creationResponse = await get('supervisor', '/approvals/spk?kind=Creation');
+    const creationBody = await json<{ items: { kind: string }[] }>(creationResponse);
+    expect(creationBody.items.every((item) => item.kind === 'Creation')).toBe(true);
+  });
+
+  it('DEC-167 [I7] two concurrent requests: one 200 and one 409, one request row', async () => {
+    const { spkId } = await seedSpk();
+    const version = (await spkRow(spkId))?.version ?? 1;
+    const [first, second] = await Promise.all([
+      request('planner', spkId, version),
+      request('planner', spkId, version),
+    ]);
+    expect([first.status, second.status].sort()).toEqual([200, 409]);
+    expect(
+      (await approvalRows(spkId)).filter((one) => one.action === 'Request_Completion'),
+    ).toHaveLength(1);
+  });
+
+  it('DEC-167 [I7] a request after a Return is refused while the SPK is In_Progress', async () => {
+    const { spkId, stepIds } = await seedSpk({ steps: ['Verified', 'Submitted'] });
+    const version = (await spkRow(spkId))?.version ?? 1;
+    const returned = await post('admin', `/spks/${spkId}/steps/${stepIds[1]}/return`, {
+      note: 'Wrong pad size.',
+    });
+    expect(returned.status, await returned.clone().text()).toBe(200);
+    const after = (await spkRow(spkId))?.version ?? version + 1;
+    const response = await request('planner', spkId, after);
+    expect(response.status).toBe(409);
+    expect(await messageOf(response)).toBe(
+      'Completion can be requested only while the SPK is pending verification.',
+    );
+  });
+
+  it('DEC-167 [I7] an approve with an unverified step is 409 with the approve sentence', async () => {
+    const { spkId } = await seedSpk({
+      steps: ['Verified', 'Submitted'],
+      requestedAt: new Date('2026-12-08T00:00:00Z'),
+    });
+    const version = (await spkRow(spkId))?.version ?? 1;
+    const response = await approve('supervisor', spkId, version);
+    expect(response.status).toBe(409);
+    expect(await messageOf(response)).toBe(
+      'Every step must be verified or skipped before completion can be approved.',
+    );
+  });
+
+  it('DEC-167 [I7] a verify and a request racing leave a request only when every step is Verified', async () => {
+    const { spkId, stepIds } = await seedSpk({ steps: ['Verified', 'Submitted'] });
+    const version = (await spkRow(spkId))?.version ?? 1;
+    const [verified, requested] = await Promise.all([
+      post('admin', `/spks/${spkId}/steps/${stepIds[1]}/verify`, {}),
+      request('planner', spkId, version),
+    ]);
+    expect(verified.status).toBe(200);
+    const row = await spkRow(spkId);
+    if (row?.completion_requested_at !== null) {
+      const steps = await testPool().query<{ status: string }>(
+        'SELECT status FROM spk_assignments WHERE spk_id = $1',
+        [spkId],
+      );
+      expect(steps.rows.every((one) => one.status === 'Verified' || one.status === 'Skipped')).toBe(
+        true,
+      );
+    } else {
+      expect(requested.status).toBe(409);
+    }
+  });
+
+  it('DEC-167 [I8] the approve notice reaches the creator and the requester, and History names the requester', async () => {
+    await setting('planner_approval_kinds', ['spk_completion']);
+    try {
+      const { spkId } = await seedSpk({ creator: plannerTwo });
+      let version = (await spkRow(spkId))?.version ?? 1;
+      expect((await request('planner', spkId, version)).status).toBe(200);
+      version = (await spkRow(spkId))?.version ?? version + 1;
+      expect((await approve('supervisor', spkId, version)).status).toBe(200);
+      const spkNumber = (
+        await one<{ spk_number: string }>('SELECT spk_number FROM spks WHERE id = $1', [spkId])
+      )?.spk_number;
+      const notices = await testPool().query<{ user_id: string }>(
+        'SELECT user_id FROM notifications WHERE title = $1',
+        [`${spkNumber} is completed`],
+      );
+      expect(notices.rows.map((row) => Number(row.user_id)).sort()).toEqual(
+        [planner, plannerTwo].sort(),
+      );
+      const response = await get('supervisor', '/approvals/history');
+      const body = await json<{ items: { spkId: number; requestedBy: { name: string } }[] }>(
+        response,
+      );
+      const requesterName = (
+        await one<{ name: string }>('SELECT name FROM users WHERE id = $1', [planner])
+      )?.name;
+      expect(body.items.find((item) => item.spkId === spkId)?.requestedBy.name).toBe(requesterName);
+    } finally {
+      await setting('planner_approval_kinds', []);
+    }
+  });
+
+  it('DEC-167 [S12, I8] a Return after a request clears the request', async () => {
+    const { spkId, stepIds } = await seedSpk({
+      steps: ['Verified', 'Submitted'],
+      requestedAt: new Date('2026-12-08T00:00:00Z'),
+    });
+    const returned = await post('admin', `/spks/${spkId}/steps/${stepIds[1]}/return`, {
+      note: 'Redo.',
+    });
+    expect(returned.status, await returned.clone().text()).toBe(200);
+    expect((await spkRow(spkId))?.completion_requested_at).toBeNull();
+  });
+
+  it('DEC-167 [B3, I8] a rejected review opens with its decision and the attachments', async () => {
+    const { spkId, stepIds } = await seedSpk({
+      requestedAt: new Date('2026-12-08T00:00:00Z'),
+    });
+    const storageKey = `cmp-final-${process.pid}-${spkId}.jpg`;
+    await testPool().query(
+      `INSERT INTO stored_files (storage_key, profile, mime_type, status, uploaded_by, attached_at, sha256)
+       VALUES ($1, 'Photo', 'image/jpeg', 'Ready', $2, now() AT TIME ZONE 'UTC', $3)`,
+      [storageKey, supervisor, 'b'.repeat(64)],
+    );
+    await testPool().query(
+      `INSERT INTO spk_attachments (spk_id, assignment_id, attachment_type, file_url, uploaded_by)
+       VALUES ($1, $2, 'Repair_Photo', $3, $4)`,
+      [spkId, stepIds[0], storageKey, supervisor],
+    );
+    const version = (await spkRow(spkId))?.version ?? 1;
+    expect((await reject('supervisor', spkId, version, 'Missing the invoice.')).status).toBe(200);
+    const decided = await review('supervisor', spkId);
+    expect(decided.waiting).toBe(false);
+    expect(decided.status).toBe('Pending_Verification');
+    expect(decided.decision?.action).toBe('Reject');
+    expect(decided.decision?.reason).toBe('Missing the invoice.');
+    expect(decided.evidence).toHaveLength(1);
+    expect(decided.evidence[0]?.slots[0]?.files[0]?.id).toBeTruthy();
+  });
+
+  it('BR-16 a Completed SPK refuses edit too', async () => {
+    const { spkId } = await seedSpk({ status: 'Completed' });
+    const version = (await spkRow(spkId))?.version ?? 1;
+    const response = await fetch(`${engine.baseUrl}/spks/${spkId}`, {
+      method: 'PATCH',
+      headers: {
+        ...engine.auth('planner'),
+        'Content-Type': 'application/json',
+        'Idempotency-Key': key(),
+      },
+      body: JSON.stringify({
+        vehicleId,
+        title: 'Changed',
+        category: 'PM',
+        priority: 'Normal',
+        requiresDowntime: false,
+        description: 'Changed.',
+        steps: [],
+        version,
+      }),
+    });
+    expect(response.status).toBe(403);
   });
 });

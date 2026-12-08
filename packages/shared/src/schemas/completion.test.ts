@@ -42,6 +42,7 @@ const review = {
   createdBy: { name: 'Planner Sari', role: 'Planner' },
   status: 'Pending_Verification',
   version: 7,
+  waiting: true,
   requestedBy: { name: 'Planner Sari', role: 'Planner' },
   requestedAt: '2026-11-04T07:10:00.000Z',
   waitingSeconds: 900,
@@ -121,6 +122,7 @@ describe('completion schemas', () => {
     const parsed = CompletionReviewSchema.parse({
       ...review,
       status: 'Completed',
+      waiting: false,
       evidence: [],
       decision: {
         action: 'Approve',

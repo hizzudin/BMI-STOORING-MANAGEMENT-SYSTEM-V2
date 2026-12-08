@@ -687,4 +687,76 @@ describe('TASK-210 the Completion card (DEC-166, DEC-167)', () => {
     });
     expect(navigate).toHaveBeenCalledWith('/approvals/spk/9/completion?focus=reason');
   });
+
+  it('DEC-167 [C2] after a rejection the Request is offered again', async () => {
+    const requested = {
+      stage: 'Completion' as const,
+      action: 'Request_Completion' as const,
+      by: { name: 'Sari', role: 'Planner' as const },
+      actedAt: '2026-12-08T00:00:00Z',
+      note: null,
+      selfApproved: false,
+    };
+    const rejected = {
+      stage: 'Completion' as const,
+      action: 'Reject' as const,
+      by: { name: 'Budi', role: 'Supervisor' as const },
+      actedAt: '2026-12-08T01:00:00Z',
+      note: 'Not finished.',
+      selfApproved: false,
+    };
+    await showCard({
+      approvals: [...detail.approvals, requested, rejected],
+      completion: { refusal: null, allowedActions: ['request'] },
+    });
+    const card = screen.getByRole('region', { name: 'Completion' });
+    expect(
+      (
+        within(card).getByRole('button', {
+          name: 'Request completion approval',
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+    expect(within(card).queryByText(/^Completion requested by/)).toBeNull();
+  });
+
+  it('DEC-167 [C2] a re-request after a rejection waits again', async () => {
+    const event = (action: 'Request_Completion' | 'Reject', actedAt: string) => ({
+      stage: 'Completion' as const,
+      action,
+      by: { name: 'Sari', role: 'Planner' as const },
+      actedAt,
+      note: action === 'Reject' ? 'Not finished.' : null,
+      selfApproved: false,
+    });
+    await showCard({
+      approvals: [
+        ...detail.approvals,
+        event('Request_Completion', '2026-12-08T00:00:00Z'),
+        event('Reject', '2026-12-08T01:00:00Z'),
+        event('Request_Completion', '2026-12-08T02:00:00Z'),
+      ],
+      completion: { refusal: null, allowedActions: ['approve', 'reject'] },
+    });
+    const card = screen.getByRole('region', { name: 'Completion' });
+    expect(within(card).getByText(/^Completion requested by/)).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: 'Request completion approval' })).toBeNull();
+  });
+
+  it('DEC-167 [C2] the request key rotates after a success', async () => {
+    const { api } = await showCard({
+      completion: { refusal: null, allowedActions: ['request'] },
+    });
+    const card = screen.getByRole('region', { name: 'Completion' });
+    const button = within(card).getByRole('button', { name: 'Request completion approval' });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    const calls = (api.requestCompletion as unknown as { mock: { calls: unknown[][] } }).mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0]?.[2]).not.toBe(calls[1]?.[2]);
+  });
 });

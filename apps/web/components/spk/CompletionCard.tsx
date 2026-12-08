@@ -26,6 +26,21 @@ const decisionOf = (approvals: readonly SpkDetailApproval[]) =>
   ) ?? null;
 
 /**
+ * DEC-167 [C2]: a completion waits only while its last request is newer than the last decision.
+ * After Request, Reject, Request the SPK waits again and the old rejection is past.
+ */
+const isWaiting = (approvals: readonly SpkDetailApproval[]) => {
+  const request = approvals.findLastIndex(
+    (row) => row.stage === 'Completion' && row.action === 'Request_Completion',
+  );
+  if (request === -1) return false;
+  const decision = approvals.findLastIndex(
+    (row) => row.stage === 'Completion' && (row.action === 'Approve' || row.action === 'Reject'),
+  );
+  return request > decision;
+};
+
+/**
  * DEC-166, DEC-167: the Completion card of SPKDetailVerify. The request posts at the version on
  * screen (NFR-03); the Approver's two buttons open CompletionReview; a decided completion reads its
  * stamp. Every control comes from the server's `completion.allowedActions` and `completion.refusal`
@@ -44,9 +59,10 @@ export function CompletionCard({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // NFR-01: one key per request; a retry of the same request sends the same key.
+  // NFR-01: one key per request; the key rotates after a success so the next request is a new action.
   const key = useRef(newKey());
-  const requested = requestOf(detail.approvals);
+  const waiting = isWaiting(detail.approvals);
+  const requested = waiting ? requestOf(detail.approvals) : null;
   const decision = decisionOf(detail.approvals);
   const can = (action: 'request' | 'approve' | 'reject') =>
     detail.completion.allowedActions.includes(action);
@@ -61,8 +77,10 @@ export function CompletionCard({
       key.current,
     );
     setBusy(false);
-    if (outcome.ok) onReload();
-    else {
+    if (outcome.ok) {
+      key.current = newKey();
+      onReload();
+    } else {
       setError(outcome.message);
       if (outcome.status === 409) onReload();
     }

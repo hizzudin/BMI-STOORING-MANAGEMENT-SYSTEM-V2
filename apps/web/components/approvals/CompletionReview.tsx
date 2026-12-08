@@ -78,6 +78,8 @@ export function CompletionReview({
   const [error, setError] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  // DEC-167 [N12]: the stamp is pressed in once, after the decision; none under reduced motion.
+  const [fresh, setFresh] = useState(false);
   const [viewing, setViewing] = useState<{
     files: StoredFile[];
     start: number;
@@ -134,6 +136,7 @@ export function CompletionReview({
     setBusy(false);
     if (outcome.ok) {
       setReview(outcome.data.review);
+      setFresh(true);
       setError(null);
     } else setError(outcome.message);
   };
@@ -161,6 +164,8 @@ export function CompletionReview({
         status={
           <>
             <StatusPill tone={STATUS_TONES[review.status]}>{statusText(review.status)}</StatusPill>
+            {/* DEC-167 [N11]: the artboard's second pill names the kind; the priority stays. */}
+            <StatusPill tone="info">Completion</StatusPill>
             <StatusPill tone={PRIORITY_TONES[review.priority]}>{review.priority}</StatusPill>
           </>
         }
@@ -309,7 +314,7 @@ export function CompletionReview({
             <h3>Decision</h3>
             {review.decision ? (
               <>
-                <div className="stamp done">
+                <div className={fresh ? 'stamp done stamp-in' : 'stamp done'}>
                   {review.decision.action === 'Approve' ? 'Completed' : 'Rejected'} ·{' '}
                   {personText(review.decision.by)}
                   <div className="small">{formatDateTimeWib(new Date(review.decision.at))}</div>

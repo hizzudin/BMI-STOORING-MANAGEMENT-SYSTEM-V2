@@ -2984,6 +2984,7 @@ export interface components {
                 /** @enum {string} */
                 status: "Draft" | "Pending_Approval" | "Rejected" | "Active" | "In_Progress" | "Pending_Verification" | "Pending_Amendment" | "Completed" | "Cancelled";
                 version: number;
+                waiting: boolean;
                 requestedBy: {
                     name: string;
                     role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;

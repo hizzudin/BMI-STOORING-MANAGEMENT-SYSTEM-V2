@@ -37,7 +37,7 @@ export const CompletionBlockSchema = z.object({
 export type CompletionBlock = z.infer<typeof CompletionBlockSchema>;
 
 /** DEC-166: the completion request at the version on screen (NFR-03). */
-export const CompletionRequestSchema = z.strictObject({ version: z.number().int() });
+export const CompletionRequestSchema = z.strictObject({ version: z.number().int().positive() });
 export type CompletionRequest = z.infer<typeof CompletionRequestSchema>;
 
 /** DEC-166: the SPK after the request; the page reloads the detail for its actions (REQ-IAM-014). */

@@ -62,6 +62,8 @@ export const CompletionReviewSchema = z.object({
   createdBy: PersonSchema,
   status: z.enum(SPK_STATUSES),
   version: z.number().int(),
+  /** DEC-167 [C1]: a request newer than the last decision waits; a re-request is not decided. */
+  waiting: z.boolean(),
   requestedBy: PersonSchema,
   requestedAt: z.string(),
   waitingSeconds: z.number().int(),

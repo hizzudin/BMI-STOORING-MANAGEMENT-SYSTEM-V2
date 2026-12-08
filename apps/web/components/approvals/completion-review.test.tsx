@@ -24,6 +24,7 @@ const review: Review = {
   createdBy: { name: 'Sari', role: 'Planner' },
   status: 'Pending_Verification',
   version: 7,
+  waiting: true,
   requestedBy: { name: 'Sari', role: 'Planner' },
   requestedAt: '2026-12-08T00:00:00Z',
   waitingSeconds: 900,
@@ -71,6 +72,7 @@ function apiWith(change: Partial<Review> = {}) {
       review: {
         ...current,
         status: 'Completed',
+        waiting: false,
         allowedActions: [],
         decision: {
           action: 'Approve',
@@ -86,6 +88,7 @@ function apiWith(change: Partial<Review> = {}) {
     ok({
       review: {
         ...current,
+        waiting: false,
         allowedActions: [],
         decision: {
           action: 'Reject',
@@ -166,8 +169,36 @@ describe('TASK-210 CompletionReview', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('Reason (required to reject)'));
   });
 
+  it('DEC-167 [I8] the Evidence card lists the files of a step', async () => {
+    const file = {
+      id: 11,
+      profile: 'Photo' as const,
+      status: 'Ready' as const,
+      rejectReason: null,
+      originalName: 'brake.jpg',
+      originalBytes: 1200,
+      storedBytes: 900,
+      width: 800,
+      height: 600,
+      pageCount: null,
+      capturedAt: null,
+      thumbnailUrl: '/files/11/thumb',
+      fileUrl: '/files/11',
+      uploadedBy: { name: 'Joko', role: 'Mechanic' },
+      uploadedAt: '2026-12-07T02:00:00Z',
+    };
+    await show({
+      evidence: [
+        { sequenceNo: 1, name: 'Dummy step', slots: [{ slot: 'Repair_Photo', files: [file] }] },
+      ],
+    });
+    expect(screen.getByText('Repair photo')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'brake.jpg' })).toBeTruthy();
+  });
+
   it('DEC-167 a decided review without actions reads Decided and the reason', async () => {
     await show({
+      waiting: false,
       allowedActions: [],
       decision: {
         action: 'Reject',

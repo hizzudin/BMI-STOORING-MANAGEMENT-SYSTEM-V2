@@ -286,7 +286,14 @@ export class DrizzleApprovalGateway implements ApprovalGateway {
       at: row.actedAt,
       selfApproved: row.selfApproved,
       reason: row.note,
-      requestedBy: people.get(requesterOf.get(row.spkId) ?? row.createdBy) ?? UNKNOWN_PERSON,
+      // DEC-167 [N14]: a creation row names its creator; a completion row names the Planner who
+      // asked (the last Request_Completion), which may differ from the creator.
+      requestedBy:
+        people.get(
+          row.stage === 'Completion'
+            ? (requesterOf.get(row.spkId) ?? row.createdBy)
+            : row.createdBy,
+        ) ?? UNKNOWN_PERSON,
     }));
   }
 }

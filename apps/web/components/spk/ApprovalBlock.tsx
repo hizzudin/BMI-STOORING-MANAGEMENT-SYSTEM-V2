@@ -6,12 +6,12 @@ import { personText } from './spk-format';
 export const approvalOf = (approvals: SpkDetailApproval[], stage: ApprovalStage) =>
   approvals.findLast((row) => row.stage === stage && row.action === 'Approve');
 
-const lastCompletionRequest = (approvals: SpkDetailApproval[]) =>
-  approvals.findLast((row) => row.stage === 'Completion' && row.action === 'Request_Completion') ??
-  null;
-
-const lastCompletionRejection = (approvals: SpkDetailApproval[]) =>
-  approvals.findLast((row) => row.stage === 'Completion' && row.action === 'Reject') ?? null;
+const lastCompletionEvent = (approvals: SpkDetailApproval[]) =>
+  approvals.findLast(
+    (row) =>
+      row.stage === 'Completion' &&
+      (row.action === 'Approve' || row.action === 'Reject' || row.action === 'Request_Completion'),
+  ) ?? null;
 
 const Stamp = ({ approval, completed }: { approval: SpkDetailApproval; completed: boolean }) => (
   <div className="stamp done">
@@ -29,9 +29,7 @@ const Stamp = ({ approval, completed }: { approval: SpkDetailApproval; completed
  */
 export function ApprovalBlock({ approvals }: { approvals: SpkDetailApproval[] }) {
   const creation = approvalOf(approvals, 'Creation');
-  const completion = approvalOf(approvals, 'Completion');
-  const request = lastCompletionRequest(approvals);
-  const rejection = lastCompletionRejection(approvals);
+  const event = lastCompletionEvent(approvals);
   return (
     <div className="card approval-block">
       <h2>Approvals</h2>
@@ -45,18 +43,18 @@ export function ApprovalBlock({ approvals }: { approvals: SpkDetailApproval[] })
       </div>
       <div className="approval-line">
         <span className="small muted">Completion</span>
-        {completion ? (
-          <Stamp approval={completion} completed />
-        ) : rejection ? (
+        {event?.action === 'Approve' ? (
+          <Stamp approval={event} completed />
+        ) : event?.action === 'Reject' ? (
           <p className="note bad">
-            Completion rejected by {personText(rejection.by)} ·{' '}
-            {formatDateTimeWib(new Date(rejection.actedAt))}: {rejection.note}
+            Completion rejected by {personText(event.by)} ·{' '}
+            {formatDateTimeWib(new Date(event.actedAt))}: {event.note}
           </p>
-        ) : request ? (
+        ) : event?.action === 'Request_Completion' ? (
           <div className="kv-row">
             <span className="grow">
-              Completion requested by {personText(request.by)} ·{' '}
-              {formatDateTimeWib(new Date(request.actedAt))}
+              Completion requested by {personText(event.by)} ·{' '}
+              {formatDateTimeWib(new Date(event.actedAt))}
             </span>
             <StatusPill tone="warning">Waiting for approval</StatusPill>
           </div>

@@ -141,9 +141,14 @@ export class SpkListService {
           );
           return [timeEventView(event, step, correctable)];
         }),
+        // DEC-167 [N15]: the wire row carries the schema's fields only (no `actedById`).
         approvals: row.approvals.map((approval) => ({
-          ...approval,
+          stage: approval.stage,
+          action: approval.action,
+          by: approval.by,
           actedAt: approval.actedAt.toISOString(),
+          note: approval.note,
+          selfApproved: approval.selfApproved,
         })),
         costs: { labor, parts, document, stooring, total: (total / 100).toFixed(2) },
         completion: await this.completionOf(actor, row, plannerApproval),

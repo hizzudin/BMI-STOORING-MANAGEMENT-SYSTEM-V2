@@ -4,10 +4,10 @@ import { PersonSchema } from './person.js';
 import { SPK_PRIORITIES } from './spks.js';
 
 /**
- * REQ-APR-002, DEC-128: the approval kinds the Surat Perintah Kerja tab lists. Phase 1 builds
- * Creation; Amendment (TASK-611) and Completion (TASK-210) add theirs.
+ * REQ-APR-002, DEC-128, DEC-166: the approval kinds the Surat Perintah Kerja tab lists. Phase 1
+ * builds Creation; Completion comes with TASK-210; Amendment (TASK-611) adds its own.
  */
-export const INBOX_KINDS = ['Creation'] as const;
+export const INBOX_KINDS = ['Creation', 'Completion'] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 
 /** C-24, C-25: what may be done on an item under review (its `allowedActions`). */

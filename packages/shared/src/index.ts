@@ -28,6 +28,7 @@ export * from './schemas/spk-presets.js';
 export * from './schemas/step-time.js';
 export * from './schemas/planner-approval.js';
 export * from './schemas/approvals.js';
+export * from './schemas/completion.js';
 export * from './schemas/audit.js';
 export * from './schemas/system-mode.js';
 export * from './schemas/vendors.js';

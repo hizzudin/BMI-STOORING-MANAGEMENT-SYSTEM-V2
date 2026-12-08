@@ -24,6 +24,33 @@ export type SpkPriority = (typeof SPK_PRIORITIES)[number];
 export const SPK_ACTIONS = ['edit', 'submit', 'cancel', 'approverCancel'] as const;
 export type SpkAction = (typeof SPK_ACTIONS)[number];
 
+/** DEC-166, DEC-167: the completion card's actions, answered by the server (DEC-93 L3). */
+export const COMPLETION_ACTIONS = ['request', 'approve', 'reject'] as const;
+export type CompletionAction = (typeof COMPLETION_ACTIONS)[number];
+
+/** DEC-166, DEC-167: the actor-dependent part of the completion block on the SPK detail. */
+export const CompletionBlockSchema = z.object({
+  /** C-18: the sentence that explains a disabled control; null when the actor sees no request. */
+  refusal: z.string().nullable(),
+  allowedActions: z.array(z.enum(COMPLETION_ACTIONS)),
+});
+export type CompletionBlock = z.infer<typeof CompletionBlockSchema>;
+
+/** DEC-166: the completion request at the version on screen (NFR-03). */
+export const CompletionRequestSchema = z.strictObject({ version: z.number().int() });
+export type CompletionRequest = z.infer<typeof CompletionRequestSchema>;
+
+/** DEC-166: the SPK after the request; the page reloads the detail for its actions (REQ-IAM-014). */
+export const CompletionRequestResponseSchema = z.object({
+  spk: z.object({
+    id: z.number().int(),
+    status: z.enum(SPK_STATUSES),
+    version: z.number().int(),
+    completionRequestedAt: z.string().nullable(),
+  }),
+});
+export type CompletionRequestResponse = z.infer<typeof CompletionRequestResponseSchema>;
+
 /** DEC-145, DEC-152, DEC-154: what may be done on one step; the others come with their tasks. */
 export const STEP_ACTIONS = [
   'submit',
@@ -361,6 +388,8 @@ export const SpkDetailSchema = z.object({
     stooring: z.string(),
     total: z.string(),
   }),
+  /** DEC-166, DEC-167: the completion card's actions and the reason a request is disabled. */
+  completion: CompletionBlockSchema,
 });
 export type SpkDetail = z.infer<typeof SpkDetailSchema>;
 

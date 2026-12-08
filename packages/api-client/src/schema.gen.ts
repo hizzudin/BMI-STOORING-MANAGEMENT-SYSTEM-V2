@@ -3009,7 +3009,7 @@ export interface components {
                 lines: {
                     item: string;
                     /** @enum {string} */
-                    source: "Warehouse" | "Part_Purchase" | "Internal" | "External";
+                    source: "Warehouse" | "Part Purchase" | "Internal" | "External";
                     quantity: string;
                     unit: string | null;
                     price: string;

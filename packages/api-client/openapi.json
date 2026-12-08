@@ -12528,7 +12528,7 @@
                       "type": "string",
                       "enum": [
                         "Warehouse",
-                        "Part_Purchase",
+                        "Part Purchase",
                         "Internal",
                         "External"
                       ]

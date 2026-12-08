@@ -1,22 +1,18 @@
 import { z } from 'zod';
-import {
-  ASG_STATUSES,
-  ATTACHMENT_TYPES,
-  SPK_CATEGORIES,
-  SPK_STATUSES,
-} from '../enums/index.js';
+import { ASG_STATUSES, ATTACHMENT_TYPES, SPK_CATEGORIES, SPK_STATUSES } from '../enums/index.js';
 import { APPROVAL_REVIEW_ACTIONS, ApprovalDecisionSchema } from './approvals.js';
 import { StoredFileSchema } from './files.js';
 import { PersonSchema } from './person.js';
 import { SPK_PRIORITIES } from './spks.js';
 
 /**
- * DEC-167 [S14]: one part or service line of the completion review. Money and quantity are
+ * DEC-167 [S14], DEC-168: one part or service line of the completion review. Money and quantity are
  * decimal strings (NUMERIC); the web formats them. `step` is the module name of the line's step.
+ * `source` is a label, not a module code (REQ-REG-006 static check): Part Purchase reads with a space.
  */
 export const CompletionLineSchema = z.object({
   item: z.string(),
-  source: z.enum(['Warehouse', 'Part_Purchase', 'Internal', 'External']),
+  source: z.enum(['Warehouse', 'Part Purchase', 'Internal', 'External']),
   quantity: z.string(),
   unit: z.string().nullable(),
   price: z.string(),
@@ -41,9 +37,7 @@ export type CompletionReviewStep = z.infer<typeof CompletionReviewStepSchema>;
 export const CompletionEvidenceSchema = z.object({
   sequenceNo: z.number().int(),
   name: z.string(),
-  slots: z.array(
-    z.object({ slot: z.enum(ATTACHMENT_TYPES), files: z.array(StoredFileSchema) }),
-  ),
+  slots: z.array(z.object({ slot: z.enum(ATTACHMENT_TYPES), files: z.array(StoredFileSchema) })),
 });
 export type CompletionEvidence = z.infer<typeof CompletionEvidenceSchema>;
 

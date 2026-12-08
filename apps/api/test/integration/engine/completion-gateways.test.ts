@@ -69,9 +69,8 @@ async function insertSpk(
 
 const versionOf = async (spkId: number) =>
   Number(
-    (
-      await testPool().query<{ version: number }>('SELECT version FROM spks WHERE id = $1', [spkId])
-    ).rows[0]?.version,
+    (await testPool().query<{ version: number }>('SELECT version FROM spks WHERE id = $1', [spkId]))
+      .rows[0]?.version,
   );
 
 beforeAll(async () => {
@@ -103,7 +102,7 @@ describe('DEC-167 the completion gateways', () => {
       },
       {
         item: 'Air dryer',
-        source: 'Part_Purchase',
+        source: 'Part Purchase',
         quantity: '2',
         unit: null,
         price: '611000.0000',
@@ -189,3 +188,4 @@ describe('DEC-167 the completion gateways', () => {
     expect(row?.completionRequestedAt).toEqual(AT);
   });
 });
+

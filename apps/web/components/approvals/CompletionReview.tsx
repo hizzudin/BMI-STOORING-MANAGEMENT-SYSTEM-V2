@@ -78,7 +78,12 @@ export function CompletionReview({
   const [error, setError] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  const [viewing, setViewing] = useState<{ files: StoredFile[]; start: number; step: string; slot: string } | null>(null);
+  const [viewing, setViewing] = useState<{
+    files: StoredFile[];
+    start: number;
+    step: string;
+    slot: string;
+  } | null>(null);
   const reasonField = useRef<HTMLTextAreaElement>(null);
   const attempt = useRef<{ what: string; key: string } | null>(null);
 
@@ -175,8 +180,8 @@ export function CompletionReview({
             <p className="muted">{review.description}</p>
             <p className="small muted">
               {review.vehicle.licensePlate} · {review.vehicle.className} ·{' '}
-              {formatKm(review.vehicle.currentOdometer)} · created by {personText(review.createdBy)} ·
-              requested completion by {personText(review.requestedBy)}{' '}
+              {formatKm(review.vehicle.currentOdometer)} · created by {personText(review.createdBy)}{' '}
+              · requested completion by {personText(review.requestedBy)}{' '}
               {formatDateTimeWib(new Date(review.requestedAt))}
             </p>
             <hr className="rule" />
@@ -190,12 +195,15 @@ export function CompletionReview({
                       <b>{step.name}</b>
                       <div className="small muted">
                         Executed by {step.executedBy ? personText(step.executedBy) : '—'} ·
-                        submitted {step.submittedAt ? formatTimeWib(new Date(step.submittedAt)) : '—'}{' '}
-                        · verified by {step.verifiedBy ? personText(step.verifiedBy) : '—'}{' '}
+                        submitted{' '}
+                        {step.submittedAt ? formatTimeWib(new Date(step.submittedAt)) : '—'} ·
+                        verified by {step.verifiedBy ? personText(step.verifiedBy) : '—'}{' '}
                         {step.verifiedAt ? formatTimeWib(new Date(step.verifiedAt)) : ''}
                       </div>
                     </div>
-                    <StatusPill tone={STEP_TONES[step.status]}>{statusText(step.status)}</StatusPill>
+                    <StatusPill tone={STEP_TONES[step.status]}>
+                      {statusText(step.status)}
+                    </StatusPill>
                   </div>
                 ))}
             <hr className="rule" />
@@ -219,7 +227,7 @@ export function CompletionReview({
                     {review.lines.map((line, index) => (
                       <tr key={index}>
                         <td>{line.item}</td>
-                        <td>{line.source.replaceAll('_', ' ')}</td>
+                        <td>{line.source}</td>
                         <td className="num">
                           {line.quantity}
                           {line.unit ? ` ${line.unit}` : ''}
@@ -304,9 +312,7 @@ export function CompletionReview({
                 <div className="stamp done">
                   {review.decision.action === 'Approve' ? 'Completed' : 'Rejected'} ·{' '}
                   {personText(review.decision.by)}
-                  <div className="small">
-                    {formatDateTimeWib(new Date(review.decision.at))}
-                  </div>
+                  <div className="small">{formatDateTimeWib(new Date(review.decision.at))}</div>
                   {review.decision.selfApproved && <div className="small">Self-approved</div>}
                 </div>
                 {review.decision.reason && (
@@ -401,8 +407,7 @@ export function CompletionReview({
           slotOf={(file) =>
             review.evidence
               .flatMap((step) => step.slots)
-              .find((group) => group.files.some((one) => one.id === file.id))
-              ?.slot ?? viewing.slot
+              .find((group) => group.files.some((one) => one.id === file.id))?.slot ?? viewing.slot
           }
           onClose={() => setViewing(null)}
         />

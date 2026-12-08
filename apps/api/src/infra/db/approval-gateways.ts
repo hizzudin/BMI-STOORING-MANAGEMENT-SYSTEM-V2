@@ -5,7 +5,20 @@ import type {
   CompletionLine,
   Role,
 } from '@bmi/shared';
-import { and, asc, desc, eq, gt, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type {
   ApprovalGateway,
   ApprovalGateways,
@@ -165,7 +178,8 @@ export class DrizzleApprovalGateway implements ApprovalGateway {
       .orderBy(asc(spkAssignments.sequenceNo), asc(spkParts.id));
     return rows.map((row) => ({
       item: row.item,
-      source: row.forStep === 'Part_Purchase' ? 'Part_Purchase' : 'Warehouse',
+      // A label, not the module code (REQ-REG-006): the planned Part Purchase line reads with a space.
+      source: row.forStep === 'Stock' ? 'Warehouse' : 'Part Purchase',
       quantity: row.quantity,
       // A part line has no unit; the purchase and service lines bring theirs later.
       unit: null,
@@ -272,8 +286,7 @@ export class DrizzleApprovalGateway implements ApprovalGateway {
       at: row.actedAt,
       selfApproved: row.selfApproved,
       reason: row.note,
-      requestedBy:
-        people.get(requesterOf.get(row.spkId) ?? row.createdBy) ?? UNKNOWN_PERSON,
+      requestedBy: people.get(requesterOf.get(row.spkId) ?? row.createdBy) ?? UNKNOWN_PERSON,
     }));
   }
 }

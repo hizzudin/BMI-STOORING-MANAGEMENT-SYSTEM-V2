@@ -65,7 +65,7 @@ An independent, read-only reviewer (`task210-note-review`) read the committed no
 - **Format:** `pnpm format:check` passes; every task file is Prettier-clean.
 - **Unit:** shared **435**, API **225**, web **421**, mobile 7, api-client 2, chassis-map 129.
 - **Integration, focused:** completion 25, completion gateways 8, approvals/engine/trial regressions 155 — all pass.
-- **Integration, full local run (TZ=UTC):** `561 passed, 1 skipped, 7 failed` — exactly the known local-only ones: the 5 BullMQ queue tests (Redis unreachable on 6379), BR-10 `identity-schema`, NFR-14 `real-transactions` (the database session is Asia/Bangkok).
+- **Integration, full local run (TZ=UTC):** `571 passed, 1 skipped, 7 failed` — exactly the known local-only ones: the 5 BullMQ queue tests (Redis unreachable on 6379), BR-10 `identity-schema`, NFR-14 `real-transactions` (the database session is Asia/Bangkok).
 - **E2E:** 10 passed — FLW-PLN-07 (2), FLW-APR-03 (2), FLW-APR-01 (2), FLW-APR-06 (1), FLW-PLN-05 (1), spk-list (2).
 - **Other checks:** `check:layers` no violations (631 modules); `check:client` passes; `check:secrets` passes; `node specs/tools/check-coverage.mjs --tests` — **Coverage OK**.
 - **Left to CI:** the queue tests with Redis, the S3 storage contract (skipped locally), and the coverage gates.

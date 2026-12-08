@@ -323,7 +323,7 @@ Firm and tidy: one filled red button per region, everything else outlined.
 - **Mobile bottom bar:** white with 28px top corners, four or five 46px circular destinations; the active one is a filled red circle.
 
 ### Step Card
-The heart of a Surat Perintah Kerja. One card per step, in order: the module icon and "n Module" title, a status pill, who submitted or is assigned, and the step action. The step waiting for the current user has a red border and pulses twice when the SPK opens. Locked steps say what they wait for.
+The heart of a Surat Perintah Kerja. One card per step, in order: the module icon and "n Module" title, a status pill, who submitted or is assigned, and the step action. The step waiting for the current user has a brand-red 2px border (`.stepcard.mine`, `--brand-red`) and pulses twice when the SPK opens; with reduced motion the pulse is off. Locked steps say what they wait for. The banner above the step screen shows the module icon in the alarm-red tint (`circle-ic r`) as the artboards do; the step card's module icon stays Harbour Petrol (DEC-96).
 
 ### Approval Stamp
 A dashed box that says whose stamp will be placed ("Approved by Supervisor: Budi S."). On Approve, the box turns solid red on Pale Mist and the stamp is pressed in with the time (about 450ms, a slight scale and rotation settling flat); Reject dims. With reduced motion it simply fades in.

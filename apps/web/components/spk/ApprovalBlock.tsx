@@ -1,8 +1,4 @@
-import {
-  formatDateTimeWib,
-  type ApprovalStage,
-  type SpkDetailApproval,
-} from '@bmi/shared';
+import { formatDateTimeWib, type ApprovalStage, type SpkDetailApproval } from '@bmi/shared';
 import { StatusPill } from '../kit/StatusPill';
 import { personText } from './spk-format';
 
@@ -11,9 +7,8 @@ export const approvalOf = (approvals: SpkDetailApproval[], stage: ApprovalStage)
   approvals.findLast((row) => row.stage === stage && row.action === 'Approve');
 
 const lastCompletionRequest = (approvals: SpkDetailApproval[]) =>
-  approvals.findLast(
-    (row) => row.stage === 'Completion' && row.action === 'Request_Completion',
-  ) ?? null;
+  approvals.findLast((row) => row.stage === 'Completion' && row.action === 'Request_Completion') ??
+  null;
 
 const lastCompletionRejection = (approvals: SpkDetailApproval[]) =>
   approvals.findLast((row) => row.stage === 'Completion' && row.action === 'Reject') ?? null;

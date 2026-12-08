@@ -22,7 +22,8 @@ export interface CompletionRecord {
 export const COMPLETION_MESSAGES = {
   requestNotNow: 'Completion can be requested only while the SPK is pending verification.',
   alreadyWaiting: 'This SPK is already waiting for completion approval.',
-  notAllVerified: 'Every step must be verified or skipped before you can request completion approval.',
+  notAllVerified:
+    'Every step must be verified or skipped before you can request completion approval.',
 } as const;
 
 const DONE: readonly AsgStatus[] = ['Verified', 'Skipped'];

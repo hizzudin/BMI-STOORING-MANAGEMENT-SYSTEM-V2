@@ -25,13 +25,23 @@ import type {
 } from '../../ports/spks.js';
 import type { ClockPort } from '../../ports/clock.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
-import { ActionRefusedError, allowedActions, NOT_ALLOWED, refusalOf, type Actor } from '../iam/actions.js';
+import {
+  ActionRefusedError,
+  allowedActions,
+  NOT_ALLOWED,
+  refusalOf,
+  type Actor,
+} from '../iam/actions.js';
 import { plannerApprovalOn } from '../iam/capabilities.js';
 import { APPROVAL_POLICIES, type ApprovalItem } from '../approvals/can-approve.js';
 import { stepPolicies, type StepItem } from '../steps/step-policies.js';
 import { timeEventView } from '../steps/step-time-view.js';
 import type { ModuleCatalog } from '../../ports/registry.js';
-import { COMPLETION_REQUEST_POLICY, completionRefusal, type CompletionRecord } from './completion-policies.js';
+import {
+  COMPLETION_REQUEST_POLICY,
+  completionRefusal,
+  type CompletionRecord,
+} from './completion-policies.js';
 import { SPK_POLICIES, SpkNotFoundError } from './spk-service.js';
 
 /** REQ-SPK-010: the statuses of each tab; My steps and All take every status. */

@@ -67,7 +67,13 @@ const review = {
       step: 'Stock',
     },
   ],
-  costs: { parts: '85000.00', services: '0.00', document: '0.00', stooring: '0.00', total: '85000.00' },
+  costs: {
+    parts: '85000.00',
+    services: '0.00',
+    document: '0.00',
+    stooring: '0.00',
+    total: '85000.00',
+  },
   evidence: [{ sequenceNo: 1, name: 'Stock', slots: [{ slot: 'Repair_Photo', files: [file] }] }],
   decision: null,
   refusal: null,
@@ -92,9 +98,9 @@ describe('completion schemas', () => {
       refusal: null,
       allowedActions: ['request'],
     });
-    expect(CompletionBlockSchema.safeParse({ refusal: null, allowedActions: ['decide'] }).success).toBe(
-      false,
-    );
+    expect(
+      CompletionBlockSchema.safeParse({ refusal: null, allowedActions: ['decide'] }).success,
+    ).toBe(false);
   });
 
   it('DEC-167 CompletionReviewSchema carries the lines, the step times and the four costs', () => {

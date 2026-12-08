@@ -28,7 +28,6 @@ let planner = 0;
 let plannerTwo = 0;
 let supervisor = 0;
 let mechanic = 0;
-let admin = 0;
 let sequence = 0;
 let keys = 0;
 const key = () => `completion-${(keys += 1)}`;
@@ -82,10 +81,14 @@ const spkRow = (spkId: number) =>
   );
 const approvalRows = async (spkId: number) =>
   (
-    await testPool().query<{ stage: string; action: string; acted_by: string; note: string | null }>(
-      'SELECT stage, action, acted_by, note FROM spk_approvals WHERE spk_id = $1 ORDER BY id',
-      [spkId],
-    )
+    await testPool().query<{
+      stage: string;
+      action: string;
+      acted_by: string;
+      note: string | null;
+    }>('SELECT stage, action, acted_by, note FROM spk_approvals WHERE spk_id = $1 ORDER BY id', [
+      spkId,
+    ])
   ).rows;
 const noticeTitles = async (userId: number) =>
   (
@@ -103,12 +106,14 @@ const setting = (key: string, value: unknown) =>
   );
 
 /** An SPK written while Draft (the freeze trigger), then moved to `status`; every step Verified. */
-async function seedSpk(options: {
-  creator?: number;
-  status?: SpkStatus;
-  steps?: AsgStatus[];
-  requestedAt?: Date | null;
-} = {}): Promise<{ spkId: number; stepIds: number[]; version: number }> {
+async function seedSpk(
+  options: {
+    creator?: number;
+    status?: SpkStatus;
+    steps?: AsgStatus[];
+    requestedAt?: Date | null;
+  } = {},
+): Promise<{ spkId: number; stepIds: number[]; version: number }> {
   sequence += 1;
   const status = options.status ?? 'Pending_Verification';
   const steps = options.steps ?? ['Verified', 'Verified'];
@@ -152,7 +157,7 @@ beforeAll(async () => {
   plannerTwo = await engine.account('plannerTwo', 'Planner');
   supervisor = await engine.account('supervisor', 'Supervisor');
   mechanic = await engine.account('mechanic', 'Mechanic');
-  admin = await engine.account('admin', 'System_Admin');
+  await engine.account('admin', 'System_Admin');
   await setting('planner_approval_kinds', []);
   await setting('planner_approval_until', null);
 });
@@ -193,9 +198,10 @@ describe('TASK-210 completion request and approval', () => {
       { stage: 'Completion', action: 'Request_Completion', acted_by: String(planner), note: null },
     ]);
     expect(await noticeTitles(supervisor)).toContain(
-      `${(
-        await one<{ spk_number: string }>('SELECT spk_number FROM spks WHERE id = $1', [spkId])
-      )?.spk_number} waits for completion approval`,
+      `${
+        (await one<{ spk_number: string }>('SELECT spk_number FROM spks WHERE id = $1', [spkId]))
+          ?.spk_number
+      } waits for completion approval`,
     );
     // After the request the Planner may not ask again, and the Supervisor sees the decision.
     const after = await detail('planner', spkId);
@@ -217,9 +223,10 @@ describe('TASK-210 completion request and approval', () => {
     const rows = await approvalRows(spkId);
     expect(rows.some((one) => one.stage === 'Completion' && one.action === 'Approve')).toBe(true);
     expect(await noticeTitles(planner)).toContain(
-      `${(
-        await one<{ spk_number: string }>('SELECT spk_number FROM spks WHERE id = $1', [spkId])
-      )?.spk_number} is completed`,
+      `${
+        (await one<{ spk_number: string }>('SELECT spk_number FROM spks WHERE id = $1', [spkId]))
+          ?.spk_number
+      } is completed`,
     );
     // DEC-167 [B3]: the decided review still opens, with its stamp.
     const decided = await review('supervisor', spkId);
@@ -231,7 +238,12 @@ describe('TASK-210 completion request and approval', () => {
   it('T14 DEC-167 the Supervisor rejects with a reason: still Pending Verification, the request cleared', async () => {
     const { spkId } = await seedSpk({ requestedAt: new Date('2026-12-08T00:00:00Z') });
     const before = await spkRow(spkId);
-    const response = await reject('supervisor', spkId, before?.version ?? 1, 'The air dryer is missing.');
+    const response = await reject(
+      'supervisor',
+      spkId,
+      before?.version ?? 1,
+      'The air dryer is missing.',
+    );
     expect(response.status, await response.clone().text()).toBe(200);
     const row = await spkRow(spkId);
     expect(row?.status).toBe('Pending_Verification');
@@ -380,7 +392,7 @@ describe('TASK-210 completion request and approval', () => {
     );
   });
 
-  it("REQ-APR-007 DEC-167 [S5] History lists a completion decision with its requester", async () => {
+  it('REQ-APR-007 DEC-167 [S5] History lists a completion decision with its requester', async () => {
     const { spkId } = await seedSpk({
       requestedAt: new Date('2026-12-08T00:00:00Z'),
       creator: plannerTwo,

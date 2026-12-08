@@ -157,7 +157,8 @@ export class ApprovalsController {
   @RequireCapability('spk.approve')
   @ApiContract({
     operationId: 'getCompletionReview',
-    summary: 'CompletionReview, in any status so a decided completion still opens (DEC-166, DEC-167)',
+    summary:
+      'CompletionReview, in any status so a decided completion still opens (DEC-166, DEC-167)',
     response: CompletionReview,
   })
   completionReview(

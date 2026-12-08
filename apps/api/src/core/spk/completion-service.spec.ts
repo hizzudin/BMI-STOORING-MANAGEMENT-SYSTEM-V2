@@ -1,10 +1,4 @@
-import type {
-  ApprovalKind,
-  AsgStatus,
-  PermissionCode,
-  Role,
-  SpkStatus,
-} from '@bmi/shared';
+import type { ApprovalKind, AsgStatus, PermissionCode, Role, SpkStatus } from '@bmi/shared';
 import { describe, expect, it } from 'vitest';
 import { ConcurrentUpdateError } from '../../ports/errors.js';
 import type { SpkGateways, SpkRow } from '../../ports/spks.js';
@@ -18,7 +12,10 @@ import { CompletionService } from './completion-service.js';
 const NOW = new Date('2026-12-07T02:00:00Z');
 const KEY = { key: 'k-1', requestHash: 'h-1' };
 
-const actor = (capabilities: PermissionCode[] = ['step.request_completion'], role: Role = 'Planner'): Actor => ({
+const actor = (
+  capabilities: PermissionCode[] = ['step.request_completion'],
+  role: Role = 'Planner',
+): Actor => ({
   user: { id: 7, name: 'Planner Sari', email: 'sari@bmi.test', role, mustChangePassword: false },
   capabilities: new Set(capabilities),
   systemMode: 'Live',
@@ -48,16 +45,24 @@ interface Calls {
   approvals: Record<string, unknown>[];
   audits: Record<string, unknown>[];
   roles: Role[][];
-  notices: { recipients: number[]; title: string; body: string; linkRecord: string; dedupeKey: string }[];
+  notices: {
+    recipients: number[];
+    title: string;
+    body: string;
+    linkRecord: string;
+    dedupeKey: string;
+  }[];
 }
 
-function service(options: {
-  status?: SpkStatus;
-  completionRequestedAt?: Date | null;
-  steps?: AsgStatus[];
-  fail?: Error;
-  plannerKinds?: ApprovalKind[];
-} = {}) {
+function service(
+  options: {
+    status?: SpkStatus;
+    completionRequestedAt?: Date | null;
+    steps?: AsgStatus[];
+    fail?: Error;
+    plannerKinds?: ApprovalKind[];
+  } = {},
+) {
   const calls: Calls = { requested: [], approvals: [], audits: [], roles: [], notices: [] };
   const spk: SpkRow = {
     ...SPK,
@@ -105,8 +110,7 @@ function service(options: {
       },
     },
     plannerApproval: {
-      read: () =>
-        Promise.resolve({ kinds: options.plannerKinds ?? [], until: null }),
+      read: () => Promise.resolve({ kinds: options.plannerKinds ?? [], until: null }),
     },
     idempotency: {
       claim: () => Promise.resolve({ kind: 'new' as const }),
@@ -131,7 +135,12 @@ describe('TASK-210 the completion request service', () => {
     const outcome = await request();
     expect(outcome.status).toBe(200);
     expect(outcome.body).toEqual({
-      spk: { id: 41, status: 'Pending_Verification', version: 4, completionRequestedAt: NOW.toISOString() },
+      spk: {
+        id: 41,
+        status: 'Pending_Verification',
+        version: 4,
+        completionRequestedAt: NOW.toISOString(),
+      },
     });
     expect(calls.requested).toEqual([{ id: 41, version: 3, at: NOW }]);
     expect(calls.approvals[0]).toMatchObject({

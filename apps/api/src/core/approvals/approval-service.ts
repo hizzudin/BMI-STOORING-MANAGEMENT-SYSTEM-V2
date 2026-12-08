@@ -1,4 +1,9 @@
-import { composerChecks, type AsgStatus, type AttachmentType, type ComposerStep } from '@bmi/shared';
+import {
+  composerChecks,
+  type AsgStatus,
+  type AttachmentType,
+  type ComposerStep,
+} from '@bmi/shared';
 import type {
   ApprovalCountResponse,
   ApprovalDecision,
@@ -13,11 +18,15 @@ import type {
   ApprovalReviewResponse,
   CompletionReview,
   CompletionReviewResponse,
-  Role,
   SpkPriority,
   StoredFile,
 } from '@bmi/shared';
-import type { CompletionAttachmentRow, ApprovalGateways, DecisionRow, WaitingSpkRow } from '../../ports/approvals.js';
+import type {
+  CompletionAttachmentRow,
+  ApprovalGateways,
+  DecisionRow,
+  WaitingSpkRow,
+} from '../../ports/approvals.js';
 import type { ClockPort } from '../../ports/clock.js';
 import type { FileViews } from '../../ports/files.js';
 import type { IdempotentRequest } from '../../ports/idempotency.js';
@@ -77,7 +86,10 @@ const creationItem = (row: WaitingSpkRow, plannerKinds: readonly ApprovalKind[])
   plannerKinds,
 });
 
-const completionItem = (row: WaitingSpkRow, plannerKinds: readonly ApprovalKind[]): ApprovalItem => ({
+const completionItem = (
+  row: WaitingSpkRow,
+  plannerKinds: readonly ApprovalKind[],
+): ApprovalItem => ({
   kind: 'spk_completion',
   ownerId: row.createdBy,
   requestedById: row.requestedById,
@@ -99,9 +111,8 @@ const completionItemOf = (
 
 /** DEC-166: the last completion request and the last completion decision of an SPK. */
 const lastRequest = (approvals: readonly SpkApprovalRow[]) =>
-  approvals.findLast(
-    (row) => row.stage === 'Completion' && row.action === 'Request_Completion',
-  ) ?? null;
+  approvals.findLast((row) => row.stage === 'Completion' && row.action === 'Request_Completion') ??
+  null;
 
 const lastDecision = (approvals: readonly SpkApprovalRow[]) =>
   approvals.findLast(
@@ -133,14 +144,14 @@ function evidenceOf(
   rows: readonly CompletionAttachmentRow[],
   fileOf: ReadonlyMap<number, StoredFile>,
 ) {
-    const byStep = new Map<number, { name: string; slots: Map<AttachmentType, StoredFile[]> }>();
-    for (const row of rows) {
-      const file = fileOf.get(row.fileId);
-      if (!file) continue;
-      const step = byStep.get(row.sequenceNo) ?? { name: row.name, slots: new Map() };
-      step.slots.set(row.slot, [...(step.slots.get(row.slot) ?? []), file]);
-      byStep.set(row.sequenceNo, step);
-    }
+  const byStep = new Map<number, { name: string; slots: Map<AttachmentType, StoredFile[]> }>();
+  for (const row of rows) {
+    const file = fileOf.get(row.fileId);
+    if (!file) continue;
+    const step = byStep.get(row.sequenceNo) ?? { name: row.name, slots: new Map() };
+    step.slots.set(row.slot, [...(step.slots.get(row.slot) ?? []), file]);
+    byStep.set(row.sequenceNo, step);
+  }
   return [...byStep.entries()]
     .sort(([a], [b]) => a - b)
     .map(([sequenceNo, step]) => ({
@@ -302,12 +313,11 @@ export class ApprovalService {
     key: Omit<IdempotentRequest, 'userId'>,
   ): Promise<IdempotentResponse> {
     return runIdempotent(this.unitOfWork, { ...key, userId: actor.user.id }, async (gateways) => {
-      const { spk, request: asked, role } = await this.decidableCompletion(
-        gateways,
-        actor,
-        spkId,
-        'approve',
-      );
+      const {
+        spk,
+        request: asked,
+        role,
+      } = await this.decidableCompletion(gateways, actor, spkId, 'approve');
       const now = this.clock.now();
       const selfApproved =
         isSelfDecision(actor, spk.createdBy) ||
@@ -340,9 +350,7 @@ export class ApprovalService {
       await effects.markPurchasedPartsAsIssued(spkId, now);
       await effects.billCompletedSpk(spkId, now);
       const recipients = [
-        ...new Set(
-          [spk.createdBy, asked?.actedById].filter((id): id is number => id !== null),
-        ),
+        ...new Set([spk.createdBy, asked?.actedById].filter((id): id is number => id !== null)),
       ];
       await gateways.notifications.send(recipients, {
         kind: 'Approval',
@@ -368,12 +376,11 @@ export class ApprovalService {
     return runIdempotent(this.unitOfWork, { ...key, userId: actor.user.id }, async (gateways) => {
       const reason = request.reason;
       if (!reason) throw new SpkInvalidError(APPROVAL_MESSAGES.reasonRequired);
-      const { spk, request: asked, role } = await this.decidableCompletion(
-        gateways,
-        actor,
-        spkId,
-        'reject',
-      );
+      const {
+        spk,
+        request: asked,
+        role,
+      } = await this.decidableCompletion(gateways, actor, spkId, 'reject');
       const now = this.clock.now();
       const selfApproved =
         isSelfDecision(actor, spk.createdBy) ||
@@ -401,9 +408,7 @@ export class ApprovalService {
         userRole: role,
       });
       const recipients = [
-        ...new Set(
-          [asked?.actedById, spk.createdBy].filter((id): id is number => id !== null),
-        ),
+        ...new Set([asked?.actedById, spk.createdBy].filter((id): id is number => id !== null)),
       ];
       await gateways.notifications.send(recipients, {
         kind: 'Approval',
@@ -502,11 +507,7 @@ export class ApprovalService {
     if (!row) throw new SpkNotFoundError();
     const asked = lastRequest(row.approvals);
     const decision = lastDecision(row.approvals);
-    const item = completionItemOf(
-      row,
-      asked?.actedById ?? null,
-      await this.plannerKinds(gateways),
-    );
+    const item = completionItemOf(row, asked?.actedById ?? null, await this.plannerKinds(gateways));
     const attachments = await gateways.approvals.completionEvidence(spkId);
     const files = await this.files.views(attachments.map((one) => one.fileId));
     const requestedAt = asked?.actedAt ?? row.completionRequestedAt ?? new Date(0);
@@ -555,11 +556,7 @@ export class ApprovalService {
   }
 
   /** DEC-167 [N4]: the approve conflict sentence, or null when the actor may not decide at all. */
-  private completionRefusal(
-    actor: Actor,
-    item: ApprovalItem,
-    row: SpkDetailRow,
-  ): string | null {
+  private completionRefusal(actor: Actor, item: ApprovalItem, row: SpkDetailRow): string | null {
     if (!actor.capabilities.has('spk.approve')) return null;
     if (!item.waiting) return APPROVAL_MESSAGES.completionNotWaiting;
     if (!allDone(row.steps)) return APPROVAL_MESSAGES.completionNotAllVerified;
@@ -590,11 +587,7 @@ export class ApprovalService {
     const row = await gateways.approvals.completionReview(spkId);
     if (!row) throw new SpkNotFoundError();
     const asked = lastRequest(row.approvals);
-    const item = completionItemOf(
-      row,
-      asked?.actedById ?? null,
-      await this.plannerKinds(gateways),
-    );
+    const item = completionItemOf(row, asked?.actedById ?? null, await this.plannerKinds(gateways));
     // DEC-167 [S10]: a loser of two parallel decisions reads no waiting item, so the policy answers
     // 403 with the completion sentence; the steps' check stays the 409 conflict (BR-05).
     assertAllowed(APPROVAL_POLICIES, actor, item, action);

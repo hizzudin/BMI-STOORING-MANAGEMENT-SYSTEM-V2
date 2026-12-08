@@ -188,4 +188,3 @@ describe('DEC-167 the completion gateways', () => {
     expect(row?.completionRequestedAt).toEqual(AT);
   });
 });
-

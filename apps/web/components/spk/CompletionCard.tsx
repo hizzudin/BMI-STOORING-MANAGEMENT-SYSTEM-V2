@@ -18,9 +18,8 @@ const newKey = () =>
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 const requestOf = (approvals: readonly SpkDetailApproval[]) =>
-  approvals.findLast(
-    (row) => row.stage === 'Completion' && row.action === 'Request_Completion',
-  ) ?? null;
+  approvals.findLast((row) => row.stage === 'Completion' && row.action === 'Request_Completion') ??
+  null;
 const decisionOf = (approvals: readonly SpkDetailApproval[]) =>
   approvals.findLast(
     (row) => row.stage === 'Completion' && (row.action === 'Approve' || row.action === 'Reject'),
@@ -111,10 +110,7 @@ export function CompletionCard({
           {requested && (can('approve') || can('reject')) && (
             <div className="bar">
               {can('reject') && (
-                <Button
-                  variant="danger"
-                  onClick={() => navigate(`${reviewPath}?focus=reason`)}
-                >
+                <Button variant="danger" onClick={() => navigate(`${reviewPath}?focus=reason`)}>
                   Reject
                 </Button>
               )}
@@ -135,4 +131,3 @@ export function CompletionCard({
     </section>
   );
 }
-

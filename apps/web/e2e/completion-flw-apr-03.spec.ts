@@ -15,7 +15,9 @@ test('FLW-APR-03 T13 the Approver approves a completion from the review', async 
   await expect(page).toHaveURL(/\/approvals\/spk\/\d+\/completion$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Completion review' })).toBeVisible();
   // DEC-167: the step times and the evidence are read; the decision card is the Approver's.
-  await expect(page.getByText(/^Executed by .* · submitted \d{2}:\d{2}:\d{2}/).first()).toBeVisible();
+  await expect(
+    page.getByText(/^Executed by .* · submitted \d{2}:\d{2}:\d{2}/).first(),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Approve completion' }).click();
   await expect(page.getByText('Decided')).toBeVisible();
   await expect(page.getByText(/^Completed · /)).toBeVisible();

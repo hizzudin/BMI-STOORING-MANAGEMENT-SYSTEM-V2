@@ -65,8 +65,12 @@ describe('TASK-210 canApprove for completion', () => {
   });
 
   it('BR-03 the creator still never approves', () => {
-    expect(inInbox(actor(['spk.approve'], 'Live', 9), completion({ requestedById: 8 }))).toBe(false);
-    expect(inInbox(actor(['spk.approve'], 'Setup', 9), completion({ requestedById: 8 }))).toBe(true);
+    expect(inInbox(actor(['spk.approve'], 'Live', 9), completion({ requestedById: 8 }))).toBe(
+      false,
+    );
+    expect(inInbox(actor(['spk.approve'], 'Setup', 9), completion({ requestedById: 8 }))).toBe(
+      true,
+    );
   });
 
   it('DEC-167 [S2] the requester rule does not touch a creation item', () => {

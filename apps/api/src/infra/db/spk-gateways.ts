@@ -535,7 +535,9 @@ export class DrizzleSpkGateway implements SpkGateway {
       .where(inArray(spkAssignments.spkId, [...spkIds]))
       .orderBy(asc(spkAssignments.spkId), asc(spkAssignments.sequenceNo));
     const people = await this.people(
-      rows.flatMap((row) => [row.assignedTo, row.verifiedBy, row.executedBy]).filter((id) => id !== null),
+      rows
+        .flatMap((row) => [row.assignedTo, row.verifiedBy, row.executedBy])
+        .filter((id) => id !== null),
     );
     const facts = await readStepTimeFacts(
       this.db,

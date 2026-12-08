@@ -636,9 +636,7 @@ describe('TASK-210 the Completion card (DEC-166, DEC-167)', () => {
     const { api } = await showCard({ completion: { refusal: null, allowedActions: ['request'] } });
     const card = screen.getByRole('region', { name: 'Completion' });
     await act(async () => {
-      fireEvent.click(
-        within(card).getByRole('button', { name: 'Request completion approval' }),
-      );
+      fireEvent.click(within(card).getByRole('button', { name: 'Request completion approval' }));
     });
     expect(api.requestCompletion).toHaveBeenCalledWith(
       9,
@@ -657,9 +655,11 @@ describe('TASK-210 the Completion card (DEC-166, DEC-167)', () => {
     });
     const card = screen.getByRole('region', { name: 'Completion' });
     expect(
-      (within(card).getByRole('button', {
-        name: 'Request completion approval',
-      }) as HTMLButtonElement).disabled,
+      (
+        within(card).getByRole('button', {
+          name: 'Request completion approval',
+        }) as HTMLButtonElement
+      ).disabled,
     ).toBe(true);
     expect(within(card).getByText(/Every step must be verified or skipped/)).toBeTruthy();
   });

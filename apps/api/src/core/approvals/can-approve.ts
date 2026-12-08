@@ -7,7 +7,8 @@ export const APPROVAL_MESSAGES = {
   notWaiting: 'This item is no longer waiting for approval.',
   /** DEC-167 [S1]: the completion decisions have their own sentences. */
   completionNotWaiting: 'This SPK is not waiting for completion approval.',
-  completionNotAllVerified: 'Every step must be verified or skipped before completion can be approved.',
+  completionNotAllVerified:
+    'Every step must be verified or skipped before completion can be approved.',
   plannerKind: 'Planner approval does not cover this kind of item now.',
   noKindCapability: 'You do not have permission to decide this kind of item.',
   reasonRequired: 'Give a reason to reject.',

@@ -20,7 +20,11 @@ const record = (
   status: SpkStatus = 'Pending_Verification',
   steps: AsgStatus[] = ['Verified', 'Verified'],
   completionRequestedAt: Date | null = null,
-): CompletionRecord => ({ status, completionRequestedAt, steps: steps.map((status) => ({ status })) });
+): CompletionRecord => ({
+  status,
+  completionRequestedAt,
+  steps: steps.map((status) => ({ status })),
+});
 
 describe('TASK-210 the completion request policy', () => {
   it('DEC-166 a Pending_Verification SPK with every step Verified or Skipped may be requested', () => {

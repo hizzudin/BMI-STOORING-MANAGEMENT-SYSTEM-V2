@@ -292,7 +292,7 @@ Every control drawn in the canvas, with what it does, where it goes and the rule
 | [AmendmentReview](<../../Design Artifact/approvals/AmendmentReview.html#AmendmentReview>) | Reject | C-25; the original content stays | FLW-APR-02 |
 | [AmendmentReview](<../../Design Artifact/approvals/AmendmentReview.html#AmendmentReview>) | Approve revision | C-24; amendment number +1, the step resumes | FLW-APR-02 |
 | [CompletionReview](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>) | Evidence thumbnail | C-29, grouped by step | REQ-FUP-016 |
-| [CompletionReview](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>) | Open SPK document | SPKDocument (Not final) | C-27 |
+| [CompletionReview](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>) | Open SPK document | SPKDocument (Not final); hidden until TASK-212 | C-27 |
 | [CompletionReview](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>) | Reject | C-25; SPK stays Pending\_Verification | FLW-APR-03 |
 | [CompletionReview](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>) | Approve completion | C-24; SPK Completed, vehicle status recalculated | FLW-APR-03 |
 | [StockOpnameApproval](<../../Design Artifact/approvals/StockOpnameApproval.html#StockOpnameApproval>) | Reject | C-25; back to Draft, marked Returned | FLW-APR-04 |

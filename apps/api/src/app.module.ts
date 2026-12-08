@@ -340,15 +340,15 @@ const authHttpConfig = (): AuthHttpConfig => ({
     },
     {
       provide: SpkListService,
-      inject: [PG_POOL, MODULE_CATALOG],
-      useFactory: (pool: pg.Pool, catalog: ModuleCatalog) =>
-        new SpkListService(new DrizzleUnitOfWork(pool, spkGateways), catalog),
+      inject: [PG_POOL, MODULE_CATALOG, CLOCK],
+      useFactory: (pool: pg.Pool, catalog: ModuleCatalog, clock: ClockPort) =>
+        new SpkListService(new DrizzleUnitOfWork(pool, spkGateways), catalog, clock),
     },
     {
       provide: ApprovalService,
-      inject: [PG_POOL, CLOCK],
-      useFactory: (pool: pg.Pool, clock: ClockPort) =>
-        new ApprovalService(new DrizzleUnitOfWork(pool, approvalGateways), clock),
+      inject: [PG_POOL, CLOCK, FileService],
+      useFactory: (pool: pg.Pool, clock: ClockPort, files: FileService) =>
+        new ApprovalService(new DrizzleUnitOfWork(pool, approvalGateways), clock, files),
     },
     {
       provide: StepService,

@@ -206,6 +206,8 @@ export interface StepGateway {
   ): Promise<{ id: number; name: string; role: Role }[]>;
   /** NFR-03 on the version read under the lock; `startedAt` with T7. */
   moveSpk(spkId: number, version: number, status: SpkStatus, startedAt?: Date): Promise<void>;
+  /** DEC-167 [S12]: a Return withdraws a waiting completion request (defensive, T12). */
+  clearCompletionRequest(spkId: number): Promise<void>;
 }
 
 export interface EngineGateways {

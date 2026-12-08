@@ -3,7 +3,11 @@ import { notOwnWork, refusalOf, type Actor, type Policies, type Rule } from '../
 
 export const APPROVAL_MESSAGES = {
   ownWork: 'You cannot decide an item you created.',
+  ownRequest: 'You requested this completion, so you cannot approve it.',
   notWaiting: 'This item is no longer waiting for approval.',
+  /** DEC-167 [S1]: the completion decisions have their own sentences. */
+  completionNotWaiting: 'This SPK is not waiting for completion approval.',
+  completionNotAllVerified: 'Every step must be verified or skipped before completion can be approved.',
   plannerKind: 'Planner approval does not cover this kind of item now.',
   noKindCapability: 'You do not have permission to decide this kind of item.',
   reasonRequired: 'Give a reason to reject.',
@@ -23,6 +27,8 @@ export interface ApprovalItem {
   kind: ApprovalKind;
   /** The creator of the SPK, or the person who counted (BR-03). */
   ownerId: number | null;
+  /** DEC-167 [S2]: who requested a completion, for the requester rule. */
+  requestedById: number | null;
   /** Still in the state that waits for this decision. */
   waiting: boolean;
   /** BR-04: the kinds a Planner may decide now (ticked on a switch that is on); empty otherwise. */
@@ -52,12 +58,21 @@ const decision = {
   ],
 };
 
+/** DEC-167 [S2]: the Planner who requested a completion cannot approve it; it may still reject. */
+const notRequester: Rule<ApprovalItem> = (actor, item) =>
+  item.kind === 'spk_completion' &&
+  item.requestedById === actor.user.id &&
+  actor.systemMode !== 'Setup'
+    ? APPROVAL_MESSAGES.ownRequest
+    : null;
+
 /**
  * §8.3, BR-03, BR-04, DEC-02: canApprove for every approval kind. Approve and Reject follow the same
- * rules; Reject also needs a reason, which the service checks on the payload.
+ * rules; Reject also needs a reason, which the service checks on the payload. The requester rule
+ * [S2] applies to Approve only.
  */
 export const APPROVAL_POLICIES: Policies<ApprovalItem, ApprovalReviewAction> = {
-  approve: decision,
+  approve: { ...decision, rules: [...(decision.rules ?? []), notRequester] },
   reject: decision,
 };
 

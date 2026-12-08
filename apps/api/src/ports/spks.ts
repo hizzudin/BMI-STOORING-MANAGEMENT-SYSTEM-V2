@@ -171,6 +171,8 @@ export interface SpkStepRow extends StepTimeFacts {
   tracksWorkTime: boolean;
   /** TASK-205 (BR-03, REQ-ENG-015): the last submitter, the Setup-mode mark and the attempt. */
   executedBy: number | null;
+  /** DEC-167 [B2]: the same person as a name, for the completion review. */
+  executedByPerson: PersonRow | null;
   selfVerified: boolean;
   attemptNo: number;
 }

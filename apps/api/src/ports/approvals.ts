@@ -9,6 +9,8 @@ import type { PersonRow, SpkDetailRow, SpkGateways, SpkRow, SpkStepRow } from '.
 /** REQ-APR-002, DEC-128: an SPK waiting for creation approval, with its last Submit. */
 export interface WaitingSpkRow extends SpkRow {
   requestedBy: PersonRow;
+  /** DEC-167 [S2]: the requester's id, for the "you requested this" rule. */
+  requestedById: number;
   submittedAt: Date;
   steps: SpkStepRow[];
 }

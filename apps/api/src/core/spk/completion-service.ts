@@ -6,16 +6,12 @@ import type { UnitOfWork } from '../../ports/unit-of-work.js';
 import { runIdempotent, type IdempotentResponse } from '../idempotency/run-idempotent.js';
 import { ActionRefusedError, assertAllowed, NOT_ALLOWED, type Actor } from '../iam/actions.js';
 import { approverRecipients } from './approver-notices.js';
-import { COMPLETION_REQUEST_POLICY, completionConflict } from './completion-policies.js';
+import {
+  COMPLETION_REQUEST_POLICY,
+  CompletionConflictError,
+  completionConflict,
+} from './completion-policies.js';
 import { SpkNotFoundError } from './spk-service.js';
-
-/** 409: the SPK or a step does not allow the request now (DEC-166, AC-ENG-002). */
-export class CompletionConflictError extends Error {
-  constructor(sentence: string) {
-    super(sentence);
-    this.name = 'CompletionConflictError';
-  }
-}
 
 /**
  * DEC-166, DEC-167: the completion request of a Planner or the System Admin. One transaction under

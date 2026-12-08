@@ -10,8 +10,8 @@ import { ConcurrentUpdateError } from '../../ports/errors.js';
 import type { SpkGateways, SpkRow } from '../../ports/spks.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
 import { ActionRefusedError, type Actor } from '../iam/actions.js';
-import { COMPLETION_MESSAGES } from './completion-policies.js';
-import { CompletionConflictError, CompletionService } from './completion-service.js';
+import { COMPLETION_MESSAGES, CompletionConflictError } from './completion-policies.js';
+import { CompletionService } from './completion-service.js';
 
 // TASK-210 (specs/design.md 5.34, DEC-166, DEC-167): the completion request service with fakes.
 
@@ -99,8 +99,8 @@ function service(options: {
         calls.roles.push([...roles]);
         return Promise.resolve([11, 12]);
       },
-      send: (recipients: number[], notice: Calls['notices'][number]) => {
-        calls.notices.push({ recipients, ...notice });
+      send: (recipients: number[], notice: Omit<Calls['notices'][number], 'recipients'>) => {
+        calls.notices.push({ ...notice, recipients });
         return Promise.resolve();
       },
     },

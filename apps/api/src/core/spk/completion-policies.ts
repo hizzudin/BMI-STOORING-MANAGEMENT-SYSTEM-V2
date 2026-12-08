@@ -1,6 +1,14 @@
 import type { AsgStatus, SpkStatus } from '@bmi/shared';
 import type { Actor, Policies } from '../iam/actions.js';
 
+/** 409: the SPK or a step does not allow the request or the decision now (DEC-166, AC-ENG-002). */
+export class CompletionConflictError extends Error {
+  constructor(sentence: string) {
+    super(sentence);
+    this.name = 'CompletionConflictError';
+  }
+}
+
 /**
  * DEC-166, DEC-167: what a completion request checks. The record carries the SPK status, the
  * request time and the steps' statuses; the service reads it under the SPK lock.

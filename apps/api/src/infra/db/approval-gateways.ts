@@ -86,6 +86,7 @@ export class DrizzleApprovalGateway implements ApprovalGateway {
       return {
         ...row,
         requestedBy: people.get(requester) ?? UNKNOWN_PERSON,
+        requestedById: requester,
         submittedAt: submit?.actedAt ?? new Date(0),
         steps: steps.get(row.id) ?? [],
       };
@@ -131,6 +132,7 @@ export class DrizzleApprovalGateway implements ApprovalGateway {
       return {
         ...row,
         requestedBy: people.get(requester) ?? UNKNOWN_PERSON,
+        requestedById: requester,
         submittedAt: request?.actedAt ?? row.completionRequestedAt ?? new Date(0),
         steps: steps.get(row.id) ?? [],
       };

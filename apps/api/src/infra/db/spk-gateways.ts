@@ -558,6 +558,7 @@ export class DrizzleSpkGateway implements SpkGateway {
         assignedTo: row.assignedTo,
         tracksWorkTime: row.tracksWorkTime,
         executedBy: row.executedBy,
+        executedByPerson: row.executedBy === null ? null : (people.get(row.executedBy) ?? null),
         selfVerified: row.selfVerified,
         attemptNo: row.attemptNo,
         ...(facts.get(row.id) ?? {

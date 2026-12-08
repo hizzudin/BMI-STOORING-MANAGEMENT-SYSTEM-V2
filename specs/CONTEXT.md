@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| Active task | TASK-210 done on branch `feat/phase2-task210-completion` (PR waits for the owner). Next task: **TASK-211** (step banner and step cards). TASK-127 B, TASK-128 and TASK-129 wait for Q-03; OQ-11 before TASK-704 |
+| Active task | TASK-210 merged into `main` as PR #30 (squash `7b472ca`, 2026-12-09); the task branch is deleted. Next task: **TASK-211** (step banner and step cards). TASK-127 B, TASK-128 and TASK-129 wait for Q-03; OQ-11 before TASK-704 |
 | Phase | 2 (R1 step 2) |
 | Spec status | PRD v2.80 merged into `main` and pushed on the owner go-ahead (2026-12-08) |
 | Blockers | Q-03 blocks TASK-127 part B, TASK-128, TASK-709 to TASK-711 |

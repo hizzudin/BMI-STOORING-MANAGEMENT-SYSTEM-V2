@@ -1,3 +1,4 @@
+import { wibCalendarDay } from '@bmi/shared';
 import type { PmPackage, PmPackageListResponse, SpkPreset } from '@bmi/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MODULES } from '../../../src/app.modules.js';
@@ -251,10 +252,16 @@ describe('TASK-209 PM packages (REQ-REG-007, REQ-REG-005, DEC-164, DEC-165)', ()
   it('REQ-IAM-007 NFR-02 the audit log names a PM package by its code in Settings', async () => {
     const code = uniqueCode();
     expect((await createPackage({ code })).status).toBe(201);
+    // A wide window around today: the list filters by WIB day, the record is written with the
+    // database's now(), and the local DB session may sit in another timezone (NFR-14). Fixed dates
+    // made this test fail on every later day (found on 2026-12-08 in TASK-210's full run).
+    const today = new Date();
+    const from = wibCalendarDay(new Date(today.getTime() - 30 * 86_400_000));
+    const to = wibCalendarDay(new Date(today.getTime() + 30 * 86_400_000));
     const response = await call(
       'admin',
       'GET',
-      '/audit-logs?area=Settings&from=2026-12-06&to=2026-12-07&pageSize=100',
+      `/audit-logs?area=Settings&from=${from}&to=${to}&pageSize=100`,
       undefined,
       null,
     );

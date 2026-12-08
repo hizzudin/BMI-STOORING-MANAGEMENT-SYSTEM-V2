@@ -45,7 +45,17 @@ const emailOf = (role: Role) => `${role.toLowerCase().replaceAll('_', '-')}@tria
 const LAYOUT = '{"frontDrawing":"None","spareCount":0,"axles":[{"role":"Steer","tyresPerSide":1}]}';
 
 /** One SPK per status of SM-SPK; steps and spk_approvals rows agree with the status. */
-const SPKS = [
+type TrialSpk = {
+  status: string;
+  title: string;
+  category: string;
+  priority: string;
+  steps: string[];
+  /** DEC-166: a completion request waits on this SPK. */
+  completionRequested?: boolean;
+};
+
+const SPKS: TrialSpk[] = [
   {
     status: 'Draft',
     title: 'Tyre rotation',
@@ -87,6 +97,23 @@ const SPKS = [
     category: 'Corrective',
     priority: 'Normal',
     steps: ['Verified', 'Submitted'],
+  },
+  // TASK-210, DEC-166: the completion cycle — one SPK the Planner may request, one that already
+  // waits, so the Approver can decide and the QA can compare CompletionReview.
+  {
+    status: 'Pending_Verification',
+    title: 'Ready to complete',
+    category: 'PM',
+    priority: 'Normal',
+    steps: ['Verified', 'Verified'],
+  },
+  {
+    status: 'Pending_Verification',
+    title: 'Waiting completion',
+    category: 'PM',
+    priority: 'High',
+    steps: ['Verified', 'Verified'],
+    completionRequested: true,
   },
   {
     status: 'Pending_Amendment',
@@ -375,6 +402,15 @@ export async function seedTrial(
         );
       }
       if (approved) await approval('Creation', 'Approve', supervisor, 'Supervisor', 70 - index * 6);
+      if (spk.completionRequested) {
+        // DEC-166: the request time and its approval row, as the API writes them.
+        await db.query(
+          `UPDATE spks SET completion_requested_at = (now() AT TIME ZONE 'UTC') - interval '5 hours'
+           WHERE id = $1`,
+          [spkId],
+        );
+        await approval('Completion', 'Request_Completion', planner, 'Planner', 5);
+      }
       if (spk.status === 'Completed') {
         await approval('Completion', 'Request_Completion', planner, 'Planner', 40 - index * 6);
         await approval('Completion', 'Approve', idOf('GM'), 'GM', 39 - index * 6);

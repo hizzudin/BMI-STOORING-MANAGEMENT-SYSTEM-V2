@@ -106,16 +106,17 @@ describe('DEC-113 DEC-130 the trial seed', () => {
     expect(rows).toEqual([{ role: 'Supervisor' }]);
   });
 
-  it('DEC-130 one SPK per status, numbered SPK-yymmddNNNN, with steps and approval rows that agree', async () => {
+  it('DEC-130 DEC-166 one SPK per status plus the completion fixtures, numbered SPK-yymmddNNNN, with steps and approval rows that agree', async () => {
     const { rows } = await testPool().query<{
       status: string;
+      title: string;
       spk_number: string;
       steps: string[];
       actions: string[] | null;
       cancel_reason: string | null;
       status_before_amendment: string | null;
     }>(
-      `SELECT s.status, s.spk_number, s.cancel_reason, s.status_before_amendment,
+      `SELECT s.status, s.title, s.spk_number, s.cancel_reason, s.status_before_amendment,
          (SELECT array_agg(a.status::text ORDER BY a.sequence_no) FROM spk_assignments a WHERE a.spk_id = s.id) AS steps,
          (SELECT array_agg(p.action::text ORDER BY p.acted_at, p.id) FROM spk_approvals p WHERE p.spk_id = s.id) AS actions
        FROM spks s JOIN users u ON u.id = s.created_by
@@ -135,7 +136,16 @@ describe('DEC-113 DEC-130 the trial seed', () => {
     expect(steps('Active')).toEqual(['Open', 'Locked']);
     expect(actions('Active')).toEqual(['Submit', 'Approve']);
     expect(steps('In_Progress')).toEqual(['Verified', 'Open']);
-    expect(steps('Pending_Verification')).toEqual(['Verified', 'Submitted']);
+    // DEC-166: the two completion fixtures; every step Verified, one request already waits.
+    const completion = (title: string) => rows.find((row) => row.title === title);
+    expect(completion('Ready to complete')?.steps).toEqual(['Verified', 'Verified']);
+    expect(completion('Ready to complete')?.actions).toEqual(['Submit', 'Approve']);
+    expect(completion('Waiting completion')?.steps).toEqual(['Verified', 'Verified']);
+    expect(completion('Waiting completion')?.actions).toEqual([
+      'Submit',
+      'Approve',
+      'Request_Completion',
+    ]);
     expect(byStatus.get('Pending_Amendment')?.status_before_amendment).toBe('In_Progress');
     expect(steps('Completed')).toEqual(['Verified', 'Verified']);
     expect(actions('Completed')).toEqual(['Submit', 'Approve', 'Request_Completion', 'Approve']);

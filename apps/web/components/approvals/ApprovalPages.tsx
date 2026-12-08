@@ -5,6 +5,7 @@ import { approvalsApi } from '../../lib/approvals-api';
 import { ApprovalReview } from './ApprovalReview';
 import { ApprovalsHistory } from './ApprovalsHistory';
 import { ApprovalsInbox } from './ApprovalsInbox';
+import { CompletionReview } from './CompletionReview';
 
 const useApi = () => useMemo(() => approvalsApi(), []);
 
@@ -19,4 +20,9 @@ export function ApprovalsHistoryPage() {
 
 export function ApprovalReviewPage({ id }: { id: number }) {
   return <ApprovalReview api={useApi()} id={id} />;
+}
+
+/** DEC-166, DEC-167: CompletionReview; `?focus=reason` focuses the reason field (DEC-167 [S9]). */
+export function CompletionReviewPage({ id, focusReason }: { id: number; focusReason?: boolean }) {
+  return <CompletionReview api={useApi()} id={id} focusReason={focusReason} />;
 }

@@ -1,5 +1,7 @@
 import {
   SPK_TABS,
+  type CompletionAction,
+  type CompletionBlock,
   type Role,
   type SpkHeader,
   type SpkDetail,
@@ -21,11 +23,25 @@ import type {
   SpkRow,
   SpkStepRow,
 } from '../../ports/spks.js';
+import type { ClockPort } from '../../ports/clock.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
-import { ActionRefusedError, allowedActions, NOT_ALLOWED, type Actor } from '../iam/actions.js';
+import {
+  ActionRefusedError,
+  allowedActions,
+  NOT_ALLOWED,
+  refusalOf,
+  type Actor,
+} from '../iam/actions.js';
+import { plannerApprovalOn } from '../iam/capabilities.js';
+import { APPROVAL_POLICIES, type ApprovalItem } from '../approvals/can-approve.js';
 import { stepPolicies, type StepItem } from '../steps/step-policies.js';
 import { timeEventView } from '../steps/step-time-view.js';
 import type { ModuleCatalog } from '../../ports/registry.js';
+import {
+  COMPLETION_REQUEST_POLICY,
+  completionRefusal,
+  type CompletionRecord,
+} from './completion-policies.js';
 import { SPK_POLICIES, SpkNotFoundError } from './spk-service.js';
 
 /** REQ-SPK-010: the statuses of each tab; My steps and All take every status. */
@@ -52,6 +68,7 @@ export class SpkListService {
   constructor(
     private readonly unitOfWork: UnitOfWork<SpkGateways>,
     private readonly catalog: ModuleCatalog,
+    private readonly clock: ClockPort,
   ) {
     this.stepPolicies = stepPolicies(catalog.executeCapabilities());
   }
@@ -99,7 +116,7 @@ export class SpkListService {
 
   detail(actor: Actor, id: number): Promise<SpkDetail> {
     this.requireView(actor);
-    return this.unitOfWork.run(async ({ spks }) => {
+    return this.unitOfWork.run(async ({ spks, plannerApproval }) => {
       const row = await spks.detail(id);
       if (!row) throw new SpkNotFoundError();
       const { labor, parts, document, stooring } = row.costs;
@@ -124,13 +141,61 @@ export class SpkListService {
           );
           return [timeEventView(event, step, correctable)];
         }),
+        // DEC-167 [N15]: the wire row carries the schema's fields only (no `actedById`).
         approvals: row.approvals.map((approval) => ({
-          ...approval,
+          stage: approval.stage,
+          action: approval.action,
+          by: approval.by,
           actedAt: approval.actedAt.toISOString(),
+          note: approval.note,
+          selfApproved: approval.selfApproved,
         })),
         costs: { labor, parts, document, stooring, total: (total / 100).toFixed(2) },
+        completion: await this.completionOf(actor, row, plannerApproval),
       };
     });
+  }
+
+  /**
+   * DEC-166, DEC-167 [S4]: the completion card's actions and its disabled reason, from the same two
+   * policies the server checks, so the buttons and the refusals agree. The Planner switch is read
+   * inside the transaction; `requestedById` is the last Request_Completion row.
+   */
+  private async completionOf(
+    actor: Actor,
+    row: {
+      status: SpkStatus;
+      completionRequestedAt: Date | null;
+      createdBy: number;
+      steps: readonly SpkStepRow[];
+      approvals: readonly { stage: string; action: string; actedById: number }[];
+    },
+    plannerApproval: SpkGateways['plannerApproval'],
+  ): Promise<CompletionBlock> {
+    const state = await plannerApproval.read();
+    const plannerKinds = plannerApprovalOn(state, this.clock.now()) ? state.kinds : [];
+    const asked =
+      row.approvals.findLast(
+        (approval) => approval.stage === 'Completion' && approval.action === 'Request_Completion',
+      ) ?? null;
+    const record: CompletionRecord = {
+      status: row.status,
+      completionRequestedAt: row.completionRequestedAt,
+      steps: row.steps,
+    };
+    const item: ApprovalItem = {
+      kind: 'spk_completion',
+      ownerId: row.createdBy,
+      requestedById: asked?.actedById ?? null,
+      waiting: row.status === 'Pending_Verification' && row.completionRequestedAt !== null,
+      plannerKinds,
+    };
+    const actions: CompletionAction[] = [];
+    if (refusalOf(COMPLETION_REQUEST_POLICY, actor, record, 'request') === null) {
+      actions.push('request');
+    }
+    actions.push(...allowedActions(APPROVAL_POLICIES, actor, item));
+    return { refusal: completionRefusal(actor, record), allowedActions: actions };
   }
 
   /** Every tab counts under the same search, type and vehicle (DEC-127). */

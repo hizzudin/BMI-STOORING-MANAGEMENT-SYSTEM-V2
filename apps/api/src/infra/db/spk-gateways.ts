@@ -24,6 +24,7 @@ import {
   exists,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   ne,
   or,
@@ -31,6 +32,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { ConcurrentUpdateError } from '../../ports/errors.js';
 import {
   NumberingConfigError,
   type DocumentNumberGateway,
@@ -75,6 +77,7 @@ import {
   vehicles,
 } from './schema/index.js';
 import { NoCancelStepsYet } from './spk-cancel-steps.js';
+import { NoCompletionEffectsYet } from './completion-effects.js';
 import { insertOpenEvents, readStepEvents, readStepTimeFacts } from './step-time-events.js';
 import type { DbTransaction } from './unit-of-work.js';
 
@@ -127,6 +130,7 @@ export function toSpkRow(row: {
   createdBy: number;
   stepCount: number;
   presetId: number | null;
+  completionRequestedAt: Date | null;
   version: number;
 }): SpkRow {
   return {
@@ -144,6 +148,7 @@ export function toSpkRow(row: {
     createdBy: row.createdBy,
     stepCount: row.stepCount,
     presetId: row.presetId,
+    completionRequestedAt: row.completionRequestedAt,
     version: row.version,
   };
 }
@@ -227,7 +232,49 @@ export class DrizzleSpkGateway implements SpkGateway {
       status: 'Cancelled',
       cancelReason: cancelled.reason,
       cancelledBy: cancelled.by,
+      // DEC-167 [S12]: a Cancelled SPK never reads as waiting for completion approval.
+      completionRequestedAt: null,
     });
+  }
+
+  async requestCompletion(id: number, version: number, at: Date): Promise<void> {
+    await this.updateWhenPending(id, version, { completionRequestedAt: at });
+  }
+
+  async complete(id: number, version: number, done: { by: number; at: Date }): Promise<void> {
+    await this.updateWhenPending(id, version, {
+      status: 'Completed',
+      completionApprovedBy: done.by,
+      completedAt: done.at,
+    });
+  }
+
+  async rejectCompletion(id: number, version: number): Promise<void> {
+    await this.updateWhenPending(id, version, { completionRequestedAt: null });
+  }
+
+  async clearCompletionRequest(spkId: number): Promise<void> {
+    // Inside the Return's or the cancel's transaction; that write owns the version (DEC-167 [N9]).
+    await this.db
+      .update(spks)
+      .set({ completionRequestedAt: null })
+      .where(and(eq(spks.id, spkId), isNotNull(spks.completionRequestedAt)));
+  }
+
+  /** DEC-167 [N9]: the optimistic lock plus its second line of defence, the Pending_Verification status. */
+  private async updateWhenPending(
+    id: number,
+    version: number,
+    values: Partial<typeof spks.$inferInsert>,
+  ): Promise<void> {
+    const updated = await this.db
+      .update(spks)
+      .set({ ...values, version: sql`${spks.version} + 1`, updatedAt: sql`now()` })
+      .where(
+        and(eq(spks.id, id), eq(spks.version, version), eq(spks.status, 'Pending_Verification')),
+      )
+      .returning({ id: spks.id });
+    if (updated.length === 0) throw new ConcurrentUpdateError();
   }
 
   async vehicle(id: number): Promise<SpkVehicleRow | null> {
@@ -347,6 +394,8 @@ export class DrizzleSpkGateway implements SpkGateway {
     const approvals: SpkApprovalRow[] = approvalRows.map((approval) => ({
       stage: approval.stage as ApprovalStage,
       action: approval.action as ApprovalAction,
+      // DEC-167 [N1]: the requester of a completion request is read from the row.
+      actedById: approval.actedBy,
       // The role the decision was taken in, as the approval stamp shows it.
       by: {
         name: people.get(approval.actedBy)?.name ?? UNKNOWN_PERSON.name,
@@ -403,6 +452,7 @@ export class DrizzleSpkGateway implements SpkGateway {
         documentCost: spks.documentCost,
         stooringCost: spks.stooringCost,
         presetId: spks.presetId,
+        completionRequestedAt: spks.completionRequestedAt,
         version: spks.version,
       })
       .from(spks)
@@ -485,7 +535,9 @@ export class DrizzleSpkGateway implements SpkGateway {
       .where(inArray(spkAssignments.spkId, [...spkIds]))
       .orderBy(asc(spkAssignments.spkId), asc(spkAssignments.sequenceNo));
     const people = await this.people(
-      rows.flatMap((row) => [row.assignedTo, row.verifiedBy]).filter((id) => id !== null),
+      rows
+        .flatMap((row) => [row.assignedTo, row.verifiedBy, row.executedBy])
+        .filter((id) => id !== null),
     );
     const facts = await readStepTimeFacts(
       this.db,
@@ -508,6 +560,7 @@ export class DrizzleSpkGateway implements SpkGateway {
         assignedTo: row.assignedTo,
         tracksWorkTime: row.tracksWorkTime,
         executedBy: row.executedBy,
+        executedByPerson: row.executedBy === null ? null : (people.get(row.executedBy) ?? null),
         selfVerified: row.selfVerified,
         attemptNo: row.attemptNo,
         ...(facts.get(row.id) ?? {
@@ -586,6 +639,16 @@ export class DrizzleSpkStepGateway implements SpkStepGateway {
     );
   }
 
+  /** DEC-167 [B4]: the statuses the completion request checks, 1..n. */
+  async statuses(spkId: number): Promise<{ sequenceNo: number; status: AsgStatus }[]> {
+    const rows = await this.db
+      .select({ sequenceNo: spkAssignments.sequenceNo, status: spkAssignments.status })
+      .from(spkAssignments)
+      .where(eq(spkAssignments.spkId, spkId))
+      .orderBy(asc(spkAssignments.sequenceNo));
+    return rows.map((row) => ({ sequenceNo: row.sequenceNo, status: row.status as AsgStatus }));
+  }
+
   /** DEC-160: a step with data the composer never writes, or rows that reference one. */
   private async carriesData(spkId: number): Promise<boolean> {
     const own = eq(spkAssignments.spkId, spkId);
@@ -638,4 +701,5 @@ export const spkGateways = (tx: DbTransaction): SpkGateways => ({
   steps: new DrizzleSpkStepGateway(tx),
   modules: new DrizzleRegistryGateway(tx),
   presets: new DrizzleSpkPresetGateway(tx),
+  completionEffects: new NoCompletionEffectsYet(),
 });

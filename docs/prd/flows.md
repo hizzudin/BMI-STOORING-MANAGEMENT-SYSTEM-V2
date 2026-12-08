@@ -45,8 +45,8 @@ Each flow lists the screens of the design canvas in the order the user meets the
 
 **FLW-PLN-07 Request completion** (REQ-ENG-006).
 
-1. When every step is Verified, [`SPKDetailVerify`](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) enables "Request completion approval".
-2. The Approver decides in [`CompletionReview`](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>) (FLW-APR-03). After approval the SPK is Completed and [`SPKDocument`](<../../Design Artifact/spk/SPKDocument.html#SPKDocument>) holds every stamp.
+1. When every step is Verified or Skipped, [`SPKDetailVerify`](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) enables "Request completion approval"; the request adds the SPK to the [`Approvals`](<../../Design Artifact/approvals/Approvals.html#Approvals>) inbox under the Completion chip, and the card names who requested it.
+2. The Approver decides in [`CompletionReview`](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>) (FLW-APR-03). After approval the SPK is Completed and [`SPKDocument`](<../../Design Artifact/spk/SPKDocument.html#SPKDocument>) holds every stamp; a rejection with a reason keeps the SPK Pending Verification and tells the Planner.
 
 **FLW-PLN-08 Maintain SPK presets and PM packages, with the System Admin** (REQ-REG-001, REQ-REG-007).
 
@@ -157,8 +157,8 @@ Each flow lists the screens of the design canvas in the order the user meets the
 
 **FLW-APR-03 Approve completion** (T13, T14 of SM-SPK).
 
-1. [`Approvals`](<../../Design Artifact/approvals/Approvals.html#Approvals>), chip Completion → [`CompletionReview`](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>): verified steps, cost, stamps.
-2. Approve: the SPK is Completed, the vehicle status is recalculated and [`SPKDocument`](<../../Design Artifact/spk/SPKDocument.html#SPKDocument>) is final. Reject with reason: the SPK stays Pending\_Verification.
+1. [`Approvals`](<../../Design Artifact/approvals/Approvals.html#Approvals>), chip Completion → [`CompletionReview`](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>): verified steps, evidence, cost, stamps.
+2. Approve: the SPK is Completed, the completion stamp is added, the vehicle status is recalculated and [`SPKDocument`](<../../Design Artifact/spk/SPKDocument.html#SPKDocument>) is final. Reject with reason: the SPK stays Pending\_Verification, the request is withdrawn and the Planner is notified.
 
 **FLW-APR-04 Approve warehouse documents** (REQ-APR-003, REQ-INV-011, REQ-TYR-012).
 

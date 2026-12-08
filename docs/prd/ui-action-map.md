@@ -146,7 +146,9 @@ Every control drawn in the canvas, with what it does, where it goes and the rule
 | [SPKDetailVerify](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) | Verify | StepVerify (PartCheckVerify for Part Check) | FLW-PLN-05 |
 | [SPKDetailVerify](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) | Return | StepVerify with the note field focused | FLW-PLN-05 |
 | [SPKDetailVerify](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) | View step | As on SPKDetail | DEC-154 |
-| [SPKDetailVerify](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) | Request completion approval | Disabled with the reason until every step is Verified or Skipped; sends to CompletionReview | FLW-PLN-07 |
+| [SPKDetailVerify](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) | Request completion approval | Enabled only when every step is Verified or Skipped, and disabled with the reason otherwise; the request adds the SPK to the Approvals inbox (chip Completion) and the card then names who requested it | FLW-PLN-07 |
+| [SPKDetailVerify](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) | Approve completion | [CompletionReview](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>), while a request waits; the decision is made only there | FLW-APR-03 |
+| [SPKDetailVerify](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) | Reject | [CompletionReview](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>) with the reason field focused, while a request waits | FLW-APR-03 |
 | [StepVerify](<../../Design Artifact/steps/StepVerify.html#StepVerify>) | Return to executor | Needs the note; the step becomes Open (Returned) and the executor is notified (StepReturned) | REQ-ENG-005, REQ-ENG-015 |
 | [StepVerify](<../../Design Artifact/steps/StepVerify.html#StepVerify>) | Verify | Adds the verifier stamp; back to SPKDetailVerify | REQ-ENG-005 |
 | [StepVerify](<../../Design Artifact/steps/StepVerify.html#StepVerify>) | Open trail on map | For a Mobilisasi step, opens the mechanic's recorded location trail and destination on an external map. The trail is recorded only while the step is In\_Progress and is scoped to the stooring verification (duration and route), visible to Planner and System Admin only, with every access logged; it is not continuous or deliberate employee tracking outside the step (DEC-90, REQ-MBL-005, RSK-09). Decided (DQ-08, 7.11) | DQ-08, 7.11 |
@@ -289,7 +291,8 @@ Every control drawn in the canvas, with what it does, where it goes and the rule
 | [ApprovalReview](<../../Design Artifact/approvals/ApprovalReview.html#ApprovalReview>) | Approve | C-24; the SPK becomes Active and step 1 opens | FLW-APR-01 |
 | [AmendmentReview](<../../Design Artifact/approvals/AmendmentReview.html#AmendmentReview>) | Reject | C-25; the original content stays | FLW-APR-02 |
 | [AmendmentReview](<../../Design Artifact/approvals/AmendmentReview.html#AmendmentReview>) | Approve revision | C-24; amendment number +1, the step resumes | FLW-APR-02 |
-| [CompletionReview](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>) | Open SPK document | SPKDocument (Not final) | C-27 |
+| [CompletionReview](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>) | Evidence thumbnail | C-29, grouped by step | REQ-FUP-016 |
+| [CompletionReview](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>) | Open SPK document | SPKDocument (Not final); hidden until TASK-212 | C-27 |
 | [CompletionReview](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>) | Reject | C-25; SPK stays Pending\_Verification | FLW-APR-03 |
 | [CompletionReview](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>) | Approve completion | C-24; SPK Completed, vehicle status recalculated | FLW-APR-03 |
 | [StockOpnameApproval](<../../Design Artifact/approvals/StockOpnameApproval.html#StockOpnameApproval>) | Reject | C-25; back to Draft, marked Returned | FLW-APR-04 |

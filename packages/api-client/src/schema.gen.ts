@@ -642,6 +642,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/spks/{id}/request-completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** SPKDetailVerify: request completion when every step is Verified or Skipped (T13, REQ-ENG-006, DEC-166); needs an Idempotency-Key */
+        post: operations["requestCompletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/spks/{id}/steps/{stepId}/assignees": {
         parameters: {
             query?: never;
@@ -1165,6 +1182,57 @@ export interface paths {
         put?: never;
         /** Reject SPK creation with a reason (T4, C-25); needs an Idempotency-Key */
         post: operations["rejectSpk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/spk/{id}/completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CompletionReview, in any status so a decided completion still opens (DEC-166, DEC-167) */
+        get: operations["getCompletionReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/spk/{id}/completion/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve completion (T13, C-24, TX-13); needs an Idempotency-Key */
+        post: operations["approveCompletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/spk/{id}/completion/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject completion with a reason (T14, C-25); needs an Idempotency-Key */
+        post: operations["rejectCompletion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2078,6 +2146,10 @@ export interface components {
                     stooring: string;
                     total: string;
                 };
+                completion: {
+                    refusal: string | null;
+                    allowedActions: ("request" | "approve" | "reject")[];
+                };
             };
         };
         SpkFormOptionsResponse: {
@@ -2246,6 +2318,18 @@ export interface components {
         SpkCancelRequest: {
             version: number;
             reason: string;
+        };
+        CompletionRequestResponse: {
+            spk: {
+                id: number;
+                /** @enum {string} */
+                status: "Draft" | "Pending_Approval" | "Rejected" | "Active" | "In_Progress" | "Pending_Verification" | "Pending_Amendment" | "Completed" | "Cancelled";
+                version: number;
+                completionRequestedAt: string | null;
+            };
+        };
+        CompletionRequest: {
+            version: number;
         };
         StepAssignees: {
             users: {
@@ -2778,7 +2862,7 @@ export interface components {
                     className: string;
                 };
                 /** @enum {string} */
-                kind: "Creation";
+                kind: "Creation" | "Completion";
                 decision: {
                     /** @enum {string} */
                     action: "Approve" | "Reject";
@@ -2812,7 +2896,7 @@ export interface components {
                 category: "PM" | "Corrective" | "Tyre" | "Document" | "Other";
                 description: string;
                 /** @enum {string} */
-                kind: "Creation";
+                kind: "Creation" | "Completion";
                 requestedBy: {
                     name: string;
                     role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
@@ -2843,7 +2927,7 @@ export interface components {
                 category: "PM" | "Corrective" | "Tyre" | "Document" | "Other";
                 description: string;
                 /** @enum {string} */
-                kind: "Creation";
+                kind: "Creation" | "Completion";
                 requestedBy: {
                     name: string;
                     role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
@@ -2876,6 +2960,114 @@ export interface components {
         ApprovalDecisionRequest: {
             version: number;
             reason?: string;
+        };
+        CompletionReviewResponse: {
+            review: {
+                spkId: number;
+                spkNumber: string;
+                /** @enum {string} */
+                priority: "Low" | "Normal" | "High" | "Urgent";
+                title: string;
+                /** @enum {string} */
+                category: "PM" | "Corrective" | "Tyre" | "Document" | "Other";
+                description: string;
+                vehicle: {
+                    id: number;
+                    licensePlate: string;
+                    className: string;
+                    currentOdometer: number;
+                };
+                createdBy: {
+                    name: string;
+                    role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                };
+                /** @enum {string} */
+                status: "Draft" | "Pending_Approval" | "Rejected" | "Active" | "In_Progress" | "Pending_Verification" | "Pending_Amendment" | "Completed" | "Cancelled";
+                version: number;
+                waiting: boolean;
+                requestedBy: {
+                    name: string;
+                    role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                };
+                requestedAt: string;
+                waitingSeconds: number;
+                steps: {
+                    sequenceNo: number;
+                    name: string;
+                    /** @enum {string} */
+                    status: "Locked" | "Open" | "In_Progress" | "Submitted" | "Verified" | "Skipped";
+                    executedBy: {
+                        name: string;
+                        role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                    } | null;
+                    submittedAt: string | null;
+                    verifiedBy: {
+                        name: string;
+                        role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                    } | null;
+                    verifiedAt: string | null;
+                }[];
+                lines: {
+                    item: string;
+                    /** @enum {string} */
+                    source: "Warehouse" | "Part Purchase" | "Internal" | "External";
+                    quantity: string;
+                    unit: string | null;
+                    price: string;
+                    total: string;
+                    step: string;
+                }[];
+                costs: {
+                    parts: string;
+                    services: string;
+                    document: string;
+                    stooring: string;
+                    total: string;
+                };
+                evidence: {
+                    sequenceNo: number;
+                    name: string;
+                    slots: {
+                        /** @enum {string} */
+                        slot: "Invoice" | "Repair_Photo" | "Document_Scan" | "Receipt" | "DVIR_Photo" | "Check_Photo";
+                        files: {
+                            id: number;
+                            /** @enum {string} */
+                            profile: "Photo" | "Document" | "PDF";
+                            /** @enum {string} */
+                            status: "Pending" | "Ready" | "Rejected" | "Expired";
+                            rejectReason: string | null;
+                            originalName: string | null;
+                            originalBytes: number | null;
+                            storedBytes: number | null;
+                            width: number | null;
+                            height: number | null;
+                            pageCount: number | null;
+                            capturedAt: string | null;
+                            thumbnailUrl: string | null;
+                            fileUrl: string | null;
+                            uploadedBy: {
+                                name: string;
+                                role: string | null;
+                            };
+                            uploadedAt: string;
+                        }[];
+                    }[];
+                }[];
+                decision: {
+                    /** @enum {string} */
+                    action: "Approve" | "Reject";
+                    by: {
+                        name: string;
+                        role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                    };
+                    at: string;
+                    selfApproved: boolean;
+                    reason: string | null;
+                } | null;
+                refusal: string | null;
+                allowedActions: ("approve" | "reject")[];
+            };
         };
         AuditLogResponse: {
             items: {
@@ -4142,6 +4334,32 @@ export interface operations {
             };
         };
     };
+    requestCompletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompletionRequest"];
+            };
+        };
+        responses: {
+            /** @description SPKDetailVerify: request completion when every step is Verified or Skipped (T13, REQ-ENG-006, DEC-166); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletionRequestResponse"];
+                };
+            };
+        };
+    };
     getStepAssignees: {
         parameters: {
             query?: never;
@@ -4862,7 +5080,7 @@ export interface operations {
     listSpkApprovals: {
         parameters: {
             query?: {
-                kind?: "Creation";
+                kind?: "Creation" | "Completion";
                 search?: string;
             };
             header?: never;
@@ -4952,6 +5170,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovalReviewResponse"];
+                };
+            };
+        };
+    };
+    getCompletionReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CompletionReview, in any status so a decided completion still opens (DEC-166, DEC-167) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletionReviewResponse"];
+                };
+            };
+        };
+    };
+    approveCompletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Approve completion (T13, C-24, TX-13); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletionReviewResponse"];
+                };
+            };
+        };
+    };
+    rejectCompletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Reject completion with a reason (T14, C-25); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletionReviewResponse"];
                 };
             };
         };

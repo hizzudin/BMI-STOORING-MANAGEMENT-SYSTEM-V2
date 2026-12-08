@@ -15,6 +15,7 @@ import { Tabs } from '../kit/Tabs';
 import { PageHead } from '../shell/AppShell';
 import { Button } from '../kit/Button';
 import { ApprovalBlock, approvalOf } from './ApprovalBlock';
+import { CompletionCard } from './CompletionCard';
 import { AssignStepDialog } from './AssignStepDialog';
 import { ApproverCancelDialog } from './CancelSpkDialog';
 import {
@@ -210,6 +211,14 @@ export function SpkDetail({
                           <b>{formatRupiah(costs.total)}</b>
                         </div>
                       </div>
+                    )}
+                    {verifying && (
+                      <CompletionCard
+                        detail={detail}
+                        api={api}
+                        navigate={navigate}
+                        onReload={() => setLoads((count) => count + 1)}
+                      />
                     )}
                     <ApprovalBlock approvals={approvals} />
                   </div>

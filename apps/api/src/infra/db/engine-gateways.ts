@@ -1,6 +1,6 @@
 import type { AsgStatus, AttachmentType, PermissionCode, Role, SpkStatus } from '@bmi/shared';
 import { Logger } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type {
   AssigneeRow,
   Claim,
@@ -387,6 +387,14 @@ export class DrizzleStepGateway implements StepGateway {
       status,
       ...(startedAt ? { startedAt } : {}),
     });
+  }
+
+  /** DEC-167 [S12]: the Return's transaction clears a waiting completion request. */
+  async clearCompletionRequest(spkId: number): Promise<void> {
+    await this.db
+      .update(spks)
+      .set({ completionRequestedAt: null })
+      .where(and(eq(spks.id, spkId), isNotNull(spks.completionRequestedAt)));
   }
 }
 

@@ -1,5 +1,6 @@
 import type { ApiClient } from '@bmi/api-client';
 import type {
+  CompletionRequest,
   SpkCancelRequest,
   SpkListQuery,
   SpkRequest,
@@ -47,6 +48,15 @@ export function spksApi(given?: ApiClient) {
     approverCancel: (id: number, body: SpkCancelRequest, key: string) =>
       settle(
         client().POST('/spks/{id}/approver-cancel', {
+          ...path(id),
+          body,
+          headers: { 'Idempotency-Key': key },
+        }),
+      ),
+    /** T13, DEC-166: the completion request at the version on screen; NFR-01 as for `cancel`. */
+    requestCompletion: (id: number, body: CompletionRequest, key: string) =>
+      settle(
+        client().POST('/spks/{id}/request-completion', {
           ...path(id),
           body,
           headers: { 'Idempotency-Key': key },

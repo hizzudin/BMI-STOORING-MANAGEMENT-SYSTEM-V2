@@ -11,6 +11,7 @@ import type {
   VehicleStatus,
 } from '@bmi/shared';
 import type { AuditGateway } from './accounts.js';
+import type { CompletionEffects } from './completion-effects.js';
 import type { StepTimeFacts, StoredTimeEvent } from './engine.js';
 import type { IdempotencyGateway } from './idempotency.js';
 import type { NotificationGateway } from './notifications.js';
@@ -64,6 +65,8 @@ export interface SpkRow {
   stepCount: number;
   /** REQ-ENG-004, DEC-163: the preset version the SPK started from; never followed. */
   presetId: number | null;
+  /** DEC-166: when a Planner requested completion; null when no request waits. */
+  completionRequestedAt: Date | null;
   version: number;
 }
 
@@ -102,6 +105,16 @@ export interface SpkGateway {
   openFirstStep(spkId: number, at: Date): Promise<void>;
   /** T6, DEC-129: Cancelled with who and why, at the version on screen (NFR-03). */
   cancel(id: number, version: number, cancelled: { reason: string; by: number }): Promise<void>;
+
+  /**
+   * DEC-166, DEC-167: the completion writes. Each carries the version (NFR-03) and, as the second
+   * line of defence, requires the SPK still Pending_Verification [N9]. `clearCompletionRequest` is
+   * called inside the Return's or the cancel's transaction; that transaction owns the version.
+   */
+  requestCompletion(id: number, version: number, at: Date): Promise<void>;
+  complete(id: number, version: number, done: { by: number; at: Date }): Promise<void>;
+  rejectCompletion(id: number, version: number): Promise<void>;
+  clearCompletionRequest(spkId: number): Promise<void>;
   vehicle(id: number): Promise<SpkVehicleRow | null>;
   /** Not Inactive and not soft-deleted, by plate. */
   vehiclesForNewSpk(): Promise<SpkVehicleRow[]>;
@@ -158,6 +171,8 @@ export interface SpkStepRow extends StepTimeFacts {
   tracksWorkTime: boolean;
   /** TASK-205 (BR-03, REQ-ENG-015): the last submitter, the Setup-mode mark and the attempt. */
   executedBy: number | null;
+  /** DEC-167 [B2]: the same person as a name, for the completion review. */
+  executedByPerson: PersonRow | null;
   selfVerified: boolean;
   attemptNo: number;
 }
@@ -171,6 +186,7 @@ export interface SpkListRow extends SpkRow {
 export interface SpkApprovalRow {
   stage: ApprovalStage;
   action: ApprovalAction;
+  actedById: number;
   by: PersonRow;
   actedAt: Date;
   note: string | null;
@@ -218,6 +234,8 @@ export interface SpkStepGateway {
   list(spkId: number): Promise<SavedStep[]>;
   /** Deletes the steps and writes these as 1..n with step_config { options, details }. */
   replace(spkId: number, steps: readonly ComposerStep[]): Promise<void>;
+  /** DEC-167 [B4]: the step statuses the completion request checks, without the composer read. */
+  statuses(spkId: number): Promise<{ sequenceNo: number; status: AsgStatus }[]>;
 }
 
 export interface SpkGateways {
@@ -236,4 +254,6 @@ export interface SpkGateways {
   modules: ModuleUseGateway;
   /** TASK-208, DEC-163: the preset an SPK names (lock order: SPK, presets, modules). */
   presets: PresetUseGateway;
+  /** TX-13, DEC-166: the effects of T13 after the SPK is Completed, still inside the transaction. */
+  completionEffects: CompletionEffects;
 }

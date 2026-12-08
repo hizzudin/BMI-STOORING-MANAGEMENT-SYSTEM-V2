@@ -24,6 +24,7 @@ import { VehicleClassService } from './core/fleet/vehicle-class-service.js';
 import { VehicleService } from './core/fleet/vehicle-service.js';
 import { NotificationService } from './core/notifications/notification-service.js';
 import { SpkService } from './core/spk/spk-service.js';
+import { CompletionService } from './core/spk/completion-service.js';
 import { AccountService } from './core/iam/account-service.js';
 import { AuthService } from './core/iam/auth-service.js';
 import { CapabilityService } from './core/iam/capability-service.js';
@@ -54,7 +55,11 @@ import {
   PlannerApprovalErrorFilter,
 } from './http/planner-approval/planner-approval.controller.js';
 import { RolePermissionsController } from './http/role-permissions/role-permissions.controller.js';
-import { SpkErrorFilter, SpksController } from './http/spks/spks.controller.js';
+import {
+  CompletionErrorFilter,
+  SpkErrorFilter,
+  SpksController,
+} from './http/spks/spks.controller.js';
 import { SpkListService } from './core/spk/spk-list-service.js';
 import {
   VehicleClassErrorFilter,
@@ -223,6 +228,7 @@ const authHttpConfig = (): AuthHttpConfig => ({
     { provide: APP_FILTER, useClass: VehicleErrorFilter },
     { provide: APP_FILTER, useClass: NotificationErrorFilter },
     { provide: APP_FILTER, useClass: SpkErrorFilter },
+    { provide: APP_FILTER, useClass: CompletionErrorFilter },
     { provide: APP_FILTER, useClass: ApprovalStepCheckFilter },
     { provide: APP_FILTER, useClass: StepErrorFilter },
     { provide: APP_FILTER, useClass: RegistryErrorFilter },
@@ -332,16 +338,22 @@ const authHttpConfig = (): AuthHttpConfig => ({
         new SpkService(new DrizzleUnitOfWork(pool, spkGateways), clock, catalog),
     },
     {
+      provide: CompletionService,
+      inject: [PG_POOL, CLOCK],
+      useFactory: (pool: pg.Pool, clock: ClockPort) =>
+        new CompletionService(new DrizzleUnitOfWork(pool, spkGateways), clock),
+    },
+    {
       provide: SpkListService,
-      inject: [PG_POOL, MODULE_CATALOG],
-      useFactory: (pool: pg.Pool, catalog: ModuleCatalog) =>
-        new SpkListService(new DrizzleUnitOfWork(pool, spkGateways), catalog),
+      inject: [PG_POOL, MODULE_CATALOG, CLOCK],
+      useFactory: (pool: pg.Pool, catalog: ModuleCatalog, clock: ClockPort) =>
+        new SpkListService(new DrizzleUnitOfWork(pool, spkGateways), catalog, clock),
     },
     {
       provide: ApprovalService,
-      inject: [PG_POOL, CLOCK],
-      useFactory: (pool: pg.Pool, clock: ClockPort) =>
-        new ApprovalService(new DrizzleUnitOfWork(pool, approvalGateways), clock),
+      inject: [PG_POOL, CLOCK, FileService],
+      useFactory: (pool: pg.Pool, clock: ClockPort, files: FileService) =>
+        new ApprovalService(new DrizzleUnitOfWork(pool, approvalGateways), clock, files),
     },
     {
       provide: StepService,

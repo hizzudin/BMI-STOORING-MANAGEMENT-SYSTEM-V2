@@ -329,4 +329,70 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
     );
     await db.query(`UPDATE spks SET status = 'In_Progress' WHERE id = $1`, [spkId]);
   }
+
+  // FLW-PLN-07 and FLW-APR-03 (TASK-210, DEC-166, DEC-167): Pending_Verification SPKs for the
+  // completion cycle: "Complete me" (every step Verified, the Planner may request), "Waiting
+  // completion" (a request already waits), and "Partly verified" (a Submitted step, so the request
+  // shows its disabled reason).
+  const supervisorId = supervisor[0]?.id;
+  if (supervisorId) {
+    const fixtures: readonly [string, boolean, readonly string[]][] = [
+      ['Complete me', false, ['Verified', 'Verified']],
+      ['Waiting completion', true, ['Verified', 'Verified']],
+      ['Reject completion', true, ['Verified', 'Verified']],
+      ['Partly verified', false, ['Verified', 'Submitted']],
+    ];
+    for (const [title, requested, stepStatuses] of fixtures) {
+      const { rows: number } = await db.query<{ value: string }>(
+        `SELECT nextval('spk_number_seq')::text AS value`,
+      );
+      const { rows: spk } = await db.query<{ id: string }>(
+        `INSERT INTO spks (spk_number, vehicle_id, title, category, request_source, description,
+           status, priority, created_by, created_at)
+         VALUES ($1, $2, $3, 'PM', 'Manual_Planner', 'PM 20.000 km service.', 'Draft', 'Normal', $4,
+           $5::timestamptz AT TIME ZONE 'UTC')
+         RETURNING id`,
+        [
+          formatDocumentNumber('SPK', BigInt(number[0]?.value ?? '0'), createdAt, numbering),
+          vehicle[0]?.id,
+          title,
+          plannerId,
+          createdAt.toISOString(),
+        ],
+      );
+      const spkId = spk[0]?.id;
+      for (const [index, stepStatus] of stepStatuses.entries()) {
+        const done = stepStatus === 'Verified';
+        await db.query(
+          `INSERT INTO spk_assignments (spk_id, sequence_no, module, executor_roles, verifier_role,
+             status, opened_at, submitted_at, executed_by, verified_by, verified_at)
+           VALUES ($1, $2, 'Dummy', '{Mechanic}', 'Planner', $3,
+             (now() AT TIME ZONE 'UTC') - interval '3 hours',
+             (now() AT TIME ZONE 'UTC') - interval '2 hours', $4, $5,
+             CASE WHEN $6 THEN (now() AT TIME ZONE 'UTC') - interval '1 hour' ELSE NULL END)`,
+          [spkId, index + 1, stepStatus, mechanicId, done ? supervisorId : null, done],
+        );
+      }
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Open', opened_at, opened_at, NULL::bigint FROM spk_assignments
+         WHERE spk_id = $1`,
+        [spkId],
+      );
+      await db.query(`UPDATE spks SET status = 'Pending_Verification' WHERE id = $1`, [spkId]);
+      if (requested) {
+        await db.query(
+          `INSERT INTO spk_approvals (spk_id, stage, action, acted_by, approver_role, acted_at)
+           VALUES ($1, 'Completion', 'Request_Completion', $2, 'Planner',
+             (now() AT TIME ZONE 'UTC') - interval '5 minutes')`,
+          [spkId, plannerId],
+        );
+        await db.query(
+          `UPDATE spks SET completion_requested_at = (now() AT TIME ZONE 'UTC') - interval '5 minutes'
+           WHERE id = $1`,
+          [spkId],
+        );
+      }
+    }
+  }
 }

@@ -254,6 +254,9 @@ export class StepVerifyService {
     if (spk.status === 'Pending_Verification') {
       status = transition(SPK_MACHINE, spk.status, T12).to;
       await gateways.steps.moveSpk(spk.id, version, status);
+      // DEC-167 [S12]: no step can return after a completion request in a reachable state, but the
+      // invariant holds if one ever does: the request is withdrawn with the SPK move.
+      await gateways.steps.clearCompletionRequest(spk.id);
       await gateways.audit.write({
         entity: 'spk',
         entityId: spk.id,

@@ -79,6 +79,7 @@ const SPK: SpkRow = {
   createdBy: 7,
   stepCount: 0,
   presetId: null,
+  completionRequestedAt: null,
   version: 3,
 };
 

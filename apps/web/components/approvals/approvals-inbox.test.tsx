@@ -77,11 +77,11 @@ describe('Approvals inbox (REQ-APR-002, REQ-APR-004, REQ-APR-006, DEC-128)', () 
     expect(api.inbox).toHaveBeenLastCalledWith({ kind: 'Creation', search: 'B 12' });
   });
 
-  it('DEC-128 what later tasks build is hidden: no Warehouse tab, no Amendment or Completion chip', async () => {
+  it('DEC-128 DEC-166 what later tasks build is hidden: no Warehouse tab, no Amendment chip; Completion is shown', async () => {
     await show();
     expect(screen.queryByText('Warehouse')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Amendment' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Completion' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Completion' })).toBeTruthy();
     expect(
       screen.getByRole('link', { name: /Surat Perintah Kerja/ }).getAttribute('aria-current'),
     ).toBe('page');

@@ -35,16 +35,15 @@ export interface StepCardLog {
   workingSince: string | null;
   pausedAt: string | null;
   pauseReason: PauseReason | null;
-  pauseNote: string | null;
 }
 
-const EMPTY_LOG: StepCardLog = {
+/** The blank log, shared by the card's default and by an empty step (one source, final review M5). */
+export const EMPTY_STEP_CARD_LOG: StepCardLog = {
   returnedAt: null,
   submittedBy: null,
   workingSince: null,
   pausedAt: null,
   pauseReason: null,
-  pauseNote: null,
 };
 
 export function logOf(events: readonly StepTimeEventView[], stepId: number): StepCardLog {
@@ -58,14 +57,13 @@ export function logOf(events: readonly StepTimeEventView[], stepId: number): Ste
   const started = lastOf(['Start', 'Resume']);
   const paused = lastOf(['Pause', 'Resume']);
   const isPause = paused?.event === 'Pause';
-  if (own.length === 0) return EMPTY_LOG;
+  if (own.length === 0) return EMPTY_STEP_CARD_LOG;
   return {
     returnedAt: returned?.at ?? null,
     submittedBy: submitted?.actor?.name ?? null,
     workingSince: started?.at ?? null,
     pausedAt: isPause ? (paused?.at ?? null) : null,
     pauseReason: isPause ? (paused?.pauseReason ?? null) : null,
-    pauseNote: isPause ? (paused?.note ?? null) : null,
   };
 }
 

@@ -2,9 +2,10 @@ import { currentStepOf, formatTimeWib, type SpkDetailStep } from '@bmi/shared';
 import { Button } from '../kit/Button';
 import { ModuleIcon } from '../kit/ModuleIcon';
 import { StatusPill } from '../kit/StatusPill';
-import { personText, roleText, statusText } from './spk-format';
+import { personText, roleText } from './spk-format';
 import {
   DISPLAY_TONES,
+  EMPTY_STEP_CARD_LOG,
   displayStatusOf,
   displayStatusText,
   stepCardLine,
@@ -30,22 +31,13 @@ export function StepTracker({ steps }: { steps: SpkDetailStep[] }) {
           >
             <span className="n">{done ? <span aria-hidden="true">✓</span> : step.sequenceNo}</span>
             {step.name}
-            <small>{statusText(step.status)}</small>
+            <small>{displayStatusText(displayStatusOf(step))}</small>
           </li>
         );
       })}
     </ol>
   );
 }
-
-const NO_LOG: StepCardLog = {
-  returnedAt: null,
-  submittedBy: null,
-  workingSince: null,
-  pausedAt: null,
-  pauseReason: null,
-  pauseNote: null,
-};
 
 const EXECUTE: readonly SpkDetailStep['allowedActions'][number][] = [
   'start',
@@ -88,7 +80,7 @@ export function StepCard({
   step,
   spkId,
   variant = 'detail',
-  log = NO_LOG,
+  log = EMPTY_STEP_CARD_LOG,
   previousName = null,
   now = new Date(),
   onAssign,

@@ -32,6 +32,8 @@ const TONE: Record<AccountStatus, Tone> = {
 
 const COLUMNS: Column<Account>[] = [
   { key: 'name', label: 'Name', value: (a) => a.name, searchable: true },
+  // DEC-172 [B7]: the cap identity in the UsersRoles table; a legacy row prints "—".
+  { key: 'nip', label: 'NIP', value: (a) => a.nip ?? '—', searchable: true },
   { key: 'email', label: 'Email', value: (a) => a.email, searchable: true },
   { key: 'role', label: 'Role', value: (a) => roleLabel(a.role) },
   {

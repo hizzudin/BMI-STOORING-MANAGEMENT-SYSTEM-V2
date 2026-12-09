@@ -1890,3 +1890,27 @@ textarea:focus-visible {
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
+/* TASK-212 (DEC-172 [B4]): the SPK document iframe on the paper area; never part of the shell print. */
+.spk-doc-paper {
+  margin-top: 12px;
+  padding: 18px;
+  border-radius: var(--radius-card, 14px);
+  background: var(--page);
+  overflow: auto;
+}
+.spk-doc-frame {
+  display: block;
+  width: 100%;
+  max-width: 1024px;
+  height: 1200px;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgb(20 38 46 / 12%);
+}
+@media print {
+  .spk-doc-paper {
+    display: none;
+  }
+}

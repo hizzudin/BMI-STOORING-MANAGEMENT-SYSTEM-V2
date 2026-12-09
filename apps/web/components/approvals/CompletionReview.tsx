@@ -170,9 +170,15 @@ export function CompletionReview({
           </>
         }
         actions={
-          <a className="btn" href="/approvals">
-            Back to inbox
-          </a>
+          <>
+            {/* TASK-212 (DEC-171): the Approver opens the same Not final document before deciding. */}
+            <a className="btn" href={`/spk/${review.spkId}/document`}>
+              Open SPK document
+            </a>
+            <a className="btn" href="/approvals">
+              Back to inbox
+            </a>
+          </>
         }
       />
       <div className="review-body">

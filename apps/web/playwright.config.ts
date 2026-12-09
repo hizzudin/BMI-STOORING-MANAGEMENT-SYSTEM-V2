@@ -39,7 +39,14 @@ export default defineConfig({
       // The web app's /api proxy points at this port (next.config.ts); stop a local dev API first.
       command: 'node ../api/dist/main.js',
       url: `http://localhost:${API_PORT}/health`,
-      env: { PORT: String(API_PORT), DATABASE_URL: e2eDatabaseUrl(), WEB_ORIGIN: BASE_URL },
+      env: {
+        PORT: String(API_PORT),
+        DATABASE_URL: e2eDatabaseUrl(),
+        WEB_ORIGIN: BASE_URL,
+        // TASK-212 (DEC-172 [B3]): the E2E API has no worker process, so the PDF renders in-process;
+        // the BullMQ path is covered by the Redis-backed API integration test.
+        PDF_RENDER_INLINE: '1',
+      },
       reuseExistingServer: false,
       timeout: SERVER_START_MS,
     },

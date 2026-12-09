@@ -98,11 +98,13 @@ describe('UsersRoles', () => {
     ]);
     const rows = screen.getAllByRole('row').slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
-      'Budi S.budi.s@bmi.co.idSupervisorActive2026-11-03 07:40',
-      'Yusufyusuf@bmi.co.idSystem AdminActive2026-11-03 07:40',
-      'Rinarina@bmi.co.idPlannerLocked2026-11-03 07:40',
-      'Sarisari@bmi.co.idMechanicInactiveNever',
+      'Budi S.SPV001budi.s@bmi.co.idSupervisorActive2026-11-03 07:40',
+      'YusufSA001yusuf@bmi.co.idSystem AdminActive2026-11-03 07:40',
+      'RinaPLN001rina@bmi.co.idPlannerLocked2026-11-03 07:40',
+      'SariMCH001sari@bmi.co.idMechanicInactiveNever',
     ]);
+    // DEC-172 [B7]: the NIP is its own column, the cap identity.
+    expect(screen.getByRole('columnheader', { name: 'NIP' })).toBeTruthy();
   });
 
   it('NAV-9 the page buttons follow the page actions of the API', async () => {

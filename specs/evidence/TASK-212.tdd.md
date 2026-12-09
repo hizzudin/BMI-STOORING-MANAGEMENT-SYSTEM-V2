@@ -39,7 +39,7 @@ The plan was executed task by task with a ledger line per group.
 | --- | --- | --- |
 | Shared `schemas/documents.test.ts`, `documents/spk-document.ts` | the model/template/contracts missing | 462 passed (package) |
 | Integration `db/migration-0021.test.ts`, `registry/module-contract.suite.ts`, `assignment-modules.test.ts` | the NIP columns, `spk_documents` trigger, `documentRows`, the legacy section | passed |
-| Unit `core/spk/spk-document-model.spec.ts`, `spk-document-times.spec.ts`, `spk-document-checksum.spec.ts` | the model/times/checksum missing | 10 passed (document model/times/checksum) |
+| Unit `core/spk/spk-document-model.spec.ts`, `spk-document-times.spec.ts`, `spk-document-checksum.spec.ts` | the model/times/checksum missing | 8 model, 5 times and 3 checksum tests passed |
 | Integration `spk/spk-document.test.ts` (AC-REG-003, caps, costs, attachments, 403/404) | the read service missing | 7 passed |
 | Integration `spk/spk-document-snapshot.test.ts` (TX-13, rollback, frozen read, I4, I5) | the freeze adapter missing | 6 passed |
 | Integration `spk/spk-document-routes.test.ts` (GET/POST/status, NFR-01, 202, same-key 409, PDF 403, checksum 409) | the routes missing | 11 passed |

@@ -141,10 +141,10 @@ const timeEvent = (change: Partial<StepTimeEventView> = {}): StepTimeEventView =
 /** 12:00 WIB on 2026-11-03, the day of the fixtures; the card dates stay off that day. */
 const NOW = new Date('2026-11-03T05:00:00Z');
 
-async function show(getDetail = vi.fn(() => ok({ detail }))) {
+async function show(getDetail = vi.fn(() => ok({ detail })), now = NOW) {
   await act(async () => {
     render(
-      <SpkDetail api={{ getDetail } as unknown as SpksApi} id={9} navigate={vi.fn()} now={NOW} />,
+      <SpkDetail api={{ getDetail } as unknown as SpksApi} id={9} navigate={vi.fn()} now={now} />,
     );
   });
   return getDetail;
@@ -437,6 +437,7 @@ describe('TASK-205 verification on SPKDetail (REQ-ENG-005, REQ-ENG-007, DEC-154)
     expect(
       screen.getAllByRole('link', { name: 'View step' }).map((link) => link.getAttribute('href')),
     ).toEqual(['/spk/9/steps/1', '/spk/9/steps/2', '/spk/9/steps/3']);
+    expect(document.querySelector('.stepcard.mine')).toBeNull();
   });
 
   it('DEC-93 Verify and Return hide when the step does not list them', async () => {
@@ -481,6 +482,38 @@ describe('TASK-205 verification on SPKDetail (REQ-ENG-005, REQ-ENG-007, DEC-154)
     );
     expect(screen.getByText('Returned', { selector: '.pill' })).toBeTruthy();
     expect(screen.getByText('Returned · waiting to start since 15:02:44')).toBeTruthy();
+    // The tracker uses the same display status (final review M9).
+    expect(screen.getByRole('listitem', { current: 'step' }).textContent).toContain('Returned');
+  });
+
+  it('DEC-170 a returned step that restarted reads Working since, not Returned', async () => {
+    await show(
+      vi.fn(() =>
+        ok({
+          detail: {
+            ...withStep(2, {
+              status: 'In_Progress',
+              returned: true,
+              returnCount: 1,
+              allowedActions: ['start', 'pause'],
+            }),
+            timeEvents: [
+              timeEvent({ id: 7, event: 'Return', attemptNo: 2, at: '2026-11-03T09:30:00+07:00' }),
+              timeEvent({
+                id: 8,
+                event: 'Start',
+                attemptNo: 2,
+                at: '2026-11-03T09:40:00+07:00',
+              }),
+            ],
+          },
+        }),
+      ),
+    );
+    const card = document.querySelector('.stepcard.mine') as HTMLElement;
+    expect(within(card).getByText('Working since 09:40:00')).toBeTruthy();
+    expect(within(card).getByText('In progress')).toBeTruthy();
+    expect(within(card).queryByText(/^Returned/)).toBeNull();
   });
 
   it('REQ-SPK-011 DEC-170 an In Progress step reads Working since and its card is mine', async () => {
@@ -544,6 +577,37 @@ describe('TASK-205 verification on SPKDetail (REQ-ENG-005, REQ-ENG-007, DEC-154)
     expect(document.querySelector('.stepcard.mine')).toBeNull();
   });
 
+  it('DEC-170 a corrected Start that moves earlier does not reorder the phase', async () => {
+    await show(
+      vi.fn(() =>
+        ok({
+          detail: {
+            ...withStep(2, {
+              status: 'In_Progress',
+              returned: true,
+              returnCount: 1,
+              allowedActions: ['pause'],
+            }),
+            timeEvents: [
+              timeEvent({ id: 9, event: 'Start', attemptNo: 1, at: '2026-11-03T02:30:00Z' }),
+              timeEvent({ id: 3, event: 'Return', attemptNo: 2, at: '2026-11-03T02:35:00Z' }),
+              timeEvent({ id: 4, event: 'Start', attemptNo: 2, at: '2026-11-03T01:00:00Z' }),
+            ],
+          },
+        }),
+      ),
+    );
+    expect(screen.getByText('Working since 08:00:00')).toBeTruthy();
+  });
+
+  it('NFR-14 a card value on another WIB day carries the date', async () => {
+    await show(
+      vi.fn(() => ok({ detail })),
+      new Date('2026-11-04T05:00:00Z'),
+    );
+    expect(screen.getByText('Verified by Sari 2026-11-03 08:20:40')).toBeTruthy();
+  });
+
   it('ui.md 7.4 SPKDetailVerify while Pending_Verification: verify-style cards, no tracker, no Context card', async () => {
     const pending: Detail = {
       ...submitted,
@@ -577,6 +641,11 @@ describe('TASK-205 verification on SPKDetail (REQ-ENG-005, REQ-ENG-007, DEC-154)
     expect(screen.getAllByText('Verified by Sari')).toHaveLength(2);
     expect(screen.getByRole('link', { name: 'Verify' })).toBeTruthy();
     expect(screen.getByText('Not requested yet')).toBeTruthy();
+    // The Verify variant has no tracker, context or outline, but every card keeps View step.
+    expect(document.querySelector('.stepcard.mine')).toBeNull();
+    expect(
+      screen.getAllByRole('link', { name: 'View step' }).map((link) => link.getAttribute('href')),
+    ).toEqual(['/spk/9/steps/1', '/spk/9/steps/2', '/spk/9/steps/3']);
   });
 
   it('REQ-SPK-011 History reads Verified with its note, Self-verified and Returned with its note', async () => {
@@ -655,6 +724,8 @@ describe('TASK-206 Assign and Reassign on the step card (REQ-ENG-011, DEC-156)',
     await showAssign(withActions(null));
     expect(screen.getAllByRole('button', { name: 'Assign' })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Reassign' })).toBeNull();
+    // An assign-only card is not the user's step: no red outline.
+    expect(document.querySelector('.stepcard.mine')).toBeNull();
     cleanup();
     await showAssign(withActions({ name: 'Agus', role: 'Field_Coordinator' }));
     expect(screen.getAllByRole('button', { name: 'Reassign' })).toHaveLength(1);

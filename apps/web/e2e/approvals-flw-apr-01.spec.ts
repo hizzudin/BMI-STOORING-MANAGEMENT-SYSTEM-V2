@@ -54,7 +54,7 @@ test.describe('FLW-APR-01 Approve SPK creation', () => {
     await expect(page.getByText(`Surat Perintah Kerja / ${spkNumber}`)).toBeVisible();
     await expect(page.getByText('Active', { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/Waiting to start since/)).toBeVisible();
-    await expect(page.getByText('Opens when step 1 is submitted')).toBeVisible();
+    await expect(page.getByText(/^Opens when step 1 Stock is submitted$/)).toBeVisible();
   });
 
   test('T4 AC-SPK-005 C-25 Reject needs a reason; the SPK goes back to its creator with it', async ({

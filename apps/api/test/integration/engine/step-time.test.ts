@@ -805,5 +805,9 @@ describe('REQ-ENG-008 DEC-170 the module icon of a step', () => {
     const [step] = stepIds as [number];
     expect((await workspace('agus', spkId, step)).step.icon).toBe('wrench');
     expect((await detail('rina', spkId)).steps[0]?.icon).toBe('wrench');
+    // A module row without an icon answers null; the web shows the generic grid.
+    const plain = await spkWith('10:00', ['Dummy']);
+    const [plainStep] = plain.stepIds as [number];
+    expect((await workspace('agus', plain.spkId, plainStep)).step.icon).toBeNull();
   });
 });

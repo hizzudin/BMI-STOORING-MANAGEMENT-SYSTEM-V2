@@ -292,6 +292,34 @@ describe('TASK-205 StepLocked and StepReturned (DEC-154)', () => {
     expect(screen.getByRole('button', { name: 'Submit step again' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Submit step' })).toBeNull();
   });
+
+  it('DEC-170 the Returned and Paused notes sit above the banner', async () => {
+    await show(
+      workspace(
+        {
+          status: 'In_Progress',
+          startedAt: minutesBefore(10),
+          attemptNo: 2,
+          returned: {
+            by: { name: 'Sari', role: 'Planner' as const },
+            at: '2026-11-03T08:02:44.000Z',
+            note: 'add a photo of the new pads fitted.',
+          },
+          paused: { at: minutesBefore(5), reason: 'Waiting_Parts', note: null },
+        },
+        ['resume'],
+      ),
+    );
+    const returnedNote = document.querySelector('.step-returned') as HTMLElement;
+    const pausedNote = document.querySelector('.step-paused') as HTMLElement;
+    const banner = screen.getByRole('heading', { name: 'Mechanic Action' });
+    const above = (note: HTMLElement) =>
+      Boolean(note.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(returnedNote).not.toBeNull();
+    expect(pausedNote).not.toBeNull();
+    expect(above(returnedNote)).toBe(true);
+    expect(above(pausedNote)).toBe(true);
+  });
 });
 
 describe('TASK-206 Release step (REQ-ENG-011, DEC-156)', () => {

@@ -84,12 +84,12 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
   const plannerId = planner[0]?.id;
   if (!plannerId) return;
   await db.query(
-    `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind, sort_order)
-     VALUES ('Etest_Stock', 'Stock', 'StockStep', '{Warehouse_Manager}', '{}', '{}', 'None', 1),
-            ('Etest_Mechanic', 'Mechanic Action', 'MechanicStep', '{Mechanic}', '{}', '{}', 'None', 2),
+    `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind, sort_order, icon)
+     VALUES ('Etest_Stock', 'Stock', 'StockStep', '{Warehouse_Manager}', '{}', '{}', 'None', 1, 'box'),
+            ('Etest_Mechanic', 'Mechanic Action', 'MechanicStep', '{Mechanic}', '{}', '{}', 'None', 2, 'wrench'),
             -- TASK-215: rows for the Settings Modules journey; the dummy is the one module with code (DEC-148)
-            ('Etest_Codeless', 'Wheel alignment', 'WheelStep', '{Mechanic}', '{}', '{}', 'Labor', 3),
-            ('Dummy', 'Dummy step', 'DummyStep', '{Mechanic}', '{}', '{}', 'None', 4)`,
+            ('Etest_Codeless', 'Wheel alignment', 'WheelStep', '{Mechanic}', '{}', '{}', 'Labor', 3, NULL),
+            ('Dummy', 'Dummy step', 'DummyStep', '{Mechanic}', '{}', '{}', 'None', 4, NULL)`,
   );
   const { rows: layout } = await db.query<{ id: string }>(
     `INSERT INTO chassis_layouts (code, name, definition, axle_count, tyre_count)

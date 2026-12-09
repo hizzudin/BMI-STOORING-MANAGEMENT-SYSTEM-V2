@@ -6829,6 +6829,12 @@
                     "returned": {
                       "type": "boolean"
                     },
+                    "icon": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "allowedActions": {
                       "type": "array",
                       "items": {
@@ -6862,6 +6868,7 @@
                     "selfVerified",
                     "returnCount",
                     "returned",
+                    "icon",
                     "allowedActions"
                   ],
                   "additionalProperties": false
@@ -8650,6 +8657,12 @@
               "returned": {
                 "type": "boolean"
               },
+              "icon": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "allowedActions": {
                 "type": "array",
                 "items": {
@@ -8683,6 +8696,7 @@
               "selfVerified",
               "returnCount",
               "returned",
+              "icon",
               "allowedActions"
             ],
             "additionalProperties": false
@@ -8868,6 +8882,12 @@
                   "tracksWorkTime": {
                     "type": "boolean"
                   },
+                  "icon": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "attemptNo": {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -9035,6 +9055,7 @@
                   "executorRoles",
                   "assignee",
                   "tracksWorkTime",
+                  "icon",
                   "attemptNo",
                   "attemptStart",
                   "startedAt",

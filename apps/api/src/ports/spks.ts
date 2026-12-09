@@ -158,6 +158,8 @@ export interface SpkStepRow extends StepTimeFacts {
   /** assignment_modules.code: decides the step's execute capability (DEC-146). */
   module: string;
   name: string;
+  /** DEC-170: assignment_modules.icon, for the step card's module icon. */
+  icon: string | null;
   status: AsgStatus;
   executorRoles: Role[];
   verifierRole: Role;

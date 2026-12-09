@@ -44,6 +44,7 @@ const step: SpkStepRow = {
   executedByPerson: { name: 'Joko', role: 'Mechanic' },
   selfVerified: false,
   attemptNo: 1,
+  icon: null,
   paused: false,
   pausedAt: null,
   pauseReason: null,

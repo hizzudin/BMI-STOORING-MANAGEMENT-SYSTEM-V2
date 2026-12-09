@@ -30,6 +30,8 @@ export interface EngineStepRow extends StepTimeFacts {
   module: string;
   /** assignment_modules.name, for the notices. */
   moduleName: string;
+  /** DEC-170: assignment_modules.icon, for the step banner and card. */
+  moduleIcon: string | null;
   status: AsgStatus;
   executorRoles: Role[];
   assignedTo: number | null;

@@ -1,4 +1,8 @@
-import type { StepAction, StepWorkspaceResponse } from '@bmi/shared';
+import type {
+  SpkDetailResponse,
+  StepAction,
+  StepWorkspaceResponse,
+} from '@bmi/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MODULES } from '../../../src/app.modules.js';
 import { stepDurations, type TimeEvent } from '../../../src/core/steps/step-time.js';
@@ -29,6 +33,7 @@ const fail = (): never => {
 
 const clock = FakeClock.atWib('2026-11-04 08:00');
 const noTime = testModule('No_Time', {}, { tracksWorkTime: false, name: 'No time step' });
+const iconModule = testModule('Icon_Step', {}, { icon: 'wrench', name: 'Icon step' });
 const unitOfWork = new DrizzleUnitOfWork(testPool(), engineGateways);
 
 let engine: EngineApp;
@@ -107,6 +112,15 @@ const workspace = async (who: string, spkId: number, stepId: number) => {
   return ((await response.json()) as StepWorkspaceResponse).workspace;
 };
 
+/** REQ-ENG-008: the SPK detail, for the step card's module icon. */
+const detail = async (who: string, spkId: number) => {
+  const response = await fetch(`${engine.baseUrl}/spks/${spkId}/detail`, {
+    headers: engine.auth(who),
+  });
+  expect(response.status).toBe(200);
+  return ((await response.json()) as SpkDetailResponse).detail;
+};
+
 /** One SPK with Dummy steps (or the given modules), the first opened at a WIB time. */
 const spkWith = (opened: string, modules: string[] = ['Dummy'], status = 'In_Progress') =>
   insertSpkWithSteps(vehicleId, planner, modules, status, ['Mechanic'], {}, wib(opened));
@@ -119,7 +133,7 @@ const resume = (who: string, spkId: number, stepId: number, body: unknown = {}) 
   stepAction(engine, who, spkId, stepId, 'resume', body, key());
 
 beforeAll(async () => {
-  engine = await startEngineApp([...MODULES, noTime], clock);
+  engine = await startEngineApp([...MODULES, noTime, iconModule], clock);
   service = engine.app.get(StepTimeService);
   planner = await engine.account('rina', 'Planner');
   agus = await engine.account('agus', 'Mechanic');
@@ -129,6 +143,7 @@ beforeAll(async () => {
   vehicleId = await insertVehicle();
   await insertModuleRow(dummyModule.row);
   await insertModuleRow(noTime.contract.row);
+  await insertModuleRow(iconModule.contract.row);
 });
 
 afterAll(async () => {
@@ -785,5 +800,14 @@ describe('TASK-206 claims in the audit record (REQ-ENG-011, DEC-156, DEC-157 [6]
     });
     // A Start of a step that is already held records no claim.
     expect((await auditAfter(step, 'step_pause')).assignedTo).toBeUndefined();
+  });
+});
+
+describe('REQ-ENG-008 DEC-170 the module icon of a step', () => {
+  it('REQ-ENG-008 the step workspace and the SPK detail return the registry icon', async () => {
+    const { spkId, stepIds } = await spkWith('10:00', ['Icon_Step']);
+    const [step] = stepIds as [number];
+    expect((await workspace('agus', spkId, step)).step.icon).toBe('wrench');
+    expect((await detail('rina', spkId)).steps[0]?.icon).toBe('wrench');
   });
 });

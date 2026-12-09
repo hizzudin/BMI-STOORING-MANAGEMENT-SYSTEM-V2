@@ -472,6 +472,7 @@ export class StepTimeService {
             ? null
             : { name: step.assigneeName ?? '', role: step.assigneeRole },
         tracksWorkTime: step.tracksWorkTime,
+        icon: step.moduleIcon,
         attemptNo: step.attemptNo,
         attemptStart:
           (attemptStartOf(events, step.attemptNo) ?? step.openedAt)?.toISOString() ?? null,

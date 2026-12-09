@@ -137,6 +137,7 @@ export function spkDetailStepOf(
     selfVerified: stamps.selfVerified,
     returnCount: step.attemptNo - 1,
     returned: step.attemptNo > 1 && (step.status === 'Open' || step.status === 'In_Progress'),
+    icon: step.moduleIcon,
     allowedActions: allowedActions(policies, actor, item),
   };
 }

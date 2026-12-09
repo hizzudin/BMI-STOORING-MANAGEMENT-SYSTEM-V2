@@ -6,14 +6,14 @@
 
 | Item | Value |
 | --- | --- |
-| Active task | TASK-211 complete on `feat/phase2-task211-step-banner` (pre-PR; waiting for the owner's "Ya, buat PR"). Next task: **TASK-212** (SPK document). TASK-127 B, TASK-128 and TASK-129 wait for Q-03; OQ-11 before TASK-704 |
+| Active task | TASK-211 merged into `main` as PR #31 (squash `a6a5fc8`, 2026-12-09); the task branch is deleted. Next task: **TASK-212** (SPK document). TASK-127 B, TASK-128 and TASK-129 wait for Q-03; OQ-11 before TASK-704 |
 | Phase | 2 (R1 step 2) |
-| Spec status | PRD v2.82 (DEC-169 + DEC-170) on the task branch; it merges with the TASK-211 PR |
+| Spec status | PRD v2.82 (DEC-169 + DEC-170) merged into `main` and pushed (2026-12-09) |
 | Blockers | Q-03 blocks TASK-127 part B, TASK-128, TASK-709 to TASK-711 |
 | Spec version | PRD v2.82 |
 | Branching | squash merges on `main`; pushed to `origin` from session 13 on owner's go-ahead; the next task branches from `main` |
 
-**Ringkasan untuk product owner:** TASK-211 (banner langkah + waktu di kartu langkah) sudah selesai di branch dan menunggu keputusan Anda untuk membuka PR; berikutnya TASK-212 (dokumen SPK). TASK-127 B, TASK-128 dan TASK-129 masih menunggu Q-03 (kepemilikan akun cloud).
+**Ringkasan untuk product owner:** TASK-211 (banner langkah + waktu di kartu langkah) sudah di-merge ke `main` sebagai PR #31. Berikutnya TASK-212 (dokumen SPK). TASK-127 B, TASK-128 dan TASK-129 masih menunggu Q-03 (kepemilikan akun cloud).
 
 ## Session log
 

@@ -235,7 +235,7 @@ export function UsersRoles({ api }: { api: AccountsApi }) {
   );
 }
 
-/** AMAccountForm: name, email, exactly one role; the buttons follow the account's allowedActions. */
+/** AMAccountForm: name, NIP, email, exactly one role; the buttons follow the account's allowedActions. */
 function AccountPanel({
   account,
   busy,
@@ -252,6 +252,7 @@ function AccountPanel({
   onAction: (account: Account, action: RowAction) => void;
 }) {
   const [name, setName] = useState(account?.name ?? '');
+  const [nip, setNip] = useState(account?.nip ?? '');
   const [email, setEmail] = useState(account?.email ?? '');
   const [role, setRole] = useState<string>(account?.role ?? '');
   const [problem, setProblem] = useState<string | null>(null);
@@ -260,6 +261,7 @@ function AccountPanel({
 
   useEffect(() => {
     setName(account?.name ?? '');
+    setNip(account?.nip ?? '');
     setEmail(account?.email ?? '');
     setRole(account?.role ?? '');
     setProblem(null);
@@ -267,9 +269,17 @@ function AccountPanel({
 
   const save = () => {
     if (!name.trim() || !email.trim()) return setProblem('Enter a name and an email address.');
+    if (!nip.trim()) return setProblem('Enter a NIP.');
+    if (!/^[A-Za-z0-9]{1,20}$/.test(nip.trim()))
+      return setProblem('A NIP has 1 to 20 letters or digits.');
     if (!role) return setProblem('Choose one role.');
     setProblem(null);
-    onSave({ name: name.trim(), email: email.trim(), role: role as Role });
+    onSave({
+      name: name.trim(),
+      nip: nip.trim().toUpperCase(),
+      email: email.trim(),
+      role: role as Role,
+    });
   };
 
   return (
@@ -281,6 +291,17 @@ function AccountPanel({
             className="input"
             value={name}
             onChange={(event) => setName(event.target.value)}
+          />
+        )}
+      </Field>
+      <Field label="NIP">
+        {(id) => (
+          <input
+            id={id}
+            className="input"
+            value={nip}
+            maxLength={20}
+            onChange={(event) => setNip(event.target.value)}
           />
         )}
       </Field>

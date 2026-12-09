@@ -1,22 +1,22 @@
 {
   "head": {
-    "number": "SPK-2611-MAX",
+    "number": "SPK-2612089999",
     "title": "Maximal fixture with a very long title that still fits the header",
     "category": "PM",
     "priority": "Normal",
     "source": "Manual_Planner",
-    "reportReference": "RB-2611030143",
+    "reportReference": "RB-2612070002",
     "status": "Completed",
     "notFinal": false
   },
   "creator": {
-    "name": "Sari",
+    "name": "Nadia P.",
     "role": "Planner",
-    "nip": "10001"
+    "nip": "PLN20001"
   },
   "createdAt": "2026-10-30T07:45:00+07:00",
   "vehicle": {
-    "licensePlate": "B 9012 KX",
+    "licensePlate": "B 3140 TQ",
     "className": "Tractor head"
   },
   "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
@@ -66,13 +66,13 @@
         "waitingVerificationSeconds": 120,
         "leadSeconds": 4000,
         "returns": 0,
-        "longestPhase": null
+        "longestPhase": "working"
       },
       "enteredLate": false,
       "inProgress": false,
       "executor": {
         "action": "EXECUTED",
-        "context": "Step 1",
+        "context": "Step 1 · SPK-2612089999",
         "name": "Executor number 1",
         "nip": "10050",
         "role": "Mechanic",
@@ -80,7 +80,7 @@
       },
       "verifier": {
         "action": "VERIFIED",
-        "context": "Step 1",
+        "context": "Step 1 · SPK-2612089999",
         "name": "Verifier number 1",
         "nip": "10051",
         "role": "Planner",
@@ -132,13 +132,13 @@
         "waitingVerificationSeconds": 120,
         "leadSeconds": 4000,
         "returns": 0,
-        "longestPhase": null
+        "longestPhase": "working"
       },
       "enteredLate": false,
       "inProgress": false,
       "executor": {
         "action": "EXECUTED",
-        "context": "Step 2",
+        "context": "Step 2 · SPK-2612089999",
         "name": "Executor number 2",
         "nip": "10050",
         "role": "Mechanic",
@@ -146,7 +146,7 @@
       },
       "verifier": {
         "action": "VERIFIED",
-        "context": "Step 2",
+        "context": "Step 2 · SPK-2612089999",
         "name": "Verifier number 2",
         "nip": "10051",
         "role": "Planner",
@@ -198,13 +198,13 @@
         "waitingVerificationSeconds": 120,
         "leadSeconds": 4000,
         "returns": 0,
-        "longestPhase": null
+        "longestPhase": "working"
       },
       "enteredLate": false,
       "inProgress": false,
       "executor": {
         "action": "EXECUTED",
-        "context": "Step 3",
+        "context": "Step 3 · SPK-2612089999",
         "name": "Executor number 3",
         "nip": "10050",
         "role": "Mechanic",
@@ -212,7 +212,7 @@
       },
       "verifier": {
         "action": "VERIFIED",
-        "context": "Step 3",
+        "context": "Step 3 · SPK-2612089999",
         "name": "Verifier number 3",
         "nip": "10051",
         "role": "Planner",
@@ -264,13 +264,13 @@
         "waitingVerificationSeconds": 120,
         "leadSeconds": 4000,
         "returns": 0,
-        "longestPhase": null
+        "longestPhase": "working"
       },
       "enteredLate": false,
       "inProgress": false,
       "executor": {
         "action": "EXECUTED",
-        "context": "Step 4",
+        "context": "Step 4 · SPK-2612089999",
         "name": "Executor number 4",
         "nip": "10050",
         "role": "Mechanic",
@@ -278,7 +278,7 @@
       },
       "verifier": {
         "action": "VERIFIED",
-        "context": "Step 4",
+        "context": "Step 4 · SPK-2612089999",
         "name": "Verifier number 4",
         "nip": "10051",
         "role": "Planner",
@@ -330,13 +330,13 @@
         "waitingVerificationSeconds": 120,
         "leadSeconds": 4000,
         "returns": 0,
-        "longestPhase": null
+        "longestPhase": "working"
       },
       "enteredLate": false,
       "inProgress": false,
       "executor": {
         "action": "EXECUTED",
-        "context": "Step 5",
+        "context": "Step 5 · SPK-2612089999",
         "name": "Executor number 5",
         "nip": "10050",
         "role": "Mechanic",
@@ -344,7 +344,7 @@
       },
       "verifier": {
         "action": "VERIFIED",
-        "context": "Step 5",
+        "context": "Step 5 · SPK-2612089999",
         "name": "Verifier number 5",
         "nip": "10051",
         "role": "Planner",
@@ -396,7 +396,7 @@
         "waitingVerificationSeconds": 120,
         "leadSeconds": 4000,
         "returns": 0,
-        "longestPhase": null
+        "longestPhase": "working"
       },
       "enteredLate": false,
       "inProgress": false,
@@ -448,7 +448,7 @@
         "waitingVerificationSeconds": 120,
         "leadSeconds": 4000,
         "returns": 0,
-        "longestPhase": null
+        "longestPhase": "working"
       },
       "enteredLate": false,
       "inProgress": false,
@@ -500,7 +500,7 @@
         "waitingVerificationSeconds": 120,
         "leadSeconds": 4000,
         "returns": 0,
-        "longestPhase": null
+        "longestPhase": "working"
       },
       "enteredLate": false,
       "inProgress": false,
@@ -516,7 +516,7 @@
     "total": "1750000"
   },
   "execution": {
-    "totalWorkingSeconds": 28832,
+    "totalWorkingSeconds": 28828,
     "totalPausedSeconds": 240,
     "totalWaitingSeconds": 1440,
     "leadSeconds": 4000,
@@ -529,9 +529,9 @@
   },
   "creationCap": {
     "action": "APPROVED",
-    "context": "Creation",
-    "name": "Supervisor Budi S.",
-    "nip": "10010",
+    "context": "Creation · SPK-2612089999",
+    "name": "Hendra W.",
+    "nip": "SPV20001",
     "role": "Supervisor",
     "at": "2026-10-30T08:12:00+07:00"
   },

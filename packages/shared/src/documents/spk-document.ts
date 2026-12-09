@@ -54,9 +54,10 @@ const selfMark = (cap: DocumentCap): string => {
 /** One system cap: header, the empty wet-signature area, then name, role, NIP and WIB time. */
 const cap = (value: DocumentCap | null, empty: string): string => {
   if (value === null) {
-    return `<div class="spk-cap spk-cap-empty"><div class="spk-cap-h"><b>—</b><span>${e(empty)}</span></div><div class="spk-cap-sig" aria-label="Signature area"></div><div class="spk-cap-b"><b>—</b><div>—</div><div>—</div></div></div>`;
+    // M5: one dash only; the old body printed three bare dashes below the signature area.
+    return `<div class="spk-cap spk-cap-empty"><div class="spk-cap-h"><b>—</b><span>${e(empty)}</span></div><div class="spk-cap-sig" role="img" aria-label="Signature area"></div></div>`;
   }
-  return `<div class="spk-cap"><div class="spk-cap-h"><b>${e(value.action)}</b><span>${e(value.context)}</span></div><div class="spk-cap-sig" aria-label="Signature area"></div><div class="spk-cap-b"><b>${e(value.name)}</b><div>${e(value.role === null ? '—' : human(value.role))} · NIP ${e(value.nip ?? '—')}</div><div>${dateTime(value.at)}</div>${selfMark(value)}</div></div>`;
+  return `<div class="spk-cap"><div class="spk-cap-h"><b>${e(value.action)}</b><span>${e(value.context)}</span></div><div class="spk-cap-sig" role="img" aria-label="Signature area"></div><div class="spk-cap-b"><b>${e(value.name)}</b><div>${e(value.role === null ? '—' : human(value.role))} · NIP ${e(value.nip ?? '—')}</div><div>${dateTime(value.at)}</div>${selfMark(value)}</div></div>`;
 };
 
 const rowsOf = (step: DocumentStep): string => {
@@ -112,7 +113,7 @@ const executionRows = (model: SpkDocument): string =>
     .map((step) => {
       const t = step.times;
       const lo = (phase: string) =>
-        t.longestPhase === phase ? ' <span class="spk-mark">Lo</span>' : '';
+        t.longestPhase === phase ? ' <span class="spk-mark">Longest</span>' : '';
       const marks = [step.enteredLate ? 'entered' : '', step.inProgress ? 'in progress' : '']
         .filter(Boolean)
         .join(' · ');
@@ -127,14 +128,13 @@ const placementTable = (model: SpkDocument): string => {
         `<tr><td>${e(row.position)}</td><td>${e(row.type)}</td><td>${e(row.action)}</td><td>${e(row.old)}</td><td>${e(row.new)}</td><td>${e(row.by)}</td><td>${dateTime(row.at)}</td></tr>`,
     )
     .join('');
-  const drawing = model.placement.drawing
-    ? `<svg class="spk-drawing" viewBox="0 0 220 90" role="img" aria-label="Tyre positions"><rect x="10" y="15" width="60" height="60" fill="none" stroke="#000" stroke-width="3"/><rect x="150" y="15" width="60" height="60" fill="none" stroke="#000" stroke-width="3"/><line x1="70" y1="45" x2="150" y2="45" stroke="#000" stroke-width="3"/><text x="30" y="10">FRONT</text><text x="30" y="50">P6</text><text x="170" y="50">P7</text></svg>`
-    : '<div class="spk-note">The black-and-white drawing appears from the Part Replacement snapshot (TASK-508/509); until then, —.</div>';
+  // M6: no hardcoded FRONT/P6/P7 SVG and no artboard sample rows; the placement snapshot is
+  // TASK-508/509 and prints `—` until then. The normal fixture carries no placement rows.
   const note =
     model.placement.rows.length === 0
       ? '<div class="spk-note">No placement change.</div>'
       : '<div class="spk-note">The drawing\'s position codes come from the Part Replacement snapshot; until then, —.</div>';
-  return `${drawing}${note}<table class="spk-table"><thead><tr><th>Position</th><th>Type</th><th>Action</th><th>Old</th><th>New</th><th>By</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `${note}<div class="spk-note">The black-and-white drawing appears from the Part Replacement snapshot (TASK-508/509); until then, —.</div><table class="spk-table"><thead><tr><th>Position</th><th>Type</th><th>Action</th><th>Old</th><th>New</th><th>By</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table>`;
 };
 
 /** The one-page document (CSS page rule); the same HTML goes to the web iframe and the PDF. */
@@ -145,6 +145,7 @@ export function renderSpkDocument(
   const h = model.head;
   const creationApproval = model.creationCap;
   const approvalWaits = `Approval waits: creation ${model.execution.creationWaitSeconds === null ? '— (not requested yet)' : clock(model.execution.creationWaitSeconds)} · completion ${model.execution.completionWaitSeconds === null ? '— (not requested yet)' : clock(model.execution.completionWaitSeconds)}`;
+  const executionTotal = `<tr><td colspan="7"><b>Total active (working)</b> ${clock(model.execution.totalWorkingSeconds)} · <b>Paused</b> ${clock(model.execution.totalPausedSeconds)} · <b>Waiting (to start + verification)</b> ${clock(model.execution.totalWaitingSeconds)} · <b>Lead time</b> ${lead(model.execution.leadSeconds)}</td></tr>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -160,8 +161,8 @@ export function renderSpkDocument(
   <div class="spk-ht"><div class="spk-kicker">BMI STOORING SYSTEM</div><b>SURAT PERINTAH KERJA</b><div class="spk-no">${e(h.number)}</div></div>
   <div class="spk-hm"><b>${h.notFinal ? 'NOT FINAL' : 'COMPLETED'}</b><small>${e(human(h.status))}</small></div>
 </header>
-${h.notFinal ? '<div class="spk-notfinal">NOT FINAL — FINAL ONLY AFTER THE SPK IS COMPLETED</div>' : ''}
-<h1 class="spk-title">${e(h.title)}</h1>
+${h.notFinal ? '<div class="spk-notfinal">NOT FINAL — FINAL ONLY AFTER THE SPK IS COMPLETED</div>' : `<div class="spk-final">FINAL — COMPLETED ON ${dateTime(model.completionCap?.at ?? null)}</div>`}
+<h1 class="spk-title">${e(h.number)} · ${e(h.title)}</h1>
 <div class="spk-summary">
   <div><b>Created by</b> ${e(model.creator.name)}${model.creator.nip ? ` · NIP ${e(model.creator.nip)}` : ''} · ${dateTime(model.createdAt)}</div>
   <div><b>Creation approval</b> ${creationApproval ? `${e(creationApproval.name)} · NIP ${e(creationApproval.nip ?? '—')} · ${dateTime(creationApproval.at)}` : '— (not approved yet)'}</div>
@@ -171,27 +172,26 @@ ${h.notFinal ? '<div class="spk-notfinal">NOT FINAL — FINAL ONLY AFTER THE SPK
   <div class="spk-desc"><b>Description</b> ${e(model.description)}</div>
 </div>
 <section class="spk-section">
-  <div class="spk-section-h">CREATION APPROVAL (ABOVE THE STEP ROWS)</div>
+  <h2 class="spk-section-h">CREATION APPROVAL (ABOVE THE STEP ROWS)</h2>
   <div class="spk-creation">${cap(model.creationCap, '— (not approved yet)')}</div>
 </section>
 <section class="spk-steps">${model.steps.map(stepBlock).join('')}</section>
 <section class="spk-section">
-  <div class="spk-section-h">COST PER STEP ASSIGNMENT (PARTS, SERVICES AND STOORING)</div>
+  <h2 class="spk-section-h">COST PER STEP ASSIGNMENT (PARTS, SERVICES AND STOORING)</h2>
   <table class="spk-table"><thead><tr><th>Step</th><th class="num">Parts</th><th class="num">Services</th><th class="num">Stooring/Mobilisasi</th><th class="num">Document</th><th class="num">Amount</th></tr></thead><tbody>${costRows(model)}</tbody><tfoot><tr><td><b>TOTAL of this SPK</b></td><td class="num"><b>${money(model.costs.parts)}</b></td><td class="num"><b>${money(model.costs.services)}</b></td><td class="num"><b>${money(model.costs.stooring)}</b></td><td class="num"><b>${money(model.costs.document)}</b></td><td class="num"><b>${money(model.costs.total)}</b></td></tr></tfoot></table>
 </section>
 <section class="spk-section">
-  <div class="spk-section-h">EXECUTION TIME</div>
-  <table class="spk-table"><thead><tr><th>Step</th><th class="num">Working</th><th class="num">Waiting to start</th><th class="num">Paused</th><th class="num">Waiting for verification</th><th class="num">Returns</th><th class="num">Lead time</th></tr></thead><tbody>${executionRows(model)}</tbody><tfoot><tr><td><b>Total</b></td><td class="num"><b>${clock(model.execution.totalWorkingSeconds)}</b></td><td class="num"><b>${clock(model.execution.totalWaitingSeconds)}</b></td><td class="num"><b>${clock(model.execution.totalPausedSeconds)}</b></td><td class="num"></td><td class="num"></td><td class="num"><b>${lead(model.execution.leadSeconds)}</b></td></tr></tfoot></table>
-  <div class="spk-note">Total active (working) ${clock(model.execution.totalWorkingSeconds)} · Paused ${clock(model.execution.totalPausedSeconds)} · Waiting (to start + verification) ${clock(model.execution.totalWaitingSeconds)} · Lead time ${lead(model.execution.leadSeconds)}</div>
+  <h2 class="spk-section-h">EXECUTION TIME</h2>
+  <table class="spk-table"><thead><tr><th>Step</th><th class="num">Working</th><th class="num">Waiting to start</th><th class="num">Paused</th><th class="num">Waiting for verification</th><th class="num">Returns</th><th class="num">Lead time</th></tr></thead><tbody>${executionRows(model)}</tbody><tfoot>${executionTotal}</tfoot></table>
   <div class="spk-note">${approvalWaits}</div>
-  <div class="spk-note">"Lo" marks the longest phase (AC-SPKD-008); "entered" marks a start entered earlier; "in progress" marks the open phase.</div>
+  <div class="spk-note">"Longest" marks the largest phase (AC-SPKD-008); "entered" marks a start entered earlier; "in progress" marks the open phase.</div>
 </section>
 <section class="spk-section">
-  <div class="spk-section-h">PLACEMENT CHANGES</div>
+  <h2 class="spk-section-h">PLACEMENT CHANGES</h2>
   ${placementTable(model)}
 </section>
 <section class="spk-section">
-  <div class="spk-section-h">COMPLETION APPROVAL (AT THE VERY BOTTOM)</div>
+  <h2 class="spk-section-h">COMPLETION APPROVAL (AT THE VERY BOTTOM)</h2>
   <div class="spk-completion">${cap(model.completionCap, '— (not requested yet)')}</div>
 </section>
 <footer class="spk-foot"><span>${e(h.number)} · ${h.notFinal ? 'Not final' : 'Final'}</span><span>Checksum ${shortChecksum(model.checksum)} · Template v${templateVersion} · No photos (DEC-33)</span></footer>
@@ -232,12 +232,13 @@ export const SPK_DOCUMENT_CSS = `
 .spk-hm { text-align: right; font-size: 9px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
 .spk-hm small { display: block; font-size: 7px; font-weight: 600; color: #333; }
 .spk-notfinal { margin: 5px 0 0; border: 2px dashed #111; padding: 2px 6px; font-size: 7.5px; font-weight: 800; letter-spacing: .08em; text-align: center; }
+.spk-final { margin: 5px 0 0; border: 2px solid #111; padding: 2px 6px; font-size: 7.5px; font-weight: 800; letter-spacing: .08em; text-align: center; background: #111; color: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .spk-title { font-size: 13px; margin: 4px 0 2px; }
 .spk-summary { border: 1px solid #111; padding: 3px 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; font-size: 7.5px; }
 .spk-summary b { font-weight: 700; }
 .spk-desc { grid-column: 1 / -1; }
 .spk-section { margin-top: 4px; }
-.spk-section-h { font-size: 7px; font-weight: 800; letter-spacing: .1em; border-bottom: 1px solid #111; padding-bottom: 1px; margin-bottom: 3px; }
+.spk-section-h { font-size: 7px; font-weight: 800; letter-spacing: .1em; border-bottom: 1px solid #111; padding-bottom: 1px; margin: 0 0 3px; }
 .spk-creation, .spk-completion { display: flex; justify-content: flex-end; }
 .spk-step-row { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 0; border-top: 1px solid #111; break-inside: avoid; }
 .spk-main { padding: 4px 8px 5px 0; border-right: 1px solid #111; min-width: 0; }

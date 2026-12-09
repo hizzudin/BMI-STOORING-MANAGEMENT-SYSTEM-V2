@@ -27,21 +27,21 @@ describe('TASK-212 the frozen SPK document model (REQ-SPKD-002, REQ-SPKD-003, DE
     const doc = html();
     for (const text of [
       'SURAT PERINTAH KERJA',
-      'SPK-2611040147',
-      'PM 20.000 km · brake repair',
-      'Sari · NIP 10001',
+      'SPK-2612080001',
+      'PM 10.000 km · brake check',
+      'Nadia P. · NIP PLN20001',
       'Creation approval',
-      'Supervisor Budi S. · NIP 10010',
-      'B 9012 KX · Tractor head',
+      'Hendra W. · NIP SPV20001',
+      'B 3140 TQ · Tractor head',
       'Report reference',
-      'RB-2611030143',
+      'RB-2612070002',
       '1',
       'Stock',
       'COST PER STEP ASSIGNMENT (PARTS, SERVICES AND STOORING)',
       'EXECUTION TIME',
       'PLACEMENT CHANGES',
       'COMPLETION APPROVAL (AT THE VERY BOTTOM)',
-      'Checksum 9F3A2B7C',
+      'Checksum A1B2C3D4',
       'No photos (DEC-33)',
     ]) {
       expect(doc, text).toContain(text);
@@ -49,14 +49,33 @@ describe('TASK-212 the frozen SPK document model (REQ-SPKD-002, REQ-SPKD-003, DE
     expect(doc).not.toContain('Printed');
     expect(doc).toContain('@page { size: A4; margin: 8mm; }');
     expect(SPK_DOCUMENT_CSS).toContain('print-color-adjust: exact');
+    // M4: the document title is the number and the title; every section heading is an h2.
+    expect(doc).toContain('<h1 class="spk-title">SPK-2612080001 · PM 10.000 km · brake check</h1>');
+    expect((doc.match(/<h2 class="spk-section-h">/g) ?? []).length).toBe(5);
+    expect(doc).toContain('<div class="spk-cap-sig" role="img" aria-label="Signature area"></div>');
+  });
+
+  it('DEC-172 [B8] C1 the Completed document prints the black FINAL bar with the completion time', () => {
+    const doc = html();
+    expect(doc).toContain(
+      '<div class="spk-final">FINAL — COMPLETED ON 2026-10-31 10:00:00 WIB</div>',
+    );
+    expect(doc).toContain('.spk-final');
+    const draft = {
+      ...normalDocumentFixture,
+      head: { ...normalDocumentFixture.head, status: 'Pending_Approval' as const, notFinal: true },
+      completionCap: null,
+      checksum: null,
+    };
+    expect(html(draft)).not.toContain('FINAL — COMPLETED ON');
   });
 
   it('REQ-SPKD-003 the cap prints name, role, NIP and WIB time in that order after the empty signature area', () => {
     const doc = html();
     expect(doc).toContain('aria-label="Signature area"');
-    const cap = doc.slice(doc.indexOf('class="spk-cap-b"><b>Supervisor Budi S.</b>'));
-    const name = cap.indexOf('Supervisor Budi S.');
-    const role = cap.indexOf('Supervisor · NIP 10010');
+    const cap = doc.slice(doc.indexOf('class="spk-cap-b"><b>Hendra W.</b>'));
+    const name = cap.indexOf('Hendra W.');
+    const role = cap.indexOf('Supervisor · NIP SPV20001');
     const time = cap.indexOf('2026-10-30 08:12:00 WIB');
     expect(name).toBeGreaterThan(-1);
     expect(role).toBeGreaterThan(name);
@@ -102,21 +121,75 @@ describe('TASK-212 the frozen SPK document model (REQ-SPKD-002, REQ-SPKD-003, DE
   it('NFR-14 the summary and caps print WIB times', () => {
     const doc = html();
     expect(doc).toContain('2026-10-30 07:45:00 WIB');
-    expect(doc).toContain('2026-10-30 16:00:00 WIB');
+    expect(doc).toContain('2026-10-31 10:00:00 WIB');
   });
 
   it('AC-SPKD-008 the execution table prints the working/pause/waiting/lead cells and the marks', () => {
     const doc = html();
-    expect(doc).toContain('4:12:34');
-    expect(doc).toContain('0:23:29');
-    expect(doc).toContain('1 d 1:20:00');
-    expect(doc).toContain('Lo');
+    expect(doc).toContain(
+      '<b>Total active (working)</b> 3:56:23 · <b>Paused</b> 0:40:00 · <b>Waiting (to start + verification)</b> 26:25:59 · <b>Lead time</b> 1 d 0:30:00',
+    );
+    expect(doc).toContain('Longest');
+    expect(doc).not.toContain('>Lo<');
     expect(doc).toContain('entered');
+  });
+
+  it('AC-SPKD-008 I2 the fixture totals are the sum of its step cells and Longest is the largest cell', () => {
+    for (const model of [normalDocumentFixture, maximalDocumentFixture]) {
+      const sum = (pick: (step: (typeof model.steps)[number]) => number): number =>
+        model.steps.reduce((total, step) => total + pick(step), 0);
+      expect(model.execution.totalWorkingSeconds).toBe(sum((one) => one.times.workingSeconds));
+      expect(model.execution.totalPausedSeconds).toBe(sum((one) => one.times.pausedSeconds));
+      expect(model.execution.totalWaitingSeconds).toBe(
+        sum((one) => one.times.waitingToStartSeconds + one.times.waitingVerificationSeconds),
+      );
+      for (const step of model.steps) {
+        const cells = [
+          ['working', step.times.workingSeconds],
+          ['waitingToStart', step.times.waitingToStartSeconds],
+          ['paused', step.times.pausedSeconds],
+          ['waitingVerification', step.times.waitingVerificationSeconds],
+        ] as const;
+        const largest = cells.reduce<readonly [string, number] | null>(
+          (best, cell) => (cell[1] <= 0 ? best : best === null || cell[1] > best[1] ? cell : best),
+          null,
+        );
+        expect(step.times.longestPhase, step.name).toBe(largest?.[0] ?? null);
+      }
+    }
+  });
+
+  it('AC-SPKD-008 I2 the normal fixture lead is the first Open to the last Verify', () => {
+    const opened = normalDocumentFixture.steps
+      .map((one) => one.openedAt)
+      .filter((value): value is string => value !== null)
+      .sort()[0];
+    const verified = normalDocumentFixture.steps
+      .map((one) => one.verifiedAt)
+      .filter((value): value is string => value !== null)
+      .sort()
+      .at(-1);
+    expect(opened).toBeDefined();
+    expect(verified).toBeDefined();
+    expect(normalDocumentFixture.execution.leadSeconds).toBe(
+      (new Date(verified ?? 0).getTime() - new Date(opened ?? 0).getTime()) / 1000,
+    );
+  });
+
+  it('DEC-172 C2 a cap without its stamped time prints — and not a fabricated 1970 time', () => {
+    const doc = html({
+      ...normalDocumentFixture,
+      creationCap: { ...normalDocumentFixture.creationCap!, at: null },
+    });
+    expect(doc).toContain('2026-10-30 07:45:00 WIB');
+    expect(doc).not.toContain('1970-01-01');
+    expect(doc).toContain('<b>Hendra W.</b>');
+    expect(doc).toContain('<div>—</div>');
   });
 
   it('DEC-172 the maximal fixture renders its 8 steps and at least 30 cost rows', () => {
     const doc = html(maximalDocumentFixture);
-    expect(doc).toContain('SPK-2611-MAX');
+    expect(doc).toContain('SPK-2612089999');
     expect(doc).toContain('x'.repeat(500));
     expect(doc).toContain('Step 8 long module name');
     expect((doc.match(/Cost row /g) ?? []).length).toBeGreaterThanOrEqual(30);

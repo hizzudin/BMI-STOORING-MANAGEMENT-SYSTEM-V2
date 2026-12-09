@@ -1,17 +1,23 @@
 import type { DocumentCap, DocumentStep, SpkDocument } from '../schemas/documents.js';
 
-/** Typed dummy data (ADR-0001): never re-typed from the artboard at runtime; the tests own it. */
+/**
+ * Typed dummy data (ADR-0001, DEC-172 [N11]): never re-typed from the artboard at runtime; the tests
+ * own it. The identities (number, plate, people) are deliberately different from the artboard's
+ * sample values and the one normal document carries no placement snapshot (TASK-508/509).
+ */
+const NUMBER = 'SPK-2612080001';
+
 const cap = (
   action: DocumentCap['action'],
   context: string,
   name: string,
   nip: string,
   role: DocumentCap['role'],
-  at: string,
+  at: string | null,
   self: Partial<DocumentCap> = {},
 ): DocumentCap => ({
   action,
-  context,
+  context: `${context} · ${NUMBER}`,
   name,
   nip,
   role,
@@ -29,15 +35,21 @@ const step = (
   verifier: DocumentCap | null,
   rows: DocumentStep['rows'],
   files: DocumentStep['files'] = [],
+  timestamps: {
+    openedAt?: string | null;
+    startedAt?: string | null;
+    submittedAt?: string | null;
+    verifiedAt?: string | null;
+  } = {},
 ): DocumentStep => ({
   sequenceNo,
   name,
   status,
   tracksWorkTime: true,
-  openedAt: '2026-10-30T08:30:00+07:00',
-  startedAt: '2026-10-30T08:37:29+07:00',
-  submittedAt: '2026-10-30T08:38:40+07:00',
-  verifiedAt: '2026-10-30T09:10:00+07:00',
+  openedAt: timestamps.openedAt ?? '2026-10-30T08:30:00+07:00',
+  startedAt: timestamps.startedAt ?? '2026-10-30T08:37:29+07:00',
+  submittedAt: timestamps.submittedAt ?? '2026-10-30T08:38:40+07:00',
+  verifiedAt: timestamps.verifiedAt ?? '2026-10-30T09:10:00+07:00',
   attemptNo: 1,
   returnCount: 0,
   pauses: [],
@@ -55,20 +67,20 @@ const empty = { parts: null, services: null, stooring: null, document: null, tot
 
 export const normalDocumentFixture: SpkDocument = {
   head: {
-    number: 'SPK-2611040147',
-    title: 'PM 20.000 km · brake repair',
+    number: NUMBER,
+    title: 'PM 10.000 km · brake check',
     category: 'PM',
     priority: 'Normal',
     source: 'Manual_Planner',
-    reportReference: 'RB-2611030143',
+    reportReference: 'RB-2612070002',
     status: 'Completed',
     notFinal: false,
   },
-  creator: { name: 'Sari', role: 'Planner', nip: '10001' },
+  creator: { name: 'Nadia P.', role: 'Planner', nip: 'PLN20001' },
   createdAt: '2026-10-30T07:45:00+07:00',
-  vehicle: { licensePlate: 'B 9012 KX', className: 'Tractor head' },
+  vehicle: { licensePlate: 'B 3140 TQ', className: 'Tractor head' },
   description:
-    'PM 20.000 km; brake adjustment; clutch slip on the incline. Transport to the Bekasi stooring area for the brake work.',
+    'PM 10.000 km; brake check; clutch noise on the incline. Transport to the Cikarang stooring area for the brake work.',
   steps: [
     step(
       1,
@@ -80,19 +92,19 @@ export const normalDocumentFixture: SpkDocument = {
         waitingToStartSeconds: 449,
         pausedSeconds: 0,
         waitingVerificationSeconds: 1800,
-        leadSeconds: 3600,
+        leadSeconds: 2400,
         returns: 0,
-        longestPhase: null,
+        longestPhase: 'waitingVerification',
       },
       cap(
         'EXECUTED',
         'Step 1',
-        'Warehouse Manager Andi',
-        '10020',
+        'Tegar',
+        'WH20001',
         'Warehouse_Manager',
         '2026-10-30T08:38:40+07:00',
       ),
-      cap('VERIFIED', 'Step 1', 'Planner Sari', '10001', 'Planner', '2026-10-30T09:10:00+07:00'),
+      cap('VERIFIED', 'Step 1', 'Nadia P.', 'PLN20001', 'Planner', '2026-10-30T09:10:00+07:00'),
       [
         { label: 'Parts', value: 'Oil filter × 1, engine oil 15W-40 18 L' },
         { label: 'Stock', value: 'Rp 958.000' },
@@ -101,7 +113,7 @@ export const normalDocumentFixture: SpkDocument = {
         {
           name: 'stock-before.jpg',
           type: 'Repair_Photo',
-          uploadedBy: 'Andi',
+          uploadedBy: 'Tegar',
           at: '2026-10-30T08:12:10+07:00',
         },
       ],
@@ -116,32 +128,33 @@ export const normalDocumentFixture: SpkDocument = {
         waitingToStartSeconds: 261,
         pausedSeconds: 0,
         waitingVerificationSeconds: 1300,
-        leadSeconds: 8300,
+        leadSeconds: 3600,
         returns: 1,
         longestPhase: 'waitingVerification',
       },
       cap(
         'EXECUTED',
         'Step 2',
-        'Field Coordinator Rina',
-        '10021',
+        'Lestari',
+        'FC20001',
         'Field_Coordinator',
         '2026-10-30T09:00:00+07:00',
       ),
-      cap('VERIFIED', 'Step 2', 'Planner Sari', '10001', 'Planner', '2026-10-30T09:00:00+07:00'),
+      cap('VERIFIED', 'Step 2', 'Nadia P.', 'PLN20001', 'Planner', '2026-10-30T09:10:00+07:00'),
       [{ label: 'Parts', value: 'Brake hose × 1 — Rp 145.000 (Field purchase)' }],
       [
         {
           name: 'receipt.jpg',
           type: 'Receipt',
-          uploadedBy: 'Rina',
+          uploadedBy: 'Lestari',
           at: '2026-10-30T08:55:00+07:00',
         },
       ],
+      { submittedAt: '2026-10-30T09:00:00+07:00' },
     ),
     step(
       3,
-      'Mobilization',
+      'Mobilisasi',
       'Verified',
       { parts: null, services: null, stooring: '250000', document: null, total: '250000' },
       {
@@ -149,21 +162,22 @@ export const normalDocumentFixture: SpkDocument = {
         waitingToStartSeconds: 449,
         pausedSeconds: 0,
         waitingVerificationSeconds: 900,
-        leadSeconds: 0,
+        leadSeconds: 5700,
         returns: 0,
-        longestPhase: null,
+        longestPhase: 'waitingVerification',
       },
-      cap('EXECUTED', 'Step 3', 'Mechanic Joko', '10030', 'Mechanic', '2026-10-30T10:00:00+07:00'),
-      cap('VERIFIED', 'Step 3', 'Planner Sari', '10001', 'Planner', '2026-10-30T10:05:00+07:00'),
-      [{ label: 'Stooring', value: 'Medan Baru — Rp 250.000 (location trail not printed)' }],
+      cap('EXECUTED', 'Step 3', 'Fajar', 'MCH20001', 'Mechanic', '2026-10-30T10:00:00+07:00'),
+      cap('VERIFIED', 'Step 3', 'Nadia P.', 'PLN20001', 'Planner', '2026-10-30T10:05:00+07:00'),
+      [{ label: 'Stooring', value: 'Cikarang — Rp 250.000 (location trail not printed)' }],
       [
         {
           name: 'arrival.jpg',
           type: 'Repair_Photo',
-          uploadedBy: 'Joko',
+          uploadedBy: 'Fajar',
           at: '2026-10-30T09:55:00+07:00',
         },
       ],
+      { submittedAt: '2026-10-30T10:00:00+07:00', verifiedAt: '2026-10-30T10:05:00+07:00' },
     ),
     step(
       4,
@@ -175,23 +189,27 @@ export const normalDocumentFixture: SpkDocument = {
         waitingToStartSeconds: 0,
         pausedSeconds: 2400,
         waitingVerificationSeconds: 89700,
-        leadSeconds: 1,
+        leadSeconds: 85865,
         returns: 0,
-        longestPhase: 'paused',
+        longestPhase: 'waitingVerification',
       },
-      cap('EXECUTED', 'Step 4', 'Mechanic Joko', '10030', 'Mechanic', '2026-10-31T14:10:05+07:00'),
-      cap('VERIFIED', 'Step 4', 'Planner Sari', '10001', 'Planner', '2026-10-31T08:21:05+07:00', {
+      cap('EXECUTED', 'Step 4', 'Fajar', 'MCH20001', 'Mechanic', '2026-10-30T14:10:05+07:00'),
+      cap('VERIFIED', 'Step 4', 'Nadia P.', 'PLN20001', 'Planner', '2026-10-31T08:21:05+07:00', {
         selfVerified: true,
       }),
-      [{ label: 'Service', value: 'PM 20.000 km, brake adjustment — Rp 770.000' }],
+      [{ label: 'Service', value: 'PM 10.000 km, brake check — Rp 770.000' }],
       [
         {
           name: 'service-invoice.pdf',
           type: 'Invoice',
-          uploadedBy: 'Joko',
+          uploadedBy: 'Fajar',
           at: '2026-10-30T14:10:00+07:00',
         },
       ],
+      {
+        submittedAt: '2026-10-30T14:10:05+07:00',
+        verifiedAt: '2026-10-31T08:21:05+07:00',
+      },
     ),
     step(
       5,
@@ -203,21 +221,22 @@ export const normalDocumentFixture: SpkDocument = {
         waitingToStartSeconds: 0,
         pausedSeconds: 0,
         waitingVerificationSeconds: 300,
-        leadSeconds: 0,
+        leadSeconds: 88200,
         returns: 0,
-        longestPhase: null,
+        longestPhase: 'working',
       },
-      cap('EXECUTED', 'Step 5', 'Mechanic Joko', '10030', 'Mechanic', '2026-10-30T14:30:00+07:00'),
-      cap('VERIFIED', 'Step 5', 'Planner Sari', '10001', 'Planner', '2026-10-30T15:00:00+07:00'),
+      cap('EXECUTED', 'Step 5', 'Fajar', 'MCH20001', 'Mechanic', '2026-10-31T08:45:00+07:00'),
+      cap('VERIFIED', 'Step 5', 'Nadia P.', 'PLN20001', 'Planner', '2026-10-31T09:00:00+07:00'),
       [{ label: 'Placement', value: 'P6 replaced T 1042 with T 1099 (old Worn Out)' }],
       [
         {
           name: 'placement.jpg',
           type: 'Repair_Photo',
-          uploadedBy: 'Joko',
-          at: '2026-10-30T08:42:00+07:00',
+          uploadedBy: 'Fajar',
+          at: '2026-10-31T08:42:00+07:00',
         },
       ],
+      { submittedAt: '2026-10-31T08:45:00+07:00', verifiedAt: '2026-10-31T09:00:00+07:00' },
     ),
   ],
   costs: {
@@ -228,44 +247,32 @@ export const normalDocumentFixture: SpkDocument = {
     total: '2123000',
   },
   execution: {
-    totalWorkingSeconds: 15154,
-    totalPausedSeconds: 4800,
-    totalWaitingSeconds: 2512,
-    leadSeconds: 91200,
-    creationWaitSeconds: 1320,
+    totalWorkingSeconds: 14183,
+    totalPausedSeconds: 2400,
+    totalWaitingSeconds: 95159,
+    // The first Open (2026-10-30 08:30) to the last Verify (2026-10-31 09:00), 24 h 30 min.
+    leadSeconds: 88200,
+    creationWaitSeconds: 1620,
     completionWaitSeconds: 5400,
   },
-  placement: {
-    rows: [
-      {
-        position: 'P6',
-        type: 'T 1099 / T 1042',
-        action: 'Replace',
-        old: 'Worn Out',
-        new: 'T 1099',
-        by: 'Mechanic Joko',
-        at: '2026-10-30T08:40:00+07:00',
-      },
-    ],
-    drawing: true,
-  },
+  placement: { rows: [], drawing: false },
   creationCap: cap(
     'APPROVED',
     'Creation',
-    'Supervisor Budi S.',
-    '10010',
+    'Hendra W.',
+    'SPV20001',
     'Supervisor',
     '2026-10-30T08:12:00+07:00',
   ),
   completionCap: cap(
     'APPROVED',
     'Completion',
-    'Supervisor Budi S.',
-    '10010',
+    'Hendra W.',
+    'SPV20001',
     'Supervisor',
-    '2026-10-30T16:00:00+07:00',
+    '2026-10-31T10:00:00+07:00',
   ),
-  checksum: '9F3A2B7C' + '0'.repeat(56),
+  checksum: 'A1B2C3D4' + '0'.repeat(56),
   templateVersion: 1,
 };
 
@@ -275,6 +282,7 @@ if (thirdStep) thirdStep.enteredLate = true;
 
 /** The maximal fixture of DEC-172 [B9]: 8 steps, a 500-character description and 30 cost rows. */
 export const maximalDocumentFixture: SpkDocument = (() => {
+  const maximalNumber = 'SPK-2612089999';
   const steps: DocumentStep[] = Array.from({ length: 8 }, (_, index) => {
     const sequenceNo = index + 1;
     return step(
@@ -297,7 +305,7 @@ export const maximalDocumentFixture: SpkDocument = (() => {
         waitingVerificationSeconds: 120,
         leadSeconds: 4000,
         returns: 0,
-        longestPhase: null,
+        longestPhase: 'working',
       },
       sequenceNo <= 5
         ? cap(
@@ -325,6 +333,11 @@ export const maximalDocumentFixture: SpkDocument = (() => {
       })),
     );
   });
+  for (const step of steps) {
+    for (const one of [step.executor, step.verifier]) {
+      if (one) one.context = one.context.replace(NUMBER, maximalNumber);
+    }
+  }
   const costs = {
     parts: '1000000',
     services: '500000',
@@ -336,7 +349,7 @@ export const maximalDocumentFixture: SpkDocument = (() => {
     ...normalDocumentFixture,
     head: {
       ...normalDocumentFixture.head,
-      number: 'SPK-2611-MAX',
+      number: maximalNumber,
       notFinal: false,
       title: 'Maximal fixture with a very long title that still fits the header',
     },
@@ -344,7 +357,7 @@ export const maximalDocumentFixture: SpkDocument = (() => {
     steps,
     costs,
     execution: {
-      totalWorkingSeconds: 28832,
+      totalWorkingSeconds: 28828,
       totalPausedSeconds: 240,
       totalWaitingSeconds: 1440,
       leadSeconds: 4000,
@@ -353,14 +366,17 @@ export const maximalDocumentFixture: SpkDocument = (() => {
     },
     placement: { rows: [], drawing: false },
     completionCap: null,
-    creationCap: cap(
-      'APPROVED',
-      'Creation',
-      'Supervisor Budi S.',
-      '10010',
-      'Supervisor',
-      '2026-10-30T08:12:00+07:00',
-    ),
+    creationCap: {
+      ...cap(
+        'APPROVED',
+        'Creation',
+        'Hendra W.',
+        'SPV20001',
+        'Supervisor',
+        '2026-10-30T08:12:00+07:00',
+      ),
+      context: `Creation · ${maximalNumber}`,
+    },
     checksum: 'ABCDEF12' + '0'.repeat(56),
   };
 })();

@@ -1,25 +1,25 @@
 {
   "head": {
-    "number": "SPK-2611040147",
-    "title": "PM 20.000 km · brake repair",
+    "number": "SPK-2612080001",
+    "title": "PM 10.000 km · brake check",
     "category": "PM",
     "priority": "Normal",
     "source": "Manual_Planner",
-    "reportReference": "RB-2611030143",
+    "reportReference": "RB-2612070002",
     "status": "Completed",
     "notFinal": false
   },
   "creator": {
-    "name": "Sari",
+    "name": "Nadia P.",
     "role": "Planner",
-    "nip": "10001"
+    "nip": "PLN20001"
   },
   "createdAt": "2026-10-30T07:45:00+07:00",
   "vehicle": {
-    "licensePlate": "B 9012 KX",
+    "licensePlate": "B 3140 TQ",
     "className": "Tractor head"
   },
-  "description": "PM 20.000 km; brake adjustment; clutch slip on the incline. Transport to the Bekasi stooring area for the brake work.",
+  "description": "PM 10.000 km; brake check; clutch noise on the incline. Transport to the Cikarang stooring area for the brake work.",
   "steps": [
     {
       "sequenceNo": 1,
@@ -47,7 +47,7 @@
         {
           "name": "stock-before.jpg",
           "type": "Repair_Photo",
-          "uploadedBy": "Andi",
+          "uploadedBy": "Tegar",
           "at": "2026-10-30T08:12:10+07:00"
         }
       ],
@@ -63,25 +63,25 @@
         "waitingToStartSeconds": 449,
         "pausedSeconds": 0,
         "waitingVerificationSeconds": 1800,
-        "leadSeconds": 3600,
+        "leadSeconds": 2400,
         "returns": 0,
-        "longestPhase": null
+        "longestPhase": "waitingVerification"
       },
       "enteredLate": false,
       "inProgress": false,
       "executor": {
         "action": "EXECUTED",
-        "context": "Step 1",
-        "name": "Warehouse Manager Andi",
-        "nip": "10020",
+        "context": "Step 1 · SPK-2612080001",
+        "name": "Tegar",
+        "nip": "WH20001",
         "role": "Warehouse_Manager",
         "at": "2026-10-30T08:38:40+07:00"
       },
       "verifier": {
         "action": "VERIFIED",
-        "context": "Step 1",
-        "name": "Planner Sari",
-        "nip": "10001",
+        "context": "Step 1 · SPK-2612080001",
+        "name": "Nadia P.",
+        "nip": "PLN20001",
         "role": "Planner",
         "at": "2026-10-30T09:10:00+07:00"
       }
@@ -93,7 +93,7 @@
       "tracksWorkTime": true,
       "openedAt": "2026-10-30T08:30:00+07:00",
       "startedAt": "2026-10-30T08:37:29+07:00",
-      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "submittedAt": "2026-10-30T09:00:00+07:00",
       "verifiedAt": "2026-10-30T09:10:00+07:00",
       "attemptNo": 1,
       "returnCount": 0,
@@ -108,7 +108,7 @@
         {
           "name": "receipt.jpg",
           "type": "Receipt",
-          "uploadedBy": "Rina",
+          "uploadedBy": "Lestari",
           "at": "2026-10-30T08:55:00+07:00"
         }
       ],
@@ -124,7 +124,7 @@
         "waitingToStartSeconds": 261,
         "pausedSeconds": 0,
         "waitingVerificationSeconds": 1300,
-        "leadSeconds": 8300,
+        "leadSeconds": 3600,
         "returns": 1,
         "longestPhase": "waitingVerification"
       },
@@ -132,19 +132,19 @@
       "inProgress": false,
       "executor": {
         "action": "EXECUTED",
-        "context": "Step 2",
-        "name": "Field Coordinator Rina",
-        "nip": "10021",
+        "context": "Step 2 · SPK-2612080001",
+        "name": "Lestari",
+        "nip": "FC20001",
         "role": "Field_Coordinator",
         "at": "2026-10-30T09:00:00+07:00"
       },
       "verifier": {
         "action": "VERIFIED",
-        "context": "Step 2",
-        "name": "Planner Sari",
-        "nip": "10001",
+        "context": "Step 2 · SPK-2612080001",
+        "name": "Nadia P.",
+        "nip": "PLN20001",
         "role": "Planner",
-        "at": "2026-10-30T09:00:00+07:00"
+        "at": "2026-10-30T09:10:00+07:00"
       }
     },
     {
@@ -154,22 +154,22 @@
       "tracksWorkTime": true,
       "openedAt": "2026-10-30T08:30:00+07:00",
       "startedAt": "2026-10-30T08:37:29+07:00",
-      "submittedAt": "2026-10-30T08:38:40+07:00",
-      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "submittedAt": "2026-10-30T10:00:00+07:00",
+      "verifiedAt": "2026-10-30T10:05:00+07:00",
       "attemptNo": 1,
       "returnCount": 0,
       "pauses": [],
       "rows": [
         {
           "label": "Stooring",
-          "value": "Medan Baru — Rp 250.000 (location trail not printed)"
+          "value": "Cikarang — Rp 250.000 (location trail not printed)"
         }
       ],
       "files": [
         {
           "name": "arrival.jpg",
           "type": "Repair_Photo",
-          "uploadedBy": "Joko",
+          "uploadedBy": "Fajar",
           "at": "2026-10-30T09:55:00+07:00"
         }
       ],
@@ -185,25 +185,25 @@
         "waitingToStartSeconds": 449,
         "pausedSeconds": 0,
         "waitingVerificationSeconds": 900,
-        "leadSeconds": 0,
+        "leadSeconds": 5700,
         "returns": 0,
-        "longestPhase": null
+        "longestPhase": "waitingVerification"
       },
       "enteredLate": true,
       "inProgress": false,
       "executor": {
         "action": "EXECUTED",
-        "context": "Step 3",
-        "name": "Mechanic Joko",
-        "nip": "10030",
+        "context": "Step 3 · SPK-2612080001",
+        "name": "Fajar",
+        "nip": "MCH20001",
         "role": "Mechanic",
         "at": "2026-10-30T10:00:00+07:00"
       },
       "verifier": {
         "action": "VERIFIED",
-        "context": "Step 3",
-        "name": "Planner Sari",
-        "nip": "10001",
+        "context": "Step 3 · SPK-2612080001",
+        "name": "Nadia P.",
+        "nip": "PLN20001",
         "role": "Planner",
         "at": "2026-10-30T10:05:00+07:00"
       }
@@ -215,22 +215,22 @@
       "tracksWorkTime": true,
       "openedAt": "2026-10-30T08:30:00+07:00",
       "startedAt": "2026-10-30T08:37:29+07:00",
-      "submittedAt": "2026-10-30T08:38:40+07:00",
-      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "submittedAt": "2026-10-30T14:10:05+07:00",
+      "verifiedAt": "2026-10-31T08:21:05+07:00",
       "attemptNo": 1,
       "returnCount": 0,
       "pauses": [],
       "rows": [
         {
           "label": "Service",
-          "value": "PM 20.000 km, brake adjustment — Rp 770.000"
+          "value": "PM 10.000 km, brake check — Rp 770.000"
         }
       ],
       "files": [
         {
           "name": "service-invoice.pdf",
           "type": "Invoice",
-          "uploadedBy": "Joko",
+          "uploadedBy": "Fajar",
           "at": "2026-10-30T14:10:00+07:00"
         }
       ],
@@ -246,25 +246,25 @@
         "waitingToStartSeconds": 0,
         "pausedSeconds": 2400,
         "waitingVerificationSeconds": 89700,
-        "leadSeconds": 1,
+        "leadSeconds": 85865,
         "returns": 0,
-        "longestPhase": "paused"
+        "longestPhase": "waitingVerification"
       },
       "enteredLate": false,
       "inProgress": false,
       "executor": {
         "action": "EXECUTED",
-        "context": "Step 4",
-        "name": "Mechanic Joko",
-        "nip": "10030",
+        "context": "Step 4 · SPK-2612080001",
+        "name": "Fajar",
+        "nip": "MCH20001",
         "role": "Mechanic",
-        "at": "2026-10-31T14:10:05+07:00"
+        "at": "2026-10-30T14:10:05+07:00"
       },
       "verifier": {
         "action": "VERIFIED",
-        "context": "Step 4",
-        "name": "Planner Sari",
-        "nip": "10001",
+        "context": "Step 4 · SPK-2612080001",
+        "name": "Nadia P.",
+        "nip": "PLN20001",
         "role": "Planner",
         "at": "2026-10-31T08:21:05+07:00",
         "selfVerified": true
@@ -277,8 +277,8 @@
       "tracksWorkTime": true,
       "openedAt": "2026-10-30T08:30:00+07:00",
       "startedAt": "2026-10-30T08:37:29+07:00",
-      "submittedAt": "2026-10-30T08:38:40+07:00",
-      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "submittedAt": "2026-10-31T08:45:00+07:00",
+      "verifiedAt": "2026-10-31T09:00:00+07:00",
       "attemptNo": 1,
       "returnCount": 0,
       "pauses": [],
@@ -292,8 +292,8 @@
         {
           "name": "placement.jpg",
           "type": "Repair_Photo",
-          "uploadedBy": "Joko",
-          "at": "2026-10-30T08:42:00+07:00"
+          "uploadedBy": "Fajar",
+          "at": "2026-10-31T08:42:00+07:00"
         }
       ],
       "costs": {
@@ -308,27 +308,27 @@
         "waitingToStartSeconds": 0,
         "pausedSeconds": 0,
         "waitingVerificationSeconds": 300,
-        "leadSeconds": 0,
+        "leadSeconds": 88200,
         "returns": 0,
-        "longestPhase": null
+        "longestPhase": "working"
       },
       "enteredLate": false,
       "inProgress": false,
       "executor": {
         "action": "EXECUTED",
-        "context": "Step 5",
-        "name": "Mechanic Joko",
-        "nip": "10030",
+        "context": "Step 5 · SPK-2612080001",
+        "name": "Fajar",
+        "nip": "MCH20001",
         "role": "Mechanic",
-        "at": "2026-10-30T14:30:00+07:00"
+        "at": "2026-10-31T08:45:00+07:00"
       },
       "verifier": {
         "action": "VERIFIED",
-        "context": "Step 5",
-        "name": "Planner Sari",
-        "nip": "10001",
+        "context": "Step 5 · SPK-2612080001",
+        "name": "Nadia P.",
+        "nip": "PLN20001",
         "role": "Planner",
-        "at": "2026-10-30T15:00:00+07:00"
+        "at": "2026-10-31T09:00:00+07:00"
       }
     }
   ],
@@ -340,43 +340,33 @@
     "total": "2123000"
   },
   "execution": {
-    "totalWorkingSeconds": 15154,
-    "totalPausedSeconds": 4800,
-    "totalWaitingSeconds": 2512,
-    "leadSeconds": 91200,
-    "creationWaitSeconds": 1320,
+    "totalWorkingSeconds": 14183,
+    "totalPausedSeconds": 2400,
+    "totalWaitingSeconds": 95159,
+    "leadSeconds": 88200,
+    "creationWaitSeconds": 1620,
     "completionWaitSeconds": 5400
   },
   "placement": {
-    "rows": [
-      {
-        "position": "P6",
-        "type": "T 1099 / T 1042",
-        "action": "Replace",
-        "old": "Worn Out",
-        "new": "T 1099",
-        "by": "Mechanic Joko",
-        "at": "2026-10-30T08:40:00+07:00"
-      }
-    ],
-    "drawing": true
+    "rows": [],
+    "drawing": false
   },
   "creationCap": {
     "action": "APPROVED",
-    "context": "Creation",
-    "name": "Supervisor Budi S.",
-    "nip": "10010",
+    "context": "Creation · SPK-2612080001",
+    "name": "Hendra W.",
+    "nip": "SPV20001",
     "role": "Supervisor",
     "at": "2026-10-30T08:12:00+07:00"
   },
   "completionCap": {
     "action": "APPROVED",
-    "context": "Completion",
-    "name": "Supervisor Budi S.",
-    "nip": "10010",
+    "context": "Completion · SPK-2612080001",
+    "name": "Hendra W.",
+    "nip": "SPV20001",
     "role": "Supervisor",
-    "at": "2026-10-30T16:00:00+07:00"
+    "at": "2026-10-31T10:00:00+07:00"
   },
-  "checksum": "9F3A2B7C00000000000000000000000000000000000000000000000000000000",
+  "checksum": "A1B2C3D400000000000000000000000000000000000000000000000000000000",
   "templateVersion": 1
 }

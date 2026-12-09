@@ -35,7 +35,8 @@ export const DocumentCapSchema = z.object({
   name: z.string().min(1),
   nip: z.string().nullable(),
   role: z.enum(ROLES).nullable(),
-  at: z.string(),
+  /** C2: a cap whose action has no stamped time prints `—`, never a fabricated `1970-01-01`. */
+  at: z.string().nullable(),
   selfApproved: z.boolean().optional(),
   selfVerified: z.boolean().optional(),
 });
@@ -84,7 +85,7 @@ export const DocumentStepTimesSchema = z.object({
   waitingVerificationSeconds: z.number().int().min(0),
   leadSeconds: z.number().int().min(0).nullable(),
   returns: z.number().int().min(0),
-  /** The largest phase of the step; the template marks it "Lo". */
+  /** The largest phase of the step; the template marks it "Longest" (AC-SPKD-008). */
   longestPhase: z.enum(['working', 'waitingToStart', 'paused', 'waitingVerification']).nullable(),
 });
 export type DocumentStepTimes = z.infer<typeof DocumentStepTimesSchema>;

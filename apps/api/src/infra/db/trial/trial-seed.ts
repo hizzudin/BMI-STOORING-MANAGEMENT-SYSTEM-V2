@@ -5,7 +5,9 @@ import {
   type Role,
 } from '@bmi/shared';
 import type pg from 'pg';
+import type { NodePgClient } from 'drizzle-orm/node-postgres';
 import { ScryptPasswordHasher } from '../../crypto/scrypt-password-hasher.js';
+import { seedCompletedDocument } from '../seed-completed-document.js';
 
 /**
  * DEC-113, DEC-130, ADR-0003: dummy data for the local trial, typed by hand (never read from the
@@ -347,25 +349,29 @@ export async function seedTrial(
       const spkId = rows[0]?.id;
 
       for (const [step, status] of spk.steps.entries()) {
-        const started = status !== 'Locked';
+        const opened = status !== 'Locked';
         const submitted = status === 'Submitted' || status === 'Verified';
+        const verified = status === 'Verified';
+        const executor = opened ? idOf(step === 0 ? 'Warehouse_Manager' : 'Mechanic') : null;
         await db.query(
           `INSERT INTO spk_assignments (spk_id, sequence_no, module, executor_roles, verifier_role, status,
-             assigned_to, opened_at, submitted_at, verified_at, verified_by)
-           VALUES ($1, $2, $3, $4::role_t[], 'Planner', $5::asg_status_t, $6,
-             $7::timestamptz AT TIME ZONE 'UTC', $8::timestamptz AT TIME ZONE 'UTC',
-             $9::timestamptz AT TIME ZONE 'UTC', $10)`,
+             assigned_to, executed_by, opened_at, submitted_at, verified_at, verified_by)
+           VALUES ($1, $2, $3, $4::role_t[], 'Planner', $5::asg_status_t, $6, $7,
+             $8::timestamptz AT TIME ZONE 'UTC', $9::timestamptz AT TIME ZONE 'UTC',
+             $10::timestamptz AT TIME ZONE 'UTC', $11)`,
           [
             spkId,
             step + 1,
             step === 0 ? 'Stock' : 'Mechanic_Action',
             step === 0 ? '{Warehouse_Manager}' : '{Mechanic}',
             status,
-            started ? idOf(step === 0 ? 'Warehouse_Manager' : 'Mechanic') : null,
-            started ? ago(60 - index * 6) : null,
+            executor,
+            // C2: the executor cap exists only after its Submit; the same row stamps the time.
+            submitted ? executor : null,
+            opened ? ago(60 - index * 6) : null,
             submitted ? ago(50 - index * 6) : null,
-            status === 'Verified' ? ago(45 - index * 6) : null,
-            status === 'Verified' ? planner : null,
+            verified ? ago(45 - index * 6) : null,
+            verified ? planner : null,
           ],
         );
       }
@@ -374,6 +380,26 @@ export async function seedTrial(
         `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at)
          SELECT id, 1, 'Open', opened_at, opened_at FROM spk_assignments
          WHERE spk_id = $1 AND opened_at IS NOT NULL`,
+        [spkId],
+      );
+      // C2: the Start/Submit/Verify events stamp the caps and the execution times; a *_by column
+      // without its event would print a fabricated 1970 time.
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Start', opened_at + interval '5 minutes', opened_at + interval '5 minutes',
+                executed_by FROM spk_assignments WHERE spk_id = $1 AND opened_at IS NOT NULL`,
+        [spkId],
+      );
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Submit', submitted_at, submitted_at, executed_by FROM spk_assignments
+         WHERE spk_id = $1 AND submitted_at IS NOT NULL`,
+        [spkId],
+      );
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Verify', verified_at, verified_at, verified_by FROM spk_assignments
+         WHERE spk_id = $1 AND verified_at IS NOT NULL`,
         [spkId],
       );
 
@@ -416,6 +442,15 @@ export async function seedTrial(
       if (spk.status === 'Completed') {
         await approval('Completion', 'Request_Completion', planner, 'Planner', 40 - index * 6);
         await approval('Completion', 'Approve', idOf('GM'), 'GM', 39 - index * 6);
+        // I4: a Completed SPK reads its frozen snapshot; seed the same model/checksum the real
+        // completion transaction writes, so the trial never exercises a defensive live path.
+        if (spkId) {
+          await seedCompletedDocument(
+            db as unknown as NodePgClient,
+            Number(spkId),
+            new Date(ago(39 - index * 6)),
+          );
+        }
       }
     }
 

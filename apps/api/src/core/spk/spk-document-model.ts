@@ -8,6 +8,7 @@ import {
   type SpkDocumentAction,
   type SpkPriority,
 } from '@bmi/shared';
+import type { Actor } from '../iam/actions.js';
 import type {
   DocumentPerson,
   DocumentSource,
@@ -44,15 +45,21 @@ const cap = (
   context: string,
   at: Date | null,
   self: Partial<DocumentCap> = {},
+  /** DEC-172 (M10): the stored approval role wins over the user's current role. */
+  storedRole?: DocumentCap['role'],
 ): DocumentCap => ({
   action,
   context,
   name: person.name,
   nip: person.nip,
-  role: person.role,
-  at: iso(at) ?? new Date(0).toISOString(),
+  role: storedRole ?? person.role,
+  // C2: no fabricated time; an action without its event prints `—` in the cap.
+  at: iso(at),
   ...self,
 });
+
+/** DEC-171 (I1): the cap context carries the step or approval and the SPK number, max 40 chars. */
+const capContext = (label: string, spkNumber: string): string => `${label} · ${spkNumber}`;
 
 /**
  * DEC-172 [N8]: the typed document action, computed by the same `spk.view` policy as the route and
@@ -66,9 +73,11 @@ export function documentActions(canView: boolean): SpkDocumentAction[] {
 async function stepOf(
   source: DocumentStepSource,
   sourceSpkId: number,
+  spkNumber: string,
   catalog: ModuleCatalog,
   tx: TxHandle,
   now: Date,
+  actor: Actor | null,
 ): Promise<DocumentStep> {
   const times = documentStepTimes(
     { tracksWorkTime: source.tracksWorkTime, status: source.status, events: source.events },
@@ -81,6 +90,7 @@ async function stepOf(
         stepId: source.id,
         sequenceNo: source.sequenceNo,
         stepConfig: source.stepConfig,
+        actor,
         now,
       })
     : [];
@@ -127,12 +137,21 @@ async function stepOf(
     enteredLate: times.enteredLate,
     inProgress: times.inProgress,
     executor: source.executedBy
-      ? cap(source.executedBy, 'EXECUTED', `Step ${source.sequenceNo}`, times.submittedAt)
+      ? cap(
+          source.executedBy,
+          'EXECUTED',
+          capContext(`Step ${source.sequenceNo}`, spkNumber),
+          times.submittedAt,
+        )
       : null,
     verifier: source.verifiedBy
-      ? cap(source.verifiedBy, 'VERIFIED', `Step ${source.sequenceNo}`, times.verifiedAt, {
-          selfVerified: source.selfVerified,
-        })
+      ? cap(
+          source.verifiedBy,
+          'VERIFIED',
+          capContext(`Step ${source.sequenceNo}`, spkNumber),
+          times.verifiedAt,
+          { selfVerified: source.selfVerified },
+        )
       : null,
   };
 }
@@ -144,14 +163,24 @@ function approvalCap(source: DocumentSource): {
 } {
   return {
     creationCap: source.creationApproval
-      ? cap(source.creationApproval.by, 'APPROVED', 'Creation', source.creationApproval.at, {
-          selfApproved: source.creationApproval.selfApproved,
-        })
+      ? cap(
+          source.creationApproval.by,
+          'APPROVED',
+          capContext('Creation', source.spk.spkNumber),
+          source.creationApproval.at,
+          { selfApproved: source.creationApproval.selfApproved },
+          source.creationApproval.approverRole,
+        )
       : null,
     completionCap: source.completionApproval
-      ? cap(source.completionApproval.by, 'APPROVED', 'Completion', source.completionApproval.at, {
-          selfApproved: source.completionApproval.selfApproved,
-        })
+      ? cap(
+          source.completionApproval.by,
+          'APPROVED',
+          capContext('Completion', source.spk.spkNumber),
+          source.completionApproval.at,
+          { selfApproved: source.completionApproval.selfApproved },
+          source.completionApproval.approverRole,
+        )
       : null,
   };
 }
@@ -163,9 +192,12 @@ export async function buildSpkDocument(
   now: Date,
   templateVersion: number = SPK_DOCUMENT_TEMPLATE_VERSION,
   checksum: string | null = null,
+  actor: Actor | null = null,
 ): Promise<SpkDocument> {
   const steps = await Promise.all(
-    source.steps.map((step) => stepOf(step, source.spk.id, catalog, tx, now)),
+    source.steps.map((step) =>
+      stepOf(step, source.spk.id, source.spk.spkNumber, catalog, tx, now, actor),
+    ),
   );
   const { creationCap, completionCap } = approvalCap(source);
   const opened = steps

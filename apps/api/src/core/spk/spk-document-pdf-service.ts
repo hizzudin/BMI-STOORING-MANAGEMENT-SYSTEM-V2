@@ -20,7 +20,7 @@ import { StorageOverwriteError, type StoragePort } from '../../ports/storage.js'
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
 import { ActionRefusedError, NOT_ALLOWED, type Actor } from '../iam/actions.js';
 import { SpkNotFoundError } from './spk-service.js';
-import { documentChecksum } from './spk-document-checksum.js';
+import { SpkDocumentNotFrozenError } from './spk-document-service.js';
 import { buildSpkDocument, documentActions } from './spk-document-model.js';
 import { pdfJobId, pdfStorageKey, parsePdfJobId } from './spk-document-pdf.js';
 
@@ -55,13 +55,39 @@ export class SpkDocumentPdfService {
     private readonly keyEnv: string,
   ) {}
 
-  /** POST /spks/:id/document/pdf (NFR-01, NFR-03, DEC-172 [S10]). */
+  /**
+   * POST /spks/:id/document/pdf (NFR-01, NFR-03, DEC-172 [S10]). M2: the Idempotency-Key is honoured
+   * (DEC-108): the same key and body replay the first answer, the same key with another body is 409.
+   * The claim and the store are separate short transactions, so no queue or storage work sits inside
+   * a database transaction; a crash between them leaves an empty claim, treated as new on retry.
+   */
   async request(
     actor: Actor,
     spkId: number,
     body: SpkDocumentPdfRequest,
+    key: { key: string; requestHash: string },
   ): Promise<SpkDocumentPdfResponse> {
     this.requireView(actor);
+    const request = { ...key, userId: actor.user.id };
+    const claim = await this.unitOfWork.run((gateways) => gateways.idempotency.claim(request));
+    if (claim.kind === 'replay' && claim.response.body != null) {
+      return claim.response.body as SpkDocumentPdfResponse;
+    }
+    const response = await this.requestOnce(actor, spkId, body);
+    await this.unitOfWork.run((gateways) =>
+      gateways.idempotency.store(request, {
+        status: response.status === 'ready' ? 200 : 202,
+        body: response,
+      }),
+    );
+    return response;
+  }
+
+  private async requestOnce(
+    actor: Actor,
+    spkId: number,
+    body: SpkDocumentPdfRequest,
+  ): Promise<SpkDocumentPdfResponse> {
     const now = this.clock.now();
     const { source, stored } = await this.read(spkId);
     if (source.spk.version !== body.version) throw new ConcurrentUpdateError();
@@ -123,6 +149,7 @@ export class SpkDocumentPdfService {
       if (source.spk.version !== payload.spkVersion) throw new ConcurrentUpdateError();
       const stored =
         source.spk.status === 'Completed' ? await gateways.documents.read(payload.spkId) : null;
+      if (source.spk.status === 'Completed' && !stored) throw new SpkDocumentNotFrozenError();
       if (stored && stored.checksum !== payload.checksum) throw new ConcurrentUpdateError();
       const templateVersion = stored?.templateVersion ?? payload.templateVersion;
       const model = stored
@@ -133,14 +160,9 @@ export class SpkDocumentPdfService {
             gateways.tx,
             this.clock.now(),
             templateVersion,
+            null,
+            null,
           );
-      if (!stored && source.spk.status === 'Completed') {
-        // The defensive seed path of the read service: a Completed SPK without a snapshot row.
-        model.checksum = documentChecksum(model);
-        if (payload.checksum !== null && payload.checksum !== model.checksum) {
-          throw new ConcurrentUpdateError();
-        }
-      }
       const final = source.spk.status === 'Completed';
       return {
         html: renderSpkDocument(model, templateVersion),
@@ -203,6 +225,7 @@ export class SpkDocumentPdfService {
       if (!source) throw new SpkNotFoundError();
       const stored =
         source.spk.status === 'Completed' ? await gateways.documents.read(spkId) : null;
+      if (source.spk.status === 'Completed' && !stored) throw new SpkDocumentNotFrozenError();
       return { source, stored };
     });
   }

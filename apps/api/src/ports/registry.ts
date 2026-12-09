@@ -26,13 +26,18 @@ export interface VerifyContext extends SubmitContext {
   note: string | null;
 }
 
-/** What a module's document hooks receive (DEC-172 [B1], REQ-REG-006). */
+/**
+ * What a module's document hooks receive (DEC-172 [B1], REQ-REG-006). M8: the reader is the actor
+ * of the live document read; it is null while the completion freeze builds the snapshot as the
+ * system, so a module must not depend on an actor being present.
+ */
 export interface DocumentContext {
   spkId: number;
   stepId: number;
   sequenceNo: number;
   /** The frozen step options; the module parses them with its own schema (DEC-149). */
   stepConfig: unknown;
+  actor: Actor | null;
   now: Date;
 }
 

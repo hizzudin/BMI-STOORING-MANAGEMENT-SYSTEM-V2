@@ -663,7 +663,7 @@ export const spkDocuments = pgTable('spk_documents', {
   templateVersion: integer('template_version').notNull(),
   checksum: char('checksum', { length: 64 }).notNull(),
   frozenAt: timestamp('frozen_at').notNull(),
-  pdfKey: varchar('pdf_key', { length: 200 }),
+  pdfKey: varchar('pdf_key', { length: 300 }),
   pdfSha256: char('pdf_sha256', { length: 64 }),
   pdfWrittenAt: timestamp('pdf_written_at'),
 });

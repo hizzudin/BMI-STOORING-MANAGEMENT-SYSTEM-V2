@@ -1,5 +1,6 @@
 import { SpkDocumentService } from '../../../src/core/spk/spk-document-service.js';
-import type { PermissionCode } from '@bmi/shared';
+import { SpkDocumentSchema, type PermissionCode } from '@bmi/shared';
+import { documentChecksum } from '../../../src/core/spk/spk-document-checksum.js';
 import type { Actor } from '../../../src/core/iam/actions.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { testPool } from '../harness/database.js';
@@ -145,7 +146,7 @@ describe('TASK-212 SPK document snapshot (DEC-172, TX-13)', () => {
       snapshot: {
         head: { status: string; notFinal: boolean };
         checksum: string;
-        completionCap: unknown;
+        completionCap: { action: string; context: string } | null;
       };
       template_version: number;
       checksum: string;
@@ -162,11 +163,13 @@ describe('TASK-212 SPK document snapshot (DEC-172, TX-13)', () => {
     expect(row?.snapshot.head).toMatchObject({ status: 'Completed', notFinal: false });
     expect(row?.snapshot.checksum).toBe(row?.checksum);
     expect(row?.checksum).toMatch(/^[0-9a-f]{64}$/);
+    // I5: the stored JSONB round-trip still hashes to the stored checksum.
+    expect(documentChecksum(SpkDocumentSchema.parse(row?.snapshot))).toBe(row?.checksum);
     expect(new Date(row?.frozen_at ?? 0).toISOString()).toBe(clock.now().toISOString());
     expect(row?.snapshot.completionCap).toMatchObject({
       action: 'APPROVED',
-      context: 'Completion',
     });
+    expect(row?.snapshot.completionCap?.context).toMatch(/^Completion · SPK-/);
     expect(JSON.stringify(row?.snapshot)).toContain('Measured value');
   });
 
@@ -230,6 +233,22 @@ describe('TASK-212 SPK document snapshot (DEC-172, TX-13)', () => {
       [spkId],
     );
     expect(count.rows[0]?.n).toBe(1);
+  });
+
+  it('I4 a Completed SPK without its frozen row is refused, never rendered live', async () => {
+    const { spkId } = await insertSpkWithSteps(
+      vehicleId,
+      plannerId,
+      ['Snapshot_Rows_Module'],
+      'Completed',
+    );
+    await expect(service.document(planner(), spkId, clock.now())).rejects.toThrow(
+      'This completed SPK has no frozen document.',
+    );
+    const { rows } = await testPool().query('SELECT 1 FROM spk_documents WHERE spk_id = $1', [
+      spkId,
+    ]);
+    expect(rows).toHaveLength(0);
   });
 
   it('DEC-172 a throw in the document freeze rolls the completion back', async () => {

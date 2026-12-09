@@ -14,7 +14,7 @@ CREATE TABLE spk_documents (                  -- AO, except the three PDF column
   template_version INT NOT NULL CHECK (template_version > 0),
   checksum CHAR(64) NOT NULL,
   frozen_at TIMESTAMP NOT NULL,
-  pdf_key VARCHAR(200),
+  pdf_key VARCHAR(300),
   pdf_sha256 CHAR(64),
   pdf_written_at TIMESTAMP,
   CHECK (
@@ -48,3 +48,8 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER spk_documents_guard
 BEFORE UPDATE OR DELETE ON spk_documents
 FOR EACH ROW EXECUTE FUNCTION spk_documents_guard();
+
+-- DEC-172 [B1] data backfill (I3): module rows seeded before completion sections became v1 stored
+-- the empty object; the registry now reads a section, so a legacy row is normalised in place.
+UPDATE assignment_modules SET completion_section = '{"rows":[]}'::jsonb
+WHERE completion_section = '{}'::jsonb;

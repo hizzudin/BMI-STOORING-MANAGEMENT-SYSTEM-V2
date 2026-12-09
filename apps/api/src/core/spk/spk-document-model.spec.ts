@@ -115,7 +115,8 @@ describe('TASK-212 SPK document model (REQ-SPKD-002, REQ-SPKD-003, DEC-171, DEC-
         creationApproval: {
           stage: 'Creation',
           action: 'Approve',
-          by: { id: 4, name: 'Budi', role: 'Supervisor', nip: 'SPV01' },
+          // M10: the user's current role changed after the approval; the stored role wins.
+          by: { id: 4, name: 'Budi', role: 'Access_Manager', nip: 'SPV01' },
           approverRole: 'Supervisor',
           at: new Date('2026-12-09T01:20:00Z'),
           selfApproved: false,
@@ -136,14 +137,14 @@ describe('TASK-212 SPK document model (REQ-SPKD-002, REQ-SPKD-003, DEC-171, DEC-
     );
     expect(model.creationCap).toMatchObject({
       action: 'APPROVED',
-      context: 'Creation',
+      context: 'Creation · SPK-2612090001',
       name: 'Budi',
       nip: 'SPV01',
       role: 'Supervisor',
     });
     expect(model.completionCap).toMatchObject({
       action: 'APPROVED',
-      context: 'Completion',
+      context: 'Completion · SPK-2612090001',
       selfApproved: true,
     });
     expect(model.execution.creationWaitSeconds).toBe(20 * 60);
@@ -154,7 +155,7 @@ describe('TASK-212 SPK document model (REQ-SPKD-002, REQ-SPKD-003, DEC-171, DEC-
     const model = await buildSpkDocument(source(), catalog, tx, now);
     expect(model.steps[0]?.executor).toMatchObject({
       action: 'EXECUTED',
-      context: 'Step 1',
+      context: 'Step 1 · SPK-2612090001',
       name: 'Joko',
       nip: 'MCH01',
       role: 'Mechanic',
@@ -166,6 +167,39 @@ describe('TASK-212 SPK document model (REQ-SPKD-002, REQ-SPKD-003, DEC-171, DEC-
       nip: 'PLN02',
       selfVerified: true,
     });
+  });
+
+  it('DEC-172 C2 a cap without its Submit event prints a null time and no fabricated 1970 date', async () => {
+    const model = await buildSpkDocument(
+      source({
+        steps: [
+          {
+            ...source().steps[0]!,
+            events: [
+              {
+                attemptNo: 1,
+                event: 'Open',
+                at: new Date('2026-12-09T01:05:00Z'),
+                enteredLate: false,
+              },
+              {
+                attemptNo: 1,
+                event: 'Start',
+                at: new Date('2026-12-09T01:10:00Z'),
+                enteredLate: false,
+              },
+            ],
+          },
+        ],
+      }),
+      catalog,
+      tx,
+      now,
+    );
+    expect(model.steps[0]?.executor).toMatchObject({ context: 'Step 1 · SPK-2612090001' });
+    expect(model.steps[0]?.executor?.at).toBeNull();
+    const html = (await import('@bmi/shared')).renderSpkDocument(model);
+    expect(html).not.toContain('1970-01-01');
   });
 
   it('DEC-171 the merged cost table prints the stooring fee, the four totals and no invented line', async () => {

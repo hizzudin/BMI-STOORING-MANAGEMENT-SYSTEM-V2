@@ -121,6 +121,7 @@ describe('TASK-203 module contract (REQ-REG-006, DEC-148, DEC-149)', () => {
         stepId: 2,
         sequenceNo: 3,
         stepConfig: {},
+        actor: null,
         now: new Date('2026-11-28T01:00:00Z'),
       }),
     ).toEqual([{ label: 'Step 3', value: 'done' }]);

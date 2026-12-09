@@ -151,6 +151,7 @@ export function runModuleContractSuite({
           stepId: 2,
           sequenceNo: 1,
           stepConfig: {},
+          actor: null,
           now: new Date('2026-11-28T01:00:00Z'),
         });
         expect(Array.isArray(rows)).toBe(true);

@@ -145,7 +145,11 @@ describe('DEC-172 migration 0021 spk_documents', () => {
     expect(byName.template_version).toMatchObject({ data_type: 'integer', is_nullable: 'NO' });
     expect(byName.checksum).toMatchObject({ is_nullable: 'NO' });
     expect(byName.frozen_at).toMatchObject({ is_nullable: 'NO' });
-    expect(byName.pdf_key).toMatchObject({ is_nullable: 'YES' });
+    // M1: §9.6 and the design note say VARCHAR(300), not 200.
+    expect(byName.pdf_key).toMatchObject({
+      is_nullable: 'YES',
+      character_maximum_length: 300,
+    });
     expect(byName.pdf_sha256).toMatchObject({ is_nullable: 'YES' });
     expect(byName.pdf_written_at).toMatchObject({ is_nullable: 'YES' });
   });

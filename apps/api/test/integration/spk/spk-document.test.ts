@@ -181,9 +181,9 @@ describe('TASK-212 SPK document read (REQ-SPKD-002, REQ-SPKD-003, DEC-171)', () 
     expect(step?.status).toBe('Submitted');
     expect(step?.executor).toMatchObject({
       action: 'EXECUTED',
-      context: 'Step 1',
       nip: step?.executor?.nip ?? null,
     });
+    expect(step?.executor?.context).toMatch(/^Step 1 · SPK-/);
     expect(step?.executor?.nip).not.toBeNull();
     expect(step?.executor?.selfApproved).toBeUndefined();
     expect(step?.files).toEqual([

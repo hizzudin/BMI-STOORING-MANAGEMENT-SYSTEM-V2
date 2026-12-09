@@ -197,7 +197,9 @@ describe('TASK-212 the golden PDF (REQ-SPKD-001, DEC-172 [B8], [B9])', () => {
     expect(size.height).toBeCloseTo(841.89, 0);
     // DEC-172 [B9]: the page numbers print in the margin box.
     expect(joined).toContain('Page 1 of 1');
-    expect(joined).toContain('Checksum 9F3A2B7C');
+    expect(joined).toContain('Checksum A1B2C3D4');
+    // C1: the black FINAL bar prints in the PDF.
+    expect(joined).toContain('FINAL — COMPLETED ON 2026-10-31 10:00:00 WIB');
     expect(joined).not.toContain('Printed');
 
     const digest = sha256(Buffer.from(joined));
@@ -258,6 +260,9 @@ describe('TASK-212 the PDF worker (DEC-172 [B3])', () => {
     const row = await storedPdf(spk.spkId);
     expect(row).toMatchObject({ key, sha: sha256(object) });
     expect(row.writtenAt).not.toBeNull();
+    // I5: the frozen PDF footer prints the stored checksum, not a freshly hashed live model.
+    const { text } = await pagesOf(object);
+    expect(text.join('\n')).toContain(`Checksum ${spk.checksum.slice(0, 8).toUpperCase()}`);
   }, 180_000);
 
   it('DEC-172 [B3] a second render adopts the stored object and writes nothing again', async () => {

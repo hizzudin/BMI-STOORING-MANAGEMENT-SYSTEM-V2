@@ -4,6 +4,7 @@ import { formatDocumentNumber, NumberingConfigSchema } from '@bmi/shared';
 import pg from 'pg';
 import { ScryptPasswordHasher } from '../crypto/scrypt-password-hasher.js';
 import { runMigrations } from './migrate.js';
+import { seedCompletedDocument } from './seed-completed-document.js';
 
 /**
  * E2E only: a fresh `bmi_e2e` database with the accounts the browser tests sign in with. The web app's
@@ -446,6 +447,26 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
          WHERE spk_id = $1`,
         [spkId],
       );
+      // C2: the cap times come from their events; a *_by column without its event would print a
+      // fabricated 1970 time in QA/E2E.
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Start', opened_at + interval '5 minutes', opened_at + interval '5 minutes',
+                executed_by FROM spk_assignments WHERE spk_id = $1`,
+        [spkId],
+      );
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Submit', submitted_at, submitted_at, executed_by
+         FROM spk_assignments WHERE spk_id = $1 AND submitted_at IS NOT NULL`,
+        [spkId],
+      );
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Verify', verified_at, verified_at, verified_by
+         FROM spk_assignments WHERE spk_id = $1 AND verified_at IS NOT NULL`,
+        [spkId],
+      );
       await db.query(
         `INSERT INTO spk_approvals (spk_id, stage, action, acted_by, approver_role, acted_at)
          VALUES ($1, 'Creation', 'Submit', $2, 'Planner',
@@ -460,6 +481,10 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
       );
       // DEC-145: the steps are written while Draft, then the SPK takes its final status.
       await db.query(`UPDATE spks SET status = 'Completed' WHERE id = $1`, [spkId]);
+      // I4: the Completed document is the frozen artifact, not a defensive live read.
+      if (spkId) {
+        await seedCompletedDocument(db, Number(spkId), new Date(Date.now() - 3_600_000));
+      }
     }
   }
 }

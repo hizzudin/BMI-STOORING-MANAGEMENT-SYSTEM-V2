@@ -10,8 +10,18 @@ import type { SpkGateways } from '../../ports/spks.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
 import { ActionRefusedError, NOT_ALLOWED, type Actor } from '../iam/actions.js';
 import { SpkNotFoundError } from './spk-service.js';
-import { documentChecksum } from './spk-document-checksum.js';
 import { buildSpkDocument, documentActions } from './spk-document-model.js';
+
+/**
+ * I4: a Completed SPK always has its frozen `spk_documents` row; a missing one is a defect, not a
+ * reason to print a live document with a freshly computed checksum.
+ */
+export class SpkDocumentNotFrozenError extends Error {
+  constructor() {
+    super('This completed SPK has no frozen document.');
+    this.name = 'SpkDocumentNotFrozenError';
+  }
+}
 
 /** The typed document read the route and the web page share (REQ-SPKD-001, DEC-172 [N8]). */
 export interface SpkDocumentView {
@@ -47,7 +57,8 @@ export class SpkDocumentService {
       if (!source) throw new SpkNotFoundError();
       const stored =
         source.spk.status === 'Completed' ? await gateways.documents.read(spkId) : null;
-      if (stored) {
+      if (source.spk.status === 'Completed') {
+        if (!stored) throw new SpkDocumentNotFrozenError();
         return {
           model: stored.snapshot,
           html: renderSpkDocument(stored.snapshot, stored.templateVersion),
@@ -64,17 +75,15 @@ export class SpkDocumentService {
         gateways.tx,
         now,
         SPK_DOCUMENT_TEMPLATE_VERSION,
+        null,
+        actor,
       );
-      // Defensive: a Completed SPK always has its snapshot (the completion transaction writes it).
-      // Only a hand-written seed could reach here; it prints a final document from the live rows.
-      const final = source.spk.status === 'Completed';
-      if (final) model.checksum = documentChecksum(model);
       return {
         model,
         html: renderSpkDocument(model, model.templateVersion),
         version: source.spk.version,
-        checksum: model.checksum,
-        notFinal: !final,
+        checksum: null,
+        notFinal: true,
         templateVersion: model.templateVersion,
         allowedActions,
       };

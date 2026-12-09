@@ -10,7 +10,7 @@ This is the final schema in PostgreSQL syntax, the database of 8.2; any relation
 - Every table has `id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY`, `created_at TIMESTAMP NOT NULL DEFAULT now()` and `updated_at TIMESTAMP`; they are left out below.
 - `-- SD` = soft delete (`deleted_at TIMESTAMP`); unique indexes on such tables ignore deleted rows. Every foreign key is `ON DELETE RESTRICT`.
 - `-- OL` = optimistic lock (`version INT NOT NULL DEFAULT 1`).
-- `-- AO` = append-only: no UPDATE or DELETE is allowed.
+- `-- AO` = append-only: no UPDATE or DELETE is allowed; the one controlled exception is `spk_documents`, whose three PDF columns the worker sets together once under its trigger (DEC-172).
 - Money `NUMERIC(14,2)`, unit cost `NUMERIC(14,4)`; dates `DATE`, timestamps `TIMESTAMP`.
 - `-- guard` = also enforced in the service layer (section 5); the database check is the second line of defence.
 
@@ -51,7 +51,7 @@ CREATE TYPE ai_provider_t     AS ENUM ('OpenAI','Anthropic');
 ```sql
 CREATE TABLE users (                          -- SD
   name VARCHAR(100) NOT NULL,
-  nip VARCHAR(20),                            -- alphanumeric 1-20, unique; required for a new account (DEC-171)
+  nip VARCHAR(20),                            -- alphanumeric 1-20, unique; required for a new account (DEC-171, DEC-172)
   email VARCHAR(150) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   is_active BOOLEAN NOT NULL DEFAULT true,
@@ -59,7 +59,7 @@ CREATE TABLE users (                          -- SD
   must_change_password BOOLEAN NOT NULL DEFAULT true,   -- REQ-IAM-009
   locked_until TIMESTAMP                      -- 5 failed sign-ins lock 15 minutes [A]
 );
-CREATE UNIQUE INDEX uq_users_nip ON users (nip) WHERE nip IS NOT NULL AND deleted_at IS NULL;   -- DEC-171
+CREATE UNIQUE INDEX uq_users_nip ON users (nip) WHERE nip IS NOT NULL AND deleted_at IS NULL;   -- DEC-171, DEC-172
 CREATE TABLE auth_sessions (                  -- one signed-in device (NFR-05, DEC-114)
   user_id BIGINT NOT NULL REFERENCES users(id),
   client VARCHAR(10) NOT NULL CHECK (client IN ('web','mobile')),
@@ -408,7 +408,7 @@ CREATE TABLE assignment_modules (             -- OL (DEC-150); module registry (
   creation_schema JSONB,                       -- fields the SPK creator fills for this module's step; NULL = none (REQ-SPK-017)
   executor_roles role_t[] NOT NULL,
   scope_rules JSONB NOT NULL,
-  completion_section JSONB NOT NULL,
+  completion_section JSONB NOT NULL,          -- v1 rows { label, value }[]; documentRows returns the values (DEC-172)
   cost_kind VARCHAR(10) NOT NULL CHECK (cost_kind IN ('Parts','Labor','Document','None')),
   tracks_work_time BOOLEAN NOT NULL DEFAULT true, -- false: no Start, Pause or Resume and no work time; seeded false for Part_Replacement (DEC-95)
   is_active BOOLEAN NOT NULL DEFAULT true,
@@ -578,13 +578,14 @@ CREATE TABLE spk_documents (           -- AO, the frozen SPK document (DEC-171)
   spk_id BIGINT NOT NULL UNIQUE REFERENCES spks(id),   -- one document per SPK
   snapshot JSONB NOT NULL,             -- the document data frozen at completion
   template_version INT NOT NULL,       -- the approved document template version
-  checksum CHAR(64) NOT NULL,          -- SHA-256 of the canonical snapshot; 8 hex in the footer
+  checksum CHAR(64) NOT NULL,          -- SHA-256 of the canonical snapshot; 8 uppercase hex in the footer
   frozen_at TIMESTAMP NOT NULL,
   pdf_key VARCHAR(300),                -- the completed PDF in object storage
   pdf_sha256 CHAR(64),                 -- SHA-256 of the stored PDF
   pdf_written_at TIMESTAMP
 );
--- AO: a trigger refuses UPDATE of the snapshot and checksum and every DELETE; the worker sets the PDF columns once.
+-- AO: a trigger refuses UPDATE of spk_id, snapshot, template_version, checksum and frozen_at, and every DELETE;
+-- the worker sets pdf_key, pdf_sha256 and pdf_written_at together once, and updated_at moves with that one update (DEC-172).
 ALTER TABLE spks ADD FOREIGN KEY (source_assignment_id) REFERENCES spk_assignments(id);
 CREATE TABLE spk_check_items (         -- Part Check lines (DEC-88): requested by the SPK creator, or added by the executor
   assignment_id BIGINT NOT NULL REFERENCES spk_assignments(id),
@@ -1160,7 +1161,7 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
 | TX-10 | Approve a tyre count | For each Missing row write `tyre_events` (Missing, then Lost) and set status Lost; set Approved; write `audit_logs`. |
 | TX-11 | Baseline save | Write `vehicle_part_items`, set the chosen tyres Mounted, write `part_placements` (`is_baseline = true`), `part_placement_logs` (Baseline), `tyre_events` (document\_ref BASELINE) and `audit_logs`; no SPK. |
 | TX-12 | Change request decision | Approve: apply `revision` to the SPK content, increment `amendment_no`, restore `status_before_amendment`, write the previous content to `audit_logs`. Reject: discard `revision`, restore the status only. |
-| TX-13 | Completion request and approval | `completion_requested_at` is set only if every step is Verified or Skipped. Approval sets Completed, writes the completion approval, recalculates the vehicle status, resets linked `vehicle_part_items` \[A\], and releases still-Issued tyres to In\_Stock (event Released). |
+| TX-13 | Completion request and approval | `completion_requested_at` is set only if every step is Verified or Skipped. Approval sets Completed, writes the completion approval, recalculates the vehicle status, resets linked `vehicle_part_items` \[A\], releases still-Issued tyres to In\_Stock (event Released), and, after the vehicle, part-item, tyre and billing effects, writes the `spk_documents` snapshot (model, template version, checksum, frozen\_at; DEC-172); a failure rolls the whole completion back. |
 | TX-14 | Cancel | Reverse posted goods issues (TX-05 without verification \[A\]), release Issued tyres, set Cancelled with reason, remove the card from the open schedule lists, write `audit_logs`. |
 | TX-15 | Document first entry and renewal | First entry inserts `vehicle_documents` and `audit_logs` with no SPK and no `document_renewals` row. Correct entry writes `document_corrections`, refused once a `document_renewals` row exists. A verified Document step writes `document_renewals` (with `spk_id`), updates `vehicle_documents`, recalculates status and vehicle status, and adds the cost to `spks.document_cost`. A required type with no row counts as Missing and blocks trips. |
 | TX-16 | Daily job (NFR-12) | Document statuses and one Document SPK per Warning document; PM, part item and tyre alerts (one pending per subject); schedule Missed marks, the roll-forward of each Missed card to the next day with `spk_schedule.is_rolled_over` and a Moved row in `spk_schedule_log` (REQ-SCH-003), late alerts (REQ-SCH-007) and Today alerts; `spks.off_days` +1 once per WIB day for each SPK whose vehicle is OFF, guarded by `off_last_counted_date` (DEC-92); vehicle status recalculation. Each part is idempotent (NFR-12). Removes idempotency keys older than 30 days (TX-22). |

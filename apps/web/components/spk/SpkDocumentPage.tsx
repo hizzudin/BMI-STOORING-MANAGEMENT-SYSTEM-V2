@@ -11,6 +11,9 @@ import { SpkDocument } from './SpkDocument';
 /** The one PDF failure sentence of DEC-172 [S13]. */
 export const PDF_FAILED = 'The PDF could not be prepared. Try again.';
 
+/** M9: a job that never becomes ready stops polling after two minutes and shows the one sentence. */
+export const PDF_POLL_LIMIT = 120;
+
 const newKey = (): string =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
@@ -35,6 +38,7 @@ export function SpkDocumentPage({ id, api: given }: { id: number; api?: SpkDocum
   const frame = useRef<HTMLIFrameElement>(null);
   const key = useRef(newKey());
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const polls = useRef(0);
 
   useEffect(() => {
     let current = true;
@@ -68,6 +72,12 @@ export function SpkDocumentPage({ id, api: given }: { id: number; api?: SpkDocum
       setFailure(state.error || PDF_FAILED);
       return;
     }
+    polls.current += 1;
+    if (polls.current > PDF_POLL_LIMIT) {
+      setPreparing(false);
+      setFailure(PDF_FAILED);
+      return;
+    }
     timer.current = setTimeout(() => {
       void api.pdfStatus(id, state.jobId).then((outcome) => {
         if (!outcome.ok) {
@@ -85,6 +95,7 @@ export function SpkDocumentPage({ id, api: given }: { id: number; api?: SpkDocum
     setPreparing(true);
     setFailure(null);
     setPdfUrl(null);
+    polls.current = 0;
     const outcome = await api.requestPdf(
       id,
       { version: doc.version, checksum: doc.checksum },

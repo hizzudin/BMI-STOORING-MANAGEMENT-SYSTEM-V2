@@ -1,8 +1,8 @@
 import type { SpkDocumentPdfResponse, SpkDocumentResponse } from '@bmi/shared';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SpkDocumentsApi } from '../../lib/spk-documents-api';
-import { PDF_FAILED, SpkDocumentPage } from './SpkDocumentPage';
+import { PDF_FAILED, PDF_POLL_LIMIT, SpkDocumentPage } from './SpkDocumentPage';
 
 // TASK-212 (specs/design.md 5.36, REQ-SPKD-001, DEC-172 [B4], [S10], [S13]): the SPK document page
 // with a mocked API.
@@ -89,6 +89,23 @@ describe('TASK-212 the SPK document page (REQ-SPKD-001, DEC-172 [B4])', () => {
     render(<SpkDocumentPage id={999} api={missing} />);
     expect((await screen.findByRole('alert')).textContent).toBe('This SPK does not exist.');
   });
+
+  it('REQ-SPKD-001 the 403 sentence shows', async () => {
+    const refused = {
+      ...fakeApi(),
+      get: vi.fn(() =>
+        Promise.resolve({
+          ok: false as const,
+          status: 403,
+          message: 'You do not have permission to do this.',
+        }),
+      ),
+    } as unknown as SpkDocumentsApi;
+    render(<SpkDocumentPage id={7} api={refused} />);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'You do not have permission to do this.',
+    );
+  });
 });
 
 describe('TASK-212 the PDF button (DEC-172 [S10], [S13], NFR-01, NFR-13)', () => {
@@ -130,5 +147,36 @@ describe('TASK-212 the PDF button (DEC-172 [S10], [S13], NFR-01, NFR-13)', () =>
     fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(PDF_FAILED));
     expect(screen.getByTitle('SPK document')).toBeTruthy();
+  });
+
+  it('DEC-172 [S13] M9 a PDF that never becomes ready stops polling with the one sentence', async () => {
+    vi.useFakeTimers();
+    try {
+      const api = fakeApi();
+      (api.requestPdf as ReturnType<typeof vi.fn>).mockReturnValue(
+        ok({ status: 'queued', jobId: 'spk-document-7-v3-t1' }),
+      );
+      (api.pdfStatus as ReturnType<typeof vi.fn>).mockReturnValue(
+        ok({ status: 'rendering', jobId: 'spk-document-7-v3-t1' }),
+      );
+      render(<SpkDocumentPage id={7} api={api} />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(screen.getByTitle('SPK document')).toBeTruthy();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
+        await Promise.resolve();
+      });
+      for (let poll = 0; poll <= PDF_POLL_LIMIT; poll += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1_000);
+        });
+      }
+      expect(screen.getByRole('alert').textContent).toBe(PDF_FAILED);
+      expect(api.pdfStatus).toHaveBeenCalledTimes(PDF_POLL_LIMIT);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

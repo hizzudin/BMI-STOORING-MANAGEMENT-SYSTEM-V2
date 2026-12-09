@@ -9,9 +9,17 @@ export function accountsApi(given?: ApiClient) {
   const path = (id: number) => ({ params: { path: { id: String(id) } } });
   return {
     list: () => settle(client().GET('/accounts')),
-    create: (body: AccountRequest) => settle(client().POST('/accounts', { body })),
-    update: (id: number, body: AccountUpdateRequest) =>
-      settle(client().PATCH('/accounts/{id}', { ...path(id), body })),
+    // NFR-01: the account save takes the key from the screen, so a retry sends the same key.
+    create: (body: AccountRequest, key: string) =>
+      settle(client().POST('/accounts', { body, headers: { 'Idempotency-Key': key } })),
+    update: (id: number, body: AccountUpdateRequest, key: string) =>
+      settle(
+        client().PATCH('/accounts/{id}', {
+          ...path(id),
+          body,
+          headers: { 'Idempotency-Key': key },
+        }),
+      ),
     unlock: (id: number) => settle(client().POST('/accounts/{id}/unlock', path(id))),
     deactivate: (id: number) => settle(client().POST('/accounts/{id}/deactivate', path(id))),
     activate: (id: number) => settle(client().POST('/accounts/{id}/activate', path(id))),

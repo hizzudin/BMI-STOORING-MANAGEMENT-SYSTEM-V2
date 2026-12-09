@@ -12,6 +12,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import type { AccountsApi } from '../../lib/accounts-api';
 import type { Outcome } from '../../lib/auth-api';
+import { newIdempotencyKey } from '../../lib/steps-api';
 import { Button } from '../kit/Button';
 import { ConfirmDialog } from '../kit/ConfirmDialog';
 import { DataTable, type Column } from '../kit/DataTable';
@@ -165,7 +166,7 @@ export function UsersRoles({ api }: { api: AccountsApi }) {
             // The new-account form never offers System Admin (BR-14); the server refuses it anyway.
             role === 'System_Admin'
               ? setError('System Admin is given only with Move System Admin role.')
-              : run(() => api.create({ ...rest, role }), showPassword)
+              : run(() => api.create({ ...rest, role }, newIdempotencyKey()), showPassword)
           }
           onAction={onAction}
         />
@@ -177,7 +178,9 @@ export function UsersRoles({ api }: { api: AccountsApi }) {
           busy={busy}
           error={error}
           onClose={close}
-          onSave={(request) => run(() => api.update(panel.account.id, request), showAccount)}
+          onSave={(request) =>
+            run(() => api.update(panel.account.id, request, newIdempotencyKey()), showAccount)
+          }
           onAction={onAction}
         />
       )}
@@ -298,13 +301,19 @@ function AccountPanel({
       </Field>
       <Field label="NIP">
         {(id) => (
-          <input
-            id={id}
-            className="input"
-            value={nip}
-            maxLength={20}
-            onChange={(event) => setNip(event.target.value)}
-          />
+          <>
+            <input
+              id={id}
+              className="input"
+              value={nip}
+              maxLength={20}
+              aria-describedby={`${id}-hint`}
+              onChange={(event) => setNip(event.target.value)}
+            />
+            <p id={`${id}-hint`} className="small muted">
+              1-20 letters or digits, unique, required for a new account. The cap prints it.
+            </p>
+          </>
         )}
       </Field>
       <Field label="Email">

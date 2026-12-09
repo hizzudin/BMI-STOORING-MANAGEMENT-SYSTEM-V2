@@ -397,5 +397,60 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
         );
       }
     }
+
+    // TASK-212 (DEC-171, DEC-172): "Completed checksum" — a Completed SPK whose one-page document
+    // prints the final checksum. The e2e rows carry no snapshot; the read service's defensive live
+    // path (the known note) computes the checksum, so the screen still shows the final artifact.
+    {
+      const { rows: number } = await db.query<{ value: string }>(
+        `SELECT nextval('spk_number_seq')::text AS value`,
+      );
+      const { rows: spk } = await db.query<{ id: string }>(
+        `INSERT INTO spks (spk_number, vehicle_id, title, category, request_source, description,
+           status, priority, created_by, created_at, completion_requested_at)
+         VALUES ($1, $2, 'Completed checksum', 'PM', 'Manual_Planner', 'PM 20.000 km service.',
+           'Draft', 'Normal', $3, $4::timestamptz AT TIME ZONE 'UTC',
+           (now() AT TIME ZONE 'UTC') - interval '2 hours')
+         RETURNING id`,
+        [
+          formatDocumentNumber('SPK', BigInt(number[0]?.value ?? '0'), createdAt, numbering),
+          vehicle[0]?.id,
+          plannerId,
+          createdAt.toISOString(),
+        ],
+      );
+      const spkId = spk[0]?.id;
+      for (const index of [0, 1]) {
+        await db.query(
+          `INSERT INTO spk_assignments (spk_id, sequence_no, module, executor_roles, verifier_role,
+             status, opened_at, submitted_at, executed_by, verified_by, verified_at)
+           VALUES ($1, $2, 'Dummy', '{Mechanic}', 'Planner', 'Verified',
+             (now() AT TIME ZONE 'UTC') - interval '5 hours',
+             (now() AT TIME ZONE 'UTC') - interval '4 hours', $3, $4,
+             (now() AT TIME ZONE 'UTC') - interval '3 hours')`,
+          [spkId, index + 1, mechanicId, supervisorId],
+        );
+      }
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Open', opened_at, opened_at, NULL::bigint FROM spk_assignments
+         WHERE spk_id = $1`,
+        [spkId],
+      );
+      await db.query(
+        `INSERT INTO spk_approvals (spk_id, stage, action, acted_by, approver_role, acted_at)
+         VALUES ($1, 'Creation', 'Submit', $2, 'Planner',
+             (now() AT TIME ZONE 'UTC') - interval '6 hours'),
+           ($1, 'Creation', 'Approve', $3, 'Supervisor',
+             (now() AT TIME ZONE 'UTC') - interval '5 hours'),
+           ($1, 'Completion', 'Request_Completion', $2, 'Planner',
+             (now() AT TIME ZONE 'UTC') - interval '2 hours'),
+           ($1, 'Completion', 'Approve', $3, 'Supervisor',
+             (now() AT TIME ZONE 'UTC') - interval '1 hour')`,
+        [spkId, plannerId, supervisorId],
+      );
+      // DEC-145: the steps are written while Draft, then the SPK takes its final status.
+      await db.query(`UPDATE spks SET status = 'Completed' WHERE id = $1`, [spkId]);
+    }
   }
 }

@@ -190,7 +190,7 @@ describe('DEC-170 the step card log and its phase line', () => {
 
     const locked = step({ sequenceNo: 3, status: 'Locked' });
     expect(stepCardLine(locked, log([]), 'Part Purchase', NOW)).toBe(
-      'Opens when step 3 Part Purchase is submitted',
+      'Opens when step 2 Part Purchase is submitted',
     );
     expect(
       stepCardLine(step({ sequenceNo: 1, status: 'Locked' }), log([]), null, NOW),

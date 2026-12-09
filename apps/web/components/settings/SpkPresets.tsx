@@ -16,7 +16,7 @@ import { Icon } from '../kit/Icon';
 import { Refusal } from '../kit/SidePanel';
 import { StatusPill } from '../kit/StatusPill';
 import { PageHead } from '../shell/AppShell';
-import { ModuleIcon } from '../spk/ModulePalette';
+import { ModuleIcon } from '../kit/ModuleIcon';
 import { RenamePresetDialog } from './RenamePresetDialog';
 
 const newKey = () =>

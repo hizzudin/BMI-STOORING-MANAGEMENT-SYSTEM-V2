@@ -22,6 +22,7 @@ const step: SpkDetailStep = {
   selfVerified: false,
   returnCount: 0,
   returned: false,
+  icon: null,
   allowedActions: ['assign'],
 };
 

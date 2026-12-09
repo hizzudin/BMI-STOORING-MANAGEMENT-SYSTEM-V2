@@ -1235,6 +1235,26 @@ textarea:focus-visible {
 .stepcard.locked {
   opacity: 0.7;
 }
+/* TASK-211 DEC-169, DEC-170: the step waiting for this user (the artboard's .stepcard.mine). */
+.stepcard.mine {
+  border: 2px solid var(--brand-red);
+  background: #fff;
+  animation: stepcard-mine-pulse 700ms ease-out 2;
+}
+@keyframes stepcard-mine-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(173 39 19 / 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgb(173 39 19 / 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stepcard.mine {
+    animation: none;
+  }
+}
 .stepcard .num {
   display: grid;
   place-items: center;

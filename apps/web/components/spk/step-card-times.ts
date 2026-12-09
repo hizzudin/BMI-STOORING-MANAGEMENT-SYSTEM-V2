@@ -92,8 +92,8 @@ export function stepCardLine(
     case 'Locked':
       if (step.sequenceNo === 1) return 'Opens when the SPK is approved';
       return previousName
-        ? `Opens when step ${step.sequenceNo} ${previousName} is submitted`
-        : `Opens when step ${step.sequenceNo} is submitted`;
+        ? `Opens when step ${step.sequenceNo - 1} ${previousName} is submitted`
+        : `Opens when step ${step.sequenceNo - 1} is submitted`;
     case 'Open': {
       const since = step.returned ? (log.returnedAt ?? step.openedAt) : step.openedAt;
       if (!since) return step.returned ? 'Returned · waiting to start' : 'Waiting to start';

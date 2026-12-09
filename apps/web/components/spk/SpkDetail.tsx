@@ -27,6 +27,7 @@ import {
   timeEventText,
 } from './spk-format';
 import { SpkRejected } from './SpkRejected';
+import { logOf } from './step-card-times';
 import { StepCard, StepTracker } from './StepTracker';
 import { CorrectStepTimeDialog } from './CorrectStepTimeDialog';
 
@@ -59,12 +60,15 @@ export function SpkDetail({
   steps: stepsApi,
   id,
   navigate,
+  now = new Date(),
 }: {
   api: SpksApi;
   /** TASK-204: the time correction of the System Admin (REQ-ENG-014); TASK-206 Assign (DEC-156). */
   steps?: Pick<StepsApi, 'correctTime'> & Partial<Pick<StepsApi, 'assignees' | 'assign'>>;
   id: number;
   navigate: (path: string) => void;
+  /** TASK-211: the clock the card lines compare their WIB day with; the browser's by default. */
+  now?: Date;
 }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -137,17 +141,6 @@ export function SpkDetail({
   // ui.md 7.4 SPKDetailVerify: while Pending_Verification the cards read who submitted or verified,
   // with no tracker and no Context card (TASK-205, DEC-154).
   const verifying = spk.status === 'Pending_Verification';
-  // Final review: the card reads the Return time and the submitter from the step's time log.
-  const logOf = (stepId: number) => {
-    const latest = (event: string) =>
-      timeEvents
-        .filter((row) => row.stepId === stepId && row.event === event)
-        .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
-    return {
-      returnedAt: latest('Return')?.at ?? null,
-      submittedBy: latest('Submit')?.actor?.name ?? null,
-    };
-  };
 
   return (
     <>
@@ -186,13 +179,15 @@ export function SpkDetail({
                 {steps.length > 0 && !verifying && <StepTracker steps={steps} />}
                 <div className="grid g2 spk-body">
                   <div>
-                    {steps.map((step) => (
+                    {steps.map((step, index) => (
                       <StepCard
                         key={step.id}
                         step={step}
                         spkId={spk.id}
                         variant={verifying ? 'verify' : 'detail'}
-                        log={logOf(step.id)}
+                        log={logOf(timeEvents, step.id)}
+                        previousName={index === 0 ? null : (steps[index - 1]?.name ?? null)}
+                        now={now}
                         {...(assignApi ? { onAssign: () => setAssigning(step.id) } : {})}
                       />
                     ))}

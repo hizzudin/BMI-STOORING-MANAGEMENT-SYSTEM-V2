@@ -11,7 +11,7 @@ import { useId, useState, type DragEvent } from 'react';
 import { roleLabel } from '../access/UsersRoles';
 import { Icon } from '../kit/Icon';
 import { StatusPill } from '../kit/StatusPill';
-import { ModuleIcon } from './ModulePalette';
+import { ModuleIcon } from '../kit/ModuleIcon';
 
 type Values = Record<string, StepValue>;
 

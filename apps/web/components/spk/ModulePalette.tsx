@@ -2,23 +2,11 @@
 
 import type { ComposerModule } from '@bmi/shared';
 import { useState } from 'react';
-import { Icon, isIconName } from '../kit/Icon';
+import { Icon } from '../kit/Icon';
+import { ModuleIcon } from '../kit/ModuleIcon';
 
 /** DataTransfer type a palette row carries while dragged onto the step list (REQ-REG-001). */
 export const MODULE_DRAG = 'application/x-bmi-module';
-
-/** DEC-159: the row's kit icon, or the generic grid when it has none the kit draws. */
-export function ModuleIcon({ icon }: { icon: string | null }) {
-  return isIconName(icon) ? (
-    <span className="circle-ic">
-      <Icon name={icon} />
-    </span>
-  ) : (
-    <span className="circle-ic" data-testid="module-icon-grid">
-      <Icon name="grid" />
-    </span>
-  );
-}
 
 /**
  * TASK-207 (REQ-REG-001, REQ-REG-002): the modules the palette offers, in the registry order the

@@ -27,7 +27,7 @@ test.describe('FLW-MEC-04 Return a step and submit it again', () => {
     await note.fill(NOTE);
     await page.getByRole('button', { name: 'Return to executor' }).click();
     await expect(page).toHaveURL(/\/spk\/\d+$/);
-    await expect(page.getByText('Returned', { exact: true })).toBeVisible();
+    await expect(page.locator('span.pill', { hasText: 'Returned' })).toBeVisible();
     await expect(
       page.getByText(/^Returned · waiting to start since \d{2}:\d{2}:\d{2}$/),
     ).toBeVisible();
@@ -58,6 +58,6 @@ test.describe('FLW-MEC-04 Return a step and submit it again', () => {
     await page.getByRole('button', { name: 'Start work' }).click();
     await page.getByRole('button', { name: 'Submit step again' }).click();
     await expect(page).toHaveURL(/\/spk\/\d+$/);
-    await expect(page.getByText(/^Submitted \d{2}:\d{2}:\d{2}$/)).toBeVisible();
+    await expect(page.getByText(/^Submitted by .+ \d{2}:\d{2}:\d{2}$/)).toBeVisible();
   });
 });

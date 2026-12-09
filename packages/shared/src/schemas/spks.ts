@@ -267,6 +267,8 @@ export const SpkDetailStepSchema = z.object({
   returnCount: z.number().int(),
   /** SM-STEP "Open, shown as Returned": Open or In_Progress in an attempt after a Return. */
   returned: z.boolean(),
+  /** DEC-170: assignment_modules.icon, the module's kit icon; null or unknown shows the grid. */
+  icon: z.string().nullable(),
   /** DEC-93, DEC-145: what the user may do on the step now. */
   allowedActions: z.array(z.enum(STEP_ACTIONS)),
 });
@@ -414,6 +416,8 @@ export const StepWorkspaceSchema = z.object({
     executorRoles: z.array(z.enum(ROLES)),
     assignee: PersonSchema.nullable(),
     tracksWorkTime: z.boolean(),
+    /** DEC-170: assignment_modules.icon of the step's module; null or unknown shows the grid. */
+    icon: z.string().nullable(),
     attemptNo: z.number().int(),
     /** The Open of attempt 1, or the Return of a later attempt. */
     attemptStart: z.string().nullable(),

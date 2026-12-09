@@ -2091,6 +2091,7 @@ export interface components {
                     selfVerified: boolean;
                     returnCount: number;
                     returned: boolean;
+                    icon: string | null;
                     allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime" | "verify" | "return" | "assign" | "release")[];
                 }[];
                 approvals: {
@@ -2373,6 +2374,7 @@ export interface components {
                 selfVerified: boolean;
                 returnCount: number;
                 returned: boolean;
+                icon: string | null;
                 allowedActions: ("submit" | "start" | "startEarlier" | "pause" | "resume" | "correctTime" | "verify" | "return" | "assign" | "release")[];
             };
         };
@@ -2404,6 +2406,7 @@ export interface components {
                         role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
                     } | null;
                     tracksWorkTime: boolean;
+                    icon: string | null;
                     attemptNo: number;
                     attemptStart: string | null;
                     startedAt: string | null;

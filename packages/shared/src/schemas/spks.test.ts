@@ -8,6 +8,8 @@ import {
   SpkRequestSchema,
   SpkUpdateRequestSchema,
   SpkSubmitRequestSchema,
+  SpkDetailStepSchema,
+  StepWorkspaceSchema,
   STEP_ACTIONS,
   StepDecisionResponseSchema,
   StepReturnRequestSchema,
@@ -210,6 +212,7 @@ describe('REQ-ENG-005 REQ-ENG-007 verify and return a step', () => {
       selfVerified: false,
       returnCount: 1,
       returned: true,
+      icon: null,
       allowedActions: [],
     };
     expect(
@@ -300,5 +303,69 @@ describe('REQ-ENG-004 DEC-163 the preset an SPK started from', () => {
     expect(
       SpkSubmitRequestSchema.parse({ ...draft, version: 1, presetId: null }).presetId,
     ).toBeNull();
+  });
+});
+
+describe('REQ-ENG-008 DEC-170 the module icon on the step responses', () => {
+  const detailStep = {
+    id: 1,
+    sequenceNo: 1,
+    name: 'Stock',
+    status: 'Open',
+    executorRoles: ['Warehouse_Manager'],
+    assignee: null,
+    openedAt: null,
+    submittedAt: null,
+    verifiedAt: null,
+    verifiedBy: null,
+    selfVerified: false,
+    returnCount: 0,
+    returned: false,
+    allowedActions: ['start'],
+    icon: null,
+  };
+  const workspace = {
+    spk: {
+      id: 9,
+      spkNumber: 'SPK-2611040139',
+      licensePlate: 'B 9012 KX',
+      title: 'PM 20.000 km',
+      status: 'In_Progress',
+    },
+    step: {
+      id: 1,
+      sequenceNo: 1,
+      stepCount: 1,
+      name: 'Stock',
+      status: 'Open',
+      executorRoles: ['Warehouse_Manager'],
+      assignee: null,
+      tracksWorkTime: true,
+      attemptNo: 1,
+      attemptStart: null,
+      startedAt: null,
+      startEntered: false,
+      paused: null,
+      verifierRole: 'Planner',
+      previous: null,
+      returned: null,
+      icon: null,
+    },
+    serverNow: '2026-11-04T01:00:00Z',
+    allowedActions: ['start'],
+  };
+
+  it('REQ-ENG-008 SpkDetailStepSchema carries the module icon, null when the row has none', () => {
+    expect(SpkDetailStepSchema.parse(detailStep).icon).toBeNull();
+    expect(SpkDetailStepSchema.parse({ ...detailStep, icon: 'wrench' }).icon).toBe('wrench');
+    expect(SpkDetailStepSchema.safeParse({ ...detailStep, icon: undefined }).success).toBe(false);
+  });
+
+  it('REQ-ENG-008 StepWorkspaceSchema.step carries the module icon', () => {
+    expect(StepWorkspaceSchema.parse(workspace).step.icon).toBeNull();
+    expect(
+      StepWorkspaceSchema.parse({ ...workspace, step: { ...workspace.step, icon: 'box' } }).step
+        .icon,
+    ).toBe('box');
   });
 });

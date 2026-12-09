@@ -137,7 +137,7 @@ Every control drawn in the canvas, with what it does, where it goes and the rule
 | [SPKDetail](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) | Raise change request (step executor) | [ChangeRequest](<../../Design Artifact/spk/ChangeRequest.html#ChangeRequest>) raised by the executor of the open step when they disagree with the SPK creator's assignment design; it puts the SPK in Pending Amendment and the SPK creator (Planner or System Admin) receives and decides the amendment (SM-SPK T8 to T10, FLW-MEC-05). Only the open step's executor raises it, never the SPK creator. Decided (DQ-07, 7.11) | REQ-CR-001, DQ-07, 7.11 |
 | [SPKDetail](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) | Cancel SPK | CancelSPK (Supervisor, GM, System Admin only) | FLW-APR-05 |
 | [SPKDetail](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) | Reverse issue | StockReversal (Warehouse Manager, System Admin) | FLW-WHM-02 |
-| [SPKDetail](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) | Open step | The step screen | NAV-1 |
+| [SPKDetail](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) | Open step | The step screen. The card of the step the user can open has the red outline and pulses twice when the SPK opens (DEC-169, DEC-170) | NAV-1 |
 | [SPKDetail](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) | View step (every step card without Open step) | The step screen, read only; [StepLocked](<../../Design Artifact/spk/StepLocked.html#StepLocked>) for a Locked step | DEC-154 |
 | [SPKDetail](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) | Assign / Reassign (on a step card: a Locked, Open or In\_Progress step, DEC-156) | Assign step dialog: pick an active user of the step's executor roles or the System Admin; Reassign also needs a reason; the user is notified, and the previous assignee on a reassign | FLW-PLN-09, DEC-156, \[New\] dialog |
 | [SPKDetail](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) | Correct time (System Admin, on a step's time line) | Correct step time dialog: event (one recorded event, by step, attempt and time; DEC-152), new time, reason → Save; writes step\_time\_corrections and the audit log. Shown with `step.correct_time` | REQ-ENG-014, DEC-152, \[New\] dialog |
@@ -157,7 +157,7 @@ Every control drawn in the canvas, with what it does, where it goes and the rule
 | [StepReturned](<../../Design Artifact/spk/StepReturned.html#StepReturned>) | Pause | C-21 | C-21 |
 | [StepReturned](<../../Design Artifact/spk/StepReturned.html#StepReturned>) | Internal team / External workshop | Switches the team as in Mechanic | REQ-MEC-003 |
 | [StepReturned](<../../Design Artifact/spk/StepReturned.html#StepReturned>) | Save draft | C-15 | C-15 |
-| [StepReturned](<../../Design Artifact/spk/StepReturned.html#StepReturned>) | Submit step again | C-18 | REQ-ENG-005 |
+| [StepReturned](<../../Design Artifact/spk/StepReturned.html#StepReturned>) | Submit step again | C-18. The returned step shows the Returned pill while Open; after Start it reads In progress (DEC-170) | REQ-ENG-005 |
 | [CancelSPK](<../../Design Artifact/spk/CancelSPK.html#CancelSPK>) | SPK document (PDF) | C-27 | C-27 |
 | [CancelSPK](<../../Design Artifact/spk/CancelSPK.html#CancelSPK>) | Cancel SPK | Needs the reason; reverses posted issues, returns Issued tyres to In Stock, notifies the creator and executors; SPKList Cancelled | REQ-SPK-008 |
 | [CancelSPK](<../../Design Artifact/spk/CancelSPK.html#CancelSPK>) | Keep the SPK | C-14 | C-14 |

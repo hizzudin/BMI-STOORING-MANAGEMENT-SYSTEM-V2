@@ -1,5 +1,5 @@
 import type { StepWorkspace } from '@bmi/shared';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StepsApi } from '../../lib/steps-api';
 import { StepPage } from './StepPage';
@@ -39,6 +39,7 @@ const workspace = (
     verifierRole: 'Planner',
     previous: { sequenceNo: 2, name: 'Part Purchase' },
     returned: null,
+    icon: 'wrench',
     ...change,
   },
   serverNow: NOW,
@@ -265,6 +266,12 @@ describe('TASK-205 StepLocked and StepReturned (DEC-154)', () => {
     ).toBeTruthy();
   });
 
+  it('REQ-ENG-008 DEC-170 the locked card carries the module icon', async () => {
+    await show(workspace({ status: 'Locked', attemptStart: null }, []));
+    const card = document.querySelector('.step-locked-card') as HTMLElement;
+    expect(within(card).getByTestId('module-icon').getAttribute('data-icon')).toBe('wrench');
+  });
+
   it('REQ-ENG-015 AC-ENG-005 a returned step shows StepReturned with the note, and Submit reads Submit step again', async () => {
     const returned = {
       by: { name: 'Sari', role: 'Planner' as const },
@@ -284,6 +291,34 @@ describe('TASK-205 StepLocked and StepReturned (DEC-154)', () => {
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Submit step again' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Submit step' })).toBeNull();
+  });
+
+  it('DEC-170 the Returned and Paused notes sit above the banner', async () => {
+    await show(
+      workspace(
+        {
+          status: 'In_Progress',
+          startedAt: minutesBefore(10),
+          attemptNo: 2,
+          returned: {
+            by: { name: 'Sari', role: 'Planner' as const },
+            at: '2026-11-03T08:02:44.000Z',
+            note: 'add a photo of the new pads fitted.',
+          },
+          paused: { at: minutesBefore(5), reason: 'Waiting_Parts', note: null },
+        },
+        ['resume'],
+      ),
+    );
+    const returnedNote = document.querySelector('.step-returned') as HTMLElement;
+    const pausedNote = document.querySelector('.step-paused') as HTMLElement;
+    const banner = screen.getByRole('heading', { name: 'Mechanic Action' });
+    const above = (note: HTMLElement) =>
+      Boolean(note.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(returnedNote).not.toBeNull();
+    expect(pausedNote).not.toBeNull();
+    expect(above(returnedNote)).toBe(true);
+    expect(above(pausedNote)).toBe(true);
   });
 });
 

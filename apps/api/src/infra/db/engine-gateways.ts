@@ -81,6 +81,7 @@ export class DrizzleStepGateway implements StepGateway {
         sequenceNo: spkAssignments.sequenceNo,
         module: spkAssignments.module,
         moduleName: assignmentModules.name,
+        moduleIcon: assignmentModules.icon,
         status: spkAssignments.status,
         executorRoles: spkAssignments.executorRoles,
         assignedTo: spkAssignments.assignedTo,

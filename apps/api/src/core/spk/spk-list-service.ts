@@ -304,6 +304,7 @@ function stepOf(
     returnCount: row.attemptNo - 1,
     // SM-STEP "Open, shown as Returned": not yet submitted in an attempt after a Return.
     returned: row.attemptNo > 1 && (row.status === 'Open' || row.status === 'In_Progress'),
+    icon: row.icon,
     allowedActions: allowedActions(policies, actor, item),
   };
 }

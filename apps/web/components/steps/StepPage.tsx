@@ -11,13 +11,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { newIdempotencyKey, stepsApi, type StepsApi } from '../../lib/steps-api';
 import { BusyButton, Button } from '../kit/Button';
 import { Icon } from '../kit/Icon';
+import { ModuleIcon } from '../kit/ModuleIcon';
 import { Refusal } from '../kit/SidePanel';
 import { StatusPill } from '../kit/StatusPill';
 import { PageHead } from '../shell/AppShell';
-import { personText, roleText, STEP_TONES, statusText } from '../spk/spk-format';
+import { personText, roleText } from '../spk/spk-format';
 import { PauseStepDialog } from './PauseStepDialog';
 import { ReleaseStepDialog } from './ReleaseStepDialog';
 import { StartEarlierPanel } from './StartEarlierPanel';
+import { StepBanner } from './StepBanner';
 
 const time = (iso: string) => formatTimeWib(new Date(iso));
 
@@ -98,8 +100,7 @@ export function StepPage({
   }
 
   const { spk, step, allowedActions } = workspace;
-  const crumb = `${spk.spkNumber} · ${spk.licensePlate} · Step ${step.sequenceNo} of ${step.stepCount}`;
-  if (step.status === 'Locked') return <StepLocked spkId={spkId} crumb={crumb} step={step} />;
+  if (step.status === 'Locked') return <StepLocked spk={spk} step={step} />;
   const can = (action: (typeof allowedActions)[number]) => allowedActions.includes(action);
   const executors = [...step.executorRoles.map(roleText), 'System Admin'];
   const readOnlyFor =
@@ -143,15 +144,22 @@ export function StepPage({
           </div>
         </div>
       )}
-      <PageHead
-        crumb={crumb}
-        title={step.name}
-        status={<StatusPill tone={STEP_TONES[step.status]}>{statusText(step.status)}</StatusPill>}
+      <StepBanner
+        spkNumber={spk.spkNumber}
+        licensePlate={spk.licensePlate}
+        sequenceNo={step.sequenceNo}
+        stepCount={step.stepCount}
+        moduleName={step.name}
+        status={step.status}
+        returned={step.returned !== null}
+        moduleIcon={step.icon}
+        hint={
+          <>
+            Executor: {executors.join(' or ')}
+            {step.tracksWorkTime && ' · the work time runs only between Start and Submit'}
+          </>
+        }
       />
-      <p className="muted subline">
-        Executor: {executors.join(' or ')}
-        {step.tracksWorkTime && ' · the work time runs only between Start and Submit'}
-      </p>
       {readOnlyFor && <p className="muted">Assigned to {personText(readOnlyFor)}. Read only.</p>}
       {step.tracksWorkTime && step.status === 'Open' && step.attemptStart && (
         <p className="small muted">Waiting to start since {time(step.attemptStart)}</p>
@@ -245,30 +253,28 @@ export function StepPage({
  * StepLocked (DEC-154): what the step waits for, the lock note, and who executes and verifies it.
  * The module's "Work to do" waits for its module task.
  */
-function StepLocked({
-  spkId,
-  crumb,
-  step,
-}: {
-  spkId: number;
-  crumb: string;
-  step: StepWorkspace['step'];
-}) {
+function StepLocked({ spk, step }: { spk: StepWorkspace['spk']; step: StepWorkspace['step'] }) {
   const waits = step.previous ? `step ${step.previous.sequenceNo} ${step.previous.name}` : null;
   return (
     <>
-      <PageHead
-        crumb={crumb}
-        title={step.name}
-        status={<StatusPill tone="neutral">Locked</StatusPill>}
+      <StepBanner
+        spkNumber={spk.spkNumber}
+        licensePlate={spk.licensePlate}
+        sequenceNo={step.sequenceNo}
+        stepCount={step.stepCount}
+        moduleName={step.name}
+        status={step.status}
+        returned={false}
+        moduleIcon={step.icon}
         actions={
-          <a className="btn btn-secondary" href={`/spk/${spkId}`}>
+          <a className="btn btn-secondary" href={`/spk/${spk.id}`}>
             Back to SPK
           </a>
         }
       />
       <div className="stepcard locked step-locked-card">
         <span className="num">{step.sequenceNo}</span>
+        <ModuleIcon icon={step.icon} />
         <div className="grow">
           <b>{step.name}</b>
           <div className="small muted">

@@ -16,7 +16,8 @@
 
 - No migration, no §3/§9 change, no new route or permission. The only API change is `icon: string | null` on the two responses, from the existing `assignment_modules` join; `pnpm gen:client` follows. No second API field and no `started_at` fallback.
 - Display status: **Returned only** when `status === 'Open' && returned`; otherwise `statusText(status)` (a paused or restarted In Progress step reads "In progress"). The Returned pill is the danger tone; the banner and the cards share the one rule.
-- Phase lines, exactly: "Waiting to start since HH:MM:SS"; "In progress" (no Start/Resume event, no time); "Working since HH:MM:SS"; "Paused HH:MM:SS · <reason>"; "Submitted by <name> HH:MM:SS" (else the assignee, then "Submitted HH:MM:SS"); "Verified by <name> HH:MM:SS"; "Self-verified by <name> HH:MM:SS"; "Returned · waiting to start since HH:MM:SS"; "Opens when step n <module> is submitted"; step 1 "Opens when the SPK is approved". WIB `HH:MM:SS`; a `YYYY-MM-DD ` prefix only when the WIB day differs from `serverNow` (workspace) or the browser clock (SPK detail). No durations on the cards (TASK-212 and the Step time report own them).
+- Phase lines, exactly: "Waiting to start since HH:MM:SS"; "In progress" (no Start/Resume event, no time); "Working since HH:MM:SS"; "Paused HH:MM:SS · <reason>"; "Submitted by <name> HH:MM:SS" (else the assignee, then "Submitted HH:MM:SS"); "Verified by <name> HH:MM:SS"; "Self-verified by <name> HH:MM:SS"; "Returned · waiting to start since HH:MM:SS"; "Opens when step n <module> is submitted"; step 1 "Opens when the SPK is approved". WIB `HH:MM:SS`; a `YYYY-MM-DD ` prefix only when the WIB day differs from the browser clock on SPKDetail (the `now` prop pins it in tests; the workspace `serverNow` is not read by the cards). No durations on the cards (TASK-212 and the Step time report own them).
+- `StepCard` adds `previousName` and the test seam `now`; `StepCardLog` has `returnedAt`, `submittedBy`, `workingSince`, `pausedAt`, `pauseReason` and one shared `EMPTY_STEP_CARD_LOG`.
 - The last Start/Resume/Pause/Submit/Return is by **attempt, then id**; its effective corrected `at` is shown; a corrected `at` never reorders.
 - `.stepcard.mine` = a brand-red 2px border and the twice pulse, off under `prefers-reduced-motion`; it appears only when an execute action is listed (never a role check, DEC-93). DESIGN.md records the alarm-red banner icon and the petrol card icon (DEC-96).
 - `ModuleIcon` at `components/kit/ModuleIcon.tsx` with `tone` `info` (cards) / `danger` (banner); a null or unknown name (`isIconName`) shows `grid`.
@@ -61,7 +62,7 @@
 
 **Interfaces (Produces):** `ModuleIcon({ icon, tone = 'info' })`; `StepBanner({ spkNumber, licensePlate, sequenceNo, stepCount, moduleName, status, returned, moduleIcon, hint?, actions? })` with the display status and the banner icon.
 
-- [ ] Step 1: tests — `REQ-ENG-008 StepBanner shows the four facts, the display status, the module icon, the hint and Back to SPK on Locked`; `DEC-170 the Returned and Paused notes stay above the banner`; `DEC-170 a null or unknown icon shows the generic grid`; `DEC-170 the locked card carries the module icon` (in `step-page.test.tsx`).
+- [ ] Step 1: tests — `REQ-ENG-008 StepBanner shows the four facts, the display status, the module icon, the hint and Back to SPK on Locked`; `DEC-170 the Returned and Paused notes stay above the banner` (also their order against the banner with `compareDocumentPosition`); `DEC-170 a null or unknown icon shows the generic grid`; `DEC-170 the locked card carries the module icon` (in `step-page.test.tsx`).
 - [ ] Step 2: `pnpm --filter @bmi/web test step-banner step-page` → FAIL. Step 3: implement (no artboard CSS copied; kit classes only). Step 4: PASS.
 - [ ] Step 5: commit `feat(web): step banner and kit module icon [TASK-211, REQ-ENG-008, DEC-169, DEC-170]`.
 
@@ -69,9 +70,9 @@
 
 **Files:** modify `apps/web/components/spk/StepTracker.tsx`, `apps/web/components/spk/SpkDetail.tsx`, `apps/web/app/globals.css` (`.stepcard.mine` and its pulse), `apps/web/components/spk/spk-detail.test.tsx`, `apps/web/components/spk/assign-step-dialog.test.tsx` and `apps/web/components/steps/step-page.test.tsx` (fixtures gain `icon`), `apps/web/e2e/steps-flw-mec-04.spec.ts` and `apps/web/e2e/steps-flw-pln-05.spec.ts` (the two card-line expectations: "Submitted by …" and "Verified by …").
 
-**Interfaces:** `StepCard` gains `previousName`; `SpkDetail` builds the log by attempt/id, passes `previousName`, and the card uses the icon and `.mine`; the Verify variant keeps its line, no tracker/context/outline, and `View step`.
+**Interfaces:** `StepCard` gains `previousName` and the `now` test seam; `SpkDetail` builds the log by attempt/id, passes `previousName` and `now`, and the card uses the icon and `.mine`; the Verify variant keeps its line, no tracker/context/outline, and keeps `View step`.
 
-- [ ] Step 1: tests — every phase line and the Verify variant; the module icon; `.mine` only with an execute action; the correction-order case; the WIB cross-midnight date; the two updated E2E expectations (a ruling: the card line is covered by the component RED, the full E2E run in Task 5 is the regression; no new FLW).
+- [ ] Step 1: tests — every phase line and the Verify variant; the module icon; `.mine` only with an execute action and absent on the verifier, assign-only and Verify cards; the Verify variant's three `View step` links; a returned-then-restarted step ("Working since", never Returned); the tracker's Returned label; the correction-order case; the WIB cross-midnight date; the two updated E2E expectations (a ruling: the card line is covered by the component RED, the full E2E run in Task 5 is the regression; no new FLW).
 - [ ] Step 2: `pnpm --filter @bmi/web test spk-detail step-page` → FAIL. Step 3: implement the card, the log wiring and the CSS. Step 4: GREEN; no mocked-API test replaces the E2E.
 - [ ] Step 5: commit `feat(web): step cards with phase times on the SPK detail [TASK-211, REQ-SPK-011, NFR-14, DEC-169, DEC-170]`.
 
@@ -80,7 +81,7 @@
 **Files:** modify `apps/api/src/infra/db/trial/trial-seed.ts`, `apps/api/src/infra/db/e2e-database-cli.ts` (add the `icon` column and values: trial Stock `box`, Part Purchase `cart`, Mechanic Action `wrench`, Dummy null; e2e Stock `box`, Mechanic `wrench`, codeless and Dummy null; a Document row, when one is added, uses `documents`, not the kit-less `doc`); no migration.
 
 - [ ] Step 1: seed the icons (no migration); the `trial-seed.test.ts` Dummy row stays `icon: null`.
-- [ ] Step 2: build shared/API/web, start the E2E stack (`E2E_SERVER_START_MS=300000`, `workers: 1`) and run `spk-list.spec.ts`, `steps-flw-pln-05.spec.ts`, `steps-flw-mec-04.spec.ts`, `steps-flw-mec-07.spec.ts`, `steps-flw-pln-09.spec.ts` → PASS (the regression of SPKDetail, SPKDetailVerify, StepLocked and StepReturned; no new FLW).
+- [ ] Step 2: build shared/API/web, start the E2E stack (`E2E_SERVER_START_MS=300000`, `workers: 1`) and run `spk-list.spec.ts`, `steps-flw-pln-05.spec.ts`, `steps-flw-mec-04.spec.ts`, `steps-flw-mec-07.spec.ts`, `steps-flw-pln-09.spec.ts`, `approvals-flw-apr-01.spec.ts` → PASS (the regression of SPKDetail, SPKDetailVerify, StepLocked and StepReturned; no new FLW). The **whole E2E suite runs before the PR** (final review C1).
 - [ ] Step 3: commit `feat(seed): module icons in the trial and e2e data [TASK-211, REQ-ENG-008, REQ-SPK-011]`.
 
 ### Task 6: Gates, final review, QA, evidence and specs

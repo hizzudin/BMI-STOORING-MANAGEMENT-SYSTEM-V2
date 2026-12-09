@@ -154,7 +154,7 @@ export const normalDocumentFixture: SpkDocument = {
     ),
     step(
       3,
-      'Mobilisasi',
+      'Transport',
       'Verified',
       { parts: null, services: null, stooring: '250000', document: null, total: '250000' },
       {

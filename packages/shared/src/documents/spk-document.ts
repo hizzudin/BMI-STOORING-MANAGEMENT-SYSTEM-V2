@@ -55,9 +55,11 @@ const selfMark = (cap: DocumentCap): string => {
 const cap = (value: DocumentCap | null, empty: string): string => {
   if (value === null) {
     // M5: one dash only; the old body printed three bare dashes below the signature area.
-    return `<div class="spk-cap spk-cap-empty"><div class="spk-cap-h"><b>—</b><span>${e(empty)}</span></div><div class="spk-cap-sig" role="img" aria-label="Signature area"></div></div>`;
+    return `<div class="spk-cap spk-cap-empty"><div class="spk-cap-h"><span class="spk-cap-logo" aria-hidden="true">BMI</span><b>—</b></div><div class="spk-cap-sub">${e(empty)}</div><div class="spk-cap-sig" role="img" aria-label="Signature area"></div></div>`;
   }
-  return `<div class="spk-cap"><div class="spk-cap-h"><b>${e(value.action)}</b><span>${e(value.context)}</span></div><div class="spk-cap-sig" role="img" aria-label="Signature area"></div><div class="spk-cap-b"><b>${e(value.name)}</b><div>${e(value.role === null ? '—' : human(value.role))} · NIP ${e(value.nip ?? '—')}</div><div>${dateTime(value.at)}</div>${selfMark(value)}</div></div>`;
+  // QA drift fixed: the artboard keeps the decorative BMI mark and the action alone in the black
+  // bar and the context on the line under it, so a 40-character context never wraps inside the bar.
+  return `<div class="spk-cap"><div class="spk-cap-h"><span class="spk-cap-logo" aria-hidden="true">BMI</span><b>${e(value.action)}</b></div><div class="spk-cap-sub">${e(value.context)}</div><div class="spk-cap-sig" role="img" aria-label="Signature area"></div><div class="spk-cap-b"><b>${e(value.name)}</b><div>${e(value.role === null ? '—' : human(value.role))} · NIP ${e(value.nip ?? '—')}</div><div>${dateTime(value.at)}</div>${selfMark(value)}</div></div>`;
 };
 
 const rowsOf = (step: DocumentStep): string => {
@@ -255,7 +257,10 @@ export const SPK_DOCUMENT_CSS = `
 .spk-file { color: #333; }
 .spk-file span { color: #555; }
 .spk-cap { border: 2px solid #111; min-height: 72px; display: flex; flex-direction: column; background: #fff; }
-.spk-cap-h { background: #111; color: #fff; display: flex; justify-content: space-between; gap: 4px; padding: 1px 3px; font-size: 6.5px; font-weight: 800; letter-spacing: .03em; }
+.spk-cap-h { background: #111; color: #fff; padding: 1px 3px; font-size: 6.5px; font-weight: 800; letter-spacing: .03em; text-align: center; white-space: nowrap; position: relative; }
+.spk-cap-logo { position: absolute; left: 3px; top: 1px; font-size: 4.5px; font-weight: 800; letter-spacing: .02em; border: 1px solid #fff; padding: 0 1px; line-height: 1.2; }
+.spk-cap-empty .spk-cap-logo { border-color: #111; color: #111; }
+.spk-cap-sub { padding: 1px 3px 0; font-size: 6px; font-weight: 700; border-bottom: 1px solid #111; }
 .spk-cap-sig { flex: 1; min-height: 20px; border-bottom: 1px solid #111; }
 .spk-cap-b { padding: 2px 3px 3px; font-size: 6.5px; }
 .spk-cap-b b { font-size: 7.5px; }

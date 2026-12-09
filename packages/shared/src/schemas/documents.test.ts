@@ -70,6 +70,18 @@ describe('TASK-212 the frozen SPK document model (REQ-SPKD-002, REQ-SPKD-003, DE
     expect(html(draft)).not.toContain('FINAL — COMPLETED ON');
   });
 
+  it('REQ-SPKD-003 the cap action bar and its context are separate lines, as on the artboard', () => {
+    const doc = html();
+    expect(doc).toContain(
+      '<div class="spk-cap-h"><span class="spk-cap-logo" aria-hidden="true">BMI</span><b>APPROVED</b></div><div class="spk-cap-sub">Creation · SPK-2612080001</div>',
+    );
+    expect(doc).toContain(
+      '<div class="spk-cap-h"><span class="spk-cap-logo" aria-hidden="true">BMI</span><b>EXECUTED</b></div><div class="spk-cap-sub">Step 1 · SPK-2612080001</div>',
+    );
+    expect(doc).toContain('.spk-cap-h {');
+    expect(SPK_DOCUMENT_CSS).toContain('.spk-cap-sub {');
+  });
+
   it('REQ-SPKD-003 the cap prints name, role, NIP and WIB time in that order after the empty signature area', () => {
     const doc = html();
     expect(doc).toContain('aria-label="Signature area"');

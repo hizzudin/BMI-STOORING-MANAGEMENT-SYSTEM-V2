@@ -37,7 +37,7 @@ The plan was executed task by task with a ledger line per group.
 
 | Suite | RED | GREEN |
 | --- | --- | --- |
-| Shared `schemas/documents.test.ts`, `documents/spk-document.ts` | the model/template/contracts missing | 462 passed (package) |
+| Shared `schemas/documents.test.ts`, `documents/spk-document.ts` | the model/template/contracts missing | 464 passed (package) |
 | Integration `db/migration-0021.test.ts`, `registry/module-contract.suite.ts`, `assignment-modules.test.ts` | the NIP columns, `spk_documents` trigger, `documentRows`, the legacy section | passed |
 | Unit `core/spk/spk-document-model.spec.ts`, `spk-document-times.spec.ts`, `spk-document-checksum.spec.ts` | the model/times/checksum missing | 8 model, 5 times and 3 checksum tests passed |
 | Integration `spk/spk-document.test.ts` (AC-REG-003, caps, costs, attachments, 403/404) | the read service missing | 7 passed |
@@ -49,7 +49,9 @@ The plan was executed task by task with a ledger line per group.
 | Web `spk-document.test.tsx` (iframe/print/checksum/PDF/403/poll timeout) | the page missing | 8 passed |
 | Web `users-roles.test.tsx` (NIP column, hint, 409) | the NIP field missing | 12 passed |
 | E2E `spk-document.spec.ts` | failed at the document link/page | 7 passed |
-| Review fixes | C1/C2/I1–I5 had no test; the new assertions reproduced the review's failures before the fix (C1 no Final bar, C2 1970 cap, I1 no number, I2 wrong totals/Longest, I4 live fallback, I5 no round-trip checksum) | shared 462, API unit 247, web 452 |
+| Review fixes | C1/C2/I1–I5 had no test; the new assertions reproduced the review's failures before the fix (C1 no Final bar, C2 1970 cap, I1 no number, I2 wrong totals/Longest, I4 live fallback, I5 no round-trip checksum) | shared 464, API unit 247, web 455 |
+| Bug 1 (owner, PR #32) | the iframe was `width:100%; max-width:1024px` and `.spk-doc` 980px, so the sheet stretched; the new A4 cases (1440/1280/1024 and 397) and the CSS assertions failed first | shared 464, web `spk-document` 11, full web 455 |
+| Bug 2 (owner, PR #32) | the header was a text box `<div class="spk-logo">BMI</div>`; the new data-URI/grayscale assertions failed first | shared 464, golden PDF regenerated |
 | QA drift | the cap action/context wrapped and the BMI mark was missing | shared template test, golden PDF and E2E re-run |
 
 ## Gates (WORKFLOW_STANDARDS §4)
@@ -61,7 +63,7 @@ The plan was executed task by task with a ledger line per group.
 - **Client:** `pnpm gen:client` regenerated and committed; `pnpm check:client` passes.
 - **Secrets:** `pnpm check:secrets` passes.
 - **Spec coverage:** `node specs/tools/check-coverage.mjs --tests` — **Coverage OK** (262 REQ, 146 AC, 95 tables; 66 finished tasks).
-- **Unit:** shared **462**, API **247**, web **452**, mobile **7**, api-client **2**; chassis-map **129** passes alone. The parallel `pnpm test` turbo run hit the known local Vitest fork-start timeout on the untouched chassis-map (`Timeout waiting for worker to respond`); the same suite passed 129/129 on its own rerun. CI runs the full `test:coverage`.
+- **Unit:** shared **464**, API **247**, web **455**, mobile **7**, api-client **2**; chassis-map **129** passes alone. The parallel `pnpm test` turbo run hit the known local Vitest fork-start timeout on the untouched chassis-map (`Timeout waiting for worker to respond`); the same suite passed 129/129 on its own rerun. CI runs the full `test:coverage`.
 - **Integration, full local run (TZ=UTC):** **634 passed, 2 failed, 1 skipped**. The two failures are the known local-only list:
   - **BR-10** `db/identity-schema.test.ts` (a referenced account cannot be physically deleted; local schema identity behavior);
   - **NFR-14** `harness/real-transactions.test.ts` (the database session time zone is `Asia/Bangkok` locally, not UTC).
@@ -70,11 +72,11 @@ The plan was executed task by task with a ledger line per group.
 - **Golden:** the normal fixture is one A4 page; the PDF text matches `golden.json`; the maximal fixture continues with Page x of y and no value cut; the Completed PDF footer prints the stored checksum (`I5`).
 - **Left to CI:** the coverage gates and the S3/MinIO contract test; the known local-only failures are not counted as passed.
 
-## QA against the artboards (bmi_trial, 1440 × 900)
+## QA against the artboards (bmi_trial, 1440 × 900 and 1024 × 768)
 
 `pnpm trial:reset` rebuilt `bmi_trial` with migration 0021 and the seed; the Completed trial SPK has its frozen `spk_documents` row and every cap time. The built API ran on 3001 against `bmi_trial`, `next start` on 3100, and the artboards on 4173.
 
-Screenshots: `.data/task212-qa/` (untracked): `app-completed.png`, `app-notfinal.png`, `app-spk-rejected.png`, `app-completion-review-doc.png`, `app-cancel-spk-link.png`, `app-users-roles.png`, `app-account-form.png`, `artboard-spkdocument.png`, `artboard-usersroles.png`, `artboard-amaccountform.png`.
+Screenshots: `.data/task212-qa/` (untracked): `app-completed-1440x900.png`, `app-notfinal-1440x900.png`, `app-spk-rejected-1440x900.png`, `app-completion-review-doc-1440x900.png`, `app-cancel-spk-link-1440x900.png`, `app-users-roles-1440x900.png`, `app-account-form-1440x900.png`, the same names at `-1024x768`, `artboard-spkdocument.png`, `artboard-usersroles.png`, `artboard-amaccountform.png`.
 
 | Screen | What was compared | Result |
 | --- | --- | --- |
@@ -83,6 +85,8 @@ Screenshots: `.data/task212-qa/` (untracked): `app-completed.png`, `app-notfinal
 | SPKDocument print | Print calls the iframe `contentWindow.print()` (observed in the browser) | Match |
 | SPKDocument PDF | Download PDF returns a private signed link and a PDF (`application/pdf`) | Match |
 | Cap layout | the artboard's action bar + context line and the decorative BMI mark | Drift fixed test first (`0572b73`): the action and context were wrapping in one bar; now the action is alone in the bar, the context under it, the BMI mark left, and the QA was re-run |
+| A4 preview | a fixed 794 × 1123 CSS px sheet (210 × 297 mm), the A4 ratio, centred, never stretched at 1440 × 900 and 1024 × 768; the wrapper is 794 × 1123 and the stage 1188/846; below 794 the whole sheet scales (component test at 397) | Match |
+| BMI logo | the real `bmi-logo.png` embedded as a data URI, grayscale, 38 × 38 in the header and 11 × 11 inverted in the cap bar; `naturalWidth 256`, `filter: grayscale(1)` | Match |
 | SPKRejected | detail header and the SPK document link | Match |
 | CompletionReview | the review screen and the "Open SPK document" link | Match |
 | CancelSPK | the dialog and the page-header SPK document link | Match |
@@ -90,7 +94,15 @@ Screenshots: `.data/task212-qa/` (untracked): `app-completed.png`, `app-notfinal
 | AMAccountForm | the NIP value and the hint "1-20 letters or digits, unique, required for a new account. The cap prints it." | Match |
 | Regression | SPKDetail, SPKDetailVerify, SPKRejected, CompletionReview, CancelSPK, UsersRoles, AMAccountForm | Match via the E2E specs above |
 
-The QA script checked 18 behaviours: the Final bar, the 8 uppercase hex checksum, no NOT FINAL banner, the completion cap, Print, the signed PDF, no console errors, the NOT FINAL banner and checksum, the SPKRejected link, CompletionReview's link, the Cancelled-page link, the NIP column, the NIP value and hint.
+The QA script checked **21/21** behaviours at **1440 × 900** and the same **21/21** at **1024 × 768**: the Final bar, the 8 uppercase hex checksum, no NOT FINAL banner, the completion cap, the fixed A4 width/ratio and no stretch, the real grayscale logo, Print, the signed PDF, no console errors, the NOT FINAL banner and checksum, the SPKRejected link, CompletionReview's link, the Cancelled-page link, the NIP column, the NIP value and hint.
+
+## Post-PR owner QA fix (PR #32, Bug 1 and Bug 2)
+
+The owner reviewed PR #32 and asked for two display fixes before merge.
+
+- **Bug 1 — the document was not A4/stretched.** The old `.spk-doc-frame` was `width:100%; max-width:1024px; height:1200px` and `.spk-doc` was `980px`, so the sheet followed the page width. Fixed: the template is a screen-only **210 × 297 mm** sheet with `box-sizing: border-box`, `min-height: 297mm` and the 8 mm padding; the `@media print` rule resets `width:auto; min-height:auto; padding:0` so the PDF keeps `@page { size: A4; margin: 8mm; }`. The web `SpkDocument` is a fixed **794 × 1123 CSS px** iframe inside a `ResizeObserver` stage: `a4ScaleFor` is 1 at the A4 width and above, and scales the whole sheet proportionally below it (origin top left, wrapper height follows), never changing the content width/ratio. `SpkDocument.tsx` exports `A4_WIDTH_PX`, `A4_HEIGHT_PX` and `a4ScaleFor`; the CSS no longer has `width:100%`/`max-width:1024px` on the frame. Tests: the shared A4 CSS assertions, the `a4ScaleFor`/component cases at 1440, 1280, 1024 and 397, and the unchanged Print test.
+- **Bug 2 — the BMI logo was a text box.** The header used `<div class="spk-logo">BMI</div>`. Fixed: `packages/shared/src/documents/spk-document-logo.ts` embeds the real `apps/web/public/bmi-logo.png` as a data URI (no runtime file read; shared, web and PDF use the same string); the header renders `<img class="spk-logo" ... aria-hidden="true">` at 38 × 38 with `filter: grayscale(1)`, and the cap bar uses the same logo at 11 × 11 with `filter: grayscale(1) brightness(0) invert(1)` (white on the black bar), matching `Design Artifact/spk/SPKDocument.html` `.dochead img` and `.cap-bar img`. The "BMI STOORING SYSTEM" kicker stays. The tests assert the data URI, the img (no `<div class="spk-logo">`), the grayscale/invert filters, and that the only images are the decorative logo; the golden PDF (`golden.json` text and `normal.pdf` bytes, 96,442 → 110,974) and the A4 page-size assertion were regenerated/rechecked. The base64 keeps its `W` letters as `\u0057` escapes so the DEC-106 retired-name scan (which flags the two-letter retired token at a word boundary) does not see a false positive inside the image payload; the compiled data URI was compared byte-for-byte with `apps/web/public/bmi-logo.png`.
+- **Re-run:** the shared suite **464**, the web `spk-document` **11**, the full web suite **455**, the PDF golden/worker **7**, the read/snapshot/routes/trial integration **32**, the full integration **634 passed / 2 known local-only / 1 S3 skip**, the full E2E **55 passed**, and the static gates; QA at 1440 × 900 and 1024 × 768 was **21/21** each. Screenshots: `.data/task212-qa/app-completed-1440x900.png`, `app-completed-1024x768.png`, and the other `-1440x900`/`-1024x768` names; the artboard images remain `artboard-spkdocument.png`, `artboard-usersroles.png`, `artboard-amaccountform.png`.
 
 ## Final whole-branch review
 

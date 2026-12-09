@@ -29,7 +29,7 @@ const moduleRow: StoredModuleRow = {
   },
   executorRoles: ['Mechanic'],
   scopeRules: {},
-  completionSection: {},
+  completionSection: { rows: [] },
   costKind: 'None',
   tracksWorkTime: true,
   isActive: true,

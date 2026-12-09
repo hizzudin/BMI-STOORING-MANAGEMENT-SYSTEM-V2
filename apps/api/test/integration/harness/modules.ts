@@ -68,7 +68,7 @@ export function codelessRow(code: string, name: string, roles: Role[] = ['Mechan
     creationSchema: null,
     executorRoles: roles,
     scopeRules: {},
-    completionSection: {},
+    completionSection: { rows: [] },
     costKind: 'None',
     tracksWorkTime: true,
     isActive: true,

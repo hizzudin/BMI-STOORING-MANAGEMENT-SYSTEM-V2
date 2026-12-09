@@ -45,7 +45,7 @@ const moduleRow = (code: string, change: Partial<ModuleRow> = {}): StoredModuleR
   creationSchema: null,
   executorRoles: ['Mechanic', 'Field_Coordinator'],
   scopeRules: {},
-  completionSection: {},
+  completionSection: { rows: [] },
   costKind: 'None',
   tracksWorkTime: true,
   isActive: true,

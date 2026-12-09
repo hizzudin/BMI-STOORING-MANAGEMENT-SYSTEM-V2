@@ -39,7 +39,22 @@ export class DrizzleAccountGateway implements AccountGateway {
     return row !== undefined;
   }
 
-  async create(account: { name: string; email: string; passwordHash: string }): Promise<number> {
+  async nipTaken(nip: string, exceptId?: number): Promise<boolean> {
+    const [row] = await this.tx
+      .select({ id: users.id })
+      .from(users)
+      .where(
+        and(
+          eq(users.nip, nip),
+          isNull(users.deletedAt),
+          exceptId === undefined ? undefined : ne(users.id, exceptId),
+        ),
+      )
+      .limit(1);
+    return row !== undefined;
+  }
+
+  async create(account: { name: string; nip: string; email: string; passwordHash: string }): Promise<number> {
     const [row] = await this.tx
       .insert(users)
       .values({ ...account, mustChangePassword: true })
@@ -48,7 +63,7 @@ export class DrizzleAccountGateway implements AccountGateway {
     return row.id;
   }
 
-  async rename(id: number, account: { name: string; email: string }): Promise<void> {
+  async rename(id: number, account: { name: string; nip: string; email: string }): Promise<void> {
     await this.tx
       .update(users)
       .set({ ...account, updatedAt: sql`now()` })
@@ -100,6 +115,7 @@ export class DrizzleAccountGateway implements AccountGateway {
       .select({
         id: users.id,
         name: users.name,
+        nip: users.nip,
         email: users.email,
         role: userRoles.role,
         isActive: users.isActive,

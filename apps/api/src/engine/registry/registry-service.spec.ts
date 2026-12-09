@@ -30,7 +30,7 @@ const row = (code: string, change: Partial<StoredModuleRow> = {}): StoredModuleR
   creationSchema: null,
   executorRoles: ['Mechanic'],
   scopeRules: {},
-  completionSection: {},
+  completionSection: { rows: [] },
   costKind: 'None',
   tracksWorkTime: true,
   isActive: true,

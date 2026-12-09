@@ -13,7 +13,7 @@ const BASE: ModuleRow = {
   creationSchema: null,
   executorRoles: ['Mechanic'],
   scopeRules: {},
-  completionSection: {},
+  completionSection: { rows: [] },
   costKind: 'None',
   tracksWorkTime: true,
   isActive: true,

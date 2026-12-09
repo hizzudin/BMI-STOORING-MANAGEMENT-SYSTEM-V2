@@ -15,4 +15,10 @@ export interface CompletionEffects {
   markPurchasedPartsAsIssued(spkId: number, at: Date): Promise<void>;
   /** TASK-702: the invoice draft and its lines (TX-19, REQ-BIL-002). */
   billCompletedSpk(spkId: number, at: Date): Promise<void>;
+  /**
+   * TASK-212 (DEC-172 [B2]): the frozen `spk_documents` row, after `billCompletedSpk` and still in
+   * TX-13. It builds the model from the same transaction's rows and the module catalog; a throw rolls
+   * the whole completion back.
+   */
+  freezeSpkDocument(spkId: number, at: Date): Promise<void>;
 }

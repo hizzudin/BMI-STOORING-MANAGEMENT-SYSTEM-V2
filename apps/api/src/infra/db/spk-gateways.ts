@@ -33,6 +33,7 @@ import {
 } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { ConcurrentUpdateError } from '../../ports/errors.js';
+import type { ModuleCatalog } from '../../ports/registry.js';
 import {
   NumberingConfigError,
   type DocumentNumberGateway,
@@ -78,7 +79,7 @@ import {
   vehicles,
 } from './schema/index.js';
 import { NoCancelStepsYet } from './spk-cancel-steps.js';
-import { NoCompletionEffectsYet } from './completion-effects.js';
+import { DrizzleCompletionEffects } from './completion-effects.js';
 import { insertOpenEvents, readStepEvents, readStepTimeFacts } from './step-time-events.js';
 import type { DbTransaction } from './unit-of-work.js';
 
@@ -699,7 +700,7 @@ export class DrizzleSpkStepGateway implements SpkStepGateway {
   }
 }
 
-export const spkGateways = (tx: DbTransaction): SpkGateways => ({
+export const spkGateways = (tx: DbTransaction, catalog?: ModuleCatalog): SpkGateways => ({
   tx: tx as unknown as SpkGateways['tx'],
   spks: new DrizzleSpkGateway(tx),
   numbers: new DrizzleDocumentNumbers(tx),
@@ -711,6 +712,6 @@ export const spkGateways = (tx: DbTransaction): SpkGateways => ({
   steps: new DrizzleSpkStepGateway(tx),
   modules: new DrizzleRegistryGateway(tx),
   presets: new DrizzleSpkPresetGateway(tx),
-  completionEffects: new NoCompletionEffectsYet(),
+  completionEffects: new DrizzleCompletionEffects(tx, catalog),
   document: new DrizzleSpkDocumentSource(tx),
 });

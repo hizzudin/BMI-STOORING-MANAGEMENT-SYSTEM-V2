@@ -28,6 +28,7 @@ import type {
 } from '../../ports/approvals.js';
 import type { SpkDetailRow } from '../../ports/spks.js';
 import { DrizzleSpkGateway, spkGateways, toSpkRow, UNKNOWN_PERSON } from './spk-gateways.js';
+import type { ModuleCatalog } from '../../ports/registry.js';
 import {
   assignmentModules,
   spkApprovals,
@@ -299,7 +300,7 @@ export class DrizzleApprovalGateway implements ApprovalGateway {
   }
 }
 
-export const approvalGateways = (tx: DbTransaction): ApprovalGateways => ({
-  ...spkGateways(tx),
+export const approvalGateways = (tx: DbTransaction, catalog?: ModuleCatalog): ApprovalGateways => ({
+  ...spkGateways(tx, catalog),
   approvals: new DrizzleApprovalGateway(tx),
 });

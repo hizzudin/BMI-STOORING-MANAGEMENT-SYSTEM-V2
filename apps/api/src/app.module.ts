@@ -360,9 +360,13 @@ const authHttpConfig = (): AuthHttpConfig => ({
     },
     {
       provide: ApprovalService,
-      inject: [PG_POOL, CLOCK, FileService],
-      useFactory: (pool: pg.Pool, clock: ClockPort, files: FileService) =>
-        new ApprovalService(new DrizzleUnitOfWork(pool, approvalGateways), clock, files),
+      inject: [PG_POOL, CLOCK, FileService, MODULE_CATALOG],
+      useFactory: (pool: pg.Pool, clock: ClockPort, files: FileService, catalog: ModuleCatalog) =>
+        new ApprovalService(
+          new DrizzleUnitOfWork(pool, (tx) => approvalGateways(tx, catalog)),
+          clock,
+          files,
+        ),
     },
     {
       provide: StepService,

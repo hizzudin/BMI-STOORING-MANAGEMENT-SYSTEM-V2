@@ -95,6 +95,7 @@ const ORDER = [
   'releaseIssuedTyres',
   'markPurchasedPartsAsIssued',
   'billCompletedSpk',
+  'freezeSpkDocument',
 ] as const;
 
 function service(change: { throwAt?: string } = {}) {

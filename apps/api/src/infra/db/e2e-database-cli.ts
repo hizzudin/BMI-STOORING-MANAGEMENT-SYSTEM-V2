@@ -12,6 +12,8 @@ import { runMigrations } from './migrate.js';
  */
 interface Account {
   name: string;
+  /** DEC-172: the cap identity the SPK document prints; every e2e account gets one. */
+  nip: string;
   email: string;
   password: string;
   role: string;
@@ -53,9 +55,10 @@ try {
   const hasher = new ScryptPasswordHasher();
   for (const account of accounts) {
     const { rows } = await client.query<{ id: string }>(
-      `INSERT INTO users (name, email, password_hash, must_change_password) VALUES ($1, $2, $3, $4) RETURNING id`,
+      `INSERT INTO users (name, nip, email, password_hash, must_change_password) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
       [
         account.name,
+        account.nip,
         account.email,
         await hasher.hash(account.password),
         account.mustChangePassword,

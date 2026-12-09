@@ -1586,6 +1586,7 @@ export interface components {
             accounts: {
                 id: number;
                 name: string;
+                nip: string | null;
                 email: string;
                 role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
                 /** @enum {string} */
@@ -1599,6 +1600,7 @@ export interface components {
             account: {
                 id: number;
                 name: string;
+                nip: string | null;
                 email: string;
                 role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
                 /** @enum {string} */
@@ -1610,6 +1612,7 @@ export interface components {
         };
         AccountRequest: {
             name: string;
+            nip: string;
             /** Format: email */
             email: string;
             /** @enum {string} */
@@ -1619,6 +1622,7 @@ export interface components {
             account: {
                 id: number;
                 name: string;
+                nip: string | null;
                 email: string;
                 role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
                 /** @enum {string} */
@@ -1629,6 +1633,7 @@ export interface components {
         };
         AccountUpdateRequest: {
             name: string;
+            nip: string;
             /** Format: email */
             email: string;
             /** @enum {string} */

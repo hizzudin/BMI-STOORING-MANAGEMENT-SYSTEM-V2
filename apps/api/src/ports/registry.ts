@@ -1,4 +1,4 @@
-import type { ModuleRow, PermissionCode } from '@bmi/shared';
+import type { CompletionRow, ModuleRow, PermissionCode } from '@bmi/shared';
 import type { Actor } from '../core/iam/actions.js';
 import type { AuditGateway } from './accounts.js';
 import type { IdempotencyGateway } from './idempotency.js';
@@ -26,6 +26,19 @@ export interface VerifyContext extends SubmitContext {
   note: string | null;
 }
 
+/** What a module's document hooks receive (DEC-172 [B1], REQ-REG-006). */
+export interface DocumentContext {
+  spkId: number;
+  stepId: number;
+  sequenceNo: number;
+  /** The frozen step options; the module parses them with its own schema (DEC-149). */
+  stepConfig: unknown;
+  now: Date;
+}
+
+/** A module's document rows, bound to one transaction: `documentRowsOf(code)(tx, ctx)`. */
+export type DocumentRowsHook = (tx: TxHandle, ctx: DocumentContext) => Promise<CompletionRow[]>;
+
 /** A module's refusal of a submit: 400 for the input, 409 for a state another action changed. */
 export interface ModuleRefusal {
   status: 400 | 409;
@@ -52,6 +65,11 @@ export interface ModuleCatalog {
   /** The union over every registered module, sorted, each once. */
   executeCapabilities(): readonly PermissionCode[];
   hooksOf(code: string): BoundHooksFactory | null;
+  /**
+   * DEC-172 [B1]: the module's document rows hook, bound to a transaction; null when the module
+   * declares none or is not in code. `core/spk` calls it per step in the SPK document.
+   */
+  documentRowsOf(code: string): DocumentRowsHook | null;
   isImplemented(code: string): boolean;
 }
 

@@ -27,7 +27,10 @@ const row = (code: string, change: Partial<ModuleRow> = {}): ModuleRow => ({
   ...change,
 });
 
-const contract = (code: string, change: Partial<ModuleContract> = {}): ModuleContract => ({
+const contract = <G = void>(
+  code: string,
+  change: Partial<ModuleContract<G>> = {},
+): ModuleContract<G> => ({
   code,
   executeCapability: 'mechanic.execute',
   row: row(code),
@@ -50,7 +53,7 @@ describe('TASK-203 module contract (REQ-REG-006, DEC-148, DEC-149)', () => {
     const calls: string[] = [];
     const registered = defineModule<{ log: string[] }>({
       contract: {
-        ...contract('Hooked'),
+        ...contract<{ log: string[] }>('Hooked'),
         validateSubmit: (_c, gateways) => {
           gateways.log.push('validate');
           return Promise.resolve({ status: 409, sentence: 'Taken.' });
@@ -95,6 +98,34 @@ describe('TASK-203 module contract (REQ-REG-006, DEC-148, DEC-149)', () => {
     expect(catalog.isImplemented('Mechanic_Action')).toBe(false);
     expect(catalog.hooksOf('Mechanic_Action')).toBeNull();
     expect(catalog.hooksOf('Dummy')).not.toBeNull();
+  });
+
+  it('REQ-REG-006 module contract: documentRowsOf returns the bound hook, null without one', async () => {
+    const withRows = defineModule<{ suffix: string }>({
+      contract: {
+        ...contract<{ suffix: string }>('Rows'),
+        documentRows: (ctx, gateways) =>
+          Promise.resolve([{ label: `Step ${ctx.sequenceNo}`, value: gateways.suffix }]),
+      },
+      gateways: () => ({ suffix: 'done' }),
+    });
+    const catalog = new ModuleCatalogService([
+      withRows,
+      defineModule({ contract: contract('Plain'), gateways: () => undefined }),
+    ]);
+    const hook = catalog.documentRowsOf('Rows');
+    expect(hook).not.toBeNull();
+    expect(
+      await (hook as NonNullable<typeof hook>)(tx, {
+        spkId: 1,
+        stepId: 2,
+        sequenceNo: 3,
+        stepConfig: {},
+        now: new Date('2026-11-28T01:00:00Z'),
+      }),
+    ).toEqual([{ label: 'Step 3', value: 'done' }]);
+    expect(catalog.documentRowsOf('Plain')).toBeNull();
+    expect(catalog.documentRowsOf('Missing')).toBeNull();
   });
 
   it('REQ-REG-006 module contract: executeCapabilities is the sorted union without repeats', () => {

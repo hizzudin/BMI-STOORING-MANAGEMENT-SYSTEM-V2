@@ -39,6 +39,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   const accounts: E2eAccount[] = [
     {
       key: 'planner',
+      nip: 'PLN001',
       name: 'Planner E2E',
       email: 'planner@e2e.test',
       password: password(),
@@ -47,6 +48,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     },
     {
       key: 'firstSignIn',
+      nip: 'MCH002',
       name: 'New Mechanic',
       email: 'new.mechanic@e2e.test',
       password: password(),
@@ -55,6 +57,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     },
     {
       key: 'locked',
+      nip: 'FC002',
       name: 'Field Coordinator E2E',
       email: 'korlap@e2e.test',
       password: password(),
@@ -63,6 +66,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     },
     {
       key: 'accessManager',
+      nip: 'AM002',
       name: 'Access Manager E2E',
       email: 'access.manager@e2e.test',
       password: password(),
@@ -71,6 +75,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     },
     {
       key: 'systemAdmin',
+      nip: 'SA002',
       name: 'Yusuf E2E',
       email: 'yusuf@e2e.test',
       password: password(),
@@ -79,6 +84,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     },
     {
       key: 'driver',
+      nip: 'DRV002',
       name: 'Rina E2E',
       email: 'rina@e2e.test',
       password: password(),
@@ -87,6 +93,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     },
     {
       key: 'accounting',
+      nip: 'ACC002',
       name: 'Accounting E2E',
       email: 'accounting@e2e.test',
       password: password(),
@@ -95,6 +102,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     },
     {
       key: 'supervisor',
+      nip: 'SPV002',
       name: 'Budi E2E',
       email: 'budi@e2e.test',
       password: password(),
@@ -104,6 +112,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     {
       // TASK-204: the executor of the FLW-MEC-07 step.
       key: 'mechanic',
+      nip: 'MCH003',
       name: 'Agus E2E',
       email: 'agus@e2e.test',
       password: password(),
@@ -113,6 +122,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     {
       // TASK-206: the second Mechanic of FLW-PLN-09, who takes over Agus's step.
       key: 'secondMechanic',
+      nip: 'MCH004',
       name: 'Dedi E2E',
       email: 'dedi@e2e.test',
       password: password(),

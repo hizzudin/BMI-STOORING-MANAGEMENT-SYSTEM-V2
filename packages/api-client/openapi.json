@@ -3663,6 +3663,12 @@
                 "name": {
                   "type": "string"
                 },
+                "nip": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "email": {
                   "type": "string"
                 },
@@ -3719,6 +3725,7 @@
               "required": [
                 "id",
                 "name",
+                "nip",
                 "email",
                 "role",
                 "status",
@@ -3759,6 +3766,12 @@
               "name": {
                 "type": "string"
               },
+              "nip": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "email": {
                 "type": "string"
               },
@@ -3815,6 +3828,7 @@
             "required": [
               "id",
               "name",
+              "nip",
               "email",
               "role",
               "status",
@@ -3841,6 +3855,12 @@
             "minLength": 1,
             "maxLength": 100
           },
+          "nip": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20,
+            "pattern": "^[A-Za-z0-9]+$"
+          },
           "email": {
             "type": "string",
             "maxLength": 150,
@@ -3864,6 +3884,7 @@
         },
         "required": [
           "name",
+          "nip",
           "email",
           "role"
         ],
@@ -3882,6 +3903,12 @@
               },
               "name": {
                 "type": "string"
+              },
+              "nip": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "email": {
                 "type": "string"
@@ -3939,6 +3966,7 @@
             "required": [
               "id",
               "name",
+              "nip",
               "email",
               "role",
               "status",
@@ -3960,6 +3988,12 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100
+          },
+          "nip": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20,
+            "pattern": "^[A-Za-z0-9]+$"
           },
           "email": {
             "type": "string",
@@ -3985,6 +4019,7 @@
         },
         "required": [
           "name",
+          "nip",
           "email",
           "role"
         ],

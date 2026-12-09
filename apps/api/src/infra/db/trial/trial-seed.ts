@@ -27,17 +27,18 @@ export class TrialAlreadySeededError extends Error {
   }
 }
 
-const PEOPLE: readonly { role: Role; name: string }[] = [
-  { role: 'System_Admin', name: 'Yusuf' },
-  { role: 'Planner', name: 'Sari' },
-  { role: 'Supervisor', name: 'Budi S.' },
-  { role: 'GM', name: 'Hendra' },
-  { role: 'Access_Manager', name: 'Rina' },
-  { role: 'Mechanic', name: 'Joko' },
-  { role: 'Warehouse_Manager', name: 'Andi' },
-  { role: 'Field_Coordinator', name: 'Agus' },
-  { role: 'Driver', name: 'Dedi' },
-  { role: 'Accounting', name: 'Wulan' },
+// DEC-172: the cap identity of every account; the trial shows a filled NIP in the SPK document.
+const PEOPLE: readonly { role: Role; name: string; nip: string }[] = [
+  { role: 'System_Admin', name: 'Yusuf', nip: 'SA001' },
+  { role: 'Planner', name: 'Sari', nip: 'PLN001' },
+  { role: 'Supervisor', name: 'Budi S.', nip: 'SPV001' },
+  { role: 'GM', name: 'Hendra', nip: 'GM001' },
+  { role: 'Access_Manager', name: 'Rina', nip: 'AM001' },
+  { role: 'Mechanic', name: 'Joko', nip: 'MCH001' },
+  { role: 'Warehouse_Manager', name: 'Andi', nip: 'WH001' },
+  { role: 'Field_Coordinator', name: 'Agus', nip: 'FC001' },
+  { role: 'Driver', name: 'Dedi', nip: 'DRV001' },
+  { role: 'Accounting', name: 'Wulan', nip: 'ACC001' },
 ];
 
 const emailOf = (role: Role) => `${role.toLowerCase().replaceAll('_', '-')}@trial.test`;
@@ -179,7 +180,7 @@ export async function seedTrial(
       const { rows } = await db.query<{ id: string }>(
         `INSERT INTO users (name, email, password_hash, must_change_password)
          VALUES ($1, $2, $3, false) RETURNING id`,
-        [account.name, account.email, await hasher.hash(account.password)],
+        [account.name, account.nip, account.email, await hasher.hash(account.password)],
       );
       const id = rows[0]?.id ?? '';
       ids.set(person.role, id);

@@ -55,6 +55,22 @@ runModuleContractSuite({
   fixtures: { Checked_Module: { stepConfig: { ready: true } } },
 });
 
+// DEC-172 [B1]: a module that fills its completion section brings the rows through the contract,
+// with no engine change; AC-REG-003 asserts them in the SPK document (Task 3).
+const rowsModule = testModule(
+  'Rows_Module',
+  {
+    documentRows: () => Promise.resolve([{ label: 'Measured value', value: '12 mm' }]),
+  },
+  { completionSection: { rows: [{ label: 'Measured value', value: '12 mm' }] } },
+);
+
+runModuleContractSuite({
+  label: 'TASK-212 module contract suite with a non-empty completion section (REQ-REG-006)',
+  modules: [rowsModule],
+  insertRow: () => true,
+});
+
 describe('TASK-203 contract suite fixtures (REQ-REG-006, merge review 3)', () => {
   it('REQ-REG-006 a module with a validateSubmit and no fixture fails loudly', () => {
     expect(() => fixtureOf(checked)).toThrow(

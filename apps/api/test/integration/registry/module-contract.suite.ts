@@ -9,6 +9,8 @@ import {
 } from '@bmi/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { RegisteredModule } from '../../../src/engine/module-contract.js';
+import { ModuleCatalogService } from '../../../src/engine/registry/module-catalog.js';
+import type { TxHandle } from '../../../src/ports/registry.js';
 import { testPool } from '../harness/database.js';
 import { FakeClock } from '../harness/fake-clock.js';
 import {
@@ -132,6 +134,27 @@ export function runModuleContractSuite({
         const { onVerify } = module.contract;
         expect(onVerify === undefined || typeof onVerify === 'function').toBe(true);
         expect(typeof module.bind({} as never).verify).toBe('function');
+      });
+
+      // DEC-172 [B1]: a module's completion rows come through the catalog, bound to a transaction
+      // and without any engine change.
+      it(`REQ-REG-006 ${code} documentRows is a function or absent; the catalog returns its rows`, async () => {
+        const catalog = new ModuleCatalogService(modules);
+        const hook = catalog.documentRowsOf(code);
+        if (!module.contract.documentRows) {
+          expect(hook).toBeNull();
+          return;
+        }
+        expect(hook).not.toBeNull();
+        const rows = await (hook as NonNullable<typeof hook>)({} as TxHandle, {
+          spkId: 1,
+          stepId: 2,
+          sequenceNo: 1,
+          stepConfig: {},
+          now: new Date('2026-11-28T01:00:00Z'),
+        });
+        expect(Array.isArray(rows)).toBe(true);
+        expect(rows.length).toBeGreaterThan(0);
       });
 
       it(`REQ-REG-006 ${code} every executor role holds its execute capability ${executeCapability}`, () => {

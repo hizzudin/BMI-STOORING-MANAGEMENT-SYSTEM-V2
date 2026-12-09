@@ -51,6 +51,7 @@ CREATE TYPE ai_provider_t     AS ENUM ('OpenAI','Anthropic');
 ```sql
 CREATE TABLE users (                          -- SD
   name VARCHAR(100) NOT NULL,
+  nip VARCHAR(20),                            -- alphanumeric 1-20, unique; required for a new account (DEC-171)
   email VARCHAR(150) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   is_active BOOLEAN NOT NULL DEFAULT true,
@@ -58,6 +59,7 @@ CREATE TABLE users (                          -- SD
   must_change_password BOOLEAN NOT NULL DEFAULT true,   -- REQ-IAM-009
   locked_until TIMESTAMP                      -- 5 failed sign-ins lock 15 minutes [A]
 );
+CREATE UNIQUE INDEX uq_users_nip ON users (nip) WHERE nip IS NOT NULL AND deleted_at IS NULL;   -- DEC-171
 CREATE TABLE auth_sessions (                  -- one signed-in device (NFR-05, DEC-114)
   user_id BIGINT NOT NULL REFERENCES users(id),
   client VARCHAR(10) NOT NULL CHECK (client IN ('web','mobile')),
@@ -572,6 +574,17 @@ CREATE TABLE spk_approvals (           -- AO, feeds the approval block
   CHECK (action NOT IN ('Approve','Reject') OR approver_role IN ('Supervisor','GM','System_Admin','Planner')),   -- Planner only while planner approval is on (REQ-IAM-008), service layer
   CHECK (action <> 'Reject' OR note IS NOT NULL)
 );
+CREATE TABLE spk_documents (           -- AO, the frozen SPK document (DEC-171)
+  spk_id BIGINT NOT NULL UNIQUE REFERENCES spks(id),   -- one document per SPK
+  snapshot JSONB NOT NULL,             -- the document data frozen at completion
+  template_version INT NOT NULL,       -- the approved document template version
+  checksum CHAR(64) NOT NULL,          -- SHA-256 of the canonical snapshot; 8 hex in the footer
+  frozen_at TIMESTAMP NOT NULL,
+  pdf_key VARCHAR(300),                -- the completed PDF in object storage
+  pdf_sha256 CHAR(64),                 -- SHA-256 of the stored PDF
+  pdf_written_at TIMESTAMP
+);
+-- AO: a trigger refuses UPDATE of the snapshot and checksum and every DELETE; the worker sets the PDF columns once.
 ALTER TABLE spks ADD FOREIGN KEY (source_assignment_id) REFERENCES spk_assignments(id);
 CREATE TABLE spk_check_items (         -- Part Check lines (DEC-88): requested by the SPK creator, or added by the executor
   assignment_id BIGINT NOT NULL REFERENCES spk_assignments(id),

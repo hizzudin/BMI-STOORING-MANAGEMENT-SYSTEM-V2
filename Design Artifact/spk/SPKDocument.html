@@ -6,14 +6,476 @@
 <title>SPK document · BMI Stooring System</title>
 <link rel="stylesheet" href="../_kit/bmi.css">
 <script src="../_kit/kit.js"></script>
+<style>
+/* TASK-212 design proposal (concise, one A4 page): a black-and-white SPK document.
+   The creation approver cap is above the step rows; every step has an EXECUTED and a VERIFIED
+   cap column on the right; the cost, execution-time and placement sections follow; the completion
+   approver cap is at the very bottom. No signature images; one document checksum in the footer. */
+.docpage{max-width:980px;min-height:1360px;margin:0 auto;background:#fff;border:1px solid #111;padding:20px 22px;color:#111;
+  font-size:9.5px;line-height:1.35;display:flex;flex-direction:column;position:relative}
+.docpage + .docpage{margin-top:18px}
+.dochead{display:flex;gap:10px;align-items:center;border-bottom:2px solid #111;padding-bottom:6px}
+.dochead img{width:40px;filter:grayscale(1)}
+.dochead .ht{flex:1;min-width:0}
+.dochead .ht .top{font-size:7.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.dochead .ht b{display:block;font-size:14px;line-height:1.15;letter-spacing:.04em;margin-top:1px}
+.dochead .ht .no{font-size:11px;font-weight:700;margin-top:1px}
+.dochead .hm{text-align:right;font-size:9px;font-weight:700;line-height:1.5;white-space:nowrap}
+.dochead .hm small{display:block;font-size:7.5px;font-weight:600;color:#333}
+.notfinal{border:2px dashed #111;padding:3px 8px;font-weight:800;letter-spacing:.14em;text-align:center;margin:5px 0;font-size:8.5px}
+.finalmark{border:2px solid #111;padding:3px 8px;font-weight:800;letter-spacing:.14em;text-align:center;margin:5px 0;font-size:8.5px;background:#111;color:#fff}
+.docsum{padding:4px 0 5px;border-bottom:1px solid #111}
+.docsum .title{font-size:11.5px;font-weight:800;line-height:1.2}
+.docsum .meta{font-size:8px;color:#222;margin-top:1px}
+.docsum .meta b{font-weight:700}
+.docsum .desc{font-size:8px;margin-top:2px;padding-top:2px;border-top:1px solid #ddd}
+.docrow{display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:start}
+.docrow > .docmain{border-right:1px solid #111;padding:5px 10px 5px 0;min-width:0}
+.docrow > .caps{padding:5px 0 5px 9px}
+.caphead{font-size:6.5px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;border-bottom:1px solid #111;padding-bottom:1px;margin-bottom:3px}
+.caprail{display:grid;grid-template-columns:1fr 1fr;gap:3px;align-items:start}
+.cap{border:2px solid #111;min-height:104px;display:flex;flex-direction:column;background:#fff}
+.cap.wide{grid-column:1 / -1;min-height:70px}
+.cap.empty{border-style:dashed}
+.cap-bar{display:flex;align-items:center;gap:3px;background:#111;color:#fff;padding:1px 4px}
+.cap-bar img{width:11px;height:11px;filter:grayscale(1) brightness(0) invert(1)}
+.cap-bar span{font-size:6px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;line-height:1.1}
+.cap-sub{font-size:5px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #111;padding:1px 4px;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap-body{padding:2px 4px;flex:1;min-width:0;display:flex;flex-direction:column}
+.cap-body::before{content:"";display:block;height:30px;border-bottom:1px solid #999;margin-bottom:2px}
+.cap.wide .cap-body::before{height:18px}
+.cap-name{font-size:7.2px;font-weight:800;line-height:1.1;word-break:break-word;order:1}
+.cap-role{font-size:5.8px;color:#333;line-height:1.15;order:2}
+.cap-nip{font-size:6.2px;font-weight:700;margin-top:0;order:3}
+.cap-time{font-size:5.8px;margin-top:0;white-space:nowrap;order:4}
+.cap-empty{font-size:6px;font-weight:700;padding:4px;color:#222}
+.sect{border-bottom:1px solid #ddd;padding:4px 0}
+.sect:last-child{border-bottom:0}
+.sect h2{font-size:8.5px;margin:0 0 2px;text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid #111;padding-bottom:1px}
+.step{display:grid;grid-template-columns:18px minmax(0,1fr);gap:4px;padding:3px 0;border-bottom:1px solid #ddd}
+.step:last-child{border-bottom:0}
+.step .n{font-weight:800;font-size:11px;line-height:1.1}
+.step .nm{font-weight:800;font-size:9px}
+.tag{display:inline-block;border:1px solid #111;padding:0 3px;font-size:6.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-left:3px}
+.tag.dark{background:#111;color:#fff}
+.sline{font-size:7.2px;color:#222;margin-top:0;line-height:1.3}
+.sline b{font-weight:700}
+table.doc{width:100%;border-collapse:collapse;font-size:7px;margin:1px 0}
+table.doc th,table.doc td{border:1px solid #999;padding:1px 3px;text-align:left;vertical-align:top}
+table.doc th{background:#eee;font-size:6px;text-transform:uppercase;letter-spacing:.03em}
+table.doc td.r,table.doc th.r{text-align:right;white-space:nowrap}
+table.doc tr.total td{border-top:1.5px solid #111;font-weight:700}
+table.doc td.mark{font-weight:800}
+.marker{display:inline-block;border:1px solid #111;padding:0 2px;font-size:5.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-left:2px}
+.tline{font-size:7px;color:#111;margin:1px 0 0}
+.legend{font-size:6.5px;color:#333;margin-top:0}
+.docfoot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #111;margin-top:auto;padding-top:3px;font-size:6.5px;color:#333}
+.pagebreak{max-width:980px;margin:10px auto;text-align:center;font-size:8px;font-weight:700;letter-spacing:.14em;color:#555;border-top:1px dashed #999;padding-top:4px}
+.mapwrap{display:grid;grid-template-columns:105px minmax(0,1fr);gap:6px;align-items:center}
+svg.docmap{width:100%;height:auto;display:block}
+@media print{
+  body{background:#fff}
+  .rail,.kit,.head,.vlabel,.pagebreak,.no-print{display:none!important}
+  .stage{margin:0;max-width:none}
+  .screen{box-shadow:none;border-radius:0;padding:0}
+  .docpage{border:0;max-width:none;min-height:0;margin:0;padding:8mm 9mm;break-after:page}
+  .docpage + .docpage{margin-top:0}
+}
+</style>
 </head>
-<body data-nav="spk" data-roles="Planner:print|Supervisor:print|GM:print|System Admin:print" data-root="../">
+<body data-nav="spk" data-roles="Planner:print|Mechanic:print|Warehouse Manager:print|Supervisor:print|GM:print|System Admin:print|Field Coordinator:print" data-root="../">
 <main class="stage">
-<div class="screen"><div class="head"><div class="crumb">SPK-2611040131</div><h1>SPK document</h1><span class="grow"></span><button class="btn " data-act="print" type="button" onclick="window.print()"><i data-i="print"></i>Print</button><button class="btn pri" data-act="print" type="button" onclick="window.print()"><i data-i="download"></i>Download PDF</button></div><section class="variant" id="SPKDocument" data-label="SPK document with execution time, stooring and the approval block"><div class="paper"><div style="display:flex;gap:14px;align-items:center"><img src="../_kit/bmi-logo.png" alt="BMI"><div><b style="font-size:16px">SURAT PERINTAH KERJA SPK-2611040131</b><br>B 7710 TR · Clutch replacement · Corrective · Report reference: RB-2611030143</div></div>
-        <table style="margin-top:14px"><thead><tr><th>#</th><th>Step</th><th>Executor</th><th>Start</th><th>Submit</th><th>Verified by</th></tr></thead><tbody>
-        <tr><td>1</td><td>Stock</td><td>Andi</td><td>08:02:11</td><td>08:30:40</td><td>Sari</td></tr><tr><td>2</td><td>Mechanic Action</td><td>Joko</td><td>09:10:00</td><td>14:10:05</td><td>Sari</td></tr></tbody></table>
-        <p>Stooring Bekasi Rp 250.000 · Parts Rp 2.180.000 · Services Rp 650.000</p>
-        <table><tbody><tr><td style="height:70px;width:50%">Approved (creation): Supervisor Budi S.<br>2026-10-30 09:12:00</td><td>Approved (completion): GM Hendra<br>2026-10-31 16:02:33</td></tr></tbody></table></div></section></div>
+<div class="screen"><div class="head"><div class="crumb">Surat Perintah Kerja / SPK-2611040147</div><h1>SPK document</h1><span class="grow"></span><button class="btn" data-act="print" type="button" onclick="window.print()"><i data-i="print"></i>Print</button><button class="btn pri" data-act="print" type="button" onclick="window.print()"><i data-i="download"></i>Download PDF</button></div>
+
+<!-- ============================== NOT FINAL ============================== -->
+<section class="variant" id="SPKDocument" data-label="Not final (In Progress): one A4 page; creation cap above the steps; two cap columns per step; completion cap at the very bottom">
+<div class="docpage" id="notfinal-page">
+  <div class="dochead">
+    <img src="../_kit/bmi-logo.png" alt="BMI">
+    <div class="ht"><div class="top">BMI Stooring System</div><b>SURAT PERINTAH KERJA</b><div class="no">SPK-2611040147</div></div>
+    <div class="hm">NOT FINAL<small>In Progress · Page 1 of 1</small></div>
+  </div>
+  <div class="notfinal">NOT FINAL — FINAL ONLY AFTER THE SPK IS COMPLETED</div>
+
+  <div class="docrow">
+    <div class="docmain">
+      <div class="docsum">
+        <div class="title">PM 20.000 km + brake repair</div>
+        <div class="meta"><b>PM</b> · High · Breakdown Report · Report RB-2611030143</div>
+        <div class="meta">Created by Planner Sari · NIP 10001 · 2026-10-30 07:45:00 · Creation approved by Supervisor Budi S. · NIP 10010 · 2026-10-30 09:12:00</div>
+        <div class="meta">B 9012 KX · Tractor Head</div>
+        <div class="desc">PM 20.000 km; brake adjustment; clutch slip on the incline. Transport to the Bekasi stooring area for the brake work. Report reference: RB-2611030143.</div>
+      </div>
+    </div>
+    <aside class="caps">
+      <div class="caphead">Creation approval (above the step rows)</div>
+      <div class="caprail">
+        <div class="cap wide">
+          <div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Approved</span></div>
+          <div class="cap-sub">Creation · SPK-2611040147</div>
+          <div class="cap-body"><div class="cap-name">Supervisor Budi S.</div><div class="cap-nip">NIP 10010</div><div class="cap-role">Supervisor</div><div class="cap-time">2026-10-30 09:12:00 WIB</div></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="docrow">
+    <div class="docmain">
+      <div class="step"><div class="n">1</div><div>
+        <div class="nm">Stock <span class="tag dark">Verified</span></div>
+        <div class="sline">Opened 2026-10-30 08:00:00 · Started 08:02:11 · Submitted 08:30:40 · Verified 09:10:00</div>
+        <div class="sline">Paused 08:20:00–08:25:00 · Waiting for parts (5 min) · Returns 0</div>
+        <div class="sline"><b>Parts:</b> oil filter 1, engine oil 15W-40 18 L — Rp 958.000 · <b>Files:</b> stock-before.jpg (Photo, Andi, 08:12:10)</div>
+      </div></div>
+    </div>
+    <aside class="caps">
+      <div class="caphead">Step caps (executor | verifier)</div>
+      <div class="caprail">
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Executed</span></div><div class="cap-sub">Step 1 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Warehouse Manager Andi</div><div class="cap-nip">NIP 10020</div><div class="cap-role">Warehouse Manager</div><div class="cap-time">2026-10-30 08:30:40 WIB</div></div></div>
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Verified</span></div><div class="cap-sub">Step 1 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Planner Sari</div><div class="cap-nip">NIP 10001</div><div class="cap-role">Planner</div><div class="cap-time">2026-10-30 09:10:00 WIB</div></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="docrow">
+    <div class="docmain">
+      <div class="step"><div class="n">2</div><div>
+        <div class="nm">Part Purchase <span class="tag dark">Verified</span></div>
+        <div class="sline">Opened 2026-10-30 08:30:40 · Started 08:35:00 · Submitted 09:00:00 · Verified 09:10:00</div>
+        <div class="sline">Returned once (08:55:00, missing receipt) · restarted 08:56:00 · Returns 1</div>
+        <div class="sline"><b>Parts:</b> brake hose 1 — Rp 145.000 · <b>Files:</b> receipt-brake-hose.pdf (Invoice, Rina, 08:55:00)</div>
+      </div></div>
+    </div>
+    <aside class="caps">
+      <div class="caprail">
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Executed</span></div><div class="cap-sub">Step 2 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Field Coordinator Rina</div><div class="cap-nip">NIP 10021</div><div class="cap-role">Field Coordinator</div><div class="cap-time">2026-10-30 09:00:00 WIB</div></div></div>
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Verified</span></div><div class="cap-sub">Step 2 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Planner Sari</div><div class="cap-nip">NIP 10001</div><div class="cap-role">Planner</div><div class="cap-time">2026-10-30 09:10:00 WIB</div></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="docrow">
+    <div class="docmain">
+      <div class="step"><div class="n">3</div><div>
+        <div class="nm">Mobilisasi <span class="tag dark">Verified</span></div>
+        <div class="sline">Opened 2026-10-30 09:10:00 · Started 09:15:00 · Submitted 10:00:00 · Verified 10:05:00</div>
+        <div class="sline">Paused 09:30:00–09:45:00 · Waiting for vehicle (15 min) · Returns 0</div>
+        <div class="sline"><b>Stooring:</b> Bekasi — Rp 250.000 (location trail not printed) · <b>Files:</b> arrival.jpg (Photo, Joko, 09:55:00)</div>
+      </div></div>
+    </div>
+    <aside class="caps">
+      <div class="caprail">
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Executed</span></div><div class="cap-sub">Step 3 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Mechanic Joko</div><div class="cap-nip">NIP 10030</div><div class="cap-role">Mechanic</div><div class="cap-time">2026-10-30 10:00:00 WIB</div></div></div>
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Verified</span></div><div class="cap-sub">Step 3 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Planner Sari</div><div class="cap-nip">NIP 10001</div><div class="cap-role">Planner</div><div class="cap-time">2026-10-30 10:05:00 WIB</div></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="docrow">
+    <div class="docmain">
+      <div class="step"><div class="n">4</div><div>
+        <div class="nm">Mechanic Action <span class="tag dark">Verified</span></div>
+        <div class="sline">Opened 2026-10-30 10:05:00 · Started 10:10:00 (entered) · Submitted 2026-10-30 14:10:05 · Verified 2026-10-31 08:21:05</div>
+        <div class="sline">Paused 12:00:00–13:00:00 · Break or shift ended (60 min) · Returns 0</div>
+        <div class="sline"><b>Services:</b> PM 20.000 km, brake adjustment — Rp 770.000 · <b>Files:</b> repair-1.jpg, service-invoice.pdf (Photo, Invoice, Joko, 13:40/14:00)</div>
+      </div></div>
+    </div>
+    <aside class="caps">
+      <div class="caprail">
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Executed</span></div><div class="cap-sub">Step 4 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Mechanic Joko</div><div class="cap-nip">NIP 10030</div><div class="cap-role">Mechanic</div><div class="cap-time">2026-10-30 14:10:05 WIB</div></div></div>
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Verified</span></div><div class="cap-sub">Step 4 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Planner Sari</div><div class="cap-nip">NIP 10001</div><div class="cap-role">Planner</div><div class="cap-time">2026-10-31 08:21:05 WIB</div></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="docrow">
+    <div class="docmain">
+      <div class="step"><div class="n">5</div><div>
+        <div class="nm">Part Replacement <span class="tag">In progress</span></div>
+        <div class="sline">Opened 2026-10-31 08:21:05 · First action 08:25:00 · Submitted — · Verified —</div>
+        <div class="sline">No Start/Pause: module without work time (DEC-95) · Returns 0</div>
+        <div class="sline"><b>Placement:</b> P6 replaced T-1042 with T-1099 (old Worn Out) — see placement below · <b>Files:</b> placement-after.jpg (Photo, Joko, 08:42:00)</div>
+      </div></div>
+    </div>
+    <aside class="caps">
+      <div class="caprail">
+        <div class="cap empty"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Executed</span></div><div class="cap-sub">Step 5 · SPK-2611040147</div><div class="cap-empty">— (not submitted yet)</div></div>
+        <div class="cap empty"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Verified</span></div><div class="cap-sub">Step 5 · SPK-2611040147</div><div class="cap-empty">— (not verified yet)</div></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="sect">
+    <h2>Cost per step assignment (parts, services and stooring)</h2>
+    <table class="doc"><thead><tr><th>Step</th><th>Cost items</th><th class="r">Amount</th></tr></thead><tbody>
+      <tr><td>1 Stock</td><td>Oil filter 1 × Rp 85.000; engine oil 15W-40 18 L × Rp 48.500</td><td class="r">Rp 958.000</td></tr>
+      <tr><td>2 Part Purchase</td><td>Brake hose 1 × Rp 145.000</td><td class="r">Rp 145.000</td></tr>
+      <tr><td>3 Mobilisasi</td><td>Stooring Bekasi</td><td class="r">Rp 250.000</td></tr>
+      <tr><td>4 Mechanic Action</td><td>PM 20.000 km Rp 650.000; brake adjustment Rp 120.000</td><td class="r">Rp 770.000</td></tr>
+      <tr><td>5 Part Replacement</td><td>Tyre T-1099 issued at step 1; not counted twice</td><td class="r">—</td></tr>
+      <tr><td>Document</td><td>No Document step</td><td class="r">—</td></tr>
+      <tr class="total"><td colspan="2">Total of this SPK</td><td class="r">Rp 2.123.000</td></tr>
+    </tbody></table>
+    <div class="legend">“—” means no data, never a made-up amount. Area “Bekasi” comes from stooring_rates (TASK-405); until then only the fee prints.</div>
+  </div>
+
+  <div class="sect">
+    <h2>Execution time</h2>
+    <table class="doc"><thead><tr><th>Step</th><th>Working</th><th>Waiting to start</th><th>Paused</th><th>Waiting verification</th><th class="r">Returns</th><th>Lead time</th></tr></thead><tbody>
+      <tr><td>1 Stock</td><td>0:23:29</td><td>0:02:11</td><td>0:05:00</td><td>0:39:20</td><td class="r">0</td><td>1:10:00</td></tr>
+      <tr><td>2 Part Purchase</td><td>0:19:00</td><td>0:04:21</td><td>0:00:00</td><td>0:15:00</td><td class="r">1</td><td>0:39:20</td></tr>
+      <tr><td>3 Mobilisasi</td><td>0:30:00</td><td>0:05:00</td><td>0:15:00</td><td>0:05:00</td><td class="r">0</td><td>0:55:00</td></tr>
+      <tr><td>4 Mechanic Action</td><td>3:00:05</td><td>0:05:00</td><td>1:00:00</td><td class="mark">18:11:00 <span class="marker">Longest</span></td><td class="r">0</td><td>22:16:05</td></tr>
+      <tr><td>5 Part Replacement</td><td>—</td><td>—</td><td>—</td><td>— (in progress)</td><td class="r">0</td><td>— (in progress)</td></tr>
+      <tr class="total"><td colspan="7">Total active (working) 4:12:34 · Paused 1:20:00 · Waiting (to start + verification) 19:41:52 · Lead time to now 1 d 1:20:00</td></tr>
+    </tbody></table>
+    <div class="tline"><b>Approval waits:</b> creation 0:22:00 (08:50 → 09:12) · completion — (not requested yet)</div>
+    <div class="legend">“(entered)” marks a Start entered with a reason. No work time: only the submit time (DEC-95). “Longest” is the largest phase (AC-SPKD-008).</div>
+  </div>
+
+  <div class="sect">
+    <h2>Placement changes</h2>
+    <div class="mapwrap">
+      <div>
+        <svg class="docmap" viewBox="0 0 150 170" role="img" aria-label="Black and white chassis drawing with position P6 changed">
+          <rect x="1" y="1" width="148" height="168" fill="none" stroke="#111" stroke-width="1"/>
+          <rect x="34" y="12" width="82" height="146" fill="none" stroke="#111" stroke-width="1.3"/>
+          <line x1="42" y1="20" x2="108" y2="20" stroke="#111" stroke-width="4"/>
+          <line x1="42" y1="150" x2="108" y2="150" stroke="#111" stroke-width="4"/>
+          <g stroke="#111" stroke-width="1.2" fill="#fff">
+            <rect x="30" y="35" width="12" height="24"/><rect x="108" y="35" width="12" height="24"/>
+            <rect x="30" y="82" width="12" height="24"/><rect x="108" y="82" width="12" height="24"/>
+            <rect x="30" y="119" width="12" height="24"/><rect x="108" y="119" width="12" height="24"/>
+          </g>
+          <rect x="30" y="82" width="12" height="24" fill="#111"/>
+          <rect x="108" y="82" width="12" height="24" fill="#111" stroke-dasharray="2 2"/>
+          <text x="75" y="72" font-size="7" text-anchor="middle" fill="#111" font-family="system-ui">FRONT</text>
+          <text x="75" y="108" font-size="7" text-anchor="middle" fill="#111" font-family="system-ui">P6 replaced</text>
+        </svg>
+      </div>
+      <table class="doc"><thead><tr><th>Position</th><th>Tyre</th><th>Action</th><th>Old</th><th>By</th><th>Time</th></tr></thead><tbody>
+        <tr><td>P6</td><td>T-1099 / T-1042</td><td>Replace</td><td>Worn Out</td><td>Mechanic Joko</td><td>2026-10-31 08:40:00</td></tr>
+      </tbody></table>
+    </div>
+    <div class="legend">The drawing + positions table come from the Part Replacement snapshot (TASK-508/509); until then, “—”.</div>
+  </div>
+
+  <div class="sect" style="border-bottom:0">
+    <h2>Completion approval (at the very bottom)</h2>
+    <div class="tline">— (not requested yet)</div>
+  </div>
+  <div class="docrow" style="margin-top:0">
+    <div class="docmain" style="border-right:0"></div>
+    <aside class="caps" style="padding-top:0">
+      <div class="caprail">
+        <div class="cap wide empty">
+          <div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Approved</span></div>
+          <div class="cap-sub">Completion · SPK-2611040147</div>
+          <div class="cap-empty">— (not requested yet)</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div class="docfoot"><span>SPK-2611040147 · Not final · Page 1 of 1</span><span>Printed 2026-10-31 09:05 WIB · Checksum — (not final) · Template v1 · No photos (DEC-33)</span></div>
+</div>
+</section>
+
+<div class="pagebreak">— THE SAME DOCUMENT AFTER COMPLETION —</div>
+
+<!-- ============================== COMPLETED ============================== -->
+<section class="variant" id="SPKDocumentCompleted" data-label="Completed (final): one A4 page; all caps filled; completion cap at the very bottom; document checksum in the footer">
+<div class="docpage" id="completed-page">
+  <div class="dochead">
+    <img src="../_kit/bmi-logo.png" alt="BMI">
+    <div class="ht"><div class="top">BMI Stooring System</div><b>SURAT PERINTAH KERJA</b><div class="no">SPK-2611040147</div></div>
+    <div class="hm">COMPLETED<small>Final · Page 1 of 1</small></div>
+  </div>
+  <div class="finalmark">FINAL — COMPLETED ON 2026-10-31 16:02:33</div>
+
+  <div class="docrow">
+    <div class="docmain">
+      <div class="docsum">
+        <div class="title">PM 20.000 km + brake repair</div>
+        <div class="meta"><b>PM</b> · High · Breakdown Report · Report RB-2611030143</div>
+        <div class="meta">Created by Planner Sari · NIP 10001 · 2026-10-30 07:45:00 · Creation approved by Supervisor Budi S. · NIP 10010 · 2026-10-30 09:12:00</div>
+        <div class="meta">B 9012 KX · Tractor Head</div>
+        <div class="desc">PM 20.000 km; brake adjustment; clutch slip on the incline. Transport to the Bekasi stooring area for the brake work. Report reference: RB-2611030143.</div>
+      </div>
+    </div>
+    <aside class="caps">
+      <div class="caphead">Creation approval (above the step rows)</div>
+      <div class="caprail">
+        <div class="cap wide">
+          <div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Approved</span></div>
+          <div class="cap-sub">Creation · SPK-2611040147</div>
+          <div class="cap-body"><div class="cap-name">Supervisor Budi S.</div><div class="cap-nip">NIP 10010</div><div class="cap-role">Supervisor</div><div class="cap-time">2026-10-30 09:12:00 WIB</div></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="docrow">
+    <div class="docmain">
+      <div class="step"><div class="n">1</div><div>
+        <div class="nm">Stock <span class="tag dark">Verified</span></div>
+        <div class="sline">Opened 2026-10-30 08:00:00 · Started 08:02:11 · Submitted 08:30:40 · Verified 09:10:00</div>
+        <div class="sline">Paused 08:20:00–08:25:00 · Waiting for parts (5 min) · Returns 0</div>
+        <div class="sline"><b>Parts:</b> oil filter 1, engine oil 15W-40 18 L — Rp 958.000 · <b>Files:</b> stock-before.jpg (Photo, Andi, 08:12:10)</div>
+      </div></div>
+    </div>
+    <aside class="caps">
+      <div class="caphead">Step caps (executor | verifier)</div>
+      <div class="caprail">
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Executed</span></div><div class="cap-sub">Step 1 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Warehouse Manager Andi</div><div class="cap-nip">NIP 10020</div><div class="cap-role">Warehouse Manager</div><div class="cap-time">2026-10-30 08:30:40 WIB</div></div></div>
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Verified</span></div><div class="cap-sub">Step 1 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Planner Sari</div><div class="cap-nip">NIP 10001</div><div class="cap-role">Planner</div><div class="cap-time">2026-10-30 09:10:00 WIB</div></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="docrow">
+    <div class="docmain">
+      <div class="step"><div class="n">2</div><div>
+        <div class="nm">Part Purchase <span class="tag dark">Verified</span></div>
+        <div class="sline">Opened 2026-10-30 08:30:40 · Started 08:35:00 · Submitted 09:00:00 · Verified 09:10:00</div>
+        <div class="sline">Returned once (08:55:00, missing receipt) · restarted 08:56:00 · Returns 1</div>
+        <div class="sline"><b>Parts:</b> brake hose 1 — Rp 145.000 · <b>Files:</b> receipt-brake-hose.pdf (Invoice, Rina, 08:55:00)</div>
+      </div></div>
+    </div>
+    <aside class="caps">
+      <div class="caprail">
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Executed</span></div><div class="cap-sub">Step 2 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Field Coordinator Rina</div><div class="cap-nip">NIP 10021</div><div class="cap-role">Field Coordinator</div><div class="cap-time">2026-10-30 09:00:00 WIB</div></div></div>
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Verified</span></div><div class="cap-sub">Step 2 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Planner Sari</div><div class="cap-nip">NIP 10001</div><div class="cap-role">Planner</div><div class="cap-time">2026-10-30 09:10:00 WIB</div></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="docrow">
+    <div class="docmain">
+      <div class="step"><div class="n">3</div><div>
+        <div class="nm">Mobilisasi <span class="tag dark">Verified</span></div>
+        <div class="sline">Opened 2026-10-30 09:10:00 · Started 09:15:00 · Submitted 10:00:00 · Verified 10:05:00</div>
+        <div class="sline">Paused 09:30:00–09:45:00 · Waiting for vehicle (15 min) · Returns 0</div>
+        <div class="sline"><b>Stooring:</b> Bekasi — Rp 250.000 (location trail not printed) · <b>Files:</b> arrival.jpg (Photo, Joko, 09:55:00)</div>
+      </div></div>
+    </div>
+    <aside class="caps">
+      <div class="caprail">
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Executed</span></div><div class="cap-sub">Step 3 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Mechanic Joko</div><div class="cap-nip">NIP 10030</div><div class="cap-role">Mechanic</div><div class="cap-time">2026-10-30 10:00:00 WIB</div></div></div>
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Verified</span></div><div class="cap-sub">Step 3 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Planner Sari</div><div class="cap-nip">NIP 10001</div><div class="cap-role">Planner</div><div class="cap-time">2026-10-30 10:05:00 WIB</div></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="docrow">
+    <div class="docmain">
+      <div class="step"><div class="n">4</div><div>
+        <div class="nm">Mechanic Action <span class="tag dark">Verified</span></div>
+        <div class="sline">Opened 2026-10-30 10:05:00 · Started 10:10:00 (entered) · Submitted 2026-10-30 14:10:05 · Verified 2026-10-31 08:21:05</div>
+        <div class="sline">Paused 12:00:00–13:00:00 · Break or shift ended (60 min) · Returns 0</div>
+        <div class="sline"><b>Services:</b> PM 20.000 km, brake adjustment — Rp 770.000 · <b>Files:</b> repair-1.jpg, service-invoice.pdf (Photo, Invoice, Joko, 13:40/14:00)</div>
+      </div></div>
+    </div>
+    <aside class="caps">
+      <div class="caprail">
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Executed</span></div><div class="cap-sub">Step 4 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Mechanic Joko</div><div class="cap-nip">NIP 10030</div><div class="cap-role">Mechanic</div><div class="cap-time">2026-10-30 14:10:05 WIB</div></div></div>
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Verified</span></div><div class="cap-sub">Step 4 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Planner Sari</div><div class="cap-nip">NIP 10001</div><div class="cap-role">Planner</div><div class="cap-time">2026-10-31 08:21:05 WIB</div></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="docrow">
+    <div class="docmain">
+      <div class="step"><div class="n">5</div><div>
+        <div class="nm">Part Replacement <span class="tag dark">Verified</span></div>
+        <div class="sline">Opened 2026-10-31 08:21:05 · First action 08:25:00 · Submitted 08:45:00 · Verified 09:00:00</div>
+        <div class="sline">No Start/Pause: module without work time (DEC-95) · Returns 0</div>
+        <div class="sline"><b>Placement:</b> P6 replaced T-1042 with T-1099 (old Worn Out) — see placement below · <b>Files:</b> placement-after.jpg (Photo, Joko, 08:42:00)</div>
+      </div></div>
+    </div>
+    <aside class="caps">
+      <div class="caprail">
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Executed</span></div><div class="cap-sub">Step 5 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Mechanic Joko</div><div class="cap-nip">NIP 10030</div><div class="cap-role">Mechanic</div><div class="cap-time">2026-10-31 08:45:00 WIB</div></div></div>
+        <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Verified</span></div><div class="cap-sub">Step 5 · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Planner Sari</div><div class="cap-nip">NIP 10001</div><div class="cap-role">Planner</div><div class="cap-time">2026-10-31 09:00:00 WIB</div></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="sect">
+    <h2>Cost per step assignment (parts, services and stooring)</h2>
+    <table class="doc"><thead><tr><th>Step</th><th>Cost items</th><th class="r">Amount</th></tr></thead><tbody>
+      <tr><td>1 Stock</td><td>Oil filter 1 × Rp 85.000; engine oil 15W-40 18 L × Rp 48.500</td><td class="r">Rp 958.000</td></tr>
+      <tr><td>2 Part Purchase</td><td>Brake hose 1 × Rp 145.000</td><td class="r">Rp 145.000</td></tr>
+      <tr><td>3 Mobilisasi</td><td>Stooring Bekasi</td><td class="r">Rp 250.000</td></tr>
+      <tr><td>4 Mechanic Action</td><td>PM 20.000 km Rp 650.000; brake adjustment Rp 120.000</td><td class="r">Rp 770.000</td></tr>
+      <tr><td>5 Part Replacement</td><td>Tyre T-1099 issued at step 1; not counted twice</td><td class="r">—</td></tr>
+      <tr><td>Document</td><td>No Document step</td><td class="r">—</td></tr>
+      <tr class="total"><td colspan="2">Total of this SPK</td><td class="r">Rp 2.123.000</td></tr>
+    </tbody></table>
+    <div class="legend">Parts Rp 1.103.000 · Services Rp 770.000 · Stooring Rp 250.000 · Document —. “—” means no data, never a made-up amount.</div>
+  </div>
+
+  <div class="sect">
+    <h2>Execution time</h2>
+    <table class="doc"><thead><tr><th>Step</th><th>Working</th><th>Waiting to start</th><th>Paused</th><th>Waiting verification</th><th class="r">Returns</th><th>Lead time</th></tr></thead><tbody>
+      <tr><td>1 Stock</td><td>0:23:29</td><td>0:02:11</td><td>0:05:00</td><td>0:39:20</td><td class="r">0</td><td>1:10:00</td></tr>
+      <tr><td>2 Part Purchase</td><td>0:19:00</td><td>0:04:21</td><td>0:00:00</td><td>0:15:00</td><td class="r">1</td><td>0:39:20</td></tr>
+      <tr><td>3 Mobilisasi</td><td>0:30:00</td><td>0:05:00</td><td>0:15:00</td><td>0:05:00</td><td class="r">0</td><td>0:55:00</td></tr>
+      <tr><td>4 Mechanic Action</td><td>3:00:05</td><td>0:05:00</td><td>1:00:00</td><td class="mark">18:11:00 <span class="marker">Longest</span></td><td class="r">0</td><td>22:16:05</td></tr>
+      <tr><td>5 Part Replacement</td><td>—</td><td>—</td><td>—</td><td>0:15:00</td><td class="r">0</td><td>0:38:55</td></tr>
+      <tr class="total"><td colspan="7">Total active (working) 4:12:34 · Paused 1:20:00 · Waiting (to start + verification) 19:41:52 · Lead time 1 d 8:17:33</td></tr>
+    </tbody></table>
+    <div class="tline"><b>Approval waits:</b> creation 0:22:00 (08:50 → 09:12) · completion 0:32:33 (15:30 → 16:02:33)</div>
+    <div class="legend">“(entered)” marks a Start entered with a reason. No work time: only the submit time (DEC-95). “Longest” is the largest phase (AC-SPKD-008).</div>
+  </div>
+
+  <div class="sect">
+    <h2>Placement changes</h2>
+    <div class="mapwrap">
+      <div>
+        <svg class="docmap" viewBox="0 0 150 170" role="img" aria-label="Black and white chassis drawing with position P6 changed">
+          <rect x="1" y="1" width="148" height="168" fill="none" stroke="#111" stroke-width="1"/>
+          <rect x="34" y="12" width="82" height="146" fill="none" stroke="#111" stroke-width="1.3"/>
+          <line x1="42" y1="20" x2="108" y2="20" stroke="#111" stroke-width="4"/>
+          <line x1="42" y1="150" x2="108" y2="150" stroke="#111" stroke-width="4"/>
+          <g stroke="#111" stroke-width="1.2" fill="#fff">
+            <rect x="30" y="35" width="12" height="24"/><rect x="108" y="35" width="12" height="24"/>
+            <rect x="30" y="82" width="12" height="24"/><rect x="108" y="82" width="12" height="24"/>
+            <rect x="30" y="119" width="12" height="24"/><rect x="108" y="119" width="12" height="24"/>
+          </g>
+          <rect x="30" y="82" width="12" height="24" fill="#111"/>
+          <rect x="108" y="82" width="12" height="24" fill="#111" stroke-dasharray="2 2"/>
+          <text x="75" y="72" font-size="7" text-anchor="middle" fill="#111" font-family="system-ui">FRONT</text>
+          <text x="75" y="108" font-size="7" text-anchor="middle" fill="#111" font-family="system-ui">P6 replaced</text>
+        </svg>
+      </div>
+      <table class="doc"><thead><tr><th>Position</th><th>Tyre</th><th>Action</th><th>Old</th><th>By</th><th>Time</th></tr></thead><tbody>
+        <tr><td>P6</td><td>T-1099 / T-1042</td><td>Replace</td><td>Worn Out</td><td>Mechanic Joko</td><td>2026-10-31 08:40:00</td></tr>
+      </tbody></table>
+    </div>
+    <div class="legend">The drawing + positions table come from the Part Replacement snapshot (TASK-508/509).</div>
+  </div>
+
+  <div class="sect" style="border-bottom:0">
+    <h2>Completion approval (at the very bottom)</h2>
+    <div class="tline">Approved by GM Hendra · NIP 10031 · 2026-10-31 16:02:33 WIB · Completion requested by Planner Sari · NIP 10001 · 2026-10-31 15:30:00 WIB</div>
+  </div>
+  <div class="docrow" style="margin-top:0">
+    <div class="docmain" style="border-right:0"></div>
+    <aside class="caps" style="padding-top:0">
+      <div class="caprail">
+        <div class="cap wide">
+          <div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Approved</span></div>
+          <div class="cap-sub">Completion · SPK-2611040147</div>
+          <div class="cap-body"><div class="cap-name">GM Hendra</div><div class="cap-nip">NIP 10031</div><div class="cap-role">GM</div><div class="cap-time">2026-10-31 16:02:33 WIB</div></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div class="docfoot"><span>SPK-2611040147 · Final · Page 1 of 1</span><span>Printed 2026-10-31 16:03 WIB · Checksum 9F3A2B7C · Template v1 · No photos (DEC-33)</span></div>
+</div>
+</section>
+
+</div>
 </main>
 </body>
 </html>

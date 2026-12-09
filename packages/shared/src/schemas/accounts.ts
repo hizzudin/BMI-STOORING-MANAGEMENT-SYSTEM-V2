@@ -18,6 +18,14 @@ export type AccountsPageAction = (typeof ACCOUNTS_PAGE_ACTIONS)[number];
 export const ACCOUNT_STATUSES = ['Active', 'Locked', 'Inactive'] as const;
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 
+/** DEC-171/DEC-172: the cap identity; alphanumeric 1-20, no hyphen, unique while not deleted. */
+export const NipSchema = z
+  .string()
+  .trim()
+  .min(1, 'Enter a NIP.')
+  .max(20, 'A NIP has 1 to 20 letters or digits.')
+  .regex(/^[A-Za-z0-9]+$/, 'A NIP has 1 to 20 letters or digits.');
+
 /** BR-14: System Admin is given only by Move System Admin role, never by the account form. */
 const AssignableRoleSchema = z.enum(ROLES, { error: 'Choose one role.' }).exclude(['System_Admin']);
 export const ASSIGNABLE_ROLES = AssignableRoleSchema.options;
@@ -26,6 +34,8 @@ export type AssignableRole = z.infer<typeof AssignableRoleSchema>;
 export const AccountSchema = z.object({
   id: z.number().int(),
   name: z.string(),
+  /** DEC-171/DEC-172: the cap identity; null for a legacy row created before the NIP. */
+  nip: z.string().nullable(),
   email: z.string(),
   /** Null after the account handed System Admin on, until it is given a role (DEC-116). */
   role: z.enum(ROLES).nullable(),
@@ -49,9 +59,10 @@ const AccountEmailSchema = z
   .toLowerCase()
   .pipe(z.email('Enter a valid email address.').max(150, 'At most 150 characters.'));
 
-/** FLW-AM-01: name, email and exactly one role (RL-1, AC-IAM-004). */
+/** FLW-AM-01: name, NIP, email and exactly one role (RL-1, AC-IAM-004; DEC-172). */
 export const AccountRequestSchema = z.object({
   name: NameSchema,
+  nip: NipSchema,
   email: AccountEmailSchema,
   role: AssignableRoleSchema,
 });
@@ -63,6 +74,7 @@ export type AccountRequest = z.infer<typeof AccountRequestSchema>;
  */
 export const AccountUpdateRequestSchema = z.object({
   name: NameSchema,
+  nip: NipSchema,
   email: AccountEmailSchema,
   role: z.enum(ROLES, { error: 'Choose one role.' }),
 });

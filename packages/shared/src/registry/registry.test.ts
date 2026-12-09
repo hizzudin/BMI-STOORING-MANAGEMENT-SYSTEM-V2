@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CompletionSectionSchema,
   CreationSchemaSchema,
   ModuleNameSchema,
   ModuleOrderRequestSchema,
@@ -18,7 +19,7 @@ const dummy: ModuleRow = {
   creationSchema: null,
   executorRoles: ['Mechanic'],
   scopeRules: {},
-  completionSection: {},
+  completionSection: { rows: [] },
   costKind: 'None',
   tracksWorkTime: true,
   isActive: true,
@@ -43,6 +44,25 @@ describe('TASK-203 registry row shapes (REQ-REG-006, DEC-149)', () => {
   it('REQ-REG-006 DEC-149 scope rules stay an empty strict object until TASK-306', () => {
     expect(ScopeRulesSchema.safeParse({}).success).toBe(true);
     expect(ScopeRulesSchema.safeParse({ vehicle: 'write' }).success).toBe(false);
+  });
+
+  it('REQ-REG-006 DEC-172 a completion section holds up to 20 label/value rows', () => {
+    const section = { rows: [{ label: 'Parts', value: 'Oil filter × 1' }] };
+    expect(CompletionSectionSchema.parse(section)).toEqual(section);
+    expect(
+      CompletionSectionSchema.safeParse({
+        rows: Array.from({ length: 20 }, (_, i) => ({ label: `Row ${i}`, value: 'v' })),
+      }).success,
+    ).toBe(true);
+    expect(
+      CompletionSectionSchema.safeParse({
+        rows: Array.from({ length: 21 }, (_, i) => ({ label: `Row ${i}`, value: 'v' })),
+      }).success,
+    ).toBe(false);
+    expect(CompletionSectionSchema.safeParse({ rows: [{ label: ' ', value: 'v' }] }).success).toBe(
+      false,
+    );
+    expect(CompletionSectionSchema.safeParse({ rows: 'nope' }).success).toBe(false);
   });
 
   it('REQ-REG-006 a creation section names the lists of the 4.3 contract table', () => {

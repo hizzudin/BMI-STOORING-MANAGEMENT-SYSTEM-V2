@@ -143,6 +143,12 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
     { title: 'Self approval check', priority: 'Normal', rejected: false, byAdmin: true },
     // FLW-APR-05 (TASK-124): a waiting SPK that a Supervisor cancels with a reason (T15).
     { title: 'Approver cancel me', priority: 'Normal', rejected: false },
+    // TASK-212: the SPK document's CancelSPK link spec gets its own SPK, so FLW-APR-05's T15
+    // cancelling 'Approver cancel me' does not take the button away from it.
+    { title: 'Document cancel me', priority: 'Normal', rejected: false },
+    // TASK-212: the SPK document's SPKRejected link spec gets its own rejected SPK, so FLW-PLN-03's
+    // T5 resubmitting 'Resubmit me' does not take the Rejected row away from it.
+    { title: 'Document rejected me', priority: 'Normal', rejected: true },
   ];
   for (const fixture of fixtures) {
     const creator = fixture.byAdmin && admin[0]?.id ? admin[0].id : plannerId;
@@ -344,6 +350,9 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
       ['Waiting completion', true, ['Verified', 'Verified']],
       ['Reject completion', true, ['Verified', 'Verified']],
       ['Partly verified', false, ['Verified', 'Submitted']],
+      // TASK-212: the SPK document's CompletionReview link spec gets its own requestable SPK, so
+      // FLW-PLN-07 requesting completion on 'Complete me' does not take the button away from it.
+      ['Document completion me', false, ['Verified', 'Verified']],
     ];
     for (const [title, requested, stepStatuses] of fixtures) {
       const { rows: number } = await db.query<{ value: string }>(

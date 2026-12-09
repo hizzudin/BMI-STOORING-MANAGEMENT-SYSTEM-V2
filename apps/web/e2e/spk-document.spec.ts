@@ -51,13 +51,14 @@ test('DEC-172 SPKDetailVerify opens the Not final document', async ({ page }) =>
 test('DEC-172 SPKRejected opens the Not final document', async ({ page }) => {
   await signIn(page, 'planner');
   // A Rejected row's action link reads "Open"; the SPK number link always opens the detail.
+  // Its own seed: FLW-PLN-03's T5 resubmits "Resubmit me" earlier in the suite.
   await page.goto('/spk?tab=all');
-  await page.getByLabel('Search SPK, plate, title').fill('Resubmit me');
+  await page.getByLabel('Search SPK, plate, title').fill('Document rejected me');
   const row = page.locator('tbody tr').first();
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('Rejected');
   await row.getByRole('link', { name: /^SPK-/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Resubmit me' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Document rejected me' })).toBeVisible();
   await expect(page.getByText(/^Rejected by /)).toBeVisible();
   await openDocument(page);
   await expect(page.getByTestId('spk-document-meta')).toContainText('Not final');
@@ -65,7 +66,8 @@ test('DEC-172 SPKRejected opens the Not final document', async ({ page }) => {
 
 test('DEC-172 CompletionReview opens the Not final document', async ({ page }) => {
   await signIn(page, 'planner');
-  await openSeededSpk(page, 'Complete me');
+  // Its own seed: FLW-PLN-07 already requests completion on "Complete me" earlier in the suite.
+  await openSeededSpk(page, 'Document completion me');
   const card = page.getByRole('region', { name: 'Completion' });
   const request = card.getByRole('button', { name: 'Request completion approval' });
   if (await request.isEnabled()) {
@@ -75,8 +77,8 @@ test('DEC-172 CompletionReview opens the Not final document', async ({ page }) =
 
   await signIn(page, 'supervisor');
   await page.goto('/approvals');
-  await page.getByLabel('Search SPK, plate').fill('Complete me');
-  const row = page.getByRole('row', { name: /Complete me/ });
+  await page.getByLabel('Search SPK, plate').fill('Document completion me');
+  const row = page.getByRole('row', { name: /Document completion me/ });
   await expect(row).toHaveCount(1);
   await row.getByRole('link', { name: 'Open review' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Completion review' })).toBeVisible();
@@ -87,7 +89,8 @@ test('DEC-172 CompletionReview opens the Not final document', async ({ page }) =
 
 test('DEC-172 CancelSPK keeps the document link in the page header', async ({ page }) => {
   await signIn(page, 'supervisor');
-  await openSeededSpk(page, 'Approver cancel me');
+  // Its own seed: FLW-APR-05's T15 already cancels "Approver cancel me" earlier in the suite.
+  await openSeededSpk(page, 'Document cancel me');
   await page.getByRole('button', { name: 'Cancel SPK' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   const link = page.getByRole('link', { name: 'SPK document' });

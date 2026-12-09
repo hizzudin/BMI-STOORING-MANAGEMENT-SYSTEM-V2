@@ -30,10 +30,19 @@ describe('REQ-IAM-002 account requests', () => {
       role: 'Mechanic',
     });
     expect(
-      issue(AccountRequestSchema.safeParse({ name: '', nip: '10001', email: 'a@b.co', role: 'GM' })),
+      issue(
+        AccountRequestSchema.safeParse({ name: '', nip: '10001', email: 'a@b.co', role: 'GM' }),
+      ),
     ).toBe('Enter a name.');
     expect(
-      issue(AccountRequestSchema.safeParse({ name: 'A', nip: '10001', email: 'not-an-email', role: 'GM' })),
+      issue(
+        AccountRequestSchema.safeParse({
+          name: 'A',
+          nip: '10001',
+          email: 'not-an-email',
+          role: 'GM',
+        }),
+      ),
     ).toBe('Enter a valid email address.');
     expect(
       AccountRequestSchema.safeParse({
@@ -91,9 +100,9 @@ describe('DEC-172 the NIP, the unique cap identity', () => {
   });
 
   it('DEC-172 both the create and the edit request require the NIP', () => {
-    expect(
-      AccountRequestSchema.safeParse({ name: 'A', email: 'a@b.co', role: 'GM' }).success,
-    ).toBe(false);
+    expect(AccountRequestSchema.safeParse({ name: 'A', email: 'a@b.co', role: 'GM' }).success).toBe(
+      false,
+    );
     expect(
       AccountUpdateRequestSchema.safeParse({ name: 'A', email: 'a@b.co', role: 'GM' }).success,
     ).toBe(false);

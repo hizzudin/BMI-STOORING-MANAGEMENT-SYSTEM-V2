@@ -1,9 +1,5 @@
 import { formatRupiah } from '../format/index.js';
-import {
-  type DocumentCap,
-  type DocumentStep,
-  type SpkDocument,
-} from '../schemas/documents.js';
+import { type DocumentCap, type DocumentStep, type SpkDocument } from '../schemas/documents.js';
 import { PAUSE_REASON_LABELS } from '../schemas/step-time.js';
 import { formatDateTimeWib } from '../time/wib.js';
 
@@ -87,7 +83,9 @@ const stepBlock = (step: DocumentStep): string => {
         `<div class="spk-pause">Paused ${dateTime(pause.at)}: ${e(pauseLabel(pause.reason))}${pause.note ? ` — ${e(pause.note)}` : ''}</div>`,
     )
     .join('');
-  const noWork = step.tracksWorkTime ? '' : '<div class="spk-note">No Start/Pause: module without work time (DEC-95).</div>';
+  const noWork = step.tracksWorkTime
+    ? ''
+    : '<div class="spk-note">No Start/Pause: module without work time (DEC-95).</div>';
   return `<div class="spk-step-row">
   <div class="spk-main">
     <div class="spk-step-h"><span class="spk-n">${step.sequenceNo}</span><b>${e(step.name)}</b><span class="spk-status">${e(human(step.status))}</span></div>
@@ -113,7 +111,8 @@ const executionRows = (model: SpkDocument): string =>
   model.steps
     .map((step) => {
       const t = step.times;
-      const lo = (phase: string) => (t.longestPhase === phase ? ' <span class="spk-mark">Lo</span>' : '');
+      const lo = (phase: string) =>
+        t.longestPhase === phase ? ' <span class="spk-mark">Lo</span>' : '';
       const marks = [step.enteredLate ? 'entered' : '', step.inProgress ? 'in progress' : '']
         .filter(Boolean)
         .join(' · ');

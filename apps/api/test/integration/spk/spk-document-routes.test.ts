@@ -206,10 +206,7 @@ describe('TASK-212 the PDF routes (NFR-01, NFR-03, NFR-13, DEC-172 [B3], [S10])'
     const second = await requestPdf('planner', spkId, { version: 1, checksum: null }, 'same-key');
     const two = (await second.json()) as { status: string; jobId: string };
     expect(two.jobId).toBe(one.jobId);
-    expect(jobs.enqueued.slice(before).map((item) => item.jobId)).toEqual([
-      one.jobId,
-      one.jobId,
-    ]);
+    expect(jobs.enqueued.slice(before).map((item) => item.jobId)).toEqual([one.jobId, one.jobId]);
     expect(new Set(jobs.enqueued.slice(before).map((item) => item.jobId)).size).toBe(1);
   });
 
@@ -251,7 +248,11 @@ describe('TASK-212 the PDF routes (NFR-01, NFR-03, NFR-13, DEC-172 [B3], [S10])'
     expect(readyBody.status).toBe('ready');
     await expect(openLink(readyBody.url)).resolves.toMatchObject({ body: storagePdf });
 
-    const foreign = await call('planner', 'GET', `/spks/${spkId}/document/pdf/spk-document-999-v1-t1`);
+    const foreign = await call(
+      'planner',
+      'GET',
+      `/spks/${spkId}/document/pdf/spk-document-999-v1-t1`,
+    );
     expect(foreign.status).toBe(404);
   });
 

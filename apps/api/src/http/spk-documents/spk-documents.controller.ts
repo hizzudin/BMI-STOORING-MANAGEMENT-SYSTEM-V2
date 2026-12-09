@@ -49,7 +49,8 @@ export class SpkDocumentsController {
   @Get()
   @ApiContract({
     operationId: 'getSpkDocument',
-    summary: 'SPKDocument: the server-rendered one-page HTML and its metadata (Not final until Completed)',
+    summary:
+      'SPKDocument: the server-rendered one-page HTML and its metadata (Not final until Completed)',
     response: { name: 'SpkDocumentResponse', schema: SpkDocumentResponseSchema },
   })
   async get(
@@ -91,7 +92,8 @@ export class SpkDocumentsController {
   @Get('pdf/:jobId')
   @ApiContract({
     operationId: 'getSpkDocumentPdf',
-    summary: 'C-27: the queued/rendering/ready/failed PDF status, with a fresh signed link when ready',
+    summary:
+      'C-27: the queued/rendering/ready/failed PDF status, with a fresh signed link when ready',
     response: { name: 'SpkDocumentPdfResponse', schema: SpkDocumentPdfResponseSchema },
   })
   pdfStatus(

@@ -54,7 +54,12 @@ export class DrizzleAccountGateway implements AccountGateway {
     return row !== undefined;
   }
 
-  async create(account: { name: string; nip: string; email: string; passwordHash: string }): Promise<number> {
+  async create(account: {
+    name: string;
+    nip: string;
+    email: string;
+    passwordHash: string;
+  }): Promise<number> {
     const [row] = await this.tx
       .insert(users)
       .values({ ...account, mustChangePassword: true })

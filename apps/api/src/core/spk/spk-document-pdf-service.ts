@@ -29,8 +29,7 @@ type Work = SpkGateways & { documents: SpkDocumentGateway };
 /** The one failure sentence the status route and the web show (DEC-172 [S13]). */
 export const PDF_FAILED = 'The PDF could not be prepared. Try again.';
 
-const sha256 = (bytes: Uint8Array): string =>
-  createHash('sha256').update(bytes).digest('hex');
+const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
 interface Plan {
   html: string;
@@ -88,11 +87,7 @@ export class SpkDocumentPdfService {
   }
 
   /** GET /spks/:id/document/pdf/:jobId (DEC-172 [N5]: the SPK and the job are checked again). */
-  async status(
-    actor: Actor,
-    spkId: number,
-    jobId: string,
-  ): Promise<SpkDocumentPdfResponse> {
+  async status(actor: Actor, spkId: number, jobId: string): Promise<SpkDocumentPdfResponse> {
     this.requireView(actor);
     const parsed = parsePdfJobId(jobId);
     if (!parsed || parsed.spkId !== spkId) throw new SpkNotFoundError();

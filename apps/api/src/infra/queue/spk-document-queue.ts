@@ -78,11 +78,9 @@ export class SpkDocumentQueue implements PdfJobs, OnApplicationShutdown {
 
   /** Worker only: runs the renderer for every job. */
   process(handler: (payload: SpkPdfJobPayload) => Promise<void>): void {
-    this.worker = new Worker<SpkPdfJobPayload>(
-      SPK_DOCUMENT_QUEUE,
-      (job) => handler(job.data),
-      { connection: workerConnection(this.redisUrl) },
-    );
+    this.worker = new Worker<SpkPdfJobPayload>(SPK_DOCUMENT_QUEUE, (job) => handler(job.data), {
+      connection: workerConnection(this.redisUrl),
+    });
   }
 
   /** The jobs waiting or running: for tests and operational checks. */

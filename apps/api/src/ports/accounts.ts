@@ -20,7 +20,12 @@ export interface AccountGateway {
   emailTaken(email: string, exceptId?: number): Promise<boolean>;
   /** DEC-172: the NIP is unique while the account is not deleted. */
   nipTaken(nip: string, exceptId?: number): Promise<boolean>;
-  create(account: { name: string; nip: string; email: string; passwordHash: string }): Promise<number>;
+  create(account: {
+    name: string;
+    nip: string;
+    email: string;
+    passwordHash: string;
+  }): Promise<number>;
   rename(id: number, account: { name: string; nip: string; email: string }): Promise<void>;
   /** RL-1: the one role row of the account; null leaves it without a role. */
   setRole(id: number, role: Role | null): Promise<void>;

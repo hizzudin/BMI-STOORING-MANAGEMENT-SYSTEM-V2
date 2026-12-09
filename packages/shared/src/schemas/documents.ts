@@ -85,9 +85,7 @@ export const DocumentStepTimesSchema = z.object({
   leadSeconds: z.number().int().min(0).nullable(),
   returns: z.number().int().min(0),
   /** The largest phase of the step; the template marks it "Lo". */
-  longestPhase: z
-    .enum(['working', 'waitingToStart', 'paused', 'waitingVerification'])
-    .nullable(),
+  longestPhase: z.enum(['working', 'waitingToStart', 'paused', 'waitingVerification']).nullable(),
 });
 export type DocumentStepTimes = z.infer<typeof DocumentStepTimesSchema>;
 

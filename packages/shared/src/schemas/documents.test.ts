@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { maximalDocumentFixture, normalDocumentFixture } from '../documents/spk-document.fixture.js';
-import { canonicalDocumentJson, renderSpkDocument, SPK_DOCUMENT_CSS } from '../documents/spk-document.js';
+import {
+  maximalDocumentFixture,
+  normalDocumentFixture,
+} from '../documents/spk-document.fixture.js';
+import {
+  canonicalDocumentJson,
+  renderSpkDocument,
+  SPK_DOCUMENT_CSS,
+} from '../documents/spk-document.js';
 import {
   SpkDocumentPdfRequestSchema,
   SpkDocumentPdfResponseSchema,
@@ -145,7 +152,9 @@ describe('TASK-212 the document and PDF contracts (REQ-SPKD-001, DEC-172 [B3], [
     expect(
       SpkDocumentPdfRequestSchema.parse({ version: 3, checksum: 'A'.repeat(64) }).checksum,
     ).toBe('A'.repeat(64));
-    expect(SpkDocumentPdfRequestSchema.safeParse({ version: 0, checksum: null }).success).toBe(false);
+    expect(SpkDocumentPdfRequestSchema.safeParse({ version: 0, checksum: null }).success).toBe(
+      false,
+    );
     expect(SpkDocumentPdfRequestSchema.safeParse({ checksum: null }).success).toBe(false);
   });
 

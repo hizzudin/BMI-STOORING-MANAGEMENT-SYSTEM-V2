@@ -21,9 +21,7 @@ describe('TASK-212 the PDF job identity (DEC-172 [B3])', () => {
   });
 
   it('DEC-172 [B3] the final key is one artifact per template and the Not-final key follows the version', () => {
-    expect(pdfStorageKey(payload, 'local', true)).toBe(
-      'local/spk-documents/spk-7-final-t1.pdf',
-    );
+    expect(pdfStorageKey(payload, 'local', true)).toBe('local/spk-documents/spk-7-final-t1.pdf');
     expect(pdfStorageKey({ ...payload, spkVersion: 4 }, 'local', false)).toBe(
       'local/spk-documents/spk-7-v4-t1.pdf',
     );

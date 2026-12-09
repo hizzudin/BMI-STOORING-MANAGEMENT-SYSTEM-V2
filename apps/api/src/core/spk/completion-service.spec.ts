@@ -34,6 +34,7 @@ const SPK: SpkRow = {
   description: 'PM service.',
   status: 'Pending_Verification',
   createdBy: 7,
+  createdAt: new Date('2026-12-09T01:00:00Z'),
   stepCount: 2,
   presetId: null,
   completionRequestedAt: null,

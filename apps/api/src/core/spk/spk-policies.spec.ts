@@ -47,6 +47,7 @@ function spk(status: SpkStatus): SpkRow {
     description: '',
     status,
     createdBy: CREATOR,
+    createdAt: new Date('2026-12-09T01:00:00Z'),
     stepCount: 1,
     presetId: null,
     completionRequestedAt: null,

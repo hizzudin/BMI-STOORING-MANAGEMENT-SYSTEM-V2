@@ -20,6 +20,8 @@ import type { PlannerApprovalState } from './planner-approval.js';
 import type { ModuleUseGateway } from './registry.js';
 import type { PresetUseGateway } from './spk-presets.js';
 import type { SpkCancelSteps } from './spk-cancel-steps.js';
+import type { SpkDocumentSourceGateway } from './spk-documents.js';
+import type { TxHandle } from './unit-of-work.js';
 
 /** The fields a new SPK row is written with (§9.6); later tasks add the steps, parts and sources. */
 export interface NewSpk {
@@ -62,6 +64,8 @@ export interface SpkRow {
   description: string;
   status: SpkStatus;
   createdBy: number;
+  /** TASK-212 [S12]: the creator's created_at, the start of the creation approval wait. */
+  createdAt: Date;
   stepCount: number;
   /** REQ-ENG-004, DEC-163: the preset version the SPK started from; never followed. */
   presetId: number | null;
@@ -145,10 +149,11 @@ export interface SpkListFilter {
   vehicleId?: number;
 }
 
-/** A person as the SPK pages name them (users.name and the role of user_roles). */
+/** A person as the SPK pages name them (users.name, the role of user_roles and the NIP, DEC-172). */
 export interface PersonRow {
   name: string;
   role: Role | null;
+  nip: string | null;
 }
 
 /** One step as SPKList and SPKDetail need it. */
@@ -241,6 +246,8 @@ export interface SpkStepGateway {
 }
 
 export interface SpkGateways {
+  /** DEC-172 [B1]: the transaction of this unit of work, for the module document hooks. */
+  tx: TxHandle;
   spks: SpkGateway;
   numbers: DocumentNumberGateway;
   audit: AuditGateway;
@@ -258,4 +265,6 @@ export interface SpkGateways {
   presets: PresetUseGateway;
   /** TX-13, DEC-166: the effects of T13 after the SPK is Completed, still inside the transaction. */
   completionEffects: CompletionEffects;
+  /** TASK-212: the SPK document reads (creator/approver NIPs, attachments, costs, placement). */
+  document: SpkDocumentSourceGateway;
 }

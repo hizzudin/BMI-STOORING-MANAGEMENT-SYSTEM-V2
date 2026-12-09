@@ -25,6 +25,8 @@ import { VehicleService } from './core/fleet/vehicle-service.js';
 import { NotificationService } from './core/notifications/notification-service.js';
 import { SpkService } from './core/spk/spk-service.js';
 import { CompletionService } from './core/spk/completion-service.js';
+import { SpkDocumentService } from './core/spk/spk-document-service.js';
+import { spkDocumentWorkGateways } from './infra/db/spk-document-work.js';
 import { AccountService } from './core/iam/account-service.js';
 import { AuthService } from './core/iam/auth-service.js';
 import { CapabilityService } from './core/iam/capability-service.js';
@@ -342,6 +344,13 @@ const authHttpConfig = (): AuthHttpConfig => ({
       inject: [PG_POOL, CLOCK],
       useFactory: (pool: pg.Pool, clock: ClockPort) =>
         new CompletionService(new DrizzleUnitOfWork(pool, spkGateways), clock),
+    },
+    // TASK-212 (DEC-171, DEC-172): the SPK document read, its module rows and the frozen snapshot.
+    {
+      provide: SpkDocumentService,
+      inject: [PG_POOL, MODULE_CATALOG],
+      useFactory: (pool: pg.Pool, catalog: ModuleCatalog) =>
+        new SpkDocumentService(new DrizzleUnitOfWork(pool, spkDocumentWorkGateways), catalog),
     },
     {
       provide: SpkListService,

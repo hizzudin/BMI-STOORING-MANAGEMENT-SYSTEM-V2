@@ -1,0 +1,212 @@
+import type { PermissionCode } from '@bmi/shared';
+import type { Actor } from '../../../src/core/iam/actions.js';
+import { SpkDocumentService } from '../../../src/core/spk/spk-document-service.js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { testPool } from '../harness/database.js';
+import { FakeClock } from '../harness/fake-clock.js';
+import {
+  insertModuleRow,
+  insertSpkWithSteps,
+  insertVehicle,
+  startEngineApp,
+  startStep,
+  submitStep,
+  testModule,
+  type EngineApp,
+} from '../harness/modules.js';
+
+/**
+ * TASK-212 (specs/design.md 5.36, DEC-171, DEC-172, REQ-SPKD-002/003/005/007, AC-REG-003): the
+ * document read model against the real rows, including a newly registered module's completion rows.
+ */
+
+const rowsModule = testModule(
+  'Doc_Rows_Module',
+  {
+    documentRows: () => Promise.resolve([{ label: 'Measured value', value: '12 mm' }]),
+  },
+  { completionSection: { rows: [{ label: 'Measured value', value: '12 mm' }] } },
+);
+
+const clock = FakeClock.atWib('2026-12-09 11:00');
+let engine: EngineApp;
+let service: SpkDocumentService;
+let plannerId = 0;
+let mechanicId = 0;
+let supervisorId = 0;
+let vehicleId = 0;
+let sequence = 0;
+
+const actor = (
+  id: number,
+  role: Actor['user']['role'],
+  capabilities: readonly PermissionCode[],
+): Actor => ({
+  user: { id, name: 'Actor', email: `actor${id}@bmi.test`, role, mustChangePassword: false },
+  capabilities: new Set(capabilities),
+  systemMode: 'Live',
+});
+
+const planner = () => actor(plannerId, 'Planner', ['spk.view']);
+
+async function activeSpk(): Promise<{ spkId: number; stepId: number }> {
+  sequence += 1;
+  const { spkId, stepIds } = await insertSpkWithSteps(
+    vehicleId,
+    plannerId,
+    ['Doc_Rows_Module'],
+    'Active',
+    ['Mechanic'],
+  );
+  return { spkId, stepId: stepIds[0] ?? 0 };
+}
+
+beforeAll(async () => {
+  await insertModuleRow(rowsModule.contract.row);
+  engine = await startEngineApp([rowsModule], clock);
+  plannerId = await engine.account('planner', 'Planner');
+  mechanicId = await engine.account('mechanic', 'Mechanic');
+  supervisorId = await engine.account('supervisor', 'Supervisor');
+  vehicleId = await insertVehicle();
+  service = engine.app.get(SpkDocumentService);
+});
+
+afterAll(async () => {
+  await engine.app.close();
+});
+
+describe('TASK-212 SPK document read (REQ-SPKD-002, REQ-SPKD-003, DEC-171)', () => {
+  it('AC-REG-003 a newly registered module row appears in the document with no engine change', async () => {
+    const { spkId } = await activeSpk();
+    const view = await service.document(planner(), spkId, clock.now());
+    expect(view.notFinal).toBe(true);
+    expect(view.checksum).toBeNull();
+    expect(view.allowedActions).toEqual(['download']);
+    expect(view.html).toContain('Measured value');
+    expect(view.html).toContain('12 mm');
+    expect(view.html).toContain('CREATION APPROVAL (ABOVE THE STEP ROWS)');
+    expect(view.html).toContain('COMPLETION APPROVAL (AT THE VERY BOTTOM)');
+    expect(view.html.indexOf('Measured value')).toBeGreaterThan(
+      view.html.indexOf('CREATION APPROVAL (ABOVE THE STEP ROWS)'),
+    );
+    expect(view.html.indexOf('Measured value')).toBeLessThan(
+      view.html.indexOf('COMPLETION APPROVAL (AT THE VERY BOTTOM)'),
+    );
+  });
+
+  it('REQ-SPKD-002 the head, vehicle, creator with NIP and the not-final mark print', async () => {
+    const { spkId } = await activeSpk();
+    const { rows } = await testPool().query<{ spk_number: string }>(
+      'SELECT spk_number FROM spks WHERE id = $1',
+      [spkId],
+    );
+    const number = rows[0]?.spk_number ?? '';
+    const view = await service.document(planner(), spkId, clock.now());
+    expect(view.html).toContain(number);
+    expect(view.html).toContain('B 1001 RG');
+    expect(view.html).toContain('Tractor head');
+    expect(view.html).toContain('NOT FINAL');
+    expect(view.html).toContain('NIP NIP');
+  });
+
+  it('REQ-SPKD-003 the creation cap prints above the steps and the completion cap is empty', async () => {
+    const { spkId } = await activeSpk();
+    await testPool().query(
+      `INSERT INTO spk_approvals (spk_id, stage, action, acted_by, approver_role, acted_at)
+       VALUES ($1, 'Creation', 'Approve', $2, 'Supervisor', $3)`,
+      [spkId, supervisorId, new Date('2026-12-09T02:00:00Z')],
+    );
+    const view = await service.document(planner(), spkId, clock.now());
+    expect(view.html).toContain('APPROVED');
+    expect(view.html).toContain('Creation');
+    expect(view.html).toContain('— (not requested yet)');
+    const creationIndex = view.html.indexOf('CREATION APPROVAL (ABOVE THE STEP ROWS)');
+    const stepsIndex = view.html.indexOf('class="spk-steps"');
+    expect(creationIndex).toBeGreaterThan(-1);
+    expect(creationIndex).toBeLessThan(stepsIndex);
+  });
+
+  it('DEC-171 the cost table prints the Stock line, the stooring fee and the four totals', async () => {
+    const { spkId, stepId } = await activeSpk();
+    await testPool().query(
+      `UPDATE spks SET parts_cost = '250000.00', labor_cost = '0', document_cost = '0',
+         stooring_cost = '50000.00' WHERE id = $1`,
+      [spkId],
+    );
+    await testPool().query(`UPDATE spk_assignments SET stooring_fee = '50000.00' WHERE id = $1`, [
+      stepId,
+    ]);
+    await testPool().query(
+      `INSERT INTO spk_parts (spk_id, assignment_id, sku, part_name, qty, unit_price)
+       VALUES ($1, $2, 'BP-1', 'Brake pad', 2, 125000)`,
+      [spkId, stepId],
+    );
+    const view = await service.document(planner(), spkId, clock.now());
+    expect(view.html).toContain('Rp 250.000');
+    expect(view.html).toContain('Rp 50.000');
+    expect(view.html).toContain('Rp 300.000');
+    expect(view.model.costs.total).toBe('300000.00');
+    expect(view.model.steps[0]?.costs).toMatchObject({
+      parts: '250000.00',
+      stooring: '50000.00',
+      total: '300000.00',
+    });
+  });
+
+  it('DEC-171 a step with no part and no stooring line prints — and never an invented amount', async () => {
+    const { spkId } = await activeSpk();
+    const view = await service.document(planner(), spkId, clock.now());
+    expect(view.model.steps[0]?.costs).toMatchObject({
+      parts: null,
+      services: null,
+      stooring: null,
+      document: null,
+      total: '0',
+    });
+    expect(view.html).toContain('<td class="num">—</td>');
+  });
+
+  it('REQ-SPKD-005 REQ-SPKD-007 a mobile submit prints the executor cap and the attachments as text', async () => {
+    const { spkId, stepId } = await activeSpk();
+    sequence += 1;
+    await startStep(engine, 'mechanic', spkId, stepId, `doc-start-${sequence}`);
+    await submitStep(engine, 'mechanic', spkId, stepId, `doc-submit-${sequence}`);
+    await testPool().query(
+      `INSERT INTO spk_attachments (spk_id, assignment_id, attachment_type, file_url, file_name, uploaded_by)
+       VALUES ($1, $2, 'Repair_Photo', 'spk/doc/pad.jpg', 'pad.jpg', $3)`,
+      [spkId, stepId, mechanicId],
+    );
+    const view = await service.document(planner(), spkId, clock.now());
+    const step = view.model.steps[0];
+    expect(step?.status).toBe('Submitted');
+    expect(step?.executor).toMatchObject({
+      action: 'EXECUTED',
+      context: 'Step 1',
+      nip: step?.executor?.nip ?? null,
+    });
+    expect(step?.executor?.nip).not.toBeNull();
+    expect(step?.executor?.selfApproved).toBeUndefined();
+    expect(step?.files).toEqual([
+      {
+        name: 'pad.jpg',
+        type: 'Repair_Photo',
+        uploadedBy: expect.any(String) as unknown as string,
+        at: expect.any(String) as unknown as string,
+      },
+    ]);
+    expect(view.html).toContain('pad.jpg');
+    expect(view.html).toContain('Repair Photo');
+    expect(view.html).not.toContain('<img');
+    for (const absent of ['Odometer', 'VIN', 'Customer']) expect(view.html).not.toContain(absent);
+  });
+
+  it('REQ-SPKD-002 the view is refused without spk.view and a missing SPK is 404', async () => {
+    const { spkId } = await activeSpk();
+    await expect(
+      service.document(actor(plannerId, 'Planner', []), spkId, clock.now()),
+    ).rejects.toThrow('You do not have permission to do this.');
+    await expect(service.document(planner(), 999_999_999, clock.now())).rejects.toThrow(
+      'This SPK does not exist.',
+    );
+  });
+});

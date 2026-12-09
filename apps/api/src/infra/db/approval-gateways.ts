@@ -282,6 +282,7 @@ export class DrizzleApprovalGateway implements ApprovalGateway {
       by: {
         name: people.get(row.actedBy)?.name ?? UNKNOWN_PERSON.name,
         role: row.approverRole as Role,
+        nip: people.get(row.actedBy)?.nip ?? null,
       },
       at: row.actedAt,
       selfApproved: row.selfApproved,

@@ -141,7 +141,8 @@ export const normalDocumentFixture: SpkDocument = {
 };
 
 // One entered start and one open phase exercise the DEC-172 marks without changing the normal layout.
-normalDocumentFixture.steps[2]!.enteredLate = true;
+const thirdStep = normalDocumentFixture.steps[2];
+if (thirdStep) thirdStep.enteredLate = true;
 
 /** The maximal fixture of DEC-172 [B9]: 8 steps, a 500-character description and 30 cost rows. */
 export const maximalDocumentFixture: SpkDocument = (() => {

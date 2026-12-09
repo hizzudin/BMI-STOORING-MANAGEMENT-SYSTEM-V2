@@ -1340,6 +1340,108 @@
         }
       }
     },
+    "/spks/{id}/document": {
+      "get": {
+        "operationId": "getSpkDocument",
+        "summary": "SPKDocument: the server-rendered one-page HTML and its metadata (Not final until Completed)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SPKDocument: the server-rendered one-page HTML and its metadata (Not final until Completed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpkDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/spks/{id}/document/pdf": {
+      "post": {
+        "operationId": "requestSpkDocumentPdf",
+        "summary": "C-27: request the PDF of the SPK document; needs an Idempotency-Key (NFR-01)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpkDocumentPdfRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "C-27: request the PDF of the SPK document; needs an Idempotency-Key (NFR-01)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpkDocumentPdfResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/spks/{id}/document/pdf/{jobId}": {
+      "get": {
+        "operationId": "getSpkDocumentPdf",
+        "summary": "C-27: the queued/rendering/ready/failed PDF status, with a fresh signed link when ready",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "C-27: the queued/rendering/ready/failed PDF status, with a fresh signed link when ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpkDocumentPdfResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/spks/{id}/steps/{stepId}/assignees": {
       "get": {
         "operationId": "getStepAssignees",
@@ -8405,6 +8507,177 @@
         },
         "required": [
           "version"
+        ],
+        "additionalProperties": false
+      },
+      "SpkDocumentResponse": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "object",
+            "properties": {
+              "spkNumber": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "version": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "notFinal": {
+                "type": "boolean"
+              },
+              "checksum": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "templateVersion": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "html": {
+                "type": "string"
+              },
+              "allowedActions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "download"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "spkNumber",
+              "title",
+              "version",
+              "notFinal",
+              "checksum",
+              "templateVersion",
+              "html",
+              "allowedActions"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "document"
+        ],
+        "additionalProperties": false
+      },
+      "SpkDocumentPdfResponse": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "ready"
+              },
+              "jobId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "url": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "status",
+              "jobId",
+              "url"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "rendering"
+              },
+              "jobId": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "status",
+              "jobId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "queued"
+              },
+              "jobId": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "status",
+              "jobId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "failed"
+              },
+              "jobId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "error": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "status",
+              "jobId",
+              "error"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "SpkDocumentPdfRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "checksum": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "checksum"
         ],
         "additionalProperties": false
       },

@@ -17,6 +17,8 @@ import { buildSpkDocument, documentActions } from './spk-document-model.js';
 export interface SpkDocumentView {
   model: SpkDocument;
   html: string;
+  /** NFR-03: the SPK row version the PDF request must send back. */
+  version: number;
   /** The full SHA-256; null until the document is final. */
   checksum: string | null;
   notFinal: boolean;
@@ -49,6 +51,7 @@ export class SpkDocumentService {
         return {
           model: stored.snapshot,
           html: renderSpkDocument(stored.snapshot, stored.templateVersion),
+          version: source.spk.version,
           checksum: stored.checksum,
           notFinal: false,
           templateVersion: stored.templateVersion,
@@ -69,6 +72,7 @@ export class SpkDocumentService {
       return {
         model,
         html: renderSpkDocument(model, model.templateVersion),
+        version: source.spk.version,
         checksum: model.checksum,
         notFinal: !final,
         templateVersion: model.templateVersion,

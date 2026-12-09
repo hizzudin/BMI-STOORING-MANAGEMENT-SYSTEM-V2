@@ -1,0 +1,382 @@
+{
+  "head": {
+    "number": "SPK-2611040147",
+    "title": "PM 20.000 km · brake repair",
+    "category": "PM",
+    "priority": "Normal",
+    "source": "Manual_Planner",
+    "reportReference": "RB-2611030143",
+    "status": "Completed",
+    "notFinal": false
+  },
+  "creator": {
+    "name": "Sari",
+    "role": "Planner",
+    "nip": "10001"
+  },
+  "createdAt": "2026-10-30T07:45:00+07:00",
+  "vehicle": {
+    "licensePlate": "B 9012 KX",
+    "className": "Tractor head"
+  },
+  "description": "PM 20.000 km; brake adjustment; clutch slip on the incline. Transport to the Bekasi stooring area for the brake work.",
+  "steps": [
+    {
+      "sequenceNo": 1,
+      "name": "Stock",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Parts",
+          "value": "Oil filter × 1, engine oil 15W-40 18 L"
+        },
+        {
+          "label": "Stock",
+          "value": "Rp 958.000"
+        }
+      ],
+      "files": [
+        {
+          "name": "stock-before.jpg",
+          "type": "Repair_Photo",
+          "uploadedBy": "Andi",
+          "at": "2026-10-30T08:12:10+07:00"
+        }
+      ],
+      "costs": {
+        "parts": "958000",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "958000"
+      },
+      "times": {
+        "workingSeconds": 1409,
+        "waitingToStartSeconds": 449,
+        "pausedSeconds": 0,
+        "waitingVerificationSeconds": 1800,
+        "leadSeconds": 3600,
+        "returns": 0,
+        "longestPhase": null
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 1",
+        "name": "Warehouse Manager Andi",
+        "nip": "10020",
+        "role": "Warehouse_Manager",
+        "at": "2026-10-30T08:38:40+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 1",
+        "name": "Planner Sari",
+        "nip": "10001",
+        "role": "Planner",
+        "at": "2026-10-30T09:10:00+07:00"
+      }
+    },
+    {
+      "sequenceNo": 2,
+      "name": "Part Purchase",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Parts",
+          "value": "Brake hose × 1 — Rp 145.000 (Field purchase)"
+        }
+      ],
+      "files": [
+        {
+          "name": "receipt.jpg",
+          "type": "Receipt",
+          "uploadedBy": "Rina",
+          "at": "2026-10-30T08:55:00+07:00"
+        }
+      ],
+      "costs": {
+        "parts": "145000",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "145000"
+      },
+      "times": {
+        "workingSeconds": 600,
+        "waitingToStartSeconds": 261,
+        "pausedSeconds": 0,
+        "waitingVerificationSeconds": 1300,
+        "leadSeconds": 8300,
+        "returns": 1,
+        "longestPhase": "waitingVerification"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 2",
+        "name": "Field Coordinator Rina",
+        "nip": "10021",
+        "role": "Field_Coordinator",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 2",
+        "name": "Planner Sari",
+        "nip": "10001",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      }
+    },
+    {
+      "sequenceNo": 3,
+      "name": "Mobilisasi",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Stooring",
+          "value": "Medan Baru — Rp 250.000 (location trail not printed)"
+        }
+      ],
+      "files": [
+        {
+          "name": "arrival.jpg",
+          "type": "Repair_Photo",
+          "uploadedBy": "Joko",
+          "at": "2026-10-30T09:55:00+07:00"
+        }
+      ],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": "250000",
+        "document": null,
+        "total": "250000"
+      },
+      "times": {
+        "workingSeconds": 0,
+        "waitingToStartSeconds": 449,
+        "pausedSeconds": 0,
+        "waitingVerificationSeconds": 900,
+        "leadSeconds": 0,
+        "returns": 0,
+        "longestPhase": null
+      },
+      "enteredLate": true,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 3",
+        "name": "Mechanic Joko",
+        "nip": "10030",
+        "role": "Mechanic",
+        "at": "2026-10-30T10:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 3",
+        "name": "Planner Sari",
+        "nip": "10001",
+        "role": "Planner",
+        "at": "2026-10-30T10:05:00+07:00"
+      }
+    },
+    {
+      "sequenceNo": 4,
+      "name": "Mechanic Action",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Service",
+          "value": "PM 20.000 km, brake adjustment — Rp 770.000"
+        }
+      ],
+      "files": [
+        {
+          "name": "service-invoice.pdf",
+          "type": "Invoice",
+          "uploadedBy": "Joko",
+          "at": "2026-10-30T14:10:00+07:00"
+        }
+      ],
+      "costs": {
+        "parts": null,
+        "services": "770000",
+        "stooring": null,
+        "document": null,
+        "total": "770000"
+      },
+      "times": {
+        "workingSeconds": 10974,
+        "waitingToStartSeconds": 0,
+        "pausedSeconds": 2400,
+        "waitingVerificationSeconds": 89700,
+        "leadSeconds": 1,
+        "returns": 0,
+        "longestPhase": "paused"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 4",
+        "name": "Mechanic Joko",
+        "nip": "10030",
+        "role": "Mechanic",
+        "at": "2026-10-31T14:10:05+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 4",
+        "name": "Planner Sari",
+        "nip": "10001",
+        "role": "Planner",
+        "at": "2026-10-31T08:21:05+07:00",
+        "selfVerified": true
+      }
+    },
+    {
+      "sequenceNo": 5,
+      "name": "Part Replacement",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Placement",
+          "value": "P6 replaced T 1042 with T 1099 (old Worn Out)"
+        }
+      ],
+      "files": [
+        {
+          "name": "placement.jpg",
+          "type": "Repair_Photo",
+          "uploadedBy": "Joko",
+          "at": "2026-10-30T08:42:00+07:00"
+        }
+      ],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "0"
+      },
+      "times": {
+        "workingSeconds": 1200,
+        "waitingToStartSeconds": 0,
+        "pausedSeconds": 0,
+        "waitingVerificationSeconds": 300,
+        "leadSeconds": 0,
+        "returns": 0,
+        "longestPhase": null
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 5",
+        "name": "Mechanic Joko",
+        "nip": "10030",
+        "role": "Mechanic",
+        "at": "2026-10-30T14:30:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 5",
+        "name": "Planner Sari",
+        "nip": "10001",
+        "role": "Planner",
+        "at": "2026-10-30T15:00:00+07:00"
+      }
+    }
+  ],
+  "costs": {
+    "parts": "1103000",
+    "services": "770000",
+    "stooring": "250000",
+    "document": null,
+    "total": "2123000"
+  },
+  "execution": {
+    "totalWorkingSeconds": 15154,
+    "totalPausedSeconds": 4800,
+    "totalWaitingSeconds": 2512,
+    "leadSeconds": 91200,
+    "creationWaitSeconds": 1320,
+    "completionWaitSeconds": 5400
+  },
+  "placement": {
+    "rows": [
+      {
+        "position": "P6",
+        "type": "T 1099 / T 1042",
+        "action": "Replace",
+        "old": "Worn Out",
+        "new": "T 1099",
+        "by": "Mechanic Joko",
+        "at": "2026-10-30T08:40:00+07:00"
+      }
+    ],
+    "drawing": true
+  },
+  "creationCap": {
+    "action": "APPROVED",
+    "context": "Creation",
+    "name": "Supervisor Budi S.",
+    "nip": "10010",
+    "role": "Supervisor",
+    "at": "2026-10-30T08:12:00+07:00"
+  },
+  "completionCap": {
+    "action": "APPROVED",
+    "context": "Completion",
+    "name": "Supervisor Budi S.",
+    "nip": "10010",
+    "role": "Supervisor",
+    "at": "2026-10-30T16:00:00+07:00"
+  },
+  "checksum": "9F3A2B7C00000000000000000000000000000000000000000000000000000000",
+  "templateVersion": 1
+}

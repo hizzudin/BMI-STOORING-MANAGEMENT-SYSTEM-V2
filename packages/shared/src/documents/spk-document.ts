@@ -1,6 +1,5 @@
 import { formatRupiah } from '../format/index.js';
 import {
-  SPK_DOCUMENT_TEMPLATE_VERSION,
   type DocumentCap,
   type DocumentStep,
   type SpkDocument,
@@ -160,7 +159,7 @@ export function renderSpkDocument(
 <header class="spk-head">
   <div class="spk-logo" aria-hidden="true">BMI</div>
   <div class="spk-ht"><div class="spk-kicker">BMI STOORING SYSTEM</div><b>SURAT PERINTAH KERJA</b><div class="spk-no">${e(h.number)}</div></div>
-  <div class="spk-hm"><b>${h.notFinal ? 'NOT FINAL' : 'COMPLETED'}</b><small>${e(human(h.status))} · Page 1 of 1</small></div>
+  <div class="spk-hm"><b>${h.notFinal ? 'NOT FINAL' : 'COMPLETED'}</b><small>${e(human(h.status))}</small></div>
 </header>
 ${h.notFinal ? '<div class="spk-notfinal">NOT FINAL — FINAL ONLY AFTER THE SPK IS COMPLETED</div>' : ''}
 <h1 class="spk-title">${e(h.title)}</h1>
@@ -196,7 +195,7 @@ ${h.notFinal ? '<div class="spk-notfinal">NOT FINAL — FINAL ONLY AFTER THE SPK
   <div class="spk-section-h">COMPLETION APPROVAL (AT THE VERY BOTTOM)</div>
   <div class="spk-completion">${cap(model.completionCap, '— (not requested yet)')}</div>
 </section>
-<footer class="spk-foot"><span>${e(h.number)} · ${h.notFinal ? 'Not final' : 'Final'} · Page 1 of 1</span><span>Checksum ${shortChecksum(model.checksum)} · Template v${templateVersion} · No photos (DEC-33)</span></footer>
+<footer class="spk-foot"><span>${e(h.number)} · ${h.notFinal ? 'Not final' : 'Final'}</span><span>Checksum ${shortChecksum(model.checksum)} · Template v${templateVersion} · No photos (DEC-33)</span></footer>
 </div>
 </body>
 </html>`;
@@ -219,9 +218,13 @@ function stable(value: unknown): string {
 /** The A4/one-page CSS; scoped under .spk-doc so the web shell and the PDF share it. */
 export const SPK_DOCUMENT_CSS = `
 @page { size: A4; margin: 8mm; }
-.spk-doc { width: 980px; margin: 0 auto; padding: 18px 20px; color: #111; background: #fff; font: 7.5pt/1.25 Arial, Helvetica, sans-serif; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+/* DEC-172 [B9]: the page numbers print in the margin box on every page; no data is cut. */
+@page {
+  @bottom-center { content: "Page " counter(page) " of " counter(pages); font: 6pt Arial, Helvetica, sans-serif; color: #111; }
+}
+.spk-doc { width: 980px; margin: 0 auto; padding: 18px 20px; color: #111; background: #fff; font: 7.5pt/1.2 Arial, Helvetica, sans-serif; overflow-wrap: anywhere; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .spk-doc * { box-sizing: border-box; }
-.spk-head { display: flex; gap: 10px; align-items: center; border-bottom: 2px solid #111; padding-bottom: 5px; }
+.spk-head { display: flex; gap: 10px; align-items: center; border-bottom: 2px solid #111; padding-bottom: 4px; }
 .spk-logo { width: 38px; height: 38px; border: 2px solid #111; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; background: #111; color: #fff; letter-spacing: .04em; }
 .spk-ht { flex: 1; min-width: 0; }
 .spk-kicker { font-size: 7px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
@@ -229,43 +232,43 @@ export const SPK_DOCUMENT_CSS = `
 .spk-no { font-size: 10px; font-weight: 700; }
 .spk-hm { text-align: right; font-size: 9px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
 .spk-hm small { display: block; font-size: 7px; font-weight: 600; color: #333; }
-.spk-notfinal { margin: 6px 0 0; border: 2px dashed #111; padding: 3px 6px; font-size: 7.5px; font-weight: 800; letter-spacing: .08em; text-align: center; }
-.spk-title { font-size: 13px; margin: 7px 0 4px; }
-.spk-summary { border: 1px solid #111; padding: 5px 7px; display: grid; grid-template-columns: 1fr 1fr; gap: 1px 12px; font-size: 7.5px; }
+.spk-notfinal { margin: 5px 0 0; border: 2px dashed #111; padding: 2px 6px; font-size: 7.5px; font-weight: 800; letter-spacing: .08em; text-align: center; }
+.spk-title { font-size: 13px; margin: 4px 0 2px; }
+.spk-summary { border: 1px solid #111; padding: 3px 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; font-size: 7.5px; }
 .spk-summary b { font-weight: 700; }
 .spk-desc { grid-column: 1 / -1; }
-.spk-section { margin-top: 7px; }
-.spk-section-h { font-size: 7px; font-weight: 800; letter-spacing: .1em; border-bottom: 1px solid #111; padding-bottom: 2px; margin-bottom: 4px; }
+.spk-section { margin-top: 4px; }
+.spk-section-h { font-size: 7px; font-weight: 800; letter-spacing: .1em; border-bottom: 1px solid #111; padding-bottom: 1px; margin-bottom: 3px; }
 .spk-creation, .spk-completion { display: flex; justify-content: flex-end; }
 .spk-step-row { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 0; border-top: 1px solid #111; break-inside: avoid; }
-.spk-main { padding: 5px 9px 6px 0; border-right: 1px solid #111; min-width: 0; }
-.spk-caps { padding: 5px 0 6px 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.spk-main { padding: 4px 8px 5px 0; border-right: 1px solid #111; min-width: 0; }
+.spk-caps { padding: 4px 0 5px 7px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 .spk-step-h { display: flex; align-items: baseline; gap: 5px; }
 .spk-n { font-weight: 800; font-size: 11px; }
 .spk-step-h b { font-size: 9px; font-weight: 800; }
 .spk-status { margin-left: auto; font-size: 6.5px; font-weight: 800; border: 1px solid #111; padding: 0 3px; }
-.spk-times { font-size: 6.5px; color: #333; margin-top: 2px; }
+.spk-times { font-size: 6.5px; color: #333; margin-top: 1px; }
 .spk-pause, .spk-note { font-size: 6.5px; color: #333; margin-top: 1px; }
-.spk-row { display: flex; gap: 6px; font-size: 7px; margin-top: 2px; }
+.spk-row { display: flex; gap: 6px; font-size: 7px; margin-top: 1px; }
 .spk-row span { color: #333; min-width: 64px; }
-.spk-files { margin-top: 2px; font-size: 6.5px; }
+.spk-files { margin-top: 1px; font-size: 6.5px; }
 .spk-file { color: #333; }
 .spk-file span { color: #555; }
-.spk-cap { border: 2px solid #111; min-height: 104px; display: flex; flex-direction: column; background: #fff; }
-.spk-cap-h { background: #111; color: #fff; display: flex; justify-content: space-between; gap: 4px; padding: 2px 4px; font-size: 6.5px; font-weight: 800; letter-spacing: .03em; }
-.spk-cap-sig { flex: 1; min-height: 30px; border-bottom: 1px solid #111; }
-.spk-cap-b { padding: 3px 4px 4px; font-size: 6.5px; }
+.spk-cap { border: 2px solid #111; min-height: 72px; display: flex; flex-direction: column; background: #fff; }
+.spk-cap-h { background: #111; color: #fff; display: flex; justify-content: space-between; gap: 4px; padding: 1px 3px; font-size: 6.5px; font-weight: 800; letter-spacing: .03em; }
+.spk-cap-sig { flex: 1; min-height: 20px; border-bottom: 1px solid #111; }
+.spk-cap-b { padding: 2px 3px 3px; font-size: 6.5px; }
 .spk-cap-b b { font-size: 7.5px; }
-.spk-self { margin-top: 2px; font-size: 6px; font-weight: 800; border: 1px solid #111; display: inline-block; padding: 0 2px; }
+.spk-self { margin-top: 1px; font-size: 6px; font-weight: 800; border: 1px solid #111; display: inline-block; padding: 0 2px; }
 .spk-cap-empty { border-style: dashed; }
 .spk-cap-empty .spk-cap-h { background: #fff; color: #111; }
 .spk-table { width: 100%; border-collapse: collapse; font-size: 6.5px; }
-.spk-table th, .spk-table td { border: 1px solid #111; padding: 2px 3px; text-align: left; vertical-align: top; }
+.spk-table th, .spk-table td { border: 1px solid #111; padding: 1px 2px; text-align: left; vertical-align: top; }
 .spk-table th { background: #eee; font-weight: 800; }
 .spk-table .num { text-align: right; white-space: nowrap; }
 .spk-mark { font-size: 5.5px; font-weight: 800; border: 1px solid #111; padding: 0 2px; }
-.spk-drawing { width: 160px; height: 66px; display: block; margin-bottom: 3px; font-size: 6px; }
-.spk-foot { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid #111; margin-top: 6px; padding-top: 3px; font-size: 6px; color: #333; }
+.spk-drawing { width: 130px; height: 46px; display: block; margin-bottom: 2px; font-size: 6px; }
+.spk-foot { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid #111; margin-top: 3px; padding-top: 1px; font-size: 6px; color: #333; }
 @media print {
   .spk-doc { width: auto; max-width: none; margin: 0; padding: 0; }
   .spk-step-row, .spk-section { break-inside: avoid; }

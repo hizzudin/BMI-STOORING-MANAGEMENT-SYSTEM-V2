@@ -1,11 +1,13 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
-import { FILE_JOBS, PLANNER_APPROVAL_END } from './app.tokens.js';
+import { FILE_JOBS, PDF_JOBS, PLANNER_APPROVAL_END } from './app.tokens.js';
 import { FileCleanup, FileProcessor } from './core/files/file-jobs.js';
 import { StorageUsageCheck } from './core/files/storage-usage.js';
 import { AuditArchiveJob } from './core/audit/audit-archive.js';
 import { PlannerApprovalService } from './core/iam/planner-approval-service.js';
+import { SpkDocumentPdfService } from './core/spk/spk-document-pdf-service.js';
+import type { PdfJobs } from './ports/pdf-jobs.js';
 import {
   FileCleanupQueue,
   StorageUsageQueue,
@@ -27,6 +29,11 @@ const fileProcessor = worker.get(FileProcessor);
 worker
   .get<FileProcessingQueue>(FILE_JOBS)
   .process((fileId, lastAttempt) => fileProcessor.process(fileId, lastAttempt));
+
+// TASK-212 (DEC-172 [B3]): the `spk-document` queue renders the PDF from the frozen snapshot or the
+// live model on demand; the API only enqueues and reports the status.
+const documents = worker.get(SpkDocumentPdfService);
+worker.get<PdfJobs>(PDF_JOBS).process((payload) => documents.render(payload));
 
 // REQ-FUP-009: every hour, files never attached for 24 hours are removed.
 const fileCleanup = worker.get(FileCleanup);

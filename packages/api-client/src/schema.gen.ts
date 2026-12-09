@@ -659,6 +659,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/spks/{id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SPKDocument: the server-rendered one-page HTML and its metadata (Not final until Completed) */
+        get: operations["getSpkDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spks/{id}/document/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** C-27: request the PDF of the SPK document; needs an Idempotency-Key (NFR-01) */
+        post: operations["requestSpkDocumentPdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spks/{id}/document/pdf/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** C-27: the queued/rendering/ready/failed PDF status, with a fresh signed link when ready */
+        get: operations["getSpkDocumentPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/spks/{id}/steps/{stepId}/assignees": {
         parameters: {
             query?: never;
@@ -2336,6 +2387,41 @@ export interface components {
         };
         CompletionRequest: {
             version: number;
+        };
+        SpkDocumentResponse: {
+            document: {
+                spkNumber: string;
+                title: string;
+                version: number;
+                notFinal: boolean;
+                checksum: string | null;
+                templateVersion: number;
+                html: string;
+                allowedActions: "download"[];
+            };
+        };
+        SpkDocumentPdfResponse: {
+            /** @constant */
+            status: "ready";
+            jobId: string;
+            url: string;
+        } | {
+            /** @constant */
+            status: "rendering";
+            jobId: string;
+        } | {
+            /** @constant */
+            status: "queued";
+            jobId: string;
+        } | {
+            /** @constant */
+            status: "failed";
+            jobId: string;
+            error: string;
+        };
+        SpkDocumentPdfRequest: {
+            version: number;
+            checksum: string | null;
         };
         StepAssignees: {
             users: {
@@ -4364,6 +4450,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompletionRequestResponse"];
+                };
+            };
+        };
+    };
+    getSpkDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SPKDocument: the server-rendered one-page HTML and its metadata (Not final until Completed) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpkDocumentResponse"];
+                };
+            };
+        };
+    };
+    requestSpkDocumentPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpkDocumentPdfRequest"];
+            };
+        };
+        responses: {
+            /** @description C-27: request the PDF of the SPK document; needs an Idempotency-Key (NFR-01) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpkDocumentPdfResponse"];
+                };
+            };
+        };
+    };
+    getSpkDocumentPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description C-27: the queued/rendering/ready/failed PDF status, with a fresh signed link when ready */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpkDocumentPdfResponse"];
                 };
             };
         };

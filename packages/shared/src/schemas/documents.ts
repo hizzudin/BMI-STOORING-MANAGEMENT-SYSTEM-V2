@@ -192,10 +192,36 @@ export type SpkDocument = z.infer<typeof SpkDocumentSchema>;
 
 /** GET /spks/:id/document: the rendered HTML and the small metadata beside it. */
 export const SpkDocumentResponseSchema = z.object({
-  html: z.string(),
-  notFinal: z.boolean(),
-  checksum: z.string().nullable(),
-  templateVersion: z.number().int(),
-  allowedActions: z.array(z.enum(SPK_DOCUMENT_ACTIONS)),
+  document: z.object({
+    spkNumber: z.string().min(1),
+    title: z.string().min(1),
+    /** NFR-03: the SPK row version the screen shows; the PDF request sends it back. */
+    version: z.number().int().positive(),
+    notFinal: z.boolean(),
+    checksum: z.string().nullable(),
+    templateVersion: z.number().int(),
+    html: z.string(),
+    allowedActions: z.array(z.enum(SPK_DOCUMENT_ACTIONS)),
+  }),
 });
 export type SpkDocumentResponse = z.infer<typeof SpkDocumentResponseSchema>;
+
+/** NFR-03: the PDF request carries the version and checksum the screen showed. */
+export const SpkDocumentPdfRequestSchema = z.strictObject({
+  version: z.number().int().positive(),
+  /** The full checksum of a final document; null before Completed. */
+  checksum: z.string().nullable(),
+});
+export type SpkDocumentPdfRequest = z.infer<typeof SpkDocumentPdfRequestSchema>;
+
+/** DEC-172 [S10]: the status-tagged PDF answer of the POST and the status route. */
+export const SPK_DOCUMENT_PDF_STATUSES = ['ready', 'rendering', 'queued', 'failed'] as const;
+export type SpkDocumentPdfStatus = (typeof SPK_DOCUMENT_PDF_STATUSES)[number];
+
+export const SpkDocumentPdfResponseSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('ready'), jobId: z.string().min(1), url: z.string().min(1) }),
+  z.object({ status: z.literal('rendering'), jobId: z.string().min(1) }),
+  z.object({ status: z.literal('queued'), jobId: z.string().min(1) }),
+  z.object({ status: z.literal('failed'), jobId: z.string().min(1), error: z.string().min(1) }),
+]);
+export type SpkDocumentPdfResponse = z.infer<typeof SpkDocumentPdfResponseSchema>;

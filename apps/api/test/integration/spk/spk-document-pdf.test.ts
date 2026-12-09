@@ -1,0 +1,328 @@
+import { createHash } from 'node:crypto';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { renderSpkDocument } from '@bmi/shared';
+import { PDF_JOBS, PDF_PORT, STORAGE } from '../../../src/app.tokens.js';
+import { SpkDocumentPdfService } from '../../../src/core/spk/spk-document-pdf-service.js';
+import { ChromiumPdf } from '../../../src/infra/pdf/chromium-pdf.js';
+import { FsStorageAdapter } from '../../../src/infra/storage/fs-storage.js';
+import type { PdfJobs, SpkPdfJobPayload } from '../../../src/ports/pdf-jobs.js';
+import type { PdfPort } from '../../../src/ports/pdf.js';
+import { testPool } from '../harness/database.js';
+import { FakeClock } from '../harness/fake-clock.js';
+import {
+  insertModuleRow,
+  insertSpkWithSteps,
+  insertVehicle,
+  startEngineApp,
+  testModule,
+  type EngineApp,
+} from '../harness/modules.js';
+import {
+  documentFixture,
+  finalKey,
+  insertStoredDocument,
+  liveKey,
+  spkVersion,
+} from './document-harness.js';
+
+/**
+ * TASK-212 (specs/design.md 5.36, DEC-172 [B3] [B8] [B9], REQ-SPKD-001): the golden PDF in-process,
+ * the maximal fixture's page count and every value, and the worker's write/adopt/skip and recovery.
+ */
+
+const clock = FakeClock.atWib('2026-12-09 11:00');
+const require = createRequire(import.meta.url);
+const standardFontDataUrl = `${join(
+  dirname(require.resolve('pdfjs-dist/package.json')),
+  'standard_fonts',
+)}/`;
+const fixtureDir = join(import.meta.dirname, '../../fixtures/spk-document');
+const goldenPath = join(fixtureDir, 'golden.json');
+const samplePath = join(fixtureDir, 'normal.pdf');
+const update = process.env.GOLDEN_UPDATE === '1';
+
+const sha256 = (bytes: Uint8Array): string =>
+  createHash('sha256').update(bytes).digest('hex');
+const normalize = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+async function pagesOf(bytes: Uint8Array): Promise<{ pages: number; text: string[] }> {
+  const document = await getDocument({
+    data: new Uint8Array(bytes),
+    isEvalSupported: false,
+    standardFontDataUrl,
+    verbosity: 0,
+  }).promise;
+  try {
+    const text: string[] = [];
+    for (let number = 1; number <= document.numPages; number += 1) {
+      const page = await document.getPage(number);
+      const content = await page.getTextContent();
+      text.push(
+        normalize(
+          content.items
+            .map((item) => ('str' in item ? item.str : ''))
+            .join(' '),
+        ),
+      );
+    }
+    return { pages: document.numPages, text };
+  } finally {
+    await document.destroy();
+  }
+}
+
+async function pageSizeOf(
+  bytes: Uint8Array,
+): Promise<{ width: number; height: number }> {
+  const document = await getDocument({
+    data: new Uint8Array(bytes),
+    isEvalSupported: false,
+    standardFontDataUrl,
+    verbosity: 0,
+  }).promise;
+  try {
+    const page = await document.getPage(1);
+    const viewport = page.getViewport({ scale: 1 });
+    return { width: viewport.width, height: viewport.height };
+  } finally {
+    await document.destroy();
+  }
+}
+
+class CountingPdf implements PdfPort {
+  calls = 0;
+  private readonly inner = new ChromiumPdf();
+
+  async render(html: string): Promise<Uint8Array> {
+    this.calls += 1;
+    return this.inner.render(html);
+  }
+}
+
+class NoJobs implements PdfJobs {
+  enqueue(): Promise<never> {
+    throw new Error('The worker tests render in-process.');
+  }
+
+  status(): Promise<null> {
+    return Promise.resolve(null);
+  }
+
+  process(): void {
+    // The service below is driven directly.
+  }
+}
+
+const pdf = new CountingPdf();
+const storagePdf = Uint8Array.from(Buffer.from('%PDF-1.7 pre-written'));
+let engine: EngineApp;
+let storage: FsStorageAdapter;
+let service: SpkDocumentPdfService;
+let root = '';
+let plannerId = 0;
+let vehicleId = 0;
+
+beforeAll(async () => {
+  root = await mkdtemp(join(tmpdir(), 'spk-document-pdf-'));
+  storage = new FsStorageAdapter({
+    root,
+    secret: 'test-secret',
+    clock,
+    baseUrl: () => 'http://localhost:3001',
+  });
+  await insertModuleRow(testModule('Doc_Pdf_Module').contract.row);
+  engine = await startEngineApp([testModule('Doc_Pdf_Module')], clock, {
+    overrides: [
+      { provide: STORAGE, useValue: storage },
+      { provide: PDF_JOBS, useValue: new NoJobs() },
+      { provide: PDF_PORT, useValue: pdf },
+    ],
+  });
+  plannerId = await engine.account('planner', 'Planner');
+  vehicleId = await insertVehicle();
+  service = engine.app.get(SpkDocumentPdfService);
+});
+
+afterAll(async () => {
+  await engine.app.close();
+  await rm(root, { recursive: true, force: true });
+});
+
+async function completedSpk(): Promise<{
+  spkId: number;
+  version: number;
+  checksum: string;
+}> {
+  const { spkId } = await insertSpkWithSteps(
+    vehicleId,
+    plannerId,
+    ['Doc_Pdf_Module'],
+    'Completed',
+  );
+  const checksum = await insertStoredDocument(spkId, await documentFixture('normal'), clock.now());
+  return { spkId, version: await spkVersion(spkId), checksum };
+}
+
+const payloadOf = (spk: { spkId: number; version: number; checksum: string | null }): SpkPdfJobPayload => ({
+  spkId: spk.spkId,
+  spkVersion: spk.version,
+  checksum: spk.checksum,
+  templateVersion: 1,
+});
+
+async function storedPdf(spkId: number): Promise<{ key: string; sha: string; writtenAt: Date | null }> {
+  const { rows } = await testPool().query<{
+    pdf_key: string | null;
+    pdf_sha256: string | null;
+    pdf_written_at: Date | null;
+  }>('SELECT pdf_key, pdf_sha256, pdf_written_at FROM spk_documents WHERE spk_id = $1', [spkId]);
+  const row = rows[0];
+  return {
+    key: row?.pdf_key ?? '',
+    sha: row?.pdf_sha256?.trim() ?? '',
+    writtenAt: row?.pdf_written_at ?? null,
+  };
+}
+
+describe('TASK-212 the golden PDF (REQ-SPKD-001, DEC-172 [B8], [B9])', () => {
+  it('REQ-SPKD-001 the normal fixture is one A4 page and matches the approved golden text', async () => {
+    const model = await documentFixture('normal');
+    const bytes = await new ChromiumPdf().render(renderSpkDocument(model));
+    expect(bytes.byteLength).toBeGreaterThan(1_000);
+    expect(new TextDecoder().decode(bytes.subarray(0, 5))).toBe('%PDF-');
+
+    const { pages, text } = await pagesOf(bytes);
+    const joined = text.join('\n');
+    expect(pages).toBe(1);
+    // DEC-172 [B8]: the CSS page size (A4) is the page size and the 8 mm margin is the only margin.
+    const size = await pageSizeOf(bytes);
+    expect(size.width).toBeCloseTo(595.28, 0);
+    expect(size.height).toBeCloseTo(841.89, 0);
+    // DEC-172 [B9]: the page numbers print in the margin box.
+    expect(joined).toContain('Page 1 of 1');
+    expect(joined).toContain('Checksum 9F3A2B7C');
+    expect(joined).not.toContain('Printed');
+
+    const digest = sha256(Buffer.from(joined));
+    if (update) {
+      await writeFile(goldenPath, `${JSON.stringify({ pages, sha256: digest, text: joined }, null, 2)}\n`);
+      await writeFile(samplePath, bytes);
+    }
+    const golden = JSON.parse(await readFile(goldenPath, 'utf8')) as {
+      pages: number;
+      sha256: string;
+      text: string;
+    };
+    expect({ pages, sha256: digest, text: joined }).toEqual(golden);
+  }, 120_000);
+
+  it('DEC-172 [B9] the maximal fixture continues on the next page and cuts no value', async () => {
+    const model = await documentFixture('maximal');
+    const bytes = await new ChromiumPdf().render(renderSpkDocument(model));
+    const { pages, text } = await pagesOf(bytes);
+    const joined = text.join('\n');
+
+    expect(pages).toBeGreaterThan(1);
+    // Every page carries its footer number: Page x of y, no data is cut.
+    const numbers = joined.match(/Page \d+ of \d+/g) ?? [];
+    expect(numbers).toContain(`Page 1 of ${pages}`);
+    expect(numbers).toContain(`Page ${pages} of ${pages}`);
+
+    for (const step of model.steps) expect(joined).toContain(step.name);
+    for (const step of model.steps) {
+      for (const row of step.rows) {
+        expect(joined, `${step.name} / ${row.label}`).toContain(row.value);
+      }
+    }
+    const xCount = (joined.match(/x/g) ?? []).length;
+    expect(xCount).toBeGreaterThanOrEqual(500);
+    expect(joined).toContain('Checksum ABCDEF12');
+    const everyValue: string[] = model.steps.flatMap((step) => [
+      step.name,
+      ...step.rows.map((row) => row.value),
+    ]);
+    expect(everyValue.length).toBeGreaterThanOrEqual(30);
+  }, 120_000);
+});
+
+describe('TASK-212 the PDF worker (DEC-172 [B3])', () => {
+  it('DEC-172 [B3] a Completed SPK writes the frozen snapshot PDF once and stores its sha', async () => {
+    const spk = await completedSpk();
+    pdf.calls = 0;
+    await service.render(payloadOf(spk));
+
+    const key = finalKey(spk.spkId);
+    const object = await storage.read(key);
+    expect(new TextDecoder().decode(object.subarray(0, 5))).toBe('%PDF-');
+    expect(pdf.calls).toBe(1);
+    const row = await storedPdf(spk.spkId);
+    expect(row).toMatchObject({ key, sha: sha256(object) });
+    expect(row.writtenAt).not.toBeNull();
+  }, 120_000);
+
+  it('DEC-172 [B3] a second render adopts the stored object and writes nothing again', async () => {
+    const spk = await completedSpk();
+    pdf.calls = 0;
+    await service.render(payloadOf(spk));
+    const before = await storedPdf(spk.spkId);
+    expect(pdf.calls).toBe(1);
+
+    await service.render(payloadOf(spk));
+    const after = await storedPdf(spk.spkId);
+    expect(pdf.calls).toBe(1);
+    expect(after).toEqual(before);
+  }, 120_000);
+
+  it('DEC-172 [B3] a crash between the write and the DB update adopts the existing object', async () => {
+    const spk = await completedSpk();
+    await storage.write(finalKey(spk.spkId), storagePdf, 'application/pdf');
+    pdf.calls = 0;
+    await service.render(payloadOf(spk));
+
+    expect(pdf.calls).toBe(0);
+    expect(await storage.read(finalKey(spk.spkId))).toEqual(storagePdf);
+    expect(await storedPdf(spk.spkId)).toMatchObject({
+      key: finalKey(spk.spkId),
+      sha: sha256(storagePdf),
+    });
+  }, 120_000);
+
+  it('DEC-172 [B3] a deleted completed object is re-rendered from the snapshot to the same key', async () => {
+    const spk = await completedSpk();
+    pdf.calls = 0;
+    await service.render(payloadOf(spk));
+    const before = await storedPdf(spk.spkId);
+
+    await storage.remove(finalKey(spk.spkId));
+    expect(await storage.head(finalKey(spk.spkId))).toBeNull();
+
+    await service.render(payloadOf(spk));
+    expect(pdf.calls).toBe(2);
+    expect(await storage.head(finalKey(spk.spkId))).not.toBeNull();
+    expect(await storedPdf(spk.spkId)).toEqual(before);
+  }, 120_000);
+
+  it('DEC-172 [B3] a Not-final SPK uses its derived versioned key and writes no spk_documents row', async () => {
+    const { spkId } = await insertSpkWithSteps(
+      vehicleId,
+      plannerId,
+      ['Doc_Pdf_Module'],
+      'Active',
+    );
+    const version = await spkVersion(spkId);
+    pdf.calls = 0;
+    await service.render({ spkId, spkVersion: version, checksum: null, templateVersion: 1 });
+
+    expect(pdf.calls).toBe(1);
+    const key = liveKey(spkId, version);
+    const object = await storage.read(key);
+    expect(new TextDecoder().decode(object.subarray(0, 5))).toBe('%PDF-');
+    const { rows } = await testPool().query('SELECT 1 FROM spk_documents WHERE spk_id = $1', [spkId]);
+    expect(rows).toHaveLength(0);
+  }, 120_000);
+});

@@ -31,6 +31,7 @@ const source = (change: Partial<DocumentSource> = {}): DocumentSource => ({
     description: 'Replace the front pads.',
     reportReference: null,
     createdAt: new Date('2026-12-09T01:00:00Z'),
+    version: 1,
     vehicle: { licensePlate: 'B 9001 RG', className: 'Tractor head' },
   },
   creator: { id: 1, name: 'Sari', role: 'Planner', nip: 'PLN01' },

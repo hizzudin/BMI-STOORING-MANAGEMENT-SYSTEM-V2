@@ -1,0 +1,541 @@
+{
+  "head": {
+    "number": "SPK-2611-MAX",
+    "title": "Maximal fixture with a very long title that still fits the header",
+    "category": "PM",
+    "priority": "Normal",
+    "source": "Manual_Planner",
+    "reportReference": "RB-2611030143",
+    "status": "Completed",
+    "notFinal": false
+  },
+  "creator": {
+    "name": "Sari",
+    "role": "Planner",
+    "nip": "10001"
+  },
+  "createdAt": "2026-10-30T07:45:00+07:00",
+  "vehicle": {
+    "licensePlate": "B 9012 KX",
+    "className": "Tractor head"
+  },
+  "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "steps": [
+    {
+      "sequenceNo": 1,
+      "name": "Step 1 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Cost row 1",
+          "value": "A long value for step 1 row 1"
+        },
+        {
+          "label": "Cost row 2",
+          "value": "A long value for step 1 row 2"
+        },
+        {
+          "label": "Cost row 3",
+          "value": "A long value for step 1 row 3"
+        },
+        {
+          "label": "Cost row 4",
+          "value": "A long value for step 1 row 4"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": "100000",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "100000"
+      },
+      "times": {
+        "workingSeconds": 3600,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": null
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 1",
+        "name": "Executor number 1",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 1",
+        "name": "Verifier number 1",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      }
+    },
+    {
+      "sequenceNo": 2,
+      "name": "Step 2 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Cost row 1",
+          "value": "A long value for step 2 row 1"
+        },
+        {
+          "label": "Cost row 2",
+          "value": "A long value for step 2 row 2"
+        },
+        {
+          "label": "Cost row 3",
+          "value": "A long value for step 2 row 3"
+        },
+        {
+          "label": "Cost row 4",
+          "value": "A long value for step 2 row 4"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "0"
+      },
+      "times": {
+        "workingSeconds": 3601,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": null
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 2",
+        "name": "Executor number 2",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 2",
+        "name": "Verifier number 2",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      }
+    },
+    {
+      "sequenceNo": 3,
+      "name": "Step 3 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Cost row 1",
+          "value": "A long value for step 3 row 1"
+        },
+        {
+          "label": "Cost row 2",
+          "value": "A long value for step 3 row 2"
+        },
+        {
+          "label": "Cost row 3",
+          "value": "A long value for step 3 row 3"
+        },
+        {
+          "label": "Cost row 4",
+          "value": "A long value for step 3 row 4"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "0"
+      },
+      "times": {
+        "workingSeconds": 3602,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": null
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 3",
+        "name": "Executor number 3",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 3",
+        "name": "Verifier number 3",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      }
+    },
+    {
+      "sequenceNo": 4,
+      "name": "Step 4 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Cost row 1",
+          "value": "A long value for step 4 row 1"
+        },
+        {
+          "label": "Cost row 2",
+          "value": "A long value for step 4 row 2"
+        },
+        {
+          "label": "Cost row 3",
+          "value": "A long value for step 4 row 3"
+        },
+        {
+          "label": "Cost row 4",
+          "value": "A long value for step 4 row 4"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "0"
+      },
+      "times": {
+        "workingSeconds": 3603,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": null
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 4",
+        "name": "Executor number 4",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 4",
+        "name": "Verifier number 4",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      }
+    },
+    {
+      "sequenceNo": 5,
+      "name": "Step 5 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Cost row 1",
+          "value": "A long value for step 5 row 1"
+        },
+        {
+          "label": "Cost row 2",
+          "value": "A long value for step 5 row 2"
+        },
+        {
+          "label": "Cost row 3",
+          "value": "A long value for step 5 row 3"
+        },
+        {
+          "label": "Cost row 4",
+          "value": "A long value for step 5 row 4"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "0"
+      },
+      "times": {
+        "workingSeconds": 3604,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": null
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 5",
+        "name": "Executor number 5",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 5",
+        "name": "Verifier number 5",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      }
+    },
+    {
+      "sequenceNo": 6,
+      "name": "Step 6 long module name",
+      "status": "Open",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Cost row 1",
+          "value": "A long value for step 6 row 1"
+        },
+        {
+          "label": "Cost row 2",
+          "value": "A long value for step 6 row 2"
+        },
+        {
+          "label": "Cost row 3",
+          "value": "A long value for step 6 row 3"
+        },
+        {
+          "label": "Cost row 4",
+          "value": "A long value for step 6 row 4"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "0"
+      },
+      "times": {
+        "workingSeconds": 3605,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": null
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": null,
+      "verifier": null
+    },
+    {
+      "sequenceNo": 7,
+      "name": "Step 7 long module name",
+      "status": "Open",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Cost row 1",
+          "value": "A long value for step 7 row 1"
+        },
+        {
+          "label": "Cost row 2",
+          "value": "A long value for step 7 row 2"
+        },
+        {
+          "label": "Cost row 3",
+          "value": "A long value for step 7 row 3"
+        },
+        {
+          "label": "Cost row 4",
+          "value": "A long value for step 7 row 4"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "0"
+      },
+      "times": {
+        "workingSeconds": 3606,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": null
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": null,
+      "verifier": null
+    },
+    {
+      "sequenceNo": 8,
+      "name": "Step 8 long module name",
+      "status": "Open",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Cost row 1",
+          "value": "A long value for step 8 row 1"
+        },
+        {
+          "label": "Cost row 2",
+          "value": "A long value for step 8 row 2"
+        },
+        {
+          "label": "Cost row 3",
+          "value": "A long value for step 8 row 3"
+        },
+        {
+          "label": "Cost row 4",
+          "value": "A long value for step 8 row 4"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "0"
+      },
+      "times": {
+        "workingSeconds": 3607,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": null
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": null,
+      "verifier": null
+    }
+  ],
+  "costs": {
+    "parts": "1000000",
+    "services": "500000",
+    "stooring": "250000",
+    "document": null,
+    "total": "1750000"
+  },
+  "execution": {
+    "totalWorkingSeconds": 28832,
+    "totalPausedSeconds": 240,
+    "totalWaitingSeconds": 1440,
+    "leadSeconds": 4000,
+    "creationWaitSeconds": 60,
+    "completionWaitSeconds": null
+  },
+  "placement": {
+    "rows": [],
+    "drawing": false
+  },
+  "creationCap": {
+    "action": "APPROVED",
+    "context": "Creation",
+    "name": "Supervisor Budi S.",
+    "nip": "10010",
+    "role": "Supervisor",
+    "at": "2026-10-30T08:12:00+07:00"
+  },
+  "completionCap": null,
+  "checksum": "ABCDEF1200000000000000000000000000000000000000000000000000000000",
+  "templateVersion": 1
+}

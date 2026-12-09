@@ -117,6 +117,8 @@ export interface DocumentSpk {
   /** REQ-BRK-006: the breakdown report reference; null until TASK-501. */
   reportReference: string | null;
   createdAt: Date;
+  /** NFR-03: the SPK row version the PDF request sends back. */
+  version: number;
   vehicle: { licensePlate: string; className: string };
 }
 

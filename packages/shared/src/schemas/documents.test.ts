@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { maximalDocumentFixture, normalDocumentFixture } from '../documents/spk-document.fixture.js';
 import { canonicalDocumentJson, renderSpkDocument, SPK_DOCUMENT_CSS } from '../documents/spk-document.js';
-import { SpkDocumentSchema } from './documents.js';
+import {
+  SpkDocumentPdfRequestSchema,
+  SpkDocumentPdfResponseSchema,
+  SpkDocumentResponseSchema,
+  SpkDocumentSchema,
+} from './documents.js';
 
 const html = (model = normalDocumentFixture) => renderSpkDocument(model);
 
@@ -121,5 +126,71 @@ describe('TASK-212 the frozen SPK document model (REQ-SPKD-002, REQ-SPKD-003, DE
 
   it('DEC-172 the same model and template version produce the same HTML', () => {
     expect(html()).toBe(html());
+  });
+
+  it('REQ-SPKD-001 the page numbers come from the print margin box, not a hardcoded page count', () => {
+    expect(html()).not.toContain('Page 1 of 1');
+    expect(SPK_DOCUMENT_CSS).toContain('@bottom-center');
+    expect(SPK_DOCUMENT_CSS).toContain('counter(page)');
+    expect(SPK_DOCUMENT_CSS).toContain('counter(pages)');
+  });
+});
+
+describe('TASK-212 the document and PDF contracts (REQ-SPKD-001, DEC-172 [B3], [S10])', () => {
+  it('DEC-172 [B3] the PDF request carries the SPK version and checksum', () => {
+    expect(SpkDocumentPdfRequestSchema.parse({ version: 3, checksum: null })).toEqual({
+      version: 3,
+      checksum: null,
+    });
+    expect(
+      SpkDocumentPdfRequestSchema.parse({ version: 3, checksum: 'A'.repeat(64) }).checksum,
+    ).toBe('A'.repeat(64));
+    expect(SpkDocumentPdfRequestSchema.safeParse({ version: 0, checksum: null }).success).toBe(false);
+    expect(SpkDocumentPdfRequestSchema.safeParse({ checksum: null }).success).toBe(false);
+  });
+
+  it('DEC-172 [S10] the PDF response is a status-tagged union', () => {
+    expect(
+      SpkDocumentPdfResponseSchema.parse({ status: 'ready', jobId: 'j', url: '/storage/x' }),
+    ).toEqual({ status: 'ready', jobId: 'j', url: '/storage/x' });
+    expect(SpkDocumentPdfResponseSchema.parse({ status: 'queued', jobId: 'j' })).toEqual({
+      status: 'queued',
+      jobId: 'j',
+    });
+    expect(SpkDocumentPdfResponseSchema.parse({ status: 'rendering', jobId: 'j' })).toEqual({
+      status: 'rendering',
+      jobId: 'j',
+    });
+    expect(
+      SpkDocumentPdfResponseSchema.parse({ status: 'failed', jobId: 'j', error: 'No.' }),
+    ).toEqual({ status: 'failed', jobId: 'j', error: 'No.' });
+    expect(SpkDocumentPdfResponseSchema.safeParse({ status: 'ready', jobId: 'j' }).success).toBe(
+      false,
+    );
+    expect(SpkDocumentPdfResponseSchema.safeParse({ status: 'unknown', jobId: 'j' }).success).toBe(
+      false,
+    );
+  });
+
+  it('REQ-SPKD-001 the document response wraps the metadata, the HTML and the typed action', () => {
+    const body = {
+      document: {
+        spkNumber: 'SPK-1',
+        title: 'Repair',
+        version: 4,
+        notFinal: true,
+        checksum: null,
+        templateVersion: 1,
+        html: '<!doctype html>',
+        allowedActions: ['download'],
+      },
+    };
+    expect(SpkDocumentResponseSchema.parse(body)).toEqual(body);
+    expect(
+      SpkDocumentResponseSchema.safeParse({
+        ...body,
+        document: { ...body.document, allowedActions: ['cancel'] },
+      }).success,
+    ).toBe(false);
   });
 });

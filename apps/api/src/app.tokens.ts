@@ -19,3 +19,7 @@ export const MEDIA = Symbol('MEDIA');
 export const MODULE_LIST = Symbol('MODULE_LIST');
 /** DEC-149: the `ModuleCatalog` port built from MODULE_LIST. */
 export const MODULE_CATALOG = Symbol('MODULE_CATALOG');
+/** TASK-212, DEC-172 [B3]: the PDF job port (BullMQ in production and CI, inline in the local trial). */
+export const PDF_JOBS = Symbol('PDF_JOBS');
+/** TASK-212, DEC-172 [B3]: the headless Chromium PDF renderer. */
+export const PDF_PORT = Symbol('PDF_PORT');

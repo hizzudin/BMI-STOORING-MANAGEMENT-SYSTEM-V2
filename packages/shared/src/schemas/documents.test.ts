@@ -73,13 +73,42 @@ describe('TASK-212 the frozen SPK document model (REQ-SPKD-002, REQ-SPKD-003, DE
   it('REQ-SPKD-003 the cap action bar and its context are separate lines, as on the artboard', () => {
     const doc = html();
     expect(doc).toContain(
-      '<div class="spk-cap-h"><span class="spk-cap-logo" aria-hidden="true">BMI</span><b>APPROVED</b></div><div class="spk-cap-sub">Creation · SPK-2612080001</div>',
+      '<div class="spk-cap-h"><img class="spk-cap-logo" src="data:image/png;base64,',
     );
     expect(doc).toContain(
-      '<div class="spk-cap-h"><span class="spk-cap-logo" aria-hidden="true">BMI</span><b>EXECUTED</b></div><div class="spk-cap-sub">Step 1 · SPK-2612080001</div>',
+      '" alt="" aria-hidden="true"><b>APPROVED</b></div><div class="spk-cap-sub">Creation · SPK-2612080001</div>',
+    );
+    expect(doc).toContain(
+      '" alt="" aria-hidden="true"><b>EXECUTED</b></div><div class="spk-cap-sub">Step 1 · SPK-2612080001</div>',
     );
     expect(doc).toContain('.spk-cap-h {');
     expect(SPK_DOCUMENT_CSS).toContain('.spk-cap-sub {');
+    expect(SPK_DOCUMENT_CSS).toContain('filter: grayscale(1) brightness(0) invert(1)');
+  });
+
+  it('Bug 1 the screen document is a fixed A4 sheet and the print keeps the 8 mm page margin', () => {
+    expect(SPK_DOCUMENT_CSS).toContain(
+      '.spk-doc { box-sizing: border-box; width: 210mm; min-height: 297mm;',
+    );
+    expect(SPK_DOCUMENT_CSS).toContain('padding: 8mm;');
+    expect(SPK_DOCUMENT_CSS).toContain('html, body { margin: 0; padding: 0; background: #fff; }');
+    expect(SPK_DOCUMENT_CSS).toContain(
+      '.spk-doc { width: auto; min-height: auto; max-width: none; margin: 0; padding: 0; }',
+    );
+    expect(SPK_DOCUMENT_CSS).toContain('@page { size: A4; margin: 8mm; }');
+  });
+
+  it('Bug 2 the header and the cap bar use the real BMI logo, grayscale and decorative', () => {
+    const doc = html();
+    expect(doc).toContain('<img class="spk-logo" src="data:image/png;base64,');
+    expect(doc).toContain('" alt="" aria-hidden="true">');
+    expect(doc).not.toContain('<div class="spk-logo"');
+    expect(SPK_DOCUMENT_CSS).toContain(
+      '.spk-logo { width: 38px; height: 38px; object-fit: contain; filter: grayscale(1);',
+    );
+    expect(
+      (doc.match(/class="spk-cap-logo" src="data:image\/png;base64,/g) ?? []).length,
+    ).toBeGreaterThan(0);
   });
 
   it('REQ-SPKD-003 the cap prints name, role, NIP and WIB time in that order after the empty signature area', () => {
@@ -118,7 +147,10 @@ describe('TASK-212 the frozen SPK document model (REQ-SPKD-002, REQ-SPKD-003, DE
     expect(doc).toContain('stock-before.jpg');
     expect(doc).toContain('Repair Photo');
     expect(doc).toContain('service-invoice.pdf');
-    expect(doc).not.toContain('<img');
+    // The only images are the decorative BMI logo (header and cap bars), never an attachment photo.
+    for (const tag of doc.match(/<img[^>]*>/g) ?? []) {
+      expect(tag).toMatch(/class="spk-(logo|cap-logo)"/);
+    }
   });
 
   it('REQ-SPKD-007 every user value is escaped', () => {

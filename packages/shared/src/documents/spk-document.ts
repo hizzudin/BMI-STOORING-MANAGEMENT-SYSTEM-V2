@@ -1,5 +1,6 @@
 import { formatRupiah } from '../format/index.js';
 import { type DocumentCap, type DocumentStep, type SpkDocument } from '../schemas/documents.js';
+import { SPK_BMI_LOGO_DATA_URI } from './spk-document-logo.js';
 import { PAUSE_REASON_LABELS } from '../schemas/step-time.js';
 import { formatDateTimeWib } from '../time/wib.js';
 
@@ -55,11 +56,11 @@ const selfMark = (cap: DocumentCap): string => {
 const cap = (value: DocumentCap | null, empty: string): string => {
   if (value === null) {
     // M5: one dash only; the old body printed three bare dashes below the signature area.
-    return `<div class="spk-cap spk-cap-empty"><div class="spk-cap-h"><span class="spk-cap-logo" aria-hidden="true">BMI</span><b>—</b></div><div class="spk-cap-sub">${e(empty)}</div><div class="spk-cap-sig" role="img" aria-label="Signature area"></div></div>`;
+    return `<div class="spk-cap spk-cap-empty"><div class="spk-cap-h"><img class="spk-cap-logo" src="${SPK_BMI_LOGO_DATA_URI}" alt="" aria-hidden="true"><b>—</b></div><div class="spk-cap-sub">${e(empty)}</div><div class="spk-cap-sig" role="img" aria-label="Signature area"></div></div>`;
   }
-  // QA drift fixed: the artboard keeps the decorative BMI mark and the action alone in the black
+  // QA drift fixed: the artboard keeps the decorative BMI logo and the action alone in the black
   // bar and the context on the line under it, so a 40-character context never wraps inside the bar.
-  return `<div class="spk-cap"><div class="spk-cap-h"><span class="spk-cap-logo" aria-hidden="true">BMI</span><b>${e(value.action)}</b></div><div class="spk-cap-sub">${e(value.context)}</div><div class="spk-cap-sig" role="img" aria-label="Signature area"></div><div class="spk-cap-b"><b>${e(value.name)}</b><div>${e(value.role === null ? '—' : human(value.role))} · NIP ${e(value.nip ?? '—')}</div><div>${dateTime(value.at)}</div>${selfMark(value)}</div></div>`;
+  return `<div class="spk-cap"><div class="spk-cap-h"><img class="spk-cap-logo" src="${SPK_BMI_LOGO_DATA_URI}" alt="" aria-hidden="true"><b>${e(value.action)}</b></div><div class="spk-cap-sub">${e(value.context)}</div><div class="spk-cap-sig" role="img" aria-label="Signature area"></div><div class="spk-cap-b"><b>${e(value.name)}</b><div>${e(value.role === null ? '—' : human(value.role))} · NIP ${e(value.nip ?? '—')}</div><div>${dateTime(value.at)}</div>${selfMark(value)}</div></div>`;
 };
 
 const rowsOf = (step: DocumentStep): string => {
@@ -159,7 +160,7 @@ export function renderSpkDocument(
 <body>
 <div class="spk-doc" data-template-version="${templateVersion}">
 <header class="spk-head">
-  <div class="spk-logo" aria-hidden="true">BMI</div>
+  <img class="spk-logo" src="${SPK_BMI_LOGO_DATA_URI}" alt="" aria-hidden="true">
   <div class="spk-ht"><div class="spk-kicker">BMI STOORING SYSTEM</div><b>SURAT PERINTAH KERJA</b><div class="spk-no">${e(h.number)}</div></div>
   <div class="spk-hm"><b>${h.notFinal ? 'NOT FINAL' : 'COMPLETED'}</b><small>${e(human(h.status))}</small></div>
 </header>
@@ -223,10 +224,13 @@ export const SPK_DOCUMENT_CSS = `
 @page {
   @bottom-center { content: "Page " counter(page) " of " counter(pages); font: 6pt Arial, Helvetica, sans-serif; color: #111; }
 }
-.spk-doc { width: 980px; margin: 0 auto; padding: 18px 20px; color: #111; background: #fff; font: 7.5pt/1.2 Arial, Helvetica, sans-serif; overflow-wrap: anywhere; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+/* Bug 1: the screen is a fixed A4 sheet (210 × 297 mm) with the 8 mm print padding inside it. */
+html, body { margin: 0; padding: 0; background: #fff; }
+.spk-doc { box-sizing: border-box; width: 210mm; min-height: 297mm; margin: 0 auto; padding: 8mm; color: #111; background: #fff; font: 7.5pt/1.2 Arial, Helvetica, sans-serif; overflow-wrap: anywhere; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .spk-doc * { box-sizing: border-box; }
 .spk-head { display: flex; gap: 10px; align-items: center; border-bottom: 2px solid #111; padding-bottom: 4px; }
-.spk-logo { width: 38px; height: 38px; border: 2px solid #111; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; background: #111; color: #fff; letter-spacing: .04em; }
+/* Bug 2: the real BMI logo, grayscale, exactly as the artboard header. */
+.spk-logo { width: 38px; height: 38px; object-fit: contain; filter: grayscale(1); flex: 0 0 auto; }
 .spk-ht { flex: 1; min-width: 0; }
 .spk-kicker { font-size: 7px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 .spk-ht b { display: block; font-size: 14px; line-height: 1.15; letter-spacing: .04em; }
@@ -258,15 +262,14 @@ export const SPK_DOCUMENT_CSS = `
 .spk-file span { color: #555; }
 .spk-cap { border: 2px solid #111; min-height: 72px; display: flex; flex-direction: column; background: #fff; }
 .spk-cap-h { background: #111; color: #fff; padding: 1px 3px; font-size: 6.5px; font-weight: 800; letter-spacing: .03em; text-align: center; white-space: nowrap; position: relative; }
-.spk-cap-logo { position: absolute; left: 3px; top: 1px; font-size: 4.5px; font-weight: 800; letter-spacing: .02em; border: 1px solid #fff; padding: 0 1px; line-height: 1.2; }
-.spk-cap-empty .spk-cap-logo { border-color: #111; color: #111; }
+/* The artboard's cap bar: the same logo, inverted to white on the black bar. */
+.spk-cap-logo { position: absolute; left: 3px; top: 1px; width: 11px; height: 11px; object-fit: contain; filter: grayscale(1) brightness(0) invert(1); }
 .spk-cap-sub { padding: 1px 3px 0; font-size: 6px; font-weight: 700; border-bottom: 1px solid #111; }
 .spk-cap-sig { flex: 1; min-height: 20px; border-bottom: 1px solid #111; }
 .spk-cap-b { padding: 2px 3px 3px; font-size: 6.5px; }
 .spk-cap-b b { font-size: 7.5px; }
 .spk-self { margin-top: 1px; font-size: 6px; font-weight: 800; border: 1px solid #111; display: inline-block; padding: 0 2px; }
 .spk-cap-empty { border-style: dashed; }
-.spk-cap-empty .spk-cap-h { background: #fff; color: #111; }
 .spk-table { width: 100%; border-collapse: collapse; font-size: 6.5px; }
 .spk-table th, .spk-table td { border: 1px solid #111; padding: 1px 2px; text-align: left; vertical-align: top; }
 .spk-table th { background: #eee; font-weight: 800; }
@@ -275,7 +278,8 @@ export const SPK_DOCUMENT_CSS = `
 .spk-drawing { width: 130px; height: 46px; display: block; margin-bottom: 2px; font-size: 6px; }
 .spk-foot { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid #111; margin-top: 3px; padding-top: 1px; font-size: 6px; color: #333; }
 @media print {
-  .spk-doc { width: auto; max-width: none; margin: 0; padding: 0; }
+  /* The PDF keeps the @page 8 mm margin: the sheet rule and the padding are screen-only. */
+  .spk-doc { width: auto; min-height: auto; max-width: none; margin: 0; padding: 0; }
   .spk-step-row, .spk-section { break-inside: avoid; }
 }
 `;

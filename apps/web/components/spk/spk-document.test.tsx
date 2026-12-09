@@ -1,13 +1,41 @@
 import type { SpkDocumentPdfResponse, SpkDocumentResponse } from '@bmi/shared';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SpkDocumentsApi } from '../../lib/spk-documents-api';
 import { PDF_FAILED, PDF_POLL_LIMIT, SpkDocumentPage } from './SpkDocumentPage';
+import { A4_HEIGHT_PX, A4_WIDTH_PX, a4ScaleFor, SpkDocument } from './SpkDocument';
 
 // TASK-212 (specs/design.md 5.36, REQ-SPKD-001, DEC-172 [B4], [S10], [S13]): the SPK document page
 // with a mocked API.
 
-afterEach(cleanup);
+class FakeResizeObserver {
+  static instances: FakeResizeObserver[] = [];
+
+  constructor(private readonly callback: ResizeObserverCallback) {
+    FakeResizeObserver.instances.push(this);
+  }
+
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+
+  trigger(width: number): void {
+    this.callback(
+      [{ contentRect: { width } } as ResizeObserverEntry],
+      this as unknown as ResizeObserver,
+    );
+  }
+}
+
+beforeEach(() => {
+  FakeResizeObserver.instances = [];
+  vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const notFinal: SpkDocumentResponse['document'] = {
   spkNumber: 'SPK-2611040147',
@@ -105,6 +133,49 @@ describe('TASK-212 the SPK document page (REQ-SPKD-001, DEC-172 [B4])', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'You do not have permission to do this.',
     );
+  });
+});
+
+describe('TASK-212 Bug 1 the A4 iframe preview', () => {
+  it('Bug 1 a4ScaleFor keeps the A4 width at 1440, 1280 and 1024 and shrinks below it', () => {
+    for (const width of [1440, 1280, 1024]) expect(a4ScaleFor(width)).toBe(1);
+    expect(a4ScaleFor(397)).toBe(397 / A4_WIDTH_PX);
+    expect(a4ScaleFor(0)).toBe(1);
+  });
+
+  it('Bug 1 the iframe is a fixed 794 × 1123 sheet, never stretched at 1440, 1280 and 1024', () => {
+    for (const width of [1440, 1280, 1024]) {
+      FakeResizeObserver.instances = [];
+      const { unmount } = render(<SpkDocument html="<html><body>sheet</body></html>" />);
+      const observer = FakeResizeObserver.instances[0];
+      if (!observer) throw new Error('the A4 stage did not observe its width');
+      act(() => observer.trigger(width));
+      const iframe = frame();
+      expect(iframe.style.width).toBe(`${A4_WIDTH_PX}px`);
+      expect(iframe.style.height).toBe(`${A4_HEIGHT_PX}px`);
+      expect(iframe.style.transform).toBe('scale(1)');
+      const paper = iframe.parentElement as HTMLElement;
+      expect(paper.style.width).toBe(`${A4_WIDTH_PX}px`);
+      expect(paper.style.height).toBe(`${A4_HEIGHT_PX}px`);
+      expect(iframe.getAttribute('srcdoc')).toContain('sheet');
+      unmount();
+    }
+  });
+
+  it('Bug 1 below the A4 width the whole sheet scales proportionally and keeps the ratio', () => {
+    const width = 397;
+    render(<SpkDocument html="<html><body>sheet</body></html>" />);
+    const observer = FakeResizeObserver.instances[0];
+    if (!observer) throw new Error('the A4 stage did not observe its width');
+    act(() => observer.trigger(width));
+    const iframe = frame();
+    const scale = width / A4_WIDTH_PX;
+    expect(iframe.style.width).toBe(`${A4_WIDTH_PX}px`);
+    expect(iframe.style.height).toBe(`${A4_HEIGHT_PX}px`);
+    expect(iframe.style.transform).toBe(`scale(${scale})`);
+    const paper = iframe.parentElement as HTMLElement;
+    expect(paper.style.width).toBe(`${width}px`);
+    expect(paper.style.height).toBe(`${A4_HEIGHT_PX * scale}px`);
   });
 });
 

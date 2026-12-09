@@ -1890,27 +1890,32 @@ textarea:focus-visible {
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
-/* TASK-212 (DEC-172 [B4]): the SPK document iframe on the paper area; never part of the shell print. */
-.spk-doc-paper {
-  margin-top: 12px;
-  padding: 18px;
-  border-radius: var(--radius-card, 14px);
-  background: var(--page);
-  overflow: auto;
-}
-.spk-doc-frame {
-  display: block;
+/* TASK-212 (DEC-172 [B4], Bug 1): the SPK document iframe is a fixed A4 sheet, never stretched to
+   the page width. Below the A4 width the sheet is scaled proportionally by SpkDocument.tsx. */
+.spk-doc-stage {
+  display: flex;
+  justify-content: center;
   width: 100%;
-  max-width: 1024px;
-  height: 1200px;
-  margin: 0 auto;
-  border: 1px solid var(--border);
+  margin-top: 12px;
+  padding: 18px 0;
+  background: var(--page);
+}
+.spk-doc-paper {
+  flex: 0 0 auto;
+  overflow: hidden;
   border-radius: 2px;
   background: #fff;
   box-shadow: 0 6px 20px rgb(20 38 46 / 12%);
 }
+.spk-doc-frame {
+  display: block;
+  border: 0;
+  margin: 0 auto;
+  background: #fff;
+  transform-origin: top left;
+}
 @media print {
-  .spk-doc-paper {
+  .spk-doc-stage {
     display: none;
   }
 }

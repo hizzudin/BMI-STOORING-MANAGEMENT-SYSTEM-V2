@@ -196,7 +196,10 @@ describe('TASK-212 SPK document read (REQ-SPKD-002, REQ-SPKD-003, DEC-171)', () 
     ]);
     expect(view.html).toContain('pad.jpg');
     expect(view.html).toContain('Repair Photo');
-    expect(view.html).not.toContain('<img');
+    // The only images are the decorative BMI logo, never an attachment photo.
+    for (const tag of view.html.match(/<img[^>]*>/g) ?? []) {
+      expect(tag).toMatch(/class="spk-(logo|cap-logo)"/);
+    }
     for (const absent of ['Odometer', 'VIN', 'Customer']) expect(view.html).not.toContain(absent);
   });
 

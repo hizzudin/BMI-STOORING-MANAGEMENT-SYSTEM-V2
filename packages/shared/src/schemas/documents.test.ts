@@ -177,9 +177,11 @@ describe('TASK-212 the frozen SPK document model (REQ-SPKD-002, REQ-SPKD-003, DE
   });
 
   it('DEC-172 C2 a cap without its stamped time prints — and not a fabricated 1970 time', () => {
+    const creationCap = normalDocumentFixture.creationCap;
+    if (!creationCap) throw new Error('the normal fixture needs a creation cap');
     const doc = html({
       ...normalDocumentFixture,
-      creationCap: { ...normalDocumentFixture.creationCap!, at: null },
+      creationCap: { ...creationCap, at: null },
     });
     expect(doc).toContain('2026-10-30 07:45:00 WIB');
     expect(doc).not.toContain('1970-01-01');

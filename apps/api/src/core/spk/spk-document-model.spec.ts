@@ -170,11 +170,13 @@ describe('TASK-212 SPK document model (REQ-SPKD-002, REQ-SPKD-003, DEC-171, DEC-
   });
 
   it('DEC-172 C2 a cap without its Submit event prints a null time and no fabricated 1970 date', async () => {
+    const firstStep = source().steps[0];
+    if (!firstStep) throw new Error('the model source needs a step');
     const model = await buildSpkDocument(
       source({
         steps: [
           {
-            ...source().steps[0]!,
+            ...firstStep,
             events: [
               {
                 attemptNo: 1,

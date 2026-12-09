@@ -40,10 +40,23 @@ async function account(key: string, role: Role): Promise<void> {
   tokens.set(key, await tokenOf(created.email, created.password));
 }
 
-function call(who: string, method: string, path: string, body?: unknown): Promise<Response> {
+let keySequence = 0;
+
+function call(
+  who: string,
+  method: string,
+  path: string,
+  body?: unknown,
+  key = `accounts-${(keySequence += 1)}`,
+): Promise<Response> {
   return fetch(`${baseUrl}${path}`, {
     method,
-    headers: { authorization: `Bearer ${tokens.get(who)}`, 'content-type': 'application/json' },
+    headers: {
+      authorization: `Bearer ${tokens.get(who)}`,
+      'content-type': 'application/json',
+      // NFR-01: the account save (and every other POST/PATCH here) carries a fresh key.
+      ...(method === 'POST' || method === 'PATCH' ? { 'Idempotency-Key': key } : {}),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
@@ -156,6 +169,37 @@ describe('Users and roles', () => {
       [created.id],
     );
     expect(rows[0]?.password_hash).not.toContain(temporaryPassword);
+  });
+
+  it('NFR-01 a retried account save replays the same account and password; another body is 409', async () => {
+    const body = {
+      name: 'Replay One',
+      nip: 'RPL001',
+      email: 'replay.one@bmi.test',
+      role: 'Mechanic',
+    };
+    const first = await call('am', 'POST', '/accounts', body, 'account-replay-1');
+    expect(first.status).toBe(201);
+    const one = (await first.json()) as { account: Account; temporaryPassword: string };
+    const second = await call('am', 'POST', '/accounts', body, 'account-replay-1');
+    expect(second.status).toBe(201);
+    const two = (await second.json()) as { account: Account; temporaryPassword: string };
+    expect(two.account.id).toBe(one.account.id);
+    expect(two.temporaryPassword).toBe(one.temporaryPassword);
+    const rows = await testPool().query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM users WHERE email = 'replay.one@bmi.test'`,
+    );
+    expect(rows.rows[0]?.n).toBe(1);
+
+    const different = await call(
+      'am',
+      'POST',
+      '/accounts',
+      { ...body, name: 'Replay Two' },
+      'account-replay-1',
+    );
+    expect(different.status).toBe(409);
+    expect(await message(different)).toBe('This key was already used for a different request.');
   });
 
   it('REQ-IAM-002 an email used by another account is refused with 409', async () => {

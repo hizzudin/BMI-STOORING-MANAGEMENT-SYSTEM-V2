@@ -84,11 +84,12 @@ const call = (
 
 const getDocument = (who = 'planner', spkId = 0) => call(who, 'GET', `/spks/${spkId}/document`);
 
+let keySequence = 0;
 const requestPdf = (
   who: string,
   spkId: number,
   body: unknown,
-  key = 'pdf-key-1',
+  key = `pdf-key-${(keySequence += 1)}`,
 ): Promise<Response> =>
   call(who, 'POST', `/spks/${spkId}/document/pdf`, body, { 'Idempotency-Key': key });
 
@@ -198,16 +199,56 @@ describe('TASK-212 the PDF routes (NFR-01, NFR-03, NFR-13, DEC-172 [B3], [S10])'
 
     const before = jobs.enqueued.length;
     const first = await requestPdf('planner', spkId, { version: 1, checksum: null }, 'same-key');
-    expect(first.status).toBe(200);
+    // M2: the queued answer is 202; a ready stored object is 200.
+    expect(first.status).toBe(202);
     const one = (await first.json()) as { status: string; jobId: string };
     expect(one.status).toBe('queued');
     expect(one.jobId).toBe(`spk-document-${spkId}-v1-t1`);
 
+    // NFR-01: the same key and body replay the first answer without a second enqueue.
     const second = await requestPdf('planner', spkId, { version: 1, checksum: null }, 'same-key');
+    expect(second.status).toBe(202);
     const two = (await second.json()) as { status: string; jobId: string };
     expect(two.jobId).toBe(one.jobId);
-    expect(jobs.enqueued.slice(before).map((item) => item.jobId)).toEqual([one.jobId, one.jobId]);
-    expect(new Set(jobs.enqueued.slice(before).map((item) => item.jobId)).size).toBe(1);
+    expect(jobs.enqueued.slice(before).map((item) => item.jobId)).toEqual([one.jobId]);
+  });
+
+  it('DEC-108 M2 the same Idempotency-Key with a different body is 409', async () => {
+    const spkId = await activeSpk();
+    const first = await requestPdf(
+      'planner',
+      spkId,
+      { version: 1, checksum: null },
+      'pdf-different-body',
+    );
+    expect(first.status).toBe(202);
+    const second = await requestPdf(
+      'planner',
+      spkId,
+      { version: 1, checksum: 'A'.repeat(64) },
+      'pdf-different-body',
+    );
+    expect(second.status).toBe(409);
+    expect(((await second.json()) as { message: string }).message).toBe(
+      'This key was already used for a different request.',
+    );
+  });
+
+  it('REQ-SPKD-001 the PDF POST and status refuse an actor without spk.view', async () => {
+    await engine.account('pdf-access', 'Access_Manager');
+    const spkId = await activeSpk();
+    const refused = await requestPdf('pdf-access', spkId, { version: 1, checksum: null });
+    expect(refused.status).toBe(403);
+    const posted = await requestPdf('planner', spkId, { version: 1, checksum: null });
+    const { jobId } = (await posted.json()) as { jobId: string };
+    const status = await call('pdf-access', 'GET', `/spks/${spkId}/document/pdf/${jobId}`);
+    expect(status.status).toBe(403);
+  });
+
+  it('DEC-172 a Completed PDF request with another checksum is 409', async () => {
+    const { spkId, version } = await completedSpk();
+    const response = await requestPdf('planner', spkId, { version, checksum: 'A'.repeat(64) });
+    expect(response.status).toBe(409);
   });
 
   it('NFR-03 a stale SPK version is 409', async () => {

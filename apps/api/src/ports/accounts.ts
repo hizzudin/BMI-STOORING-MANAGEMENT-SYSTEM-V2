@@ -1,5 +1,6 @@
 import type { Role } from '@bmi/shared';
 import type { IamGateways } from './iam.js';
+import type { IdempotencyGateway } from './idempotency.js';
 
 /** One row of Users and roles (§9.2 users, user_roles; last sign-in from auth_sessions). */
 export interface AccountRow {
@@ -58,4 +59,6 @@ export interface AuditGateway {
 export interface AccountGateways extends IamGateways {
   accounts: AccountGateway;
   audit: AuditGateway;
+  /** NFR-01: the account save (with the NIP) runs under its Idempotency-Key. */
+  idempotency: IdempotencyGateway;
 }

@@ -7,6 +7,7 @@ import type {
   AuditEntry,
   AuditGateway,
 } from '../../ports/accounts.js';
+import { DrizzleIdempotencyGateway } from './idempotency-gateway.js';
 import { iamGateways } from './iam-gateways.js';
 import { auditLogs, authSessions, userRoles, users } from './schema/index.js';
 import type { DbTransaction } from './unit-of-work.js';
@@ -166,4 +167,5 @@ export const accountGateways = (tx: DbTransaction): AccountGateways => ({
   ...iamGateways(tx),
   accounts: new DrizzleAccountGateway(tx),
   audit: new DrizzleAuditGateway(tx),
+  idempotency: new DrizzleIdempotencyGateway(tx),
 });

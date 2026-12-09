@@ -15,8 +15,11 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import type { ClockPort } from '../../ports/clock.js';
 import { SpkDocumentPdfService } from '../../core/spk/spk-document-pdf-service.js';
 import { SpkDocumentService } from '../../core/spk/spk-document-service.js';
@@ -28,7 +31,7 @@ import {
   type SignedIn,
 } from '../auth/auth-http.js';
 import { ApiContract, ValidBody } from '../contract.js';
-import { IdempotencyKey } from '../idempotency-key.decorator.js';
+import { hashRequest, IdempotencyKey } from '../idempotency-key.decorator.js';
 import { CLOCK } from '../../app.tokens.js';
 
 /**
@@ -73,20 +76,30 @@ export class SpkDocumentsController {
   }
 
   @Post('pdf')
-  @HttpCode(HttpStatus.OK)
+  // M2: the OpenAPI default is the queued/rendering 202; a ready stored object answers 200 at runtime.
+  @HttpCode(HttpStatus.ACCEPTED)
   @ApiContract({
     operationId: 'requestSpkDocumentPdf',
     summary: 'C-27: request the PDF of the SPK document; needs an Idempotency-Key (NFR-01)',
     body: { name: 'SpkDocumentPdfRequest', schema: SpkDocumentPdfRequestSchema },
     response: { name: 'SpkDocumentPdfResponse', schema: SpkDocumentPdfResponseSchema },
   })
-  requestPdf(
+  async requestPdf(
     @CurrentSession() session: SignedIn,
     @Param('id', ParseIntPipe) id: number,
     @ValidBody() body: SpkDocumentPdfRequest,
-    @IdempotencyKey() _key: string,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<SpkDocumentPdfResponse> {
-    return this.pdfs.request(actorOf(session), id, body);
+    const answer = await this.pdfs.request(actorOf(session), id, body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
+    // M2: 202 when the PDF is still queued/rendering, 200 when the stored object is immediately
+    // ready with a fresh signed link (DEC-172 [S10]).
+    response.status(answer.status === 'ready' ? HttpStatus.OK : HttpStatus.ACCEPTED);
+    return answer;
   }
 
   @Get('pdf/:jobId')

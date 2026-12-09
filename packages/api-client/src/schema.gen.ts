@@ -4492,7 +4492,7 @@ export interface operations {
         };
         responses: {
             /** @description C-27: request the PDF of the SPK document; needs an Idempotency-Key (NFR-01) */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1393,7 +1393,7 @@
           }
         },
         "responses": {
-          "200": {
+          "202": {
             "description": "C-27: request the PDF of the SPK document; needs an Idempotency-Key (NFR-01)",
             "content": {
               "application/json": {

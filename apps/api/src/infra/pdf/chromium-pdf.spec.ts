@@ -31,6 +31,7 @@ describe('TASK-212 the Chromium PDF renderer (DEC-172 [B8])', () => {
     expect([...bytes]).toEqual([...Buffer.from('%PDF-1.7 test')]);
     expect(mocks.setContent).toHaveBeenCalledWith('<html><body>document</body></html>', {
       waitUntil: 'load',
+      timeout: 120_000,
     });
     expect(mocks.pdf).toHaveBeenCalledTimes(1);
     const options = mocks.pdf.mock.calls[0]?.[0] as Record<string, unknown>;

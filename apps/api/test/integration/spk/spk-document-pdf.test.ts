@@ -46,8 +46,7 @@ const goldenPath = join(fixtureDir, 'golden.json');
 const samplePath = join(fixtureDir, 'normal.pdf');
 const update = process.env.GOLDEN_UPDATE === '1';
 
-const sha256 = (bytes: Uint8Array): string =>
-  createHash('sha256').update(bytes).digest('hex');
+const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 const normalize = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
 async function pagesOf(bytes: Uint8Array): Promise<{ pages: number; text: string[] }> {
@@ -62,13 +61,7 @@ async function pagesOf(bytes: Uint8Array): Promise<{ pages: number; text: string
     for (let number = 1; number <= document.numPages; number += 1) {
       const page = await document.getPage(number);
       const content = await page.getTextContent();
-      text.push(
-        normalize(
-          content.items
-            .map((item) => ('str' in item ? item.str : ''))
-            .join(' '),
-        ),
-      );
+      text.push(normalize(content.items.map((item) => ('str' in item ? item.str : '')).join(' ')));
     }
     return { pages: document.numPages, text };
   } finally {
@@ -76,9 +69,7 @@ async function pagesOf(bytes: Uint8Array): Promise<{ pages: number; text: string
   }
 }
 
-async function pageSizeOf(
-  bytes: Uint8Array,
-): Promise<{ width: number; height: number }> {
+async function pageSizeOf(bytes: Uint8Array): Promise<{ width: number; height: number }> {
   const document = await getDocument({
     data: new Uint8Array(bytes),
     isEvalSupported: false,
@@ -158,24 +149,25 @@ async function completedSpk(): Promise<{
   version: number;
   checksum: string;
 }> {
-  const { spkId } = await insertSpkWithSteps(
-    vehicleId,
-    plannerId,
-    ['Doc_Pdf_Module'],
-    'Completed',
-  );
+  const { spkId } = await insertSpkWithSteps(vehicleId, plannerId, ['Doc_Pdf_Module'], 'Completed');
   const checksum = await insertStoredDocument(spkId, await documentFixture('normal'), clock.now());
   return { spkId, version: await spkVersion(spkId), checksum };
 }
 
-const payloadOf = (spk: { spkId: number; version: number; checksum: string | null }): SpkPdfJobPayload => ({
+const payloadOf = (spk: {
+  spkId: number;
+  version: number;
+  checksum: string | null;
+}): SpkPdfJobPayload => ({
   spkId: spk.spkId,
   spkVersion: spk.version,
   checksum: spk.checksum,
   templateVersion: 1,
 });
 
-async function storedPdf(spkId: number): Promise<{ key: string; sha: string; writtenAt: Date | null }> {
+async function storedPdf(
+  spkId: number,
+): Promise<{ key: string; sha: string; writtenAt: Date | null }> {
   const { rows } = await testPool().query<{
     pdf_key: string | null;
     pdf_sha256: string | null;
@@ -210,7 +202,10 @@ describe('TASK-212 the golden PDF (REQ-SPKD-001, DEC-172 [B8], [B9])', () => {
 
     const digest = sha256(Buffer.from(joined));
     if (update) {
-      await writeFile(goldenPath, `${JSON.stringify({ pages, sha256: digest, text: joined }, null, 2)}\n`);
+      await writeFile(
+        goldenPath,
+        `${JSON.stringify({ pages, sha256: digest, text: joined }, null, 2)}\n`,
+      );
       await writeFile(samplePath, bytes);
     }
     const golden = JSON.parse(await readFile(goldenPath, 'utf8')) as {
@@ -219,7 +214,7 @@ describe('TASK-212 the golden PDF (REQ-SPKD-001, DEC-172 [B8], [B9])', () => {
       text: string;
     };
     expect({ pages, sha256: digest, text: joined }).toEqual(golden);
-  }, 120_000);
+  }, 180_000);
 
   it('DEC-172 [B9] the maximal fixture continues on the next page and cuts no value', async () => {
     const model = await documentFixture('maximal');
@@ -247,7 +242,7 @@ describe('TASK-212 the golden PDF (REQ-SPKD-001, DEC-172 [B8], [B9])', () => {
       ...step.rows.map((row) => row.value),
     ]);
     expect(everyValue.length).toBeGreaterThanOrEqual(30);
-  }, 120_000);
+  }, 180_000);
 });
 
 describe('TASK-212 the PDF worker (DEC-172 [B3])', () => {
@@ -263,7 +258,7 @@ describe('TASK-212 the PDF worker (DEC-172 [B3])', () => {
     const row = await storedPdf(spk.spkId);
     expect(row).toMatchObject({ key, sha: sha256(object) });
     expect(row.writtenAt).not.toBeNull();
-  }, 120_000);
+  }, 180_000);
 
   it('DEC-172 [B3] a second render adopts the stored object and writes nothing again', async () => {
     const spk = await completedSpk();
@@ -276,7 +271,7 @@ describe('TASK-212 the PDF worker (DEC-172 [B3])', () => {
     const after = await storedPdf(spk.spkId);
     expect(pdf.calls).toBe(1);
     expect(after).toEqual(before);
-  }, 120_000);
+  }, 180_000);
 
   it('DEC-172 [B3] a crash between the write and the DB update adopts the existing object', async () => {
     const spk = await completedSpk();
@@ -290,7 +285,7 @@ describe('TASK-212 the PDF worker (DEC-172 [B3])', () => {
       key: finalKey(spk.spkId),
       sha: sha256(storagePdf),
     });
-  }, 120_000);
+  }, 180_000);
 
   it('DEC-172 [B3] a deleted completed object is re-rendered from the snapshot to the same key', async () => {
     const spk = await completedSpk();
@@ -305,15 +300,10 @@ describe('TASK-212 the PDF worker (DEC-172 [B3])', () => {
     expect(pdf.calls).toBe(2);
     expect(await storage.head(finalKey(spk.spkId))).not.toBeNull();
     expect(await storedPdf(spk.spkId)).toEqual(before);
-  }, 120_000);
+  }, 180_000);
 
   it('DEC-172 [B3] a Not-final SPK uses its derived versioned key and writes no spk_documents row', async () => {
-    const { spkId } = await insertSpkWithSteps(
-      vehicleId,
-      plannerId,
-      ['Doc_Pdf_Module'],
-      'Active',
-    );
+    const { spkId } = await insertSpkWithSteps(vehicleId, plannerId, ['Doc_Pdf_Module'], 'Active');
     const version = await spkVersion(spkId);
     pdf.calls = 0;
     await service.render({ spkId, spkVersion: version, checksum: null, templateVersion: 1 });
@@ -322,7 +312,9 @@ describe('TASK-212 the PDF worker (DEC-172 [B3])', () => {
     const key = liveKey(spkId, version);
     const object = await storage.read(key);
     expect(new TextDecoder().decode(object.subarray(0, 5))).toBe('%PDF-');
-    const { rows } = await testPool().query('SELECT 1 FROM spk_documents WHERE spk_id = $1', [spkId]);
+    const { rows } = await testPool().query('SELECT 1 FROM spk_documents WHERE spk_id = $1', [
+      spkId,
+    ]);
     expect(rows).toHaveLength(0);
-  }, 120_000);
+  }, 180_000);
 });

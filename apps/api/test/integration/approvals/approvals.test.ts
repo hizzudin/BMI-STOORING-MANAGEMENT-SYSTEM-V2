@@ -179,7 +179,7 @@ beforeAll(async () => {
   vehicleId = Number(vehicle[0]?.id);
   await testPool().query(
     `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind)
-     VALUES ('Test_Step', 'Stock', 'TestStep', '{Warehouse_Manager}', '{}', '{}', 'None')`,
+     VALUES ('Test_Step', 'Stock', 'TestStep', '{Warehouse_Manager}', '{}', '{"rows":[]}', 'None')`,
   );
 });
 

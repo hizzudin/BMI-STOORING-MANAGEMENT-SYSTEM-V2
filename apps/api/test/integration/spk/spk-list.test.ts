@@ -191,7 +191,7 @@ beforeAll(async () => {
   await insertVehicle('B 7777 NO');
   await testPool().query(
     `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind)
-     VALUES ('Test_Step', 'Test step', 'TestStep', '{Mechanic}', '{}', '{}', 'None')`,
+     VALUES ('Test_Step', 'Test step', 'TestStep', '{Mechanic}', '{}', '{"rows":[]}', 'None')`,
   );
 
   // One SPK per status (REQ-SPK-010 tabs), newest last in this list.

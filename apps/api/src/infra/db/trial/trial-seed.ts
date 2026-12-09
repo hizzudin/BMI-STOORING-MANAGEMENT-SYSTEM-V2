@@ -178,9 +178,9 @@ export async function seedTrial(
     for (const person of PEOPLE) {
       const account = { ...person, email: emailOf(person.role), password: options.password() };
       const { rows } = await db.query<{ id: string }>(
-        `INSERT INTO users (name, email, password_hash, must_change_password)
-         VALUES ($1, $2, $3, false) RETURNING id`,
-        [account.name, account.nip, account.email, await hasher.hash(account.password)],
+        `INSERT INTO users (name, email, password_hash, must_change_password, nip)
+         VALUES ($1, $2, $3, false, $4) RETURNING id`,
+        [account.name, account.email, await hasher.hash(account.password), account.nip],
       );
       const id = rows[0]?.id ?? '';
       ids.set(person.role, id);
@@ -291,12 +291,12 @@ export async function seedTrial(
     // TASK-211 (DEC-169, DEC-170): the kit icon each module shows on the step banner and card.
     await db.query(
       `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind, sort_order, icon)
-       VALUES ('Stock', 'Stock', 'StockStep', '{Warehouse_Manager}', '{}', '{}', 'Parts', 1, 'box'),
-              ('Part_Purchase', 'Part Purchase', 'PartPurchaseStep', '{Field_Coordinator}', '{}', '{}', 'Parts', 2, 'cart'),
-              ('Mechanic_Action', 'Mechanic Action', 'MechanicActionStep', '{Mechanic}', '{}', '{}', 'Labor', 3, 'wrench'),
+       VALUES ('Stock', 'Stock', 'StockStep', '{Warehouse_Manager}', '{}', '{"rows":[]}', 'Parts', 1, 'box'),
+              ('Part_Purchase', 'Part Purchase', 'PartPurchaseStep', '{Field_Coordinator}', '{}', '{"rows":[]}', 'Parts', 2, 'cart'),
+              ('Mechanic_Action', 'Mechanic Action', 'MechanicActionStep', '{Mechanic}', '{}', '{"rows":[]}', 'Labor', 3, 'wrench'),
               -- DEC-160: the engine's test module, so the composer offers one module with code
               -- until TASK-306; the trial-seed test keeps it equal to the dummy's contract row.
-              ('Dummy', 'Dummy step', 'DummyStep', '{Mechanic}', '{}', '{}', 'None', 4, NULL)
+              ('Dummy', 'Dummy step', 'DummyStep', '{Mechanic}', '{}', '{"rows":[{"label":"Dummy check","value":"Checked"}]}', 'None', 4, NULL)
        ON CONFLICT (code) DO NOTHING`,
     );
 

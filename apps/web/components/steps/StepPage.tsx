@@ -253,13 +253,7 @@ export function StepPage({
  * StepLocked (DEC-154): what the step waits for, the lock note, and who executes and verifies it.
  * The module's "Work to do" waits for its module task.
  */
-function StepLocked({
-  spk,
-  step,
-}: {
-  spk: StepWorkspace['spk'];
-  step: StepWorkspace['step'];
-}) {
+function StepLocked({ spk, step }: { spk: StepWorkspace['spk']; step: StepWorkspace['step'] }) {
   const waits = step.previous ? `step ${step.previous.sequenceNo} ${step.previous.name}` : null;
   return (
     <>

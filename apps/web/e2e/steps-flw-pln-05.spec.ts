@@ -27,9 +27,7 @@ test('FLW-PLN-05 REQ-ENG-005 REQ-ENG-010 the Planner checks the photo and verifi
 
   await page.getByRole('button', { name: 'Verify', exact: true }).click();
   await expect(page).toHaveURL(/\/spk\/\d+$/);
-  await expect(
-    page.getByText(/^Verified by Planner E2E \d{2}:\d{2}:\d{2}$/),
-  ).toBeVisible();
+  await expect(page.getByText(/^Verified by Planner E2E \d{2}:\d{2}:\d{2}$/)).toBeVisible();
   await page.getByRole('tab', { name: 'History' }).click();
   await expect(page.getByText('Verified step 1 Dummy step', { exact: true })).toBeVisible();
 });

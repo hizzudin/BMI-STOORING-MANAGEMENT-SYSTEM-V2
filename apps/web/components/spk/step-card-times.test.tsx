@@ -19,8 +19,7 @@ const at = (time: string) => new Date(`2026-11-04T${time}+07:00`);
 
 /** One step time event with the fields the card log reads. */
 const event = (
-  over: Pick<StepTimeEventView, 'id' | 'attemptNo' | 'event' | 'at'> &
-    Partial<StepTimeEventView>,
+  over: Pick<StepTimeEventView, 'id' | 'attemptNo' | 'event' | 'at'> & Partial<StepTimeEventView>,
 ): StepTimeEventView => ({
   stepId: 1,
   sequenceNo: 1,
@@ -98,14 +97,9 @@ describe('DEC-170 the step card log and its phase line', () => {
     ]);
     expect(paused.pausedAt).toBe(at('08:30:00').toISOString());
     expect(paused.pauseReason).toBe('Waiting_Parts');
-    expect(
-      stepCardLine(
-        step({ status: 'In_Progress' }),
-        paused,
-        null,
-        NOW,
-      ),
-    ).toBe(`Paused 08:30:00 · ${PAUSE_REASON_LABELS.Waiting_Parts}`);
+    expect(stepCardLine(step({ status: 'In_Progress' }), paused, null, NOW)).toBe(
+      `Paused 08:30:00 · ${PAUSE_REASON_LABELS.Waiting_Parts}`,
+    );
 
     const resumed = log([
       event({ id: 1, attemptNo: 1, event: 'Start', at: at('08:00:00').toISOString() }),
@@ -192,16 +186,21 @@ describe('DEC-170 the step card log and its phase line', () => {
     expect(stepCardLine(locked, log([]), 'Part Purchase', NOW)).toBe(
       'Opens when step 2 Part Purchase is submitted',
     );
-    expect(
-      stepCardLine(step({ sequenceNo: 1, status: 'Locked' }), log([]), null, NOW),
-    ).toBe('Opens when the SPK is approved');
+    expect(stepCardLine(step({ sequenceNo: 1, status: 'Locked' }), log([]), null, NOW)).toBe(
+      'Opens when the SPK is approved',
+    );
     expect(stepCardLine(step({ status: 'Skipped' }), log([]), null, NOW)).toBe('Skipped');
   });
 
   it('DEC-170 Submitted without a submitter falls back to the assignee, then to no name', () => {
     const submitted = step({ status: 'Submitted', submittedAt: at('09:10:05').toISOString() });
     expect(
-      stepCardLine({ ...submitted, assignee: { name: 'Agus', role: 'Mechanic' } }, log([]), null, NOW),
+      stepCardLine(
+        { ...submitted, assignee: { name: 'Agus', role: 'Mechanic' } },
+        log([]),
+        null,
+        NOW,
+      ),
     ).toBe('Submitted by Agus 09:10:05');
     expect(stepCardLine(submitted, log([]), null, NOW)).toBe('Submitted 09:10:05');
   });
@@ -212,12 +211,22 @@ describe('DEC-170 the step card log and its phase line', () => {
     const sameDay = new Date('2026-11-04T17:02:00Z'); // 2026-11-05 00:02 WIB
     expect(formatDateWib(previousDay)).toBe('2026-11-04');
     expect(formatTimeWib(previousDay)).toBe('23:55:00');
-    expect(stepCardLine(step({ status: 'Submitted', submittedAt: previousDay.toISOString() }), log([]), null, now)).toBe(
-      'Submitted 2026-11-04 23:55:00',
-    );
-    expect(stepCardLine(step({ status: 'Submitted', submittedAt: sameDay.toISOString() }), log([]), null, now)).toBe(
-      'Submitted 00:02:00',
-    );
+    expect(
+      stepCardLine(
+        step({ status: 'Submitted', submittedAt: previousDay.toISOString() }),
+        log([]),
+        null,
+        now,
+      ),
+    ).toBe('Submitted 2026-11-04 23:55:00');
+    expect(
+      stepCardLine(
+        step({ status: 'Submitted', submittedAt: sameDay.toISOString() }),
+        log([]),
+        null,
+        now,
+      ),
+    ).toBe('Submitted 00:02:00');
   });
 });
 

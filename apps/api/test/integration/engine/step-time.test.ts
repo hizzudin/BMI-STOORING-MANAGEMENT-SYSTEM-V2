@@ -1,8 +1,4 @@
-import type {
-  SpkDetailResponse,
-  StepAction,
-  StepWorkspaceResponse,
-} from '@bmi/shared';
+import type { SpkDetailResponse, StepAction, StepWorkspaceResponse } from '@bmi/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MODULES } from '../../../src/app.modules.js';
 import { stepDurations, type TimeEvent } from '../../../src/core/steps/step-time.js';

@@ -11,6 +11,9 @@ import { addVehicle, signIn } from '../spk-helpers';
 test.setTimeout(300_000);
 
 const DUMMY = 'Dummy step';
+/** The card line; a different WIB day prefixes the date (NFR-14), so the date is optional. */
+const WAITING =
+  /^Waiting to start since (?:[0-9]{4}-[0-9]{2}-[0-9]{2} )?[0-9]{2}:[0-9]{2}:[0-9]{2}$/;
 
 /** The SPK detail, found by id: this spec made it, so it needs no seed row. */
 async function openSpk(page: Page, spkId: number, title: string): Promise<void> {
@@ -26,7 +29,7 @@ async function openCurrentStep(page: Page): Promise<void> {
 
 /** Start and submit the current open step (the Dummy module tracks work time). */
 async function startAndSubmit(page: Page): Promise<void> {
-  await expect(page.getByText(/^Waiting to start since \d{2}:\d{2}:\d{2}$/)).toBeVisible();
+  await expect(page.getByText(WAITING)).toBeVisible();
   await page.getByRole('button', { name: 'Start work' }).click();
   await expect(page.getByText('In progress', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Submit step' }).click();
@@ -50,10 +53,14 @@ test.describe('§6.9 Master journey on the dummy module', () => {
   }, testInfo) => {
     const run = `${Date.now().toString(36)}${testInfo.retry}`.toUpperCase();
     const title = `Master journey ${run}`;
-    const planner = await browser.newPage();
-    const supervisor = await browser.newPage();
-    const mechanic = await browser.newPage();
+    const pages: Page[] = [];
     try {
+      const planner = await browser.newPage();
+      pages.push(planner);
+      const supervisor = await browser.newPage();
+      pages.push(supervisor);
+      const mechanic = await browser.newPage();
+      pages.push(mechanic);
       // 1. Create the SPK with three Dummy steps and submit it (T1, T2).
       await signIn(planner, 'planner');
       const vehicleId = await addVehicle(request, new URL(planner.url()).origin, run);
@@ -108,7 +115,7 @@ test.describe('§6.9 Master journey on the dummy module', () => {
       await openSpk(mechanic, spkId, title);
       await openCurrentStep(mechanic);
       await startAndSubmit(mechanic);
-      await expect(mechanic.getByText(/^Waiting to start since \d{2}:\d{2}:\d{2}$/)).toBeVisible();
+      await expect(mechanic.getByText(WAITING)).toBeVisible();
       await expect(
         mechanic.getByText('Opens when step 2 Dummy step is submitted', { exact: true }),
       ).toBeVisible();
@@ -117,7 +124,7 @@ test.describe('§6.9 Master journey on the dummy module', () => {
       await openSpk(planner, spkId, title);
       await verifyFirstSubmitted(planner);
       await expect(planner.getByText(/^Verified by Planner E2E/)).toBeVisible();
-      await expect(planner.getByText(/^Waiting to start since \d{2}:\d{2}:\d{2}$/)).toBeVisible();
+      await expect(planner.getByText(WAITING)).toBeVisible();
 
       // 5. The Mechanic does steps 2 and 3; the last submit moves the SPK to Pending verification (T11).
       await openSpk(mechanic, spkId, title);
@@ -168,12 +175,25 @@ test.describe('§6.9 Master journey on the dummy module', () => {
       await expect(frame.locator('body')).toContainText('Mechanic · NIP MCH003');
       await expect(frame.locator('body')).toContainText('Planner E2E');
       await expect(frame.locator('body')).toContainText('Planner · NIP PLN001');
+      // I1: the completion approver cap itself, not the creation summary line above it.
+      await expect(frame.locator('body')).toContainText('COMPLETION APPROVAL (AT THE VERY BOTTOM)');
+      const completionCap = frame
+        .locator('.spk-cap')
+        .filter({ hasText: `Completion · ${spkNumber}` });
+      await expect(completionCap).toContainText('APPROVED');
+      await expect(completionCap).toContainText('Budi E2E');
+      await expect(completionCap).toContainText('Supervisor · NIP SPV002');
       await expect(planner.getByTestId('spk-document-meta')).toContainText('Completed');
       await expect(planner.getByTestId('spk-document-meta')).toContainText(
         /Checksum [0-9A-F]{8}\b/,
       );
+      const plannerMeta = (await planner.getByTestId('spk-document-meta').textContent()) ?? '';
+      const checksum = plannerMeta.match(/Checksum ([0-9A-F]{8})\b/)?.[1] ?? '';
+      expect(checksum).toMatch(/^[0-9A-F]{8}$/);
 
-      // 9. The completed SPK is read only for the Mechanic.
+      // 9. The completed SPK is read only: no execute action for the Planner or the Mechanic.
+      await openSpk(planner, spkId, title);
+      await expect(planner.getByRole('link', { name: 'Open step' })).toHaveCount(0);
       await openSpk(mechanic, spkId, title);
       await expect(mechanic.getByRole('link', { name: 'Open step' })).toHaveCount(0);
       await expect(mechanic.getByRole('link', { name: 'Verify', exact: true })).toHaveCount(0);
@@ -184,6 +204,9 @@ test.describe('§6.9 Master journey on the dummy module', () => {
       await expect(mechanic).toHaveURL(/\/spk\/\d+\/steps\/\d+$/);
       await expect(mechanic.getByRole('button', { name: 'Start work' })).toHaveCount(0);
       await expect(mechanic.getByRole('button', { name: 'Submit step' })).toHaveCount(0);
+      await expect(mechanic.getByRole('button', { name: 'Pause' })).toHaveCount(0);
+      await expect(mechanic.getByRole('button', { name: 'Resume' })).toHaveCount(0);
+      await expect(mechanic.getByRole('link', { name: 'Return' })).toHaveCount(0);
 
       // 10. The Supervisor opens the same final document from the completion review.
       await supervisor.goto(`/approvals/spk/${spkId}/completion`);
@@ -191,11 +214,17 @@ test.describe('§6.9 Master journey on the dummy module', () => {
         supervisor.getByRole('heading', { level: 1, name: 'Completion review' }),
       ).toBeVisible();
       await supervisor.getByRole('link', { name: 'Open SPK document' }).click();
-      await expect(supervisor).toHaveURL(/\/spk\/\d+\/document$/);
+      await expect(supervisor).toHaveURL(new RegExp(`/spk/${spkId}/document$`));
       const supervisorFrame = supervisor.frameLocator('iframe[title="SPK document"]');
       await expect(supervisorFrame.locator('body')).toContainText('FINAL — COMPLETED ON');
+      // I2: the same final document, not merely any Completed SPK.
+      await expect(supervisorFrame.locator('body')).toContainText(spkNumber);
+      await expect(supervisorFrame.locator('body')).toContainText(`Checksum ${checksum}`);
+      await expect(supervisor.getByTestId('spk-document-meta')).toContainText(
+        `Checksum ${checksum}`,
+      );
     } finally {
-      await Promise.all([planner.close(), supervisor.close(), mechanic.close()]);
+      await Promise.all(pages.map((page) => page.close()));
     }
   });
 });

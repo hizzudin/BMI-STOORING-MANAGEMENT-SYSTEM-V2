@@ -16,8 +16,10 @@ existing Playwright project (`testDir: './e2e'`, `workers: 1`, production build,
 change. The spec builds its own data through the existing `addVehicle` API helper and the Create SPK
 screen, and uses the `Dummy` module row the e2e seed already registers (DEC-144). One
 `browser.newPage()` per role (Planner, Supervisor, Mechanic), each signed in once; the default
-`page` fixture is unused. Selectors are role/accessible-name based (`specs/tdd-user-journeys.md`
-§0.1), never CSS classes; artboards are not imported or parsed.
+`page` fixture is unused. App selectors are role/accessible-name based (`specs/tdd-user-journeys.md`
+§0.1), never CSS classes; the generated SPK document is asserted by its own text (the section
+headings and cap lines) and its cap markup, since it is a rendered artifact, not the app UI.
+Artboards are not imported or parsed.
 
 **Tech Stack:** Playwright E2E (TypeScript), the existing e2e accounts and helpers (`accounts.ts`,
 `spk-helpers.ts`), the existing Vitest/CI gates.
@@ -80,14 +82,14 @@ seed `apps/api/src/infra/db/e2e-database-cli.ts`.
 | --- | --- | --- | --- | --- |
 | 1 | Planner | `addVehicle` via the API helper; open `/spk/new?vehicle=<id>`; title `Master journey <run>`, category `PM`, urgency `Normal`, description; add **3** `Dummy step`; Save draft; Submit for approval | `Saved.`; `Pending approval`; 3 steps; capture `spkId` from `/spk/<id>/edit` | step 2, T1, T2 |
 | 2 | Supervisor | `/approvals` → `Creation` chip → search the title → `Open review` → `Approve` | `Approved by Supervisor: Budi E2E`; `Decided`; SPK `Active`; step 1 `Open`; step 2 `Opens when step 1 Dummy step is submitted`; step 3 locked | step 3, T3, AC-SPK-002 |
-| 3 | Mechanic | `/spk/<id>` → `Open step` step 1 → `Start work` → `Submit step` | `In progress`; step 1 `Submitted`; step 2 `Open` | step 5 (engine), T7 |
-| 4 | Planner | `/spk/<id>` → step 1 `Verify` → `Verify` | `Submitted by Agus E2E`; `Verified by Planner E2E`; step 1 Verified while step 2 stays Open (parallel verification) | step 6 |
+| 3 | Mechanic | `/spk/<id>` → `Open step` step 1 → `Start work` → `Submit step` | `In progress` on the step page; after Submit, step 2's `Waiting to start since …` and step 3's `Opens when step 2 Dummy step is submitted` are visible | step 5 (engine), T7 |
+| 4 | Planner | `/spk/<id>` → step 1 `Verify` → `Verify` | `Submitted by Agus E2E · HH:MM:SS`; `Verified by Planner E2E …`; step 2's `Waiting to start since …` stays visible (parallel verification) | step 6 |
 | 5 | Mechanic | step 2 `Open step` → Start → Submit; step 3 `Open step` → Start → Submit | step 3 opens after step 2; after step 3 submit the SPK is `Pending verification` (T11) | step 7, T11 |
-| 6 | Planner | verify steps 2 and 3; Completion card → `Request completion approval` | `Verified by Planner E2E` ×2; `Completion requested by … Planner E2E`; no `Approve completion` for the Planner | step 8, AC-ENG-002 |
-| 7 | Supervisor | `/approvals` → `Completion` chip → search the title → `Open review` → `Approve completion` | `Completion review`; `Decided`; `Completed · Supervisor Budi E2E`; SPK `Completed` | step 9, T13 |
-| 8 | Planner | `/spk/<id>/document` | iframe: `SURAT PERINTAH KERJA`, `FINAL — COMPLETED ON`, the SPK number and plate, the creation and completion approver caps (Budi E2E / Supervisor / SPV002), executor (Agus E2E / Mechanic / MCH003), verifier (Planner E2E / Planner / PLN001); meta `Completed` and `Checksum [0-9A-F]{8}`; no `NOT FINAL` | step 10, REQ-SPKD-001/003 |
-| 9 | Mechanic | the Completed SPK | no `Open step`, no `Verify`, no completion control; `View step` stays read only (no Start/Pause/Submit on the step page) | negative `allowedActions` |
-| 10 | Supervisor | open the document from the completion review | `Open SPK document`; the same final document | step 10 |
+| 6 | Planner | verify steps 2 and 3; Completion card → `Request completion approval` | `Verified` pill ×3; `Completion requested by … Planner E2E`; no `Approve completion` for the Planner | step 8, AC-ENG-002 |
+| 7 | Supervisor | `/approvals` → `Completion` chip → search the title → `Open review` → `Approve completion` | `Completion review`; `Decided`; `Completed · …`; SPK `Completed` | step 9, T13 |
+| 8 | Planner | `/spk/<id>/document` | iframe: `SURAT PERINTAH KERJA`, `FINAL — COMPLETED ON`, no `NOT FINAL`, the SPK number and plate, `Created by Planner E2E`, creation summary `Budi E2E · NIP SPV002`, executor `Agus E2E` / `Mechanic · NIP MCH003`, verifier `Planner E2E` / `Planner · NIP PLN001`; the **completion section** `COMPLETION APPROVAL (AT THE VERY BOTTOM)` with its `Completion · SPK-…` cap carrying `APPROVED` / `Budi E2E` / `Supervisor · NIP SPV002`; meta `Completed` + `Checksum <8 uppercase hex>`; the checksum is captured for step 10 | step 10, REQ-SPKD-001/003 |
+| 9 | Planner and Mechanic | the Completed SPK | no `Open step` for either; the Mechanic sees no `Verify` and no completion control; `View step` stays read only (no Start/Submit/Pause/Resume and no `Return` on the Verified step page) | negative `allowedActions` |
+| 10 | Supervisor | open the document from the completion review | `Open SPK document`; URL `/spk/<spkId>/document`; the **same** document: the captured `spkNumber` and the captured `Checksum <8 hex>` in the Supervisor's iframe and meta | step 10 |
 
 Side paths stay in their own flow files (§6.9 note): no rejection, cancellation, return, change
 request or assignment in this spec.

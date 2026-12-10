@@ -86,7 +86,7 @@ seed `apps/api/src/infra/db/e2e-database-cli.ts`.
 | 6 | Planner | verify steps 2 and 3; Completion card → `Request completion approval` | `Verified by Planner E2E` ×2; `Completion requested by … Planner E2E`; no `Approve completion` for the Planner | step 8, AC-ENG-002 |
 | 7 | Supervisor | `/approvals` → `Completion` chip → search the title → `Open review` → `Approve completion` | `Completion review`; `Decided`; `Completed · Supervisor Budi E2E`; SPK `Completed` | step 9, T13 |
 | 8 | Planner | `/spk/<id>/document` | iframe: `SURAT PERINTAH KERJA`, `FINAL — COMPLETED ON`, the SPK number and plate, the creation and completion approver caps (Budi E2E / Supervisor / SPV002), executor (Agus E2E / Mechanic / MCH003), verifier (Planner E2E / Planner / PLN001); meta `Completed` and `Checksum [0-9A-F]{8}`; no `NOT FINAL` | step 10, REQ-SPKD-001/003 |
-| 9 | Mechanic | the Completed SPK | no step action and no completion control (read only) | negative `allowedActions` |
+| 9 | Mechanic | the Completed SPK | no `Open step`, no `Verify`, no completion control; `View step` stays read only (no Start/Pause/Submit on the step page) | negative `allowedActions` |
 | 10 | Supervisor | open the document from the completion review | `Open SPK document`; the same final document | step 10 |
 
 Side paths stay in their own flow files (§6.9 note): no rejection, cancellation, return, change

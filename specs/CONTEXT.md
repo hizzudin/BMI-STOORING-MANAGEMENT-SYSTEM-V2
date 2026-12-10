@@ -6,14 +6,14 @@
 
 | Item | Value |
 | --- | --- |
-| Active task | TASK-212 (SPK document) is on PR **#32** (`feat/phase2-task212-spk-document`); the owner reviewed it and asked for two display fixes (fixed A4 preview, real BMI logo). The fixes are pushed and the PR/CI is rerunning; waiting for the owner's screenshot approval and "Ya, merge setelah hijau". Next task: **TASK-213** (master journey on dummy modules). TASK-127 B, TASK-128 and TASK-129 wait for Q-03; OQ-11 before TASK-704 |
+| Active task | TASK-212 (SPK document) is **merged into `main`** as PR **#32** (squash `aa6662b`, 2026-12-10); the task branch is deleted. Next task: **TASK-213** (master journey on dummy modules). TASK-127 B, TASK-128 and TASK-129 wait for Q-03; OQ-11 before TASK-704 |
 | Phase | 2 (R1 step 2) |
-| Spec status | PRD v2.84 (DEC-171 + DEC-172) on the TASK-212 branch |
+| Spec status | PRD v2.84 (DEC-171 + DEC-172) merged into `main` and pushed (2026-12-10) |
 | Blockers | Q-03 blocks TASK-127 part B, TASK-128, TASK-709 to TASK-711 |
 | Spec version | PRD v2.84 |
 | Branching | squash merges on `main`; pushed to `origin` from session 13 on owner's go-ahead; the next task branches from `main` |
 
-**Ringkasan untuk product owner:** TASK-212 (dokumen SPK) ada di PR #32. Dari review pemilik, dua bug tampilan sudah diperbaiki: preview sekarang lembar A4 tetap (tidak melar, mengecil proporsional bila sempit) dan logo BMI asli dipakai di header/cap. Gates dan QA 1440×900 + 1024×768 sudah hijau; screenshot ada di `.data/task212-qa/`. Menunggu persetujuan screenshot dan "Ya, merge setelah hijau". Berikutnya TASK-213. TASK-127 B, TASK-128 dan TASK-129 masih menunggu Q-03 (kepemilikan akun cloud).
+**Ringkasan untuk product owner:** TASK-212 (dokumen SPK) sudah di-merge ke `main` sebagai PR #32 (squash `aa6662b`). Dua bug tampilan dari review pemilik sudah diperbaiki: preview lembar A4 tetap (tidak melar, mengecil proporsional bila sempit) dan logo BMI asli di header/cap. Gates dan QA 1440×900 + 1024×768 hijau; screenshot ada di `.data/task212-qa/`. Berikutnya TASK-213. TASK-127 B, TASK-128 dan TASK-129 masih menunggu Q-03 (kepemilikan akun cloud).
 
 ## Session log
 

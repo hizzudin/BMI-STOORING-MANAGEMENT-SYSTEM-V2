@@ -615,9 +615,10 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Depends_: TASK-210, TASK-207, TASK-123, TASK-124
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, ecc:redis-patterns, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-IAM-004|AC-REG-003"`; golden PDF test; `e2e spk-document`; `qa` SPKDocument against their artboards; regression check of SPKDetail, UsersRoles, AMAccountForm, SPKDetailVerify, SPKRejected, CompletionReview, CancelSPK
-- [ ] **TASK-213** Master journey §6.9 on dummy modules
-  - _Scope_: Proves the engine end to end before any real module.
-  - _Read_: `PRD.md` sections named in _Scope_; `specs/design.md`
+- [x] **TASK-213** Master journey §6.9 on dummy modules
+  - _Scope_: Proves the engine end to end before any real module with the dummy variant of §6.9: one E2E on the Dummy module (DEC-144) that creates an SPK with three Dummy steps (T2), gets the creation approval (T3), runs the three steps (T7, T11), verifies them, requests and approves completion (T13) and prints the frozen SPK document; the PM alert (TASK-607+), schedule (TASK-612/613), Stock (TASK-306), Mechanic Action and Placement (TASK-402/508) and the derived vehicle status (TASK-604) stay with their tasks; the real-module journey is TASK-617.
+  - _Rules_: DEC-144
+  - _Read_: `PRD.md` for DEC-144 (§2 roles, §3 machines, §5 rules, §8 NFRs, §11 decisions)
   - _Depends_: TASK-212
   - _Skill_: test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `e2e golden-path-pm` (dummy variant)

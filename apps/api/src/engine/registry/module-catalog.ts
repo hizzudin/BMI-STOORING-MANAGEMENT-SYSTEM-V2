@@ -1,5 +1,5 @@
 import { ModuleRowSchema, type PermissionCode } from '@bmi/shared';
-import type { BoundHooksFactory, ModuleCatalog } from '../../ports/registry.js';
+import type { BoundHooksFactory, DocumentRowsHook, ModuleCatalog } from '../../ports/registry.js';
 import type { ModuleContract, RegisteredModule } from '../module-contract.js';
 
 /**
@@ -38,6 +38,13 @@ export class ModuleCatalogService implements ModuleCatalog {
 
   hooksOf(code: string): BoundHooksFactory | null {
     return this.byCode.get(code)?.bind ?? null;
+  }
+
+  /** DEC-172 [B1]: null without a code or without a `documentRows` hook in the contract. */
+  documentRowsOf(code: string): DocumentRowsHook | null {
+    const module = this.byCode.get(code);
+    if (!module?.contract.documentRows) return null;
+    return module.documentRows;
   }
 
   isImplemented(code: string): boolean {

@@ -12,6 +12,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import type { AccountsApi } from '../../lib/accounts-api';
 import type { Outcome } from '../../lib/auth-api';
+import { newIdempotencyKey } from '../../lib/steps-api';
 import { Button } from '../kit/Button';
 import { ConfirmDialog } from '../kit/ConfirmDialog';
 import { DataTable, type Column } from '../kit/DataTable';
@@ -32,6 +33,8 @@ const TONE: Record<AccountStatus, Tone> = {
 
 const COLUMNS: Column<Account>[] = [
   { key: 'name', label: 'Name', value: (a) => a.name, searchable: true },
+  // DEC-172 [B7]: the cap identity in the UsersRoles table; a legacy row prints "—".
+  { key: 'nip', label: 'NIP', value: (a) => a.nip ?? '—', searchable: true },
   { key: 'email', label: 'Email', value: (a) => a.email, searchable: true },
   { key: 'role', label: 'Role', value: (a) => roleLabel(a.role) },
   {
@@ -163,7 +166,7 @@ export function UsersRoles({ api }: { api: AccountsApi }) {
             // The new-account form never offers System Admin (BR-14); the server refuses it anyway.
             role === 'System_Admin'
               ? setError('System Admin is given only with Move System Admin role.')
-              : run(() => api.create({ ...rest, role }), showPassword)
+              : run(() => api.create({ ...rest, role }, newIdempotencyKey()), showPassword)
           }
           onAction={onAction}
         />
@@ -175,7 +178,9 @@ export function UsersRoles({ api }: { api: AccountsApi }) {
           busy={busy}
           error={error}
           onClose={close}
-          onSave={(request) => run(() => api.update(panel.account.id, request), showAccount)}
+          onSave={(request) =>
+            run(() => api.update(panel.account.id, request, newIdempotencyKey()), showAccount)
+          }
           onAction={onAction}
         />
       )}
@@ -235,7 +240,7 @@ export function UsersRoles({ api }: { api: AccountsApi }) {
   );
 }
 
-/** AMAccountForm: name, email, exactly one role; the buttons follow the account's allowedActions. */
+/** AMAccountForm: name, NIP, email, exactly one role; the buttons follow the account's allowedActions. */
 function AccountPanel({
   account,
   busy,
@@ -252,6 +257,7 @@ function AccountPanel({
   onAction: (account: Account, action: RowAction) => void;
 }) {
   const [name, setName] = useState(account?.name ?? '');
+  const [nip, setNip] = useState(account?.nip ?? '');
   const [email, setEmail] = useState(account?.email ?? '');
   const [role, setRole] = useState<string>(account?.role ?? '');
   const [problem, setProblem] = useState<string | null>(null);
@@ -260,6 +266,7 @@ function AccountPanel({
 
   useEffect(() => {
     setName(account?.name ?? '');
+    setNip(account?.nip ?? '');
     setEmail(account?.email ?? '');
     setRole(account?.role ?? '');
     setProblem(null);
@@ -267,9 +274,17 @@ function AccountPanel({
 
   const save = () => {
     if (!name.trim() || !email.trim()) return setProblem('Enter a name and an email address.');
+    if (!nip.trim()) return setProblem('Enter a NIP.');
+    if (!/^[A-Za-z0-9]{1,20}$/.test(nip.trim()))
+      return setProblem('A NIP has 1 to 20 letters or digits.');
     if (!role) return setProblem('Choose one role.');
     setProblem(null);
-    onSave({ name: name.trim(), email: email.trim(), role: role as Role });
+    onSave({
+      name: name.trim(),
+      nip: nip.trim().toUpperCase(),
+      email: email.trim(),
+      role: role as Role,
+    });
   };
 
   return (
@@ -282,6 +297,23 @@ function AccountPanel({
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
+        )}
+      </Field>
+      <Field label="NIP">
+        {(id) => (
+          <>
+            <input
+              id={id}
+              className="input"
+              value={nip}
+              maxLength={20}
+              aria-describedby={`${id}-hint`}
+              onChange={(event) => setNip(event.target.value)}
+            />
+            <p id={`${id}-hint`} className="small muted">
+              1-20 letters or digits, unique, required for a new account. The cap prints it.
+            </p>
+          </>
         )}
       </Field>
       <Field label="Email">

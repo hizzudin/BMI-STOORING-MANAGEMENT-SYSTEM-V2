@@ -205,7 +205,7 @@ describe('TASK-207 registry row rules (DEC-159, DEC-160)', () => {
     creationSchema: null,
     executorRoles: ['Mechanic'],
     scopeRules: {},
-    completionSection: {},
+    completionSection: { rows: [] },
     costKind: 'None',
     tracksWorkTime: true,
     isActive: true,

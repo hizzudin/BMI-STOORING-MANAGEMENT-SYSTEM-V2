@@ -10,7 +10,9 @@ import type {
 import type { ClockPort } from '../../ports/clock.js';
 import type { AccountGateways, AccountRow } from '../../ports/accounts.js';
 import type { PasswordHasher } from '../../ports/iam.js';
+import type { IdempotentRequest } from '../../ports/idempotency.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
+import { runIdempotent } from '../idempotency/run-idempotent.js';
 import {
   ActionRefusedError,
   allowedActions,
@@ -39,6 +41,7 @@ export class AccountConflictError extends Error {
 
 export const ACCOUNT_MESSAGES = {
   emailTaken: 'Another account already uses this email.',
+  nipTaken: 'Another account already has this NIP.',
   systemAdminByMove: 'System Admin is given only with Move System Admin role.',
   systemAdminRoleLocked: 'Move the System Admin role to another account first.',
   ownRole: 'You cannot change your own role.',
@@ -93,6 +96,7 @@ function statusOf(row: AccountRow, now: Date): AccountStatus {
 
 const auditView = (row: AccountRow) => ({
   name: row.name,
+  nip: row.nip,
   email: row.email,
   role: row.role,
   isActive: row.isActive,
@@ -121,45 +125,68 @@ export class AccountService {
     });
   }
 
-  /** FLW-AM-01: a new account with one role and a temporary password (REQ-IAM-009). */
+  /**
+   * FLW-AM-01: a new account with one role and a temporary password (REQ-IAM-009). NFR-01: the
+   * save runs under its Idempotency-Key, so a retried click returns the same account and password.
+   */
   async create(
     actor: Actor,
     request: AccountRequest,
+    key: Omit<IdempotentRequest, 'userId'>,
   ): Promise<{ account: Account; temporaryPassword: string }> {
     this.requireManager(actor);
     const role = this.assignable(request.role);
+    const nip = request.nip.toUpperCase();
     const temporary = temporaryPassword();
     const passwordHash = await this.hasher.hash(temporary);
     const now = this.clock.now();
-    return this.unitOfWork.run(async (gateways) => {
-      if (await gateways.accounts.emailTaken(request.email)) {
-        throw new AccountConflictError(ACCOUNT_MESSAGES.emailTaken);
-      }
-      const id = await gateways.accounts.create({
-        name: request.name,
-        email: request.email,
-        passwordHash,
-      });
-      await gateways.accounts.setRole(id, role);
-      const row = await this.load(gateways, id);
-      await gateways.audit.write({
-        ...this.by(actor),
-        entity: 'user',
-        entityId: id,
-        action: 'create',
-        after: auditView(row),
-      });
-      return {
-        account: await this.viewOf(gateways, actor, row, now),
-        temporaryPassword: temporary,
-      };
-    });
+    const outcome = await runIdempotent(
+      this.unitOfWork,
+      { ...key, userId: actor.user.id },
+      async (gateways) => {
+        if (await gateways.accounts.emailTaken(request.email)) {
+          throw new AccountConflictError(ACCOUNT_MESSAGES.emailTaken);
+        }
+        if (await gateways.accounts.nipTaken(nip)) {
+          throw new AccountConflictError(ACCOUNT_MESSAGES.nipTaken);
+        }
+        const id = await gateways.accounts.create({
+          name: request.name,
+          nip,
+          email: request.email,
+          passwordHash,
+        });
+        await gateways.accounts.setRole(id, role);
+        const row = await this.load(gateways, id);
+        await gateways.audit.write({
+          ...this.by(actor),
+          entity: 'user',
+          entityId: id,
+          action: 'create',
+          after: auditView(row),
+        });
+        return {
+          status: 201,
+          body: {
+            account: await this.viewOf(gateways, actor, row, now),
+            temporaryPassword: temporary,
+          },
+        };
+      },
+    );
+    return outcome.body as { account: Account; temporaryPassword: string };
   }
 
-  /** Edit name, email and the one role (RL-1, AC-IAM-004, BR-14, DEC-116). */
-  update(actor: Actor, id: number, request: AccountUpdateRequest): Promise<Account> {
+  /** Edit name, email and the one role (RL-1, AC-IAM-004, BR-14, DEC-116, NFR-01). */
+  update(
+    actor: Actor,
+    id: number,
+    request: AccountUpdateRequest,
+    key: Omit<IdempotentRequest, 'userId'>,
+  ): Promise<Account> {
     const now = this.clock.now();
-    return this.unitOfWork.run(async (gateways) => {
+    const nip = request.nip.toUpperCase();
+    return runIdempotent(this.unitOfWork, { ...key, userId: actor.user.id }, async (gateways) => {
       const before = await this.load(gateways, id);
       await this.check(gateways, actor, before, 'edit', now);
       const role = request.role;
@@ -177,7 +204,10 @@ export class AccountService {
       if (await gateways.accounts.emailTaken(request.email, id)) {
         throw new AccountConflictError(ACCOUNT_MESSAGES.emailTaken);
       }
-      await gateways.accounts.rename(id, { name: request.name, email: request.email });
+      if (await gateways.accounts.nipTaken(nip, id)) {
+        throw new AccountConflictError(ACCOUNT_MESSAGES.nipTaken);
+      }
+      await gateways.accounts.rename(id, { name: request.name, nip, email: request.email });
       if (role !== before.role) await gateways.accounts.setRole(id, role);
       const after = await this.load(gateways, id);
       await gateways.audit.write({
@@ -188,8 +218,8 @@ export class AccountService {
         before: auditView(before),
         after: auditView(after),
       });
-      return this.viewOf(gateways, actor, after, now);
-    });
+      return { status: 200, body: await this.viewOf(gateways, actor, after, now) };
+    }).then((outcome) => outcome.body as Account);
   }
 
   /** REQ-IAM-001: the Access Manager unlocks after 5 failed sign-ins. */
@@ -322,6 +352,7 @@ export class AccountService {
     return {
       id: record.id,
       name: record.name,
+      nip: record.nip,
       email: record.email,
       role: record.role,
       status: statusOf(record, now),

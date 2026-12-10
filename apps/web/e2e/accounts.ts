@@ -14,6 +14,8 @@ export interface E2eAccount {
     | 'mechanic'
     | 'secondMechanic';
   name: string;
+  /** DEC-172: the cap identity. */
+  nip: string;
   email: string;
   password: string;
   role: string;

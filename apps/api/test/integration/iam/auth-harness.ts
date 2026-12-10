@@ -47,18 +47,26 @@ export async function startAuthApp(
 
 let sequence = 0;
 
-/** An account with a known password and one role. */
+/** An account with a known password and one role. DEC-172: a unique NIP by default. */
 export async function insertAccount(
-  options: { password?: string; mustChange?: boolean; active?: boolean; role?: string } = {},
-): Promise<{ id: number; email: string; password: string }> {
+  options: {
+    password?: string;
+    mustChange?: boolean;
+    active?: boolean;
+    role?: string;
+    nip?: string;
+  } = {},
+): Promise<{ id: number; email: string; password: string; nip: string }> {
   sequence += 1;
   const password = options.password ?? `truck${sequence}2026`;
   const email = `account${sequence}.${Date.now()}@bmi.test`;
+  const nip = options.nip ?? `NIP${process.pid}${sequence}`;
   const { rows } = await testPool().query<{ id: string }>(
-    `INSERT INTO users (name, email, password_hash, must_change_password, is_active)
-     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+    `INSERT INTO users (name, nip, email, password_hash, must_change_password, is_active)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
     [
       `Account ${sequence}`,
+      nip,
       email,
       await hasher.hash(password),
       options.mustChange ?? false,
@@ -70,7 +78,7 @@ export async function insertAccount(
     id,
     options.role ?? 'Planner',
   ]);
-  return { id, email, password };
+  return { id, email, password, nip };
 }
 
 /** A browser: keeps cookies and sends the web app's Origin, as the Next.js proxy does. */

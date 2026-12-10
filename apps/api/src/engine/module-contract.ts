@@ -1,6 +1,7 @@
-import type { ModuleRow, PermissionCode } from '@bmi/shared';
+import type { CompletionRow, ModuleRow, PermissionCode } from '@bmi/shared';
 import type {
   BoundHooksFactory,
+  DocumentContext,
   ModuleRefusal,
   SubmitContext,
   TxHandle,
@@ -28,12 +29,20 @@ export interface ModuleContract<G = void> {
    * verify back. Rows it locks come after the SPK and its steps.
    */
   onVerify?(ctx: VerifyContext, gateways: G): Promise<void>;
+  /**
+   * DEC-172 [B1], REQ-REG-006: the rows of the module's `completion_section`, printed in this step's
+   * block of the SPK document. The engine never changes for a new module; the SPK document service
+   * calls this through the `ModuleCatalog` port.
+   */
+  documentRows?(ctx: DocumentContext, gateways: G): Promise<CompletionRow[]>;
 }
 
 /** A contract with its gateway type erased: what the catalog holds. */
 export interface RegisteredModule {
   contract: ModuleContract<unknown>;
   bind: BoundHooksFactory;
+  /** DEC-172 [B1]: always present; a contract without `documentRows` resolves to no rows. */
+  documentRows: (tx: TxHandle, ctx: DocumentContext) => Promise<CompletionRow[]>;
 }
 
 /**
@@ -54,6 +63,10 @@ export function defineModule<G>(module: {
         submit: (ctx) => contract.onSubmit?.(ctx, bound) ?? Promise.resolve(),
         verify: (ctx) => contract.onVerify?.(ctx, bound) ?? Promise.resolve(),
       };
+    },
+    documentRows: async (tx, ctx) => {
+      if (!contract.documentRows) return [];
+      return contract.documentRows(ctx, gateways(tx));
     },
   };
 }

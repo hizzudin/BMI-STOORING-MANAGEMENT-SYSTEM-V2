@@ -22,7 +22,7 @@ function renumberStatement(): string {
 const insert = (code: string, name: string) =>
   testPool().query(
     `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind)
-     VALUES ($1, $2, 'X', '{Mechanic}', '{}', '{}', 'None')`,
+     VALUES ($1, $2, 'X', '{Mechanic}', '{}', '{"rows":[]}', 'None')`,
     [code, name],
   );
 
@@ -59,7 +59,7 @@ describe('migration 0016 assignment_modules', () => {
       ]) {
         await client.query(
           `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind)
-           VALUES ($1, $2, 'X', '{Mechanic}', '{}', '{}', 'None')`,
+           VALUES ($1, $2, 'X', '{Mechanic}', '{}', '{"rows":[]}', 'None')`,
           [code, name],
         );
       }

@@ -53,8 +53,19 @@ export const CreationSchemaSchema = z
 /** `scope_rules` (BR-02): empty until TASK-306 decides its shape and enforcement (DEC-149). */
 export const ScopeRulesSchema = z.object({}).strict();
 
-/** `completion_section`: empty until TASK-212 decides what the SPK document prints (DEC-149). */
-export const CompletionSectionSchema = z.object({}).strict();
+/** DEC-172: one row of a module's completion section, printed in its step block of the SPK document. */
+export const CompletionRowSchema = z
+  .object({
+    label: z.string().trim().min(1, 'Enter a row label.').max(100),
+    value: z.string().trim().min(1, 'Enter a row value.').max(500),
+  })
+  .strict();
+export type CompletionRow = z.infer<typeof CompletionRowSchema>;
+
+/** DEC-172: `completion_section` v1; the module's `documentRows` returns the rows it prints. */
+export const CompletionSectionSchema = z
+  .object({ rows: z.array(CompletionRowSchema).max(20, 'At most 20 rows.') })
+  .strict();
 
 export const COST_KINDS = ['Parts', 'Labor', 'Document', 'None'] as const;
 

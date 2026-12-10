@@ -68,7 +68,7 @@ export function codelessRow(code: string, name: string, roles: Role[] = ['Mechan
     creationSchema: null,
     executorRoles: roles,
     scopeRules: {},
-    completionSection: {},
+    completionSection: { rows: [] },
     costKind: 'None',
     tracksWorkTime: true,
     isActive: true,
@@ -83,7 +83,10 @@ export function codelessRow(code: string, name: string, roles: Role[] = ['Mechan
  */
 export function testModule(
   code: string,
-  hooks: Pick<ModuleContract<DbTransaction>, 'validateSubmit' | 'onSubmit' | 'onVerify'> = {},
+  hooks: Pick<
+    ModuleContract<DbTransaction>,
+    'validateSubmit' | 'onSubmit' | 'onVerify' | 'documentRows'
+  > = {},
   change: Partial<ModuleRow> = {},
   executeCapability: PermissionCode = 'mechanic.execute',
 ): RegisteredModule {
@@ -111,17 +114,23 @@ export interface EngineApp {
   at(clock: FakeClock, time: string): Promise<void>;
 }
 
+export interface EngineAppOptions {
+  /** Symbol-token adapters a suite replaces (storage, PDF jobs, the renderer). */
+  overrides?: readonly { provide: symbol; useValue: unknown }[];
+}
+
 /** The API on the given module list, in Live mode (DEC-56), with its accounts signed in by phone. */
 export async function startEngineApp(
   modules: readonly RegisteredModule[],
   clock: FakeClock,
+  options: EngineAppOptions = {},
 ): Promise<EngineApp> {
   await seedRolePermissions();
   await testPool().query(
     `INSERT INTO app_settings (setting_key, setting_value) VALUES ('system_mode', '"Live"'::jsonb)
      ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value`,
   );
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+  const builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(PG_POOL)
     .useValue(testPool())
     .overrideProvider(CLOCK)
@@ -133,8 +142,11 @@ export async function startEngineApp(
     .overrideProvider(PLANNER_APPROVAL_END)
     .useValue(new NoScheduler())
     .overrideProvider(MODULE_LIST)
-    .useValue(modules)
-    .compile();
+    .useValue(modules);
+  for (const override of options.overrides ?? []) {
+    builder.overrideProvider(override.provide).useValue(override.useValue);
+  }
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication();
   await app.listen(0);
   const baseUrl = await app.getUrl();

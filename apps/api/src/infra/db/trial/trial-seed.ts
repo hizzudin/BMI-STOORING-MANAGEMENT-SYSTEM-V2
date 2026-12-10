@@ -5,7 +5,9 @@ import {
   type Role,
 } from '@bmi/shared';
 import type pg from 'pg';
+import type { NodePgClient } from 'drizzle-orm/node-postgres';
 import { ScryptPasswordHasher } from '../../crypto/scrypt-password-hasher.js';
+import { seedCompletedDocument } from '../seed-completed-document.js';
 
 /**
  * DEC-113, DEC-130, ADR-0003: dummy data for the local trial, typed by hand (never read from the
@@ -27,17 +29,18 @@ export class TrialAlreadySeededError extends Error {
   }
 }
 
-const PEOPLE: readonly { role: Role; name: string }[] = [
-  { role: 'System_Admin', name: 'Yusuf' },
-  { role: 'Planner', name: 'Sari' },
-  { role: 'Supervisor', name: 'Budi S.' },
-  { role: 'GM', name: 'Hendra' },
-  { role: 'Access_Manager', name: 'Rina' },
-  { role: 'Mechanic', name: 'Joko' },
-  { role: 'Warehouse_Manager', name: 'Andi' },
-  { role: 'Field_Coordinator', name: 'Agus' },
-  { role: 'Driver', name: 'Dedi' },
-  { role: 'Accounting', name: 'Wulan' },
+// DEC-172: the cap identity of every account; the trial shows a filled NIP in the SPK document.
+const PEOPLE: readonly { role: Role; name: string; nip: string }[] = [
+  { role: 'System_Admin', name: 'Yusuf', nip: 'SA001' },
+  { role: 'Planner', name: 'Sari', nip: 'PLN001' },
+  { role: 'Supervisor', name: 'Budi S.', nip: 'SPV001' },
+  { role: 'GM', name: 'Hendra', nip: 'GM001' },
+  { role: 'Access_Manager', name: 'Rina', nip: 'AM001' },
+  { role: 'Mechanic', name: 'Joko', nip: 'MCH001' },
+  { role: 'Warehouse_Manager', name: 'Andi', nip: 'WH001' },
+  { role: 'Field_Coordinator', name: 'Agus', nip: 'FC001' },
+  { role: 'Driver', name: 'Dedi', nip: 'DRV001' },
+  { role: 'Accounting', name: 'Wulan', nip: 'ACC001' },
 ];
 
 const emailOf = (role: Role) => `${role.toLowerCase().replaceAll('_', '-')}@trial.test`;
@@ -177,9 +180,9 @@ export async function seedTrial(
     for (const person of PEOPLE) {
       const account = { ...person, email: emailOf(person.role), password: options.password() };
       const { rows } = await db.query<{ id: string }>(
-        `INSERT INTO users (name, email, password_hash, must_change_password)
-         VALUES ($1, $2, $3, false) RETURNING id`,
-        [account.name, account.email, await hasher.hash(account.password)],
+        `INSERT INTO users (name, email, password_hash, must_change_password, nip)
+         VALUES ($1, $2, $3, false, $4) RETURNING id`,
+        [account.name, account.email, await hasher.hash(account.password), account.nip],
       );
       const id = rows[0]?.id ?? '';
       ids.set(person.role, id);
@@ -290,12 +293,12 @@ export async function seedTrial(
     // TASK-211 (DEC-169, DEC-170): the kit icon each module shows on the step banner and card.
     await db.query(
       `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind, sort_order, icon)
-       VALUES ('Stock', 'Stock', 'StockStep', '{Warehouse_Manager}', '{}', '{}', 'Parts', 1, 'box'),
-              ('Part_Purchase', 'Part Purchase', 'PartPurchaseStep', '{Field_Coordinator}', '{}', '{}', 'Parts', 2, 'cart'),
-              ('Mechanic_Action', 'Mechanic Action', 'MechanicActionStep', '{Mechanic}', '{}', '{}', 'Labor', 3, 'wrench'),
+       VALUES ('Stock', 'Stock', 'StockStep', '{Warehouse_Manager}', '{}', '{"rows":[]}', 'Parts', 1, 'box'),
+              ('Part_Purchase', 'Part Purchase', 'PartPurchaseStep', '{Field_Coordinator}', '{}', '{"rows":[]}', 'Parts', 2, 'cart'),
+              ('Mechanic_Action', 'Mechanic Action', 'MechanicActionStep', '{Mechanic}', '{}', '{"rows":[]}', 'Labor', 3, 'wrench'),
               -- DEC-160: the engine's test module, so the composer offers one module with code
               -- until TASK-306; the trial-seed test keeps it equal to the dummy's contract row.
-              ('Dummy', 'Dummy step', 'DummyStep', '{Mechanic}', '{}', '{}', 'None', 4, NULL)
+              ('Dummy', 'Dummy step', 'DummyStep', '{Mechanic}', '{}', '{"rows":[{"label":"Dummy check","value":"Checked"}]}', 'None', 4, NULL)
        ON CONFLICT (code) DO NOTHING`,
     );
 
@@ -346,25 +349,29 @@ export async function seedTrial(
       const spkId = rows[0]?.id;
 
       for (const [step, status] of spk.steps.entries()) {
-        const started = status !== 'Locked';
+        const opened = status !== 'Locked';
         const submitted = status === 'Submitted' || status === 'Verified';
+        const verified = status === 'Verified';
+        const executor = opened ? idOf(step === 0 ? 'Warehouse_Manager' : 'Mechanic') : null;
         await db.query(
           `INSERT INTO spk_assignments (spk_id, sequence_no, module, executor_roles, verifier_role, status,
-             assigned_to, opened_at, submitted_at, verified_at, verified_by)
-           VALUES ($1, $2, $3, $4::role_t[], 'Planner', $5::asg_status_t, $6,
-             $7::timestamptz AT TIME ZONE 'UTC', $8::timestamptz AT TIME ZONE 'UTC',
-             $9::timestamptz AT TIME ZONE 'UTC', $10)`,
+             assigned_to, executed_by, opened_at, submitted_at, verified_at, verified_by)
+           VALUES ($1, $2, $3, $4::role_t[], 'Planner', $5::asg_status_t, $6, $7,
+             $8::timestamptz AT TIME ZONE 'UTC', $9::timestamptz AT TIME ZONE 'UTC',
+             $10::timestamptz AT TIME ZONE 'UTC', $11)`,
           [
             spkId,
             step + 1,
             step === 0 ? 'Stock' : 'Mechanic_Action',
             step === 0 ? '{Warehouse_Manager}' : '{Mechanic}',
             status,
-            started ? idOf(step === 0 ? 'Warehouse_Manager' : 'Mechanic') : null,
-            started ? ago(60 - index * 6) : null,
+            executor,
+            // C2: the executor cap exists only after its Submit; the same row stamps the time.
+            submitted ? executor : null,
+            opened ? ago(60 - index * 6) : null,
             submitted ? ago(50 - index * 6) : null,
-            status === 'Verified' ? ago(45 - index * 6) : null,
-            status === 'Verified' ? planner : null,
+            verified ? ago(45 - index * 6) : null,
+            verified ? planner : null,
           ],
         );
       }
@@ -373,6 +380,26 @@ export async function seedTrial(
         `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at)
          SELECT id, 1, 'Open', opened_at, opened_at FROM spk_assignments
          WHERE spk_id = $1 AND opened_at IS NOT NULL`,
+        [spkId],
+      );
+      // C2: the Start/Submit/Verify events stamp the caps and the execution times; a *_by column
+      // without its event would print a fabricated 1970 time.
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Start', opened_at + interval '5 minutes', opened_at + interval '5 minutes',
+                executed_by FROM spk_assignments WHERE spk_id = $1 AND opened_at IS NOT NULL`,
+        [spkId],
+      );
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Submit', submitted_at, submitted_at, executed_by FROM spk_assignments
+         WHERE spk_id = $1 AND submitted_at IS NOT NULL`,
+        [spkId],
+      );
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Verify', verified_at, verified_at, verified_by FROM spk_assignments
+         WHERE spk_id = $1 AND verified_at IS NOT NULL`,
         [spkId],
       );
 
@@ -415,6 +442,15 @@ export async function seedTrial(
       if (spk.status === 'Completed') {
         await approval('Completion', 'Request_Completion', planner, 'Planner', 40 - index * 6);
         await approval('Completion', 'Approve', idOf('GM'), 'GM', 39 - index * 6);
+        // I4: a Completed SPK reads its frozen snapshot; seed the same model/checksum the real
+        // completion transaction writes, so the trial never exercises a defensive live path.
+        if (spkId) {
+          await seedCompletedDocument(
+            db as unknown as NodePgClient,
+            Number(spkId),
+            new Date(ago(39 - index * 6)),
+          );
+        }
       }
     }
 

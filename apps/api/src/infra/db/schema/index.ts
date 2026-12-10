@@ -45,6 +45,7 @@ export const users = pgTable('users', {
   updatedAt: updatedAt(),
   deletedAt: timestamp('deleted_at'),
   name: varchar('name', { length: 100 }).notNull(),
+  nip: varchar('nip', { length: 20 }),
   email: varchar('email', { length: 150 }).notNull(),
   passwordHash: varchar('password_hash', { length: 255 }).notNull(),
   isActive: boolean('is_active').notNull().default(true),
@@ -650,6 +651,23 @@ export const spkCheckItems = pgTable(
   (table) => [unique().on(table.assignmentId, table.lineNo)],
 );
 
+export const spkDocuments = pgTable('spk_documents', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  spkId: bigint('spk_id', { mode: 'number' })
+    .notNull()
+    .unique()
+    .references(() => spks.id),
+  snapshot: jsonb('snapshot').notNull(),
+  templateVersion: integer('template_version').notNull(),
+  checksum: char('checksum', { length: 64 }).notNull(),
+  frozenAt: timestamp('frozen_at').notNull(),
+  pdfKey: varchar('pdf_key', { length: 300 }),
+  pdfSha256: char('pdf_sha256', { length: 64 }),
+  pdfWrittenAt: timestamp('pdf_written_at'),
+});
+
 export const allTables: readonly PgTable[] = [
   idempotencyKeys,
   users,
@@ -674,6 +692,7 @@ export const allTables: readonly PgTable[] = [
   vehicles,
   assignmentModules,
   spks,
+  spkDocuments,
   spkAssignments,
   spkApprovals,
   spkParts,

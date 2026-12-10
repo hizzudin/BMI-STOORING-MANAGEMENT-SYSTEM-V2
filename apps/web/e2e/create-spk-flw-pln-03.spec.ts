@@ -36,7 +36,8 @@ test.describe('FLW-PLN-03 Rejected SPK', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Resubmit me');
     await expect(page.getByText(/^Rejected by Supervisor Budi E2E · /)).toBeVisible();
     await expect(page.getByText('Wrong vehicle: use the trailer head')).toBeVisible();
-    await expect(page.getByText('SPK document')).toHaveCount(0);
+    // TASK-212, DEC-172 [S7]: SPKRejected now carries the SPK document link.
+    await expect(page.getByRole('link', { name: 'SPK document' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Edit and resubmit' }).click();
     await expect(page).toHaveURL(/\/spk\/\d+\/edit$/);

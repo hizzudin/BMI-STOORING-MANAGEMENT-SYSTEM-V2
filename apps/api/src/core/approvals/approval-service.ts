@@ -408,6 +408,8 @@ export class ApprovalService {
         await effects.releaseIssuedTyres(spkId, now);
         await effects.markPurchasedPartsAsIssued(spkId, now);
         await effects.billCompletedSpk(spkId, now);
+        // TASK-212 (DEC-172 [B2]): the frozen document snapshot, after the billing, still in TX-13.
+        await effects.freezeSpkDocument(spkId, now);
         const recipients = [
           ...new Set([spk.createdBy, asked?.actedById].filter((id): id is number => id !== null)),
         ];

@@ -13,6 +13,8 @@ import {
   MEDIA,
   MODULE_CATALOG,
   MODULE_LIST,
+  PDF_JOBS,
+  PDF_PORT,
   VEHICLE_ACTIVITY,
 } from './app.tokens.js';
 import { MODULES } from './app.modules.js';
@@ -25,6 +27,9 @@ import { VehicleService } from './core/fleet/vehicle-service.js';
 import { NotificationService } from './core/notifications/notification-service.js';
 import { SpkService } from './core/spk/spk-service.js';
 import { CompletionService } from './core/spk/completion-service.js';
+import { SpkDocumentService } from './core/spk/spk-document-service.js';
+import { SpkDocumentPdfService } from './core/spk/spk-document-pdf-service.js';
+import { spkDocumentWorkGateways } from './infra/db/spk-document-work.js';
 import { AccountService } from './core/iam/account-service.js';
 import { AuthService } from './core/iam/auth-service.js';
 import { CapabilityService } from './core/iam/capability-service.js';
@@ -60,6 +65,7 @@ import {
   SpkErrorFilter,
   SpksController,
 } from './http/spks/spks.controller.js';
+import { SpkDocumentsController } from './http/spk-documents/spk-documents.controller.js';
 import { SpkListService } from './core/spk/spk-list-service.js';
 import {
   VehicleClassErrorFilter,
@@ -129,6 +135,8 @@ import { storageUsageGateways } from './infra/db/storage-usage-gateways.js';
 import { FileErrorFilter, FilesController } from './http/files/files.controller.js';
 import { fileGateways } from './infra/db/file-gateways.js';
 import { SharpPdfjsMediaProcessor } from './infra/files/media-processor.js';
+import { ChromiumPdf } from './infra/pdf/chromium-pdf.js';
+import { InlinePdfJobs, SpkDocumentQueue } from './infra/queue/spk-document-queue.js';
 import {
   FileCleanupQueue,
   FileProcessingQueue,
@@ -136,6 +144,8 @@ import {
   AuditArchiveQueue,
 } from './infra/queue/file-queues.js';
 import type { FileJobs, MediaProcessor } from './ports/files.js';
+import type { PdfJobs } from './ports/pdf-jobs.js';
+import type { PdfPort } from './ports/pdf.js';
 import type { StoragePort } from './ports/storage.js';
 import { VendorErrorFilter, VendorsController } from './http/vendors/vendors.controller.js';
 import { vendorGateways } from './infra/db/vendor-gateways.js';
@@ -205,6 +215,7 @@ const authHttpConfig = (): AuthHttpConfig => ({
     VehiclesController,
     NotificationsController,
     SpksController,
+    SpkDocumentsController,
     StepsController,
     AssignmentModulesController,
     SpkPresetsController,
@@ -343,17 +354,62 @@ const authHttpConfig = (): AuthHttpConfig => ({
       useFactory: (pool: pg.Pool, clock: ClockPort) =>
         new CompletionService(new DrizzleUnitOfWork(pool, spkGateways), clock),
     },
+    // TASK-212 (DEC-171, DEC-172): the SPK document read, its module rows and the frozen snapshot.
+    {
+      provide: SpkDocumentService,
+      inject: [PG_POOL, MODULE_CATALOG],
+      useFactory: (pool: pg.Pool, catalog: ModuleCatalog) =>
+        new SpkDocumentService(new DrizzleUnitOfWork(pool, spkDocumentWorkGateways), catalog),
+    },
     {
       provide: SpkListService,
       inject: [PG_POOL, MODULE_CATALOG, CLOCK],
       useFactory: (pool: pg.Pool, catalog: ModuleCatalog, clock: ClockPort) =>
         new SpkListService(new DrizzleUnitOfWork(pool, spkGateways), catalog, clock),
     },
+    // TASK-212 (DEC-172 [B3]): the PDF renderer, its job queue and the document PDF service. The
+    // local trial has no Redis, so PDF_RENDER_INLINE=1 runs the same renderer in-process.
+    { provide: PDF_PORT, useFactory: () => new ChromiumPdf() },
+    {
+      provide: PDF_JOBS,
+      useFactory: (): PdfJobs =>
+        process.env.PDF_RENDER_INLINE === '1'
+          ? new InlinePdfJobs()
+          : new SpkDocumentQueue(process.env.REDIS_URL ?? LOCAL_REDIS_URL),
+    },
+    {
+      provide: SpkDocumentPdfService,
+      inject: [PG_POOL, MODULE_CATALOG, STORAGE, PDF_JOBS, PDF_PORT, CLOCK],
+      useFactory: (
+        pool: pg.Pool,
+        catalog: ModuleCatalog,
+        storage: StoragePort,
+        jobs: PdfJobs,
+        pdf: PdfPort,
+        clock: ClockPort,
+      ) => {
+        const service = new SpkDocumentPdfService(
+          new DrizzleUnitOfWork(pool, spkDocumentWorkGateways),
+          catalog,
+          storage,
+          jobs,
+          pdf,
+          clock,
+          process.env.STORAGE_ENV ?? 'local',
+        );
+        if (jobs instanceof InlinePdfJobs) jobs.process((payload) => service.render(payload));
+        return service;
+      },
+    },
     {
       provide: ApprovalService,
-      inject: [PG_POOL, CLOCK, FileService],
-      useFactory: (pool: pg.Pool, clock: ClockPort, files: FileService) =>
-        new ApprovalService(new DrizzleUnitOfWork(pool, approvalGateways), clock, files),
+      inject: [PG_POOL, CLOCK, FileService, MODULE_CATALOG],
+      useFactory: (pool: pg.Pool, clock: ClockPort, files: FileService, catalog: ModuleCatalog) =>
+        new ApprovalService(
+          new DrizzleUnitOfWork(pool, (tx) => approvalGateways(tx, catalog)),
+          clock,
+          files,
+        ),
     },
     {
       provide: StepService,

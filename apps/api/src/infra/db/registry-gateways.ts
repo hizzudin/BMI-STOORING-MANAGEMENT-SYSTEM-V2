@@ -59,6 +59,23 @@ interface Selected {
 /** DEC-150: the unique index on lower(name) of migration 0016. */
 const NAME_INDEX = 'uq_assignment_modules_name';
 
+/**
+ * I3: a legacy row seeded before DEC-172 stored `{}` in `completion_section`; the required section
+ * shape is `{ rows: [] }`. The migration backfills it, and this safe default keeps an old row
+ * readable even before that migration runs (it otherwise 500s the module list and every composer).
+ */
+function completionSectionOf(value: unknown): StoredModuleRow['completionSection'] {
+  if (
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 0
+  ) {
+    return { rows: [] };
+  }
+  return CompletionSectionSchema.parse(value);
+}
+
 /** A stored row read with the shared shapes (DEC-149); a row that does not fit is a defect. */
 function toRow(row: Selected): StoredModuleRow {
   return {
@@ -70,7 +87,7 @@ function toRow(row: Selected): StoredModuleRow {
     creationSchema: CreationSchemaSchema.nullable().parse(row.creationSchema),
     executorRoles: row.executorRoles as Role[],
     scopeRules: ScopeRulesSchema.parse(row.scopeRules),
-    completionSection: CompletionSectionSchema.parse(row.completionSection),
+    completionSection: completionSectionOf(row.completionSection),
     costKind: row.costKind as StoredModuleRow['costKind'],
     tracksWorkTime: row.tracksWorkTime,
     isActive: row.isActive,

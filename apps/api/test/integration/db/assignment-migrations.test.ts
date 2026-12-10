@@ -41,7 +41,7 @@ async function insertAssignment(): Promise<number> {
   );
   await query(
     `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind)
-     VALUES ('Dummy', 'Dummy', 'DummyStep', '{Mechanic}', '{}', '{}', 'None')
+     VALUES ('Dummy', 'Dummy', 'DummyStep', '{Mechanic}', '{}', '{"rows":[]}', 'None')
      ON CONFLICT (code) DO NOTHING`,
   );
   const { rows: spk } = await query(

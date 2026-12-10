@@ -1890,3 +1890,32 @@ textarea:focus-visible {
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
+/* TASK-212 (DEC-172 [B4], Bug 1): the SPK document iframe is a fixed A4 sheet, never stretched to
+   the page width. Below the A4 width the sheet is scaled proportionally by SpkDocument.tsx. */
+.spk-doc-stage {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 12px;
+  padding: 18px 0;
+  background: var(--page);
+}
+.spk-doc-paper {
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgb(20 38 46 / 12%);
+}
+.spk-doc-frame {
+  display: block;
+  border: 0;
+  margin: 0 auto;
+  background: #fff;
+  transform-origin: top left;
+}
+@media print {
+  .spk-doc-stage {
+    display: none;
+  }
+}

@@ -254,7 +254,7 @@ beforeAll(async () => {
   // DEC-144: the dummy module is registered by the tests, never by a migration or a seed.
   await testPool().query(
     `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind)
-     VALUES ('Dummy', 'Dummy step', 'DummyStep', '{Mechanic}', '{}', '{}', 'None')`,
+     VALUES ('Dummy', 'Dummy step', 'DummyStep', '{Mechanic}', '{}', '{"rows":[]}', 'None')`,
   );
 });
 

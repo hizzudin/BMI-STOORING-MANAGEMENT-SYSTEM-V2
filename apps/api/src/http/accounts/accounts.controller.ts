@@ -23,11 +23,12 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Req,
   UseGuards,
   type ArgumentsHost,
   type ExceptionFilter,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import {
   AccountConflictError,
   AccountNotFoundError,
@@ -41,6 +42,7 @@ import {
   type SignedIn,
 } from '../auth/auth-http.js';
 import { ApiContract, ValidBody } from '../contract.js';
+import { hashRequest, IdempotencyKey } from '../idempotency-key.decorator.js';
 
 const List = { name: 'AccountListResponse', schema: AccountListResponseSchema };
 const One = { name: 'AccountResponse', schema: AccountResponseSchema };
@@ -77,8 +79,13 @@ export class AccountsController {
   create(
     @CurrentSession() session: SignedIn,
     @ValidBody() body: AccountRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
   ): Promise<AccountWithPassword> {
-    return this.accounts.create(actorOf(session), body);
+    return this.accounts.create(actorOf(session), body, {
+      key,
+      requestHash: hashRequest('POST', request.path, body),
+    });
   }
 
   @Patch(':id')
@@ -92,8 +99,15 @@ export class AccountsController {
     @CurrentSession() session: SignedIn,
     @Param('id', ParseIntPipe) id: number,
     @ValidBody() body: AccountUpdateRequest,
+    @IdempotencyKey() key: string,
+    @Req() request: Request,
   ): Promise<AccountResponse> {
-    return { account: await this.accounts.update(actorOf(session), id, body) };
+    return {
+      account: await this.accounts.update(actorOf(session), id, body, {
+        key,
+        requestHash: hashRequest('PATCH', request.path, body),
+      }),
+    };
   }
 
   @Post(':id/unlock')

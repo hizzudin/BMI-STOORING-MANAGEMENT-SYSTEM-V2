@@ -234,7 +234,6 @@ describe('SPKDetail (REQ-SPK-011, DEC-127)', () => {
       expect(screen.queryByRole('tab', { name })).toBeNull();
     }
     for (const name of [
-      'SPK document',
       'Raise change request',
       'Cancel SPK',
       'Reverse issue',
@@ -249,6 +248,10 @@ describe('SPKDetail (REQ-SPK-011, DEC-127)', () => {
     expect(screen.queryByText(/Report reference/)).toBeNull();
     expect(screen.queryByText('Planned day')).toBeNull();
     expect(screen.queryByText('Work location')).toBeNull();
+    // TASK-212 (DEC-171): the one-page document is built now, for every spk.view holder.
+    expect(screen.getByRole('link', { name: 'SPK document' }).getAttribute('href')).toBe(
+      '/spk/9/document',
+    );
   });
 
   it('REQ-ENG-012 DEC-152 Open step shows when the step lists an execute action', async () => {

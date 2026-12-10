@@ -56,11 +56,17 @@ export function SpkRejected({
         title={spk.title}
         status={<StatusPill tone={STATUS_TONES[spk.status]}>{statusText(spk.status)}</StatusPill>}
         actions={
-          approverOnly && (
-            <Button variant="danger" onClick={() => setApproverCancelling(true)}>
-              Cancel SPK
-            </Button>
-          )
+          <>
+            {/* TASK-212 (DEC-171): SPKRejected opens the same Not final document. */}
+            <a className="btn" href={`/spk/${spk.id}/document`}>
+              SPK document
+            </a>
+            {approverOnly && (
+              <Button variant="danger" onClick={() => setApproverCancelling(true)}>
+                Cancel SPK
+              </Button>
+            )}
+          </>
         }
       />
       <p className="muted subline">

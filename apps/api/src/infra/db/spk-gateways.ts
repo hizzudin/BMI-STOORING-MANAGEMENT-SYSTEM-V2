@@ -33,6 +33,7 @@ import {
 } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { ConcurrentUpdateError } from '../../ports/errors.js';
+import type { ModuleCatalog } from '../../ports/registry.js';
 import {
   NumberingConfigError,
   type DocumentNumberGateway,
@@ -56,6 +57,7 @@ import type {
 } from '../../ports/spks.js';
 import { StepReplaceDefectError } from '../../ports/spks.js';
 import { DrizzleSpkPresetGateway } from './spk-preset-gateways.js';
+import { DrizzleSpkDocumentSource } from './spk-document-source.js';
 import { DrizzleAuditGateway } from './account-gateways.js';
 import { DrizzleIdempotencyGateway } from './idempotency-gateway.js';
 import { DrizzleNotificationGateway } from './notification-gateways.js';
@@ -77,7 +79,7 @@ import {
   vehicles,
 } from './schema/index.js';
 import { NoCancelStepsYet } from './spk-cancel-steps.js';
-import { NoCompletionEffectsYet } from './completion-effects.js';
+import { DrizzleCompletionEffects } from './completion-effects.js';
 import { insertOpenEvents, readStepEvents, readStepTimeFacts } from './step-time-events.js';
 import type { DbTransaction } from './unit-of-work.js';
 
@@ -111,7 +113,7 @@ export class DrizzleDocumentNumbers implements DocumentNumberGateway {
 
 /** REQ-SPK-015: Urgent, then High, Normal and Low. */
 const URGENCY_ORDER = sql`CASE ${spks.priority} WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Normal' THEN 2 ELSE 3 END`;
-export const UNKNOWN_PERSON: PersonRow = { name: 'Unknown', role: null };
+export const UNKNOWN_PERSON: PersonRow = { name: 'Unknown', role: null, nip: null };
 
 /** The SpkRow part of a header row. */
 export function toSpkRow(row: {
@@ -128,6 +130,7 @@ export function toSpkRow(row: {
   description: string;
   status: string;
   createdBy: number;
+  createdAt: Date;
   stepCount: number;
   presetId: number | null;
   completionRequestedAt: Date | null;
@@ -146,6 +149,7 @@ export function toSpkRow(row: {
     description: row.description,
     status: row.status as SpkStatus,
     createdBy: row.createdBy,
+    createdAt: row.createdAt,
     stepCount: row.stepCount,
     presetId: row.presetId,
     completionRequestedAt: row.completionRequestedAt,
@@ -400,6 +404,7 @@ export class DrizzleSpkGateway implements SpkGateway {
       by: {
         name: people.get(approval.actedBy)?.name ?? UNKNOWN_PERSON.name,
         role: approval.approverRole as Role,
+        nip: people.get(approval.actedBy)?.nip ?? null,
       },
       actedAt: approval.actedAt,
       note: approval.note,
@@ -445,6 +450,7 @@ export class DrizzleSpkGateway implements SpkGateway {
         description: spks.description,
         status: spks.status,
         createdBy: spks.createdBy,
+        createdAt: spks.createdAt,
         // Written out in full: a subquery inside this select would leave its columns unqualified.
         stepCount: sql<number>`(SELECT count(*)::int FROM spk_assignments a WHERE a.spk_id = spks.id)`,
         laborCost: spks.laborCost,
@@ -578,16 +584,18 @@ export class DrizzleSpkGateway implements SpkGateway {
     return bySpk;
   }
 
-  /** Names and roles of these users (RL-1: one role each). */
+  /** Names, roles and NIPs of these users (RL-1: one role each; DEC-172: the cap identity). */
   async people(userIds: readonly number[]): Promise<Map<number, PersonRow>> {
     const unique = [...new Set(userIds)];
     if (unique.length === 0) return new Map();
     const rows = await this.db
-      .select({ id: users.id, name: users.name, role: userRoles.role })
+      .select({ id: users.id, name: users.name, nip: users.nip, role: userRoles.role })
       .from(users)
       .leftJoin(userRoles, eq(userRoles.userId, users.id))
       .where(inArray(users.id, unique));
-    return new Map(rows.map((row) => [row.id, { name: row.name, role: row.role as Role | null }]));
+    return new Map(
+      rows.map((row) => [row.id, { name: row.name, role: row.role as Role | null, nip: row.nip }]),
+    );
   }
 }
 
@@ -692,7 +700,8 @@ export class DrizzleSpkStepGateway implements SpkStepGateway {
   }
 }
 
-export const spkGateways = (tx: DbTransaction): SpkGateways => ({
+export const spkGateways = (tx: DbTransaction, catalog?: ModuleCatalog): SpkGateways => ({
+  tx: tx as unknown as SpkGateways['tx'],
   spks: new DrizzleSpkGateway(tx),
   numbers: new DrizzleDocumentNumbers(tx),
   audit: new DrizzleAuditGateway(tx),
@@ -703,5 +712,6 @@ export const spkGateways = (tx: DbTransaction): SpkGateways => ({
   steps: new DrizzleSpkStepGateway(tx),
   modules: new DrizzleRegistryGateway(tx),
   presets: new DrizzleSpkPresetGateway(tx),
-  completionEffects: new NoCompletionEffectsYet(),
+  completionEffects: new DrizzleCompletionEffects(tx, catalog),
+  document: new DrizzleSpkDocumentSource(tx),
 });

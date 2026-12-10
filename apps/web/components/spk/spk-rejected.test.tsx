@@ -91,8 +91,10 @@ describe('SPKRejected (REQ-SPK-007, AC-SPK-005, DEC-101, DEC-129)', () => {
     expect(screen.getByText('Kopling selip di tanjakan.')).toBeTruthy();
     expect(screen.getByText('Mechanic Action')).toBeTruthy();
     expect(screen.getAllByText('Locked')).toHaveLength(2);
-    // DEC-129: SPK document waits for its task; SPKDetail's tabs are not on this page.
-    expect(screen.queryByText('SPK document')).toBeNull();
+    // TASK-212 (DEC-171): SPKRejected opens the Not final document; SPKDetail's tabs are not here.
+    expect(screen.getByRole('link', { name: 'SPK document' }).getAttribute('href')).toBe(
+      '/spk/25/document',
+    );
     expect(screen.queryByRole('tab', { name: 'History' })).toBeNull();
   });
 

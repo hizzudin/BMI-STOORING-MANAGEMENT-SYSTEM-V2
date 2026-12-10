@@ -154,11 +154,17 @@ export function SpkDetail({
           </>
         }
         actions={
-          spk.allowedActions.includes('approverCancel') && (
-            <Button variant="danger" onClick={() => setCancelling(true)}>
-              Cancel SPK
-            </Button>
-          )
+          <>
+            {/* TASK-212 (DEC-171): every spk.view holder opens the one-page SPK document. */}
+            <a className="btn" href={`/spk/${spk.id}/document`}>
+              SPK document
+            </a>
+            {spk.allowedActions.includes('approverCancel') && (
+              <Button variant="danger" onClick={() => setCancelling(true)}>
+                Cancel SPK
+              </Button>
+            )}
+          </>
         }
       />
       <p className="muted subline">

@@ -4,6 +4,7 @@ import { formatDocumentNumber, NumberingConfigSchema } from '@bmi/shared';
 import pg from 'pg';
 import { ScryptPasswordHasher } from '../crypto/scrypt-password-hasher.js';
 import { runMigrations } from './migrate.js';
+import { seedCompletedDocument } from './seed-completed-document.js';
 
 /**
  * E2E only: a fresh `bmi_e2e` database with the accounts the browser tests sign in with. The web app's
@@ -12,6 +13,8 @@ import { runMigrations } from './migrate.js';
  */
 interface Account {
   name: string;
+  /** DEC-172: the cap identity the SPK document prints; every e2e account gets one. */
+  nip: string;
   email: string;
   password: string;
   role: string;
@@ -53,9 +56,10 @@ try {
   const hasher = new ScryptPasswordHasher();
   for (const account of accounts) {
     const { rows } = await client.query<{ id: string }>(
-      `INSERT INTO users (name, email, password_hash, must_change_password) VALUES ($1, $2, $3, $4) RETURNING id`,
+      `INSERT INTO users (name, nip, email, password_hash, must_change_password) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
       [
         account.name,
+        account.nip,
         account.email,
         await hasher.hash(account.password),
         account.mustChangePassword,
@@ -85,11 +89,11 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
   if (!plannerId) return;
   await db.query(
     `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind, sort_order, icon)
-     VALUES ('Etest_Stock', 'Stock', 'StockStep', '{Warehouse_Manager}', '{}', '{}', 'None', 1, 'box'),
-            ('Etest_Mechanic', 'Mechanic Action', 'MechanicStep', '{Mechanic}', '{}', '{}', 'None', 2, 'wrench'),
+     VALUES ('Etest_Stock', 'Stock', 'StockStep', '{Warehouse_Manager}', '{}', '{"rows":[]}', 'None', 1, 'box'),
+            ('Etest_Mechanic', 'Mechanic Action', 'MechanicStep', '{Mechanic}', '{}', '{"rows":[]}', 'None', 2, 'wrench'),
             -- TASK-215: rows for the Settings Modules journey; the dummy is the one module with code (DEC-148)
-            ('Etest_Codeless', 'Wheel alignment', 'WheelStep', '{Mechanic}', '{}', '{}', 'Labor', 3, NULL),
-            ('Dummy', 'Dummy step', 'DummyStep', '{Mechanic}', '{}', '{}', 'None', 4, NULL)`,
+            ('Etest_Codeless', 'Wheel alignment', 'WheelStep', '{Mechanic}', '{}', '{"rows":[]}', 'Labor', 3, NULL),
+            ('Dummy', 'Dummy step', 'DummyStep', '{Mechanic}', '{}', '{"rows":[]}', 'None', 4, NULL)`,
   );
   const { rows: layout } = await db.query<{ id: string }>(
     `INSERT INTO chassis_layouts (code, name, definition, axle_count, tyre_count)
@@ -140,6 +144,12 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
     { title: 'Self approval check', priority: 'Normal', rejected: false, byAdmin: true },
     // FLW-APR-05 (TASK-124): a waiting SPK that a Supervisor cancels with a reason (T15).
     { title: 'Approver cancel me', priority: 'Normal', rejected: false },
+    // TASK-212: the SPK document's CancelSPK link spec gets its own SPK, so FLW-APR-05's T15
+    // cancelling 'Approver cancel me' does not take the button away from it.
+    { title: 'Document cancel me', priority: 'Normal', rejected: false },
+    // TASK-212: the SPK document's SPKRejected link spec gets its own rejected SPK, so FLW-PLN-03's
+    // T5 resubmitting 'Resubmit me' does not take the Rejected row away from it.
+    { title: 'Document rejected me', priority: 'Normal', rejected: true },
   ];
   for (const fixture of fixtures) {
     const creator = fixture.byAdmin && admin[0]?.id ? admin[0].id : plannerId;
@@ -341,6 +351,9 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
       ['Waiting completion', true, ['Verified', 'Verified']],
       ['Reject completion', true, ['Verified', 'Verified']],
       ['Partly verified', false, ['Verified', 'Submitted']],
+      // TASK-212: the SPK document's CompletionReview link spec gets its own requestable SPK, so
+      // FLW-PLN-07 requesting completion on 'Complete me' does not take the button away from it.
+      ['Document completion me', false, ['Verified', 'Verified']],
     ];
     for (const [title, requested, stepStatuses] of fixtures) {
       const { rows: number } = await db.query<{ value: string }>(
@@ -392,6 +405,85 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
            WHERE id = $1`,
           [spkId],
         );
+      }
+    }
+
+    // TASK-212 (DEC-171, DEC-172): "Completed checksum" — a Completed SPK whose one-page document
+    // prints the final checksum. The e2e rows carry no snapshot; the read service's defensive live
+    // path (the known note) computes the checksum, so the screen still shows the final artifact.
+    {
+      const { rows: number } = await db.query<{ value: string }>(
+        `SELECT nextval('spk_number_seq')::text AS value`,
+      );
+      const { rows: spk } = await db.query<{ id: string }>(
+        `INSERT INTO spks (spk_number, vehicle_id, title, category, request_source, description,
+           status, priority, created_by, created_at, completion_requested_at)
+         VALUES ($1, $2, 'Completed checksum', 'PM', 'Manual_Planner', 'PM 20.000 km service.',
+           'Draft', 'Normal', $3, $4::timestamptz AT TIME ZONE 'UTC',
+           (now() AT TIME ZONE 'UTC') - interval '2 hours')
+         RETURNING id`,
+        [
+          formatDocumentNumber('SPK', BigInt(number[0]?.value ?? '0'), createdAt, numbering),
+          vehicle[0]?.id,
+          plannerId,
+          createdAt.toISOString(),
+        ],
+      );
+      const spkId = spk[0]?.id;
+      for (const index of [0, 1]) {
+        await db.query(
+          `INSERT INTO spk_assignments (spk_id, sequence_no, module, executor_roles, verifier_role,
+             status, opened_at, submitted_at, executed_by, verified_by, verified_at)
+           VALUES ($1, $2, 'Dummy', '{Mechanic}', 'Planner', 'Verified',
+             (now() AT TIME ZONE 'UTC') - interval '5 hours',
+             (now() AT TIME ZONE 'UTC') - interval '4 hours', $3, $4,
+             (now() AT TIME ZONE 'UTC') - interval '3 hours')`,
+          [spkId, index + 1, mechanicId, supervisorId],
+        );
+      }
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Open', opened_at, opened_at, NULL::bigint FROM spk_assignments
+         WHERE spk_id = $1`,
+        [spkId],
+      );
+      // C2: the cap times come from their events; a *_by column without its event would print a
+      // fabricated 1970 time in QA/E2E.
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Start', opened_at + interval '5 minutes', opened_at + interval '5 minutes',
+                executed_by FROM spk_assignments WHERE spk_id = $1`,
+        [spkId],
+      );
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Submit', submitted_at, submitted_at, executed_by
+         FROM spk_assignments WHERE spk_id = $1 AND submitted_at IS NOT NULL`,
+        [spkId],
+      );
+      await db.query(
+        `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
+         SELECT id, 1, 'Verify', verified_at, verified_at, verified_by
+         FROM spk_assignments WHERE spk_id = $1 AND verified_at IS NOT NULL`,
+        [spkId],
+      );
+      await db.query(
+        `INSERT INTO spk_approvals (spk_id, stage, action, acted_by, approver_role, acted_at)
+         VALUES ($1, 'Creation', 'Submit', $2, 'Planner',
+             (now() AT TIME ZONE 'UTC') - interval '6 hours'),
+           ($1, 'Creation', 'Approve', $3, 'Supervisor',
+             (now() AT TIME ZONE 'UTC') - interval '5 hours'),
+           ($1, 'Completion', 'Request_Completion', $2, 'Planner',
+             (now() AT TIME ZONE 'UTC') - interval '2 hours'),
+           ($1, 'Completion', 'Approve', $3, 'Supervisor',
+             (now() AT TIME ZONE 'UTC') - interval '1 hour')`,
+        [spkId, plannerId, supervisorId],
+      );
+      // DEC-145: the steps are written while Draft, then the SPK takes its final status.
+      await db.query(`UPDATE spks SET status = 'Completed' WHERE id = $1`, [spkId]);
+      // I4: the Completed document is the frozen artifact, not a defensive live read.
+      if (spkId) {
+        await seedCompletedDocument(db, Number(spkId), new Date(Date.now() - 3_600_000));
       }
     }
   }

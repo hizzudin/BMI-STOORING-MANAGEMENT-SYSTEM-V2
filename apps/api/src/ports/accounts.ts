@@ -1,10 +1,12 @@
 import type { Role } from '@bmi/shared';
 import type { IamGateways } from './iam.js';
+import type { IdempotencyGateway } from './idempotency.js';
 
 /** One row of Users and roles (§9.2 users, user_roles; last sign-in from auth_sessions). */
 export interface AccountRow {
   id: number;
   name: string;
+  nip: string | null;
   email: string;
   role: Role | null;
   isActive: boolean;
@@ -17,8 +19,15 @@ export interface AccountGateway {
   findById(id: number): Promise<AccountRow | null>;
   /** Case-insensitive; `exceptId` skips the account being edited. */
   emailTaken(email: string, exceptId?: number): Promise<boolean>;
-  create(account: { name: string; email: string; passwordHash: string }): Promise<number>;
-  rename(id: number, account: { name: string; email: string }): Promise<void>;
+  /** DEC-172: the NIP is unique while the account is not deleted. */
+  nipTaken(nip: string, exceptId?: number): Promise<boolean>;
+  create(account: {
+    name: string;
+    nip: string;
+    email: string;
+    passwordHash: string;
+  }): Promise<number>;
+  rename(id: number, account: { name: string; nip: string; email: string }): Promise<void>;
   /** RL-1: the one role row of the account; null leaves it without a role. */
   setRole(id: number, role: Role | null): Promise<void>;
   setActive(id: number, active: boolean): Promise<void>;
@@ -50,4 +59,6 @@ export interface AuditGateway {
 export interface AccountGateways extends IamGateways {
   accounts: AccountGateway;
   audit: AuditGateway;
+  /** NFR-01: the account save (with the NIP) runs under its Idempotency-Key. */
+  idempotency: IdempotencyGateway;
 }

@@ -122,7 +122,10 @@ describe('TASK-210 CompletionReview', () => {
     expect(screen.getByText('Oil filter')).toBeTruthy();
     expect(screen.getByText('Warehouse')).toBeTruthy();
     expect(screen.getByText('No photos or invoices.')).toBeTruthy();
-    expect(screen.queryByText('Open SPK document')).toBeNull();
+    // TASK-212 (DEC-171): the Approver opens the Not final document from the review.
+    expect(screen.getByRole('link', { name: 'Open SPK document' }).getAttribute('href')).toBe(
+      '/spk/42/document',
+    );
     expect(screen.queryByText('Document')).toBeNull();
   });
 

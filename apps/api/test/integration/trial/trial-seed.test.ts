@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { ROLES, SPK_STATUSES, type SpkResponse } from '@bmi/shared';
+import { ROLES, SPK_STATUSES, SpkDocumentSchema, type SpkResponse } from '@bmi/shared';
+import { documentChecksum } from '../../../src/core/spk/spk-document-checksum.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../../src/app.module.js';
 import { PG_POOL, PLANNER_APPROVAL_END } from '../../../src/app.tokens.js';
@@ -150,6 +151,22 @@ describe('DEC-113 DEC-130 the trial seed', () => {
     expect(steps('Completed')).toEqual(['Verified', 'Verified']);
     expect(actions('Completed')).toEqual(['Submit', 'Approve', 'Request_Completion', 'Approve']);
     expect(byStatus.get('Cancelled')?.cancel_reason).toBeTruthy();
+  });
+
+  it('DEC-172 C2 I4 the Completed trial SPK has its frozen document and every cap time', async () => {
+    const { rows } = await testPool().query<{ snapshot: unknown; checksum: string }>(
+      `SELECT d.snapshot, d.checksum FROM spk_documents d JOIN spks s ON s.id = d.spk_id
+       WHERE s.status = 'Completed'`,
+    );
+    expect(rows).toHaveLength(1);
+    const snapshot = SpkDocumentSchema.parse(rows[0]?.snapshot);
+    expect(snapshot.completionCap?.at).not.toBeNull();
+    for (const step of snapshot.steps) {
+      expect(step.executor?.at).not.toBeNull();
+      expect(step.verifier?.at).not.toBeNull();
+    }
+    expect(JSON.stringify(snapshot)).not.toContain('1970-01-01');
+    expect(documentChecksum(snapshot)).toBe(rows[0]?.checksum.trim());
   });
 
   it('DEC-130 Verify: the Planner submits the seeded draft, a Supervisor approves it', async () => {

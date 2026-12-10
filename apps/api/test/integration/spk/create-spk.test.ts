@@ -109,7 +109,7 @@ async function insertVehicle(plate: string, status: string): Promise<number> {
 async function addStep(spkId: number): Promise<void> {
   await testPool().query(
     `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind)
-     VALUES ('Test_Step', 'Test step', 'TestStep', '{Mechanic}', '{}', '{}', 'None')
+     VALUES ('Test_Step', 'Test step', 'TestStep', '{Mechanic}', '{}', '{"rows":[]}', 'None')
      ON CONFLICT (code) DO NOTHING`,
   );
   await testPool().query(

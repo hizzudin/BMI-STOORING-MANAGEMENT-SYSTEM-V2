@@ -48,7 +48,11 @@ function start(label, command, args, env) {
 process.on('SIGINT', stopAll);
 process.on('SIGTERM', stopAll);
 
-start('api', 'node', ['apps/api/dist/main.js'], { DATABASE_URL: trialUrl });
+start('api', 'node', ['apps/api/dist/main.js'], {
+  DATABASE_URL: trialUrl,
+  // DEC-172 [B3]: the local trial has no Redis, so the PDF renders in-process (the same renderer).
+  PDF_RENDER_INLINE: '1',
+});
 start('web', 'pnpm', ['--filter', '@bmi/web', 'dev'], {});
 console.log('\nLocal trial: open http://localhost:3000 (accounts in .data/trial-accounts.md).');
 console.log('Press Ctrl+C to stop the API and the web app.\n');

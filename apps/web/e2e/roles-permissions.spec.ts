@@ -27,6 +27,8 @@ test.describe('Roles and permissions', () => {
     // Step 1: select the account, change its one role, save.
     await page.getByRole('button', { name: 'New account' }).click();
     await panel(page).getByLabel('Name').fill('Agus Gudang');
+    // TASK-212, DEC-172 [B7]: the account form requires the NIP.
+    await panel(page).getByLabel('NIP').fill('AGN001');
     await panel(page).getByLabel('Email').fill('agus.gudang@e2e.test');
     await panel(page).getByLabel('Role').selectOption('Mechanic');
     await panel(page).getByRole('button', { name: 'Save' }).click();

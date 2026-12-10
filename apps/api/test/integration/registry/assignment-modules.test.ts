@@ -134,6 +134,22 @@ describe('TASK-203 registry routes (REQ-REG-002, REQ-REG-005, DEC-148)', () => {
     expect((await change('rina', 'Dummy', 'activate', { reason: 'Back' })).status).toBe(200);
   });
 
+  it('I3 a legacy completion_section {} row no longer breaks the module list', async () => {
+    await insertModuleRow(codelessRow('Legacy_Empty', 'Legacy empty section'));
+    await testPool().query(
+      `UPDATE assignment_modules SET completion_section = '{}'::jsonb WHERE code = 'Legacy_Empty'`,
+    );
+    const { status, items } = await list('rina');
+    expect(status).toBe(200);
+    const legacy = items.find((one: AssignmentModule) => one.code === 'Legacy_Empty');
+    expect(legacy?.name).toBe('Legacy empty section');
+    // A real legacy row read through the registry gateway carries the v1 shape.
+    const { rows } = await testPool().query<{ completion_section: unknown }>(
+      `SELECT completion_section FROM assignment_modules WHERE code = 'Legacy_Empty'`,
+    );
+    expect(rows[0]?.completion_section).toEqual({});
+  });
+
   it('REQ-REG-005 BR-10 an SPK with a step of a deactivated module stays readable and its running step can still be submitted', async () => {
     const vehicleId = await insertVehicle();
     const { spkId, stepIds } = await insertSpkWithSteps(vehicleId, planner, ['Dummy']);

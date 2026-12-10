@@ -9,6 +9,7 @@ afterEach(cleanup);
 const account = (overrides: Partial<Account>): Account => ({
   id: 1,
   name: 'Budi S.',
+  nip: 'SPV001',
   email: 'budi.s@bmi.co.id',
   role: 'Supervisor',
   status: 'Active',
@@ -21,6 +22,7 @@ const budi = account({});
 const yusuf = account({
   id: 2,
   name: 'Yusuf',
+  nip: 'SA001',
   email: 'yusuf@bmi.co.id',
   role: 'System_Admin',
   allowedActions: ['edit', 'reset_password'],
@@ -28,6 +30,7 @@ const yusuf = account({
 const rina = account({
   id: 3,
   name: 'Rina',
+  nip: 'PLN001',
   email: 'rina@bmi.co.id',
   role: 'Planner',
   status: 'Locked',
@@ -36,6 +39,7 @@ const rina = account({
 const sari = account({
   id: 4,
   name: 'Sari',
+  nip: 'MCH001',
   email: 'sari@bmi.co.id',
   role: 'Mechanic',
   status: 'Inactive',
@@ -94,11 +98,13 @@ describe('UsersRoles', () => {
     ]);
     const rows = screen.getAllByRole('row').slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
-      'Budi S.budi.s@bmi.co.idSupervisorActive2026-11-03 07:40',
-      'Yusufyusuf@bmi.co.idSystem AdminActive2026-11-03 07:40',
-      'Rinarina@bmi.co.idPlannerLocked2026-11-03 07:40',
-      'Sarisari@bmi.co.idMechanicInactiveNever',
+      'Budi S.SPV001budi.s@bmi.co.idSupervisorActive2026-11-03 07:40',
+      'YusufSA001yusuf@bmi.co.idSystem AdminActive2026-11-03 07:40',
+      'RinaPLN001rina@bmi.co.idPlannerLocked2026-11-03 07:40',
+      'SariMCH001sari@bmi.co.idMechanicInactiveNever',
     ]);
+    // DEC-172 [B7]: the NIP is its own column, the cap identity.
+    expect(screen.getByRole('columnheader', { name: 'NIP' })).toBeTruthy();
   });
 
   it('NAV-9 the page buttons follow the page actions of the API', async () => {
@@ -120,20 +126,45 @@ describe('UsersRoles', () => {
       'Enter a name and an email address.',
     );
     type('Name', 'Dewi');
+    type('NIP', 'MCH001');
     type('Email', 'dewi@bmi.co.id');
     await click('Save', panel());
     expect(within(panel()).getByRole('alert').textContent).toBe('Choose one role.');
     type('Role', 'Mechanic');
     await click('Save', panel());
-    expect(api.create).toHaveBeenCalledWith({
-      name: 'Dewi',
-      email: 'dewi@bmi.co.id',
-      role: 'Mechanic',
-    });
+    expect(api.create).toHaveBeenCalledWith(
+      {
+        name: 'Dewi',
+        nip: 'MCH001',
+        email: 'dewi@bmi.co.id',
+        role: 'Mechanic',
+      },
+      expect.any(String),
+    );
     expect(within(panel()).getByRole('status').textContent).toContain('abcdEFGHjk42');
     expect(api.list).toHaveBeenCalledTimes(2);
     await click('Done', panel());
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('REQ-IAM-002 DEC-172 the account form requires a NIP of 1 to 20 letters or digits', async () => {
+    await show();
+    await click('New account');
+    expect(
+      within(panel()).getByText(
+        '1-20 letters or digits, unique, required for a new account. The cap prints it.',
+      ),
+    ).toBeTruthy();
+    type('Name', 'Dewi');
+    type('Email', 'dewi@bmi.co.id');
+    type('Role', 'Mechanic');
+    await click('Save', panel());
+    expect(within(panel()).getByRole('alert').textContent).toBe('Enter a NIP.');
+    type('NIP', 'MCH-1');
+    await click('Save', panel());
+    expect(within(panel()).getByRole('alert').textContent).toBe(
+      'A NIP has 1 to 20 letters or digits.',
+    );
   });
 
   it('C-34 a refusal shows one sentence and keeps the panel as typed', async () => {
@@ -150,6 +181,7 @@ describe('UsersRoles', () => {
     );
     await click('New account');
     type('Name', 'Dewi');
+    type('NIP', 'MCH001');
     type('Email', 'budi.s@bmi.co.id');
     type('Role', 'GM');
     await click('Save', panel());
@@ -185,11 +217,16 @@ describe('UsersRoles', () => {
     expect(role.value).toBe('System_Admin');
     type('Name', 'Yusuf Admin');
     await click('Save', panel());
-    expect(api.update).toHaveBeenCalledWith(2, {
-      name: 'Yusuf Admin',
-      email: 'yusuf@bmi.co.id',
-      role: 'System_Admin',
-    });
+    expect(api.update).toHaveBeenCalledWith(
+      2,
+      {
+        name: 'Yusuf Admin',
+        nip: 'SA001',
+        email: 'yusuf@bmi.co.id',
+        role: 'System_Admin',
+      },
+      expect.any(String),
+    );
   });
 
   it('REQ-IAM-001 FLW-AM-04 Unlock and Reset password act on the account', async () => {

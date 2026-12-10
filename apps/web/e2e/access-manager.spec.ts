@@ -32,6 +32,8 @@ test.describe('Access Manager', () => {
     await expect(menu.getByRole('link')).toHaveText(['Users and roles', 'Audit log']);
     await page.getByRole('button', { name: 'New account' }).click();
     await panel(page).getByLabel('Name').fill('Dewi Mekanik');
+    // DEC-172 [B7]: the NIP is required on the account form.
+    await panel(page).getByLabel('NIP').fill('MCH005');
     await panel(page).getByLabel('Email').fill('dewi.mekanik@e2e.test');
     await panel(page).getByLabel('Role').selectOption('Mechanic');
     await panel(page).getByRole('button', { name: 'Save' }).click();

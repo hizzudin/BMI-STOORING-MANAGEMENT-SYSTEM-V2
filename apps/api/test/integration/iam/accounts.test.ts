@@ -40,10 +40,23 @@ async function account(key: string, role: Role): Promise<void> {
   tokens.set(key, await tokenOf(created.email, created.password));
 }
 
-function call(who: string, method: string, path: string, body?: unknown): Promise<Response> {
+let keySequence = 0;
+
+function call(
+  who: string,
+  method: string,
+  path: string,
+  body?: unknown,
+  key = `accounts-${(keySequence += 1)}`,
+): Promise<Response> {
   return fetch(`${baseUrl}${path}`, {
     method,
-    headers: { authorization: `Bearer ${tokens.get(who)}`, 'content-type': 'application/json' },
+    headers: {
+      authorization: `Bearer ${tokens.get(who)}`,
+      'content-type': 'application/json',
+      // NFR-01: the account save (and every other POST/PATCH here) carries a fresh key.
+      ...(method === 'POST' || method === 'PATCH' ? { 'Idempotency-Key': key } : {}),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
@@ -109,6 +122,7 @@ describe('Users and roles', () => {
     const change = await call('yusuf', 'PATCH', `/accounts/${id('rina')}`, {
       name: 'Rina',
       email: 'rina@bmi.test',
+      nip: 'PLN001',
       role: 'GM',
     });
     expect(change.status).toBe(403);
@@ -128,6 +142,7 @@ describe('Users and roles', () => {
   it('REQ-IAM-002 REQ-IAM-009 FLW-AM-01 a new account gets one role and a one-time temporary password', async () => {
     const response = await call('am', 'POST', '/accounts', {
       name: 'Dewi',
+      nip: 'MCH001',
       email: 'Dewi.New@bmi.test',
       role: 'Mechanic',
     });
@@ -156,10 +171,47 @@ describe('Users and roles', () => {
     expect(rows[0]?.password_hash).not.toContain(temporaryPassword);
   });
 
+  it('NFR-01 a retried account save replays the same account and password; another body is 409', async () => {
+    const body = {
+      name: 'Replay One',
+      nip: 'RPL001',
+      email: 'replay.one@bmi.test',
+      role: 'Mechanic',
+    };
+    const first = await call('am', 'POST', '/accounts', body, 'account-replay-1');
+    expect(first.status).toBe(201);
+    const one = (await first.json()) as { account: Account; temporaryPassword: string };
+    const second = await call('am', 'POST', '/accounts', body, 'account-replay-1');
+    expect(second.status).toBe(201);
+    const two = (await second.json()) as { account: Account; temporaryPassword: string };
+    expect(two.account.id).toBe(one.account.id);
+    expect(two.temporaryPassword).toBe(one.temporaryPassword);
+    const rows = await testPool().query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM users WHERE email = 'replay.one@bmi.test'`,
+    );
+    expect(rows.rows[0]?.n).toBe(1);
+
+    const different = await call(
+      'am',
+      'POST',
+      '/accounts',
+      { ...body, name: 'Replay Two' },
+      'account-replay-1',
+    );
+    expect(different.status).toBe(409);
+    expect(await message(different)).toBe('This key was already used for a different request.');
+  });
+
   it('REQ-IAM-002 an email used by another account is refused with 409', async () => {
-    await call('am', 'POST', '/accounts', { name: 'A', email: 'twice@bmi.test', role: 'GM' });
+    await call('am', 'POST', '/accounts', {
+      name: 'A',
+      nip: 'GM001',
+      email: 'twice@bmi.test',
+      role: 'GM',
+    });
     const again = await call('am', 'POST', '/accounts', {
       name: 'B',
+      nip: 'GM002',
       email: 'TWICE@bmi.test',
       role: 'GM',
     });
@@ -167,9 +219,93 @@ describe('Users and roles', () => {
     expect(await message(again)).toBe(ACCOUNT_MESSAGES.emailTaken);
   });
 
+  it('REQ-IAM-002 DEC-172 the NIP is required and 1 to 20 letters or digits', async () => {
+    const missing = await call('am', 'POST', '/accounts', {
+      name: 'No NIP',
+      nip: '',
+      email: 'nonip@bmi.test',
+      role: 'GM',
+    });
+    expect(missing.status).toBe(400);
+    const issues = ((await missing.json()) as { issues: { path: string; message: string }[] })
+      .issues;
+    expect(issues[0]).toEqual({ path: 'nip', message: 'Enter a NIP.' });
+    const hyphen = await call('am', 'POST', '/accounts', {
+      name: 'Hyphen',
+      nip: 'GM-001',
+      email: 'hyphen@bmi.test',
+      role: 'GM',
+    });
+    expect(hyphen.status).toBe(400);
+    expect(
+      ((await hyphen.json()) as { issues: { path: string; message: string }[] }).issues[0],
+    ).toEqual({ path: 'nip', message: 'A NIP has 1 to 20 letters or digits.' });
+    const tooLong = await call('am', 'POST', '/accounts', {
+      name: 'Long',
+      nip: 'A'.repeat(21),
+      email: 'long@bmi.test',
+      role: 'GM',
+    });
+    expect(tooLong.status).toBe(400);
+    expect(
+      ((await tooLong.json()) as { issues: { path: string; message: string }[] }).issues[0]
+        ?.message,
+    ).toBe('A NIP has 1 to 20 letters or digits.');
+  });
+
+  it('REQ-IAM-002 DEC-172 the NIP is trimmed, upper-cased, unique and audited', async () => {
+    const created = await call('am', 'POST', '/accounts', {
+      name: 'Nur',
+      nip: ' mech42 ',
+      email: 'nur@bmi.test',
+      role: 'Mechanic',
+    });
+    expect(created.status).toBe(201);
+    const account = ((await created.json()) as { account: Account }).account;
+    expect(account.nip).toBe('MECH42');
+    expect((await find(account.id))?.nip).toBe('MECH42');
+    const { rows } = await testPool().query<{ before: unknown; after: unknown }>(
+      `SELECT before, after FROM audit_logs WHERE entity = 'user' AND entity_id = $1 ORDER BY id`,
+      [account.id],
+    );
+    expect((rows[0]?.after as { nip: string }).nip).toBe('MECH42');
+    const twice = await call('am', 'POST', '/accounts', {
+      name: 'Again',
+      nip: 'mech42',
+      email: 'again@bmi.test',
+      role: 'Mechanic',
+    });
+    expect(twice.status).toBe(409);
+    expect(await message(twice)).toBe(ACCOUNT_MESSAGES.nipTaken);
+    const edited = await call('am', 'PATCH', `/accounts/${account.id}`, {
+      name: 'Nur',
+      nip: 'mech43',
+      email: 'nur@bmi.test',
+      role: 'Mechanic',
+    });
+    expect(edited.status).toBe(200);
+    expect(((await edited.json()) as { account: Account }).account.nip).toBe('MECH43');
+    const audit = await testPool().query<{ before: unknown; after: unknown }>(
+      `SELECT before, after FROM audit_logs WHERE entity = 'user' AND entity_id = $1
+       AND action = 'edit' ORDER BY id DESC LIMIT 1`,
+      [account.id],
+    );
+    expect((audit.rows[0]?.before as { nip: string }).nip).toBe('MECH42');
+    expect((audit.rows[0]?.after as { nip: string }).nip).toBe('MECH43');
+    const duplicate = await call('am', 'PATCH', `/accounts/${account.id}`, {
+      name: 'Nur',
+      nip: 'MCH001',
+      email: 'nur@bmi.test',
+      role: 'Mechanic',
+    });
+    expect(duplicate.status).toBe(409);
+    expect(await message(duplicate)).toBe(ACCOUNT_MESSAGES.nipTaken);
+  });
+
   it('AC-IAM-004 RL-1 an account cannot be given a second role', async () => {
     const twoRoles = await call('am', 'POST', '/accounts', {
       name: 'Two',
+      nip: 'TWO01',
       email: 'two@bmi.test',
       role: ['Planner', 'GM'],
     });
@@ -182,6 +318,7 @@ describe('Users and roles', () => {
   it('AC-IAM-001 BR-14 the System Admin role cannot be given to a second account', async () => {
     const byForm = await call('am', 'PATCH', `/accounts/${id('rina')}`, {
       name: 'Rina',
+      nip: 'PLN001',
       email: 'rina.form@bmi.test',
       role: 'System_Admin',
     });
@@ -189,6 +326,7 @@ describe('Users and roles', () => {
     expect(await message(byForm)).toBe(ACCOUNT_MESSAGES.systemAdminByMove);
     const byCreate = await call('am', 'POST', '/accounts', {
       name: 'Second',
+      nip: 'SA002',
       email: 'second.sa@bmi.test',
       role: 'System_Admin',
     });
@@ -206,6 +344,7 @@ describe('Users and roles', () => {
     const created = await insertAccount({ role: 'Driver' });
     const response = await call('am', 'PATCH', `/accounts/${created.id}`, {
       name: 'Pak Driver',
+      nip: 'DRV001',
       email: created.email,
       role: 'Field_Coordinator',
     });
@@ -221,6 +360,7 @@ describe('Users and roles', () => {
     const holder = await find(id('yusuf'));
     const renamed = await call('am', 'PATCH', `/accounts/${id('yusuf')}`, {
       name: 'Yusuf Admin',
+      nip: 'SA001',
       email: holder?.email,
       role: 'System_Admin',
     });
@@ -234,6 +374,7 @@ describe('Users and roles', () => {
   it('BR-14 DEC-116 the System Admin keeps its role in the form, and an Access Manager keeps its own', async () => {
     const sa = await call('am', 'PATCH', `/accounts/${id('yusuf')}`, {
       name: 'Yusuf',
+      nip: 'SA001',
       email: (await find(id('yusuf')))?.email,
       role: 'GM',
     });
@@ -241,6 +382,7 @@ describe('Users and roles', () => {
     expect(await message(sa)).toBe(ACCOUNT_MESSAGES.systemAdminRoleLocked);
     const self = await call('am', 'PATCH', `/accounts/${id('am')}`, {
       name: 'AM',
+      nip: 'AM001',
       email: (await find(id('am')))?.email,
       role: 'Planner',
     });
@@ -347,7 +489,12 @@ describe('allowedActions contract', () => {
   async function send(target: number, action: AccountAction): Promise<number> {
     if (action === 'edit') {
       const current = await find(target);
-      const body = { name: current?.name, email: current?.email, role: current?.role };
+      const body = {
+        name: current?.name,
+        nip: current?.nip,
+        email: current?.email,
+        role: current?.role,
+      };
       return (await call('am', 'PATCH', `/accounts/${target}`, body)).status;
     }
     const path = action === 'reset_password' ? 'reset-password' : action;

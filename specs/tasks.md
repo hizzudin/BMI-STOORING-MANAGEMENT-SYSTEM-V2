@@ -622,8 +622,8 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Depends_: TASK-212
   - _Skill_: test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `e2e golden-path-pm` (dummy variant)
-- [ ] **TASK-214** Step 2 UAT and sign-off
-  - _Scope_: Owner sign-off.
+- [x] **TASK-214** Step 2 UAT and sign-off
+  - _Scope_: Owner sign-off. The Step 2 UAT ran on the local trial (bmi_trial) with the owner-facing checklist A-N and 33 screenshots at 1440x900, because staging waits for Q-03/TASK-128; the owner signed off on 2026-12-11 with "Ya, setujui UAT Step 2", and the staging UAT stays due after Q-03 (not replaced by the local sign-off). Full gate on main a93e078; known local-only failures recorded; the audit-log timezone defect found by TASK-213 is a proposed separate task.
   - _Rules_: DEC-77
   - _Read_: `PRD.md` for DEC-77 (§2 roles, §3 machines, §5 rules, §8 NFRs, §11 decisions)
   - _Depends_: TASK-213

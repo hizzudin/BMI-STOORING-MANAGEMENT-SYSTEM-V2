@@ -1,7 +1,7 @@
 import type {
   AsgStatus,
   AttachmentType,
-  DocumentPlacementRow,
+  DocumentPlacement,
   PauseReason,
   Role,
   SpkCategory,
@@ -120,6 +120,8 @@ export interface DocumentStepSource {
   selfVerified: boolean;
   events: readonly DocumentTimeEvent[];
   files: readonly DocumentFileRow[];
+  /** DEC-174 [S2]: the placement snapshot of this step, only while it has rows; never global. */
+  placement: DocumentPlacement | null;
   /** The actual Stock lines of the step, summed; null when it has none. */
   partsCost: string | null;
   /** DEC-171: the stooring/mobilisasi fee of the step; null when it has none. */
@@ -147,7 +149,8 @@ export interface DocumentSpk {
 /**
  * Everything the frozen model is built from, read in one transaction. DEC-172 [S2]: the cost sources
  * today are `spk_parts` (actual Stock lines), `spk_assignments.stooring_fee` and the four cached
- * `spks.*_cost` totals; placement is empty until TASK-508/509.
+ * `spks.*_cost` totals. DEC-174 [S2]: the placement is a per-step read; it stays null until
+ * TASK-508/509 supplies the snapshot on the step that has one.
  */
 export interface DocumentSource {
   spk: DocumentSpk;
@@ -158,7 +161,6 @@ export interface DocumentSource {
   completionRequestedAt: Date | null;
   steps: DocumentStepSource[];
   costs: { parts: string; services: string; document: string; stooring: string };
-  placement: { rows: DocumentPlacementRow[]; drawing: boolean };
 }
 
 /** The document reads of one SPK; null when the SPK does not exist (soft-deleted). */

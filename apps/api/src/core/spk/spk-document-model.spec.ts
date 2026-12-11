@@ -73,6 +73,7 @@ const source = (change: Partial<DocumentSource> = {}): DocumentSource => ({
       ],
       partsCost: '250000.00',
       stooringFee: '50000.00',
+      placement: null,
     },
   ],
   costs: {
@@ -81,7 +82,6 @@ const source = (change: Partial<DocumentSource> = {}): DocumentSource => ({
     document: '0.00',
     stooring: '50000.00',
   },
-  placement: { rows: [], drawing: false },
   ...change,
 });
 
@@ -110,6 +110,51 @@ describe('TASK-212 SPK document model (REQ-SPKD-002, REQ-SPKD-003, DEC-171, DEC-
       waitingToStartSeconds: 5 * 60,
       waitingVerificationSeconds: 30 * 60,
     });
+  });
+
+  it('DEC-174 [S2] the placement prints only on the step that carries the snapshot', async () => {
+    const first = source().steps[0];
+    if (!first) throw new Error('the model source needs a step');
+    const rows = [
+      {
+        position: 'P6',
+        type: 'Tyre',
+        action: 'Swap',
+        old: 'T-1042 (Worn Out)',
+        new: 'T-1099',
+        by: 'Joko',
+        at: '2026-12-09T01:25:00.000Z',
+      },
+    ];
+    const model = await buildSpkDocument(
+      source({
+        steps: [first, { ...first, id: 12, sequenceNo: 2, name: 'Second step' }],
+      }),
+      catalog,
+      tx,
+      now,
+    );
+    expect(model.steps[0]?.placement).toBeNull();
+    expect(model.steps[1]?.placement).toBeNull();
+    const withPlacement = await buildSpkDocument(
+      source({
+        steps: [
+          first,
+          {
+            ...first,
+            id: 12,
+            sequenceNo: 2,
+            name: 'Second step',
+            placement: { rows, drawing: true },
+          },
+        ],
+      }),
+      catalog,
+      tx,
+      now,
+    );
+    expect(withPlacement.steps[0]?.placement).toBeNull();
+    expect(withPlacement.steps[1]?.placement).toEqual({ rows, drawing: true });
   });
 
   it('REQ-SPKD-003 a not-yet-approved document prints no creation or completion cap', async () => {

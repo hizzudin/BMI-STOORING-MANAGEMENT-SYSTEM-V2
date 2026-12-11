@@ -33,9 +33,9 @@ import type { DbTransaction } from './unit-of-work.js';
 
 /**
  * TASK-212 (DEC-172 [S2], [S12]): the reads the SPK document model is built from, in one
- * transaction. The placement snapshot is empty until TASK-508/509 (DEC-171), the report reference is
- * null until TASK-501 (REQ-BRK-006), and the services and document cost lines are `—` until their
- * tasks (DEC-172 [S2]).
+ * transaction. The placement snapshot stays null on every step until TASK-508/509 (DEC-171), the
+ * report reference is null until TASK-501 (REQ-BRK-006), and the services and document cost lines are
+ * `—` until their tasks (DEC-172 [S2]).
  */
 export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
   constructor(private readonly tx: DbTransaction) {}
@@ -236,6 +236,8 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
         note: event.note,
       })),
       files: filesByStep.get(row.id) ?? [],
+      // DEC-174 [S2]: the placement is a generic per-step read; it stays null until TASK-508/509.
+      placement: null,
       partsCost: partsByStep.get(row.id) ?? null,
       // DEC-172 [S2]: a zero fee is no line; the column stores 0 rather than NULL.
       stooringFee:
@@ -267,7 +269,6 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
         document: header.documentCost,
         stooring: header.stooringCost,
       },
-      placement: { rows: [], drawing: false },
       completionRequestedAt: completionRequest?.actedAt ?? null,
     };
   }

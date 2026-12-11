@@ -152,7 +152,8 @@ async function stepOf(
     notes: noteRowsOf(source),
     firstActionAt: iso(times.firstActionAt),
     stooringArea: source.stooringArea,
-    placement: null,
+    // DEC-174 [S2]: a generic per-step read; only the step that carries a snapshot prints it.
+    placement: source.placement,
     files: source.files.map((file) => ({
       name: file.name,
       type: file.type,
@@ -233,13 +234,8 @@ export async function buildSpkDocument(
       stepOf(step, source.spk.id, source.spk.spkNumber, catalog, tx, now, actor),
     ),
   );
-  // DEC-174 [S2]: the placement is per step, only on the Part Replacement step and only with rows.
-  const placementStep = source.steps.findIndex((step) => step.module === 'Part_Replacement');
-  if (source.placement.rows.length > 0 && placementStep >= 0) {
-    const target = steps[placementStep];
-    if (target)
-      target.placement = { rows: source.placement.rows, drawing: source.placement.drawing };
-  }
+  // DEC-174 [S2]: the placement is per step, only on the step whose read carries a snapshot; the
+  // model never names a module, so a new module brings its placement without an engine change.
   const { creationCap, completionCap } = approvalCap(source);
   const opened = steps
     .map((step) => step.openedAt)

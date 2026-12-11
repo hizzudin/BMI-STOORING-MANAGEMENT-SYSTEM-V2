@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { ROLES, SPK_STATUSES, SpkDocumentSchema, type SpkResponse } from '@bmi/shared';
+import { ROLES, SPK_STATUSES, parseStoredDocument, type SpkResponse } from '@bmi/shared';
 import { documentChecksum } from '../../../src/core/spk/spk-document-checksum.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../../src/app.module.js';
@@ -154,19 +154,27 @@ describe('DEC-113 DEC-130 the trial seed', () => {
   });
 
   it('DEC-172 C2 I4 the Completed trial SPK has its frozen document and every cap time', async () => {
-    const { rows } = await testPool().query<{ snapshot: unknown; checksum: string }>(
-      `SELECT d.snapshot, d.checksum FROM spk_documents d JOIN spks s ON s.id = d.spk_id
-       WHERE s.status = 'Completed'`,
+    const { rows } = await testPool().query<{
+      snapshot: unknown;
+      checksum: string;
+      template_version: number;
+    }>(
+      `SELECT d.snapshot, d.checksum, d.template_version FROM spk_documents d
+       JOIN spks s ON s.id = d.spk_id WHERE s.status = 'Completed'`,
     );
     expect(rows).toHaveLength(1);
-    const snapshot = SpkDocumentSchema.parse(rows[0]?.snapshot);
+    const stored = rows[0];
+    if (!stored) throw new Error('the seed wrote no frozen document');
+    // DEC-174 [B1]: a new completion freezes template version 2; the stored version picks the parser.
+    expect(stored.template_version).toBe(2);
+    const snapshot = parseStoredDocument(stored.snapshot, stored.template_version);
     expect(snapshot.completionCap?.at).not.toBeNull();
     for (const step of snapshot.steps) {
       expect(step.executor?.at).not.toBeNull();
       expect(step.verifier?.at).not.toBeNull();
     }
     expect(JSON.stringify(snapshot)).not.toContain('1970-01-01');
-    expect(documentChecksum(snapshot)).toBe(rows[0]?.checksum.trim());
+    expect(documentChecksum(snapshot)).toBe(stored.checksum.trim());
   });
 
   it('DEC-130 Verify: the Planner submits the seeded draft, a Supervisor approves it', async () => {

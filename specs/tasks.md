@@ -623,7 +623,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `e2e golden-path-pm` (dummy variant)
 - [x] **TASK-214** Step 2 UAT and sign-off
-  - _Scope_: Owner sign-off. The Step 2 UAT ran on the local trial (bmi_trial) with the owner-facing checklist A-N and 33 screenshots at 1440x900, because staging waits for Q-03/TASK-128; the owner signed off on 2026-12-11 with "Ya, setujui UAT Step 2", and the staging UAT stays due after Q-03 (not replaced by the local sign-off). Full gate on main a93e078; known local-only failures recorded; the audit-log timezone defect found by TASK-213 is a proposed separate task.
+  - _Scope_: Owner sign-off. The Step 2 UAT ran on the local trial (bmi_trial) with the owner-facing checklist A-N and 33 screenshots at 1440x900, because staging waits for Q-03/TASK-128. The first sign-off (2026-12-11) was followed by the owner rejecting the SPK document layout; TASK-216 revised it (DEC-173/174/175, PR #34, e10f94f, main 41742b5) and the v2 addendum records the rejection, the v2 QA/live 20/20 (Planner sign-in, Completed/Not final/requested, Print, PDF application/pdf) and the final owner sign-off "Ya, setujui UAT Step 2 (dokumen v2)" on 2026-12-12. The earlier "no corrections" is corrected; the v2 gate is TASK-216's. The staging UAT stays due after Q-03/TASK-128 with the v2 document (not replaced by the local sign-off). No code/seed/migration/permission/route change and no new DEC; the audit-log timezone defect found by TASK-213 remains a proposed separate task.
   - _Rules_: DEC-77
   - _Read_: `PRD.md` for DEC-77 (§2 roles, §3 machines, §5 rules, §8 NFRs, §11 decisions)
   - _Depends_: TASK-213

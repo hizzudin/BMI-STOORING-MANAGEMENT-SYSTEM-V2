@@ -159,7 +159,6 @@ export class SpkDocumentPdfService {
             this.catalog,
             gateways.tx,
             this.clock.now(),
-            templateVersion,
             null,
             null,
           );

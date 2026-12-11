@@ -1,8 +1,16 @@
-import type { ApprovalAction, ApprovalStage, AsgStatus, PauseReason, Role } from '@bmi/shared';
-import { parseDecimal } from '@bmi/shared';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import {
+  type ApprovalAction,
+  type ApprovalStage,
+  type AsgStatus,
+  CreationSchemaSchema,
+  type PauseReason,
+  parseDecimal,
+  type Role,
+} from '@bmi/shared';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type {
   DocumentApprovalSource,
+  DocumentCreationField,
   DocumentPerson,
   DocumentSource,
   DocumentStepSource,
@@ -67,6 +75,7 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
         name: assignmentModules.name,
         status: spkAssignments.status,
         tracksWorkTime: assignmentModules.tracksWorkTime,
+        creationSchema: assignmentModules.creationSchema,
         stepConfig: spkAssignments.stepConfig,
         executedBy: spkAssignments.executedBy,
         verifiedBy: spkAssignments.verifiedBy,
@@ -92,7 +101,7 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
       .orderBy(asc(spkApprovals.actedAt), asc(spkApprovals.id));
 
     const stepIds = stepRows.map((row) => row.id);
-    const [events, attachmentRows, partsRows] = await Promise.all([
+    const [events, attachmentRows, partsRows, partLineRows] = await Promise.all([
       readStepEvents(this.tx, stepIds),
       stepIds.length === 0
         ? Promise.resolve([])
@@ -113,6 +122,23 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
         FROM ${spkParts}
         WHERE spk_id = ${spkId} AND assignment_id IS NOT NULL AND qty > 0
         GROUP BY assignment_id`),
+      this.tx
+        .select({
+          assignmentId: spkParts.assignmentId,
+          name: spkParts.partName,
+          tyreSize: spkParts.tyreSize,
+          qty: spkParts.qty,
+          createdAt: spkParts.createdAt,
+        })
+        .from(spkParts)
+        .where(
+          and(
+            eq(spkParts.spkId, spkId),
+            isNotNull(spkParts.assignmentId),
+            gt(spkParts.qty, 0),
+          ),
+        )
+        .orderBy(asc(spkParts.id)),
     ]);
 
     const people = await this.people([
@@ -147,6 +173,20 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
     const partsByStep = new Map(
       partsRows.rows.map((row) => [Number(row.assignment_id), row.amount]),
     );
+    const partLinesByStep = new Map<number, DocumentStepSource['partLines'][number][]>();
+    const partTimesByStep = new Map<number, Date[]>();
+    for (const row of partLineRows) {
+      if (row.assignmentId === null) continue;
+      const name = row.name ?? row.tyreSize ?? 'Part';
+      partLinesByStep.set(row.assignmentId, [
+        ...(partLinesByStep.get(row.assignmentId) ?? []),
+        { name, qty: String(row.qty) },
+      ]);
+      partTimesByStep.set(row.assignmentId, [
+        ...(partTimesByStep.get(row.assignmentId) ?? []),
+        row.createdAt,
+      ]);
+    }
     const filesByStep = new Map<number, DocumentStepSource['files'][number][]>();
     for (const row of attachmentRows) {
       const uploader = people.get(row.uploadedBy);
@@ -165,6 +205,15 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
       eventsByStep.set(event.stepId, [...(eventsByStep.get(event.stepId) ?? []), event]);
     }
 
+    const firstActionOf = (id: number): Date | null => {
+      const times = [
+        ...(eventsByStep.get(id) ?? []).filter((event) => event.event !== 'Open').map((event) => event.at),
+        ...(filesByStep.get(id) ?? []).map((file) => file.at),
+        ...(partTimesByStep.get(id) ?? []),
+      ];
+      return times.length > 0 ? new Date(Math.min(...times.map((at) => at.getTime()))) : null;
+    };
+
     const steps: DocumentStepSource[] = stepRows.map((row) => ({
       id: row.id,
       sequenceNo: row.sequenceNo,
@@ -173,6 +222,10 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
       status: row.status as AsgStatus,
       tracksWorkTime: row.tracksWorkTime,
       stepConfig: row.stepConfig,
+      creationSchema: creationFields(row.creationSchema),
+      partLines: partLinesByStep.get(row.id) ?? [],
+      firstActionAt: firstActionOf(row.id),
+      stooringArea: null,
       executedBy: person(row.executedBy),
       verifiedBy: person(row.verifiedBy),
       selfVerified: row.selfVerified,
@@ -242,6 +295,13 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
     );
   }
 }
+
+const creationFields = (raw: unknown): DocumentCreationField[] | null => {
+  const parsed = CreationSchemaSchema.safeParse(raw);
+  return parsed.success
+    ? parsed.data.fields.map((field) => ({ key: field.key, label: field.label }))
+    : null;
+};
 
 type ApprovalRow = {
   stage: ApprovalStage;

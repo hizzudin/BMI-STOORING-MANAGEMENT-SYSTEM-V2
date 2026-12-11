@@ -1,10 +1,8 @@
 import {
   parseDecimal,
-  SPK_DOCUMENT_TEMPLATE_VERSION,
   type DocumentCap,
-  type DocumentStep,
-  type DocumentStepCosts,
-  type SpkDocument,
+  type DocumentStepV2,
+  type SpkDocumentV2,
   type SpkDocumentAction,
   type SpkPriority,
 } from '@bmi/shared';
@@ -69,7 +67,33 @@ export function documentActions(canView: boolean): SpkDocumentAction[] {
   return canView ? ['download'] : [];
 }
 
-/** One step of the model: its clock, costs, files, module rows and the two system caps. */
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** DEC-174 [B3]: the work is the module's creation labels with only the step's details values. */
+function workRowsOf(source: DocumentStepSource): DocumentStepV2['work'] {
+  const details =
+    isRecord(source.stepConfig) && isRecord(source.stepConfig.details)
+      ? source.stepConfig.details
+      : {};
+  const rows: DocumentStepV2['work'] = [];
+  for (const field of source.creationSchema ?? []) {
+    const value = details[field.key];
+    if (value === undefined || value === null) continue;
+    if (typeof value === 'string' && value.trim() === '') continue;
+    if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
+      continue;
+    }
+    rows.push({ label: field.label, value: String(value) });
+  }
+  return rows;
+}
+
+/** DEC-174 [B4]: the real notes of the step time events, only when present. */
+const noteRowsOf = (source: DocumentStepSource): string[] =>
+  source.events.flatMap((event) => (event.note && event.note.trim() !== '' ? [event.note] : []));
+
+/** One step of the version 2 model: the assignment, the results, the caps and the two waits. */
 async function stepOf(
   source: DocumentStepSource,
   sourceSpkId: number,
@@ -78,9 +102,14 @@ async function stepOf(
   tx: TxHandle,
   now: Date,
   actor: Actor | null,
-): Promise<DocumentStep> {
+): Promise<DocumentStepV2> {
   const times = documentStepTimes(
-    { tracksWorkTime: source.tracksWorkTime, status: source.status, events: source.events },
+    {
+      tracksWorkTime: source.tracksWorkTime,
+      status: source.status,
+      events: source.events,
+      firstActionAt: source.firstActionAt,
+    },
     now,
   );
   const rowsHook = catalog.documentRowsOf(source.module);
@@ -94,7 +123,7 @@ async function stepOf(
         now,
       })
     : [];
-  const costs: DocumentStepCosts = {
+  const costs = {
     parts: source.partsCost,
     services: null,
     stooring: source.stooringFee,
@@ -118,6 +147,12 @@ async function stepOf(
       note: pause.note,
     })),
     rows,
+    work: workRowsOf(source),
+    parts: source.partLines.map((part) => ({ name: part.name, qty: part.qty })),
+    notes: noteRowsOf(source),
+    firstActionAt: iso(times.firstActionAt),
+    stooringArea: source.stooringArea,
+    placement: null,
     files: source.files.map((file) => ({
       name: file.name,
       type: file.type,
@@ -190,15 +225,20 @@ export async function buildSpkDocument(
   catalog: ModuleCatalog,
   tx: TxHandle,
   now: Date,
-  templateVersion: number = SPK_DOCUMENT_TEMPLATE_VERSION,
   checksum: string | null = null,
   actor: Actor | null = null,
-): Promise<SpkDocument> {
+): Promise<SpkDocumentV2> {
   const steps = await Promise.all(
     source.steps.map((step) =>
       stepOf(step, source.spk.id, source.spk.spkNumber, catalog, tx, now, actor),
     ),
   );
+  // DEC-174 [S2]: the placement is per step, only on the Part Replacement step and only with rows.
+  const placementStep = source.steps.findIndex((step) => step.module === 'Part_Replacement');
+  if (source.placement.rows.length > 0 && placementStep >= 0) {
+    const target = steps[placementStep];
+    if (target) target.placement = { rows: source.placement.rows, drawing: source.placement.drawing };
+  }
   const { creationCap, completionCap } = approvalCap(source);
   const opened = steps
     .map((step) => step.openedAt)
@@ -210,11 +250,13 @@ export async function buildSpkDocument(
     .filter((value): value is string => value !== null)
     .sort()
     .at(-1);
+  const moneyOrNull = (value: string | null): string | null =>
+    value === null || parseDecimal(value).eq(0) ? null : value;
   const costs = {
-    parts: source.costs.parts,
-    services: source.costs.services,
-    document: source.costs.document,
-    stooring: source.costs.stooring,
+    parts: moneyOrNull(source.costs.parts),
+    services: moneyOrNull(source.costs.services),
+    document: moneyOrNull(source.costs.document),
+    stooring: moneyOrNull(source.costs.stooring),
     total: sum(Object.values(source.costs)),
   };
   return {
@@ -261,21 +303,9 @@ export async function buildSpkDocument(
           ? secondsBetween(source.completionRequestedAt, source.completionApproval.at)
           : null,
     },
-    placement: {
-      rows: source.placement.rows.map((row) => ({
-        position: row.position,
-        type: row.type,
-        action: row.action,
-        old: row.old,
-        new: row.new,
-        by: row.by,
-        at: row.at,
-      })),
-      drawing: source.placement.drawing,
-    },
     creationCap,
     completionCap,
     checksum,
-    templateVersion,
+    templateVersion: 2,
   };
 }

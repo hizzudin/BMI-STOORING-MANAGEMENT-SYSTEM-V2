@@ -1,4 +1,11 @@
-import type { DocumentCap, DocumentStep, SpkDocument } from '../schemas/documents.js';
+import type {
+  DocumentCap,
+  DocumentPlacement,
+  DocumentStep,
+  DocumentStepV2,
+  SpkDocument,
+  SpkDocumentV2,
+} from '../schemas/documents.js';
 
 /**
  * Typed dummy data (ADR-0001, DEC-172 [N11]): never re-typed from the artboard at runtime; the tests
@@ -380,3 +387,231 @@ export const maximalDocumentFixture: SpkDocument = (() => {
     checksum: 'ABCDEF12' + '0'.repeat(56),
   };
 })();
+
+/* ------------------------------------------------------------------ *
+ * TASK-216 (DEC-173, DEC-174): the version 2 fixtures. The v1 fixtures above stay unchanged.
+ * ------------------------------------------------------------------ */
+
+type V2Extra = Pick<
+  DocumentStepV2,
+  'work' | 'parts' | 'notes' | 'firstActionAt' | 'stooringArea' | 'placement'
+>;
+
+const EMPTY_EXTRA: V2Extra = {
+  work: [],
+  parts: [],
+  notes: [],
+  firstActionAt: null,
+  stooringArea: null,
+  placement: null,
+};
+
+const NORMAL_RESULTS: Record<number, DocumentStep['rows']> = {
+  1: [{ label: 'Result', value: 'Parts issued to the unit; stock balance updated.' }],
+  2: [{ label: 'Result', value: 'Brake hose purchased; receipt attached.' }],
+  3: [{ label: 'Result', value: 'Unit arrived at the Cikarang stooring area.' }],
+  4: [{ label: 'Result', value: 'PM completed; brake adjusted; clutch inspected.' }],
+  5: [{ label: 'Result', value: 'P6: T-1042 replaced by T-1099 (old tyre Worn Out).' }],
+};
+
+const NORMAL_EXTRAS: Record<number, V2Extra> = {
+  1: {
+    ...EMPTY_EXTRA,
+    work: [{ label: 'Task', value: 'Issue the PM parts for the unit and update the stock balance.' }],
+    parts: [
+      { name: 'Oil filter', qty: '1' },
+      { name: 'Engine oil 15W-40', qty: '18 L' },
+    ],
+  },
+  2: {
+    ...EMPTY_EXTRA,
+    work: [{ label: 'Task', value: 'Buy the brake hose from the local vendor.' }],
+    parts: [{ name: 'Brake hose', qty: '1' }],
+    notes: ['Returned once at 08:55 (missing receipt); restarted 08:56.'],
+  },
+  3: {
+    ...EMPTY_EXTRA,
+    work: [{ label: 'Task', value: 'Transport the unit to the Cikarang stooring area.' }],
+    notes: ['Paused 09:30–09:45: waiting for the vehicle (15 min).'],
+    stooringArea: 'Cikarang',
+  },
+  4: {
+    ...EMPTY_EXTRA,
+    work: [{ label: 'Task', value: 'PM 10.000 km and brake check.' }],
+    notes: ['Paused 12:00–13:00: break or shift ended (60 min).'],
+  },
+  5: {
+    ...EMPTY_EXTRA,
+    work: [{ label: 'Task', value: 'Replace the tyre at position P6.' }],
+    parts: [{ name: 'Tyre T-1099', qty: '1' }],
+    firstActionAt: '2026-10-31T08:25:00+07:00',
+    placement: {
+      rows: [
+        {
+          position: 'P6',
+          type: 'Tyre',
+          action: 'Replace',
+          old: 'T-1042 (Worn Out)',
+          new: 'T-1099',
+          by: 'Fajar',
+          at: '2026-10-31T08:40:00+07:00',
+        },
+      ],
+      drawing: true,
+    },
+  },
+};
+
+const normalV2Steps: DocumentStepV2[] = normalDocumentFixture.steps.map((step) => {
+  const base = { ...step, rows: NORMAL_RESULTS[step.sequenceNo] ?? step.rows };
+  const extra = NORMAL_EXTRAS[step.sequenceNo] ?? EMPTY_EXTRA;
+  if (step.sequenceNo !== 5) return { ...base, ...extra } as DocumentStepV2;
+  return {
+    ...base,
+    ...extra,
+    tracksWorkTime: false,
+    startedAt: null,
+    openedAt: '2026-10-31T08:21:05+07:00',
+    times: {
+      ...step.times,
+      workingSeconds: 0,
+      waitingToStartSeconds: 235,
+      pausedSeconds: 0,
+      waitingVerificationSeconds: 900,
+      leadSeconds: 2335,
+      returns: 0,
+      longestPhase: 'waitingVerification',
+    },
+  } as DocumentStepV2;
+});
+
+const {
+  placement: _v1Placement,
+  steps: _v1Steps,
+  templateVersion: _v1Version,
+  ...normalV2Rest
+} = normalDocumentFixture;
+
+/** DEC-173: the normal v2 document (non-monetary step assignment, 5 steps, 3 cost categories). */
+export const normalDocumentV2Fixture: SpkDocumentV2 = {
+  ...normalV2Rest,
+  steps: normalV2Steps,
+  execution: {
+    totalWorkingSeconds: 12983,
+    totalPausedSeconds: 2400,
+    totalWaitingSeconds: 95994,
+    leadSeconds: 88200,
+    creationWaitSeconds: 1620,
+    completionWaitSeconds: 5400,
+  },
+  templateVersion: 2,
+};
+
+const MAXIMAL_V2_NUMBER = 'SPK-2612089998';
+
+const maxCapV2 = (
+  action: DocumentCap['action'],
+  context: string,
+  name: string,
+  nip: string,
+  role: DocumentCap['role'],
+  at: string,
+): DocumentCap => ({ action, context: `${context} · ${MAXIMAL_V2_NUMBER}`, name, nip, role, at });
+
+const maximalV2Steps: DocumentStepV2[] = Array.from({ length: 30 }, (_, index) => {
+  const sequenceNo = index + 1;
+  const amount = String(100000 + sequenceNo);
+  const costs = {
+    parts: sequenceNo % 3 === 1 ? amount : null,
+    services: sequenceNo % 3 === 2 ? amount : null,
+    stooring: sequenceNo % 3 === 0 ? amount : null,
+    document: null,
+    total: amount,
+  };
+  const base = step(
+    sequenceNo,
+    `Step ${sequenceNo} long module name`,
+    'Verified',
+    costs,
+    {
+      workingSeconds: 3600 + sequenceNo,
+      waitingToStartSeconds: 60,
+      pausedSeconds: 30,
+      waitingVerificationSeconds: 120,
+      leadSeconds: 4000,
+      returns: 0,
+      longestPhase: 'working',
+    },
+    null,
+    null,
+    [{ label: 'Result', value: `Result for step ${sequenceNo}` }],
+  );
+  return {
+    ...base,
+    work: [{ label: 'Task', value: `Work for step ${sequenceNo}` }],
+    parts: sequenceNo % 3 === 1 ? [{ name: `Part ${sequenceNo}`, qty: '1' }] : [],
+    notes: [],
+    firstActionAt: null,
+    stooringArea: sequenceNo % 3 === 0 ? 'Workshop' : null,
+    placement: null,
+    executor: maxCapV2(
+      'EXECUTED',
+      `Step ${sequenceNo}`,
+      `Executor number ${sequenceNo}`,
+      '10050',
+      'Mechanic',
+      '2026-10-30T08:00:00+07:00',
+    ),
+    verifier: maxCapV2(
+      'VERIFIED',
+      `Step ${sequenceNo}`,
+      `Verifier number ${sequenceNo}`,
+      '10051',
+      'Planner',
+      '2026-10-30T09:00:00+07:00',
+    ),
+  };
+});
+
+/** DEC-174 [B6]: the maximal v2 document with 30 cost-bearing lines across 30 steps. */
+export const maximalDocumentV2Fixture: SpkDocumentV2 = {
+  ...normalDocumentV2Fixture,
+  head: {
+    ...normalDocumentV2Fixture.head,
+    number: MAXIMAL_V2_NUMBER,
+    title: 'Maximal v2 fixture with a very long title that still fits the header',
+    status: 'Completed',
+    notFinal: false,
+    reportReference: null,
+  },
+  description: 'x'.repeat(500),
+  steps: maximalV2Steps,
+  costs: {
+    parts: '1000145',
+    services: '1000155',
+    stooring: '1000165',
+    document: null,
+    total: '3000465',
+  },
+  execution: {
+    totalWorkingSeconds: 108465,
+    totalPausedSeconds: 900,
+    totalWaitingSeconds: 5400,
+    leadSeconds: 120000,
+    creationWaitSeconds: 60,
+    completionWaitSeconds: null,
+  },
+  completionCap: null,
+  creationCap: {
+    ...maxCapV2(
+      'APPROVED',
+      'Creation',
+      'Hendra W.',
+      'SPV20001',
+      'Supervisor',
+      '2026-10-30T08:12:00+07:00',
+    ),
+  },
+  checksum: 'ABCDEF12' + '0'.repeat(56),
+  templateVersion: 2,
+};

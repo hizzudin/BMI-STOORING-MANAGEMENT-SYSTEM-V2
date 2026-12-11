@@ -1,0 +1,457 @@
+{
+  "head": {
+    "number": "SPK-2612080001",
+    "title": "PM 10.000 km · brake check",
+    "category": "PM",
+    "priority": "Normal",
+    "source": "Manual_Planner",
+    "reportReference": "RB-2612070002",
+    "status": "Completed",
+    "notFinal": false
+  },
+  "creator": {
+    "name": "Nadia P.",
+    "role": "Planner",
+    "nip": "PLN20001"
+  },
+  "createdAt": "2026-10-30T07:45:00+07:00",
+  "vehicle": {
+    "licensePlate": "B 3140 TQ",
+    "className": "Tractor head"
+  },
+  "description": "PM 10.000 km; brake check; clutch noise on the incline. Transport to the Cikarang stooring area for the brake work.",
+  "costs": {
+    "parts": "1103000",
+    "services": "770000",
+    "stooring": "250000",
+    "document": null,
+    "total": "2123000"
+  },
+  "execution": {
+    "totalWorkingSeconds": 12983,
+    "totalPausedSeconds": 2400,
+    "totalWaitingSeconds": 95994,
+    "leadSeconds": 88200,
+    "creationWaitSeconds": 1620,
+    "completionWaitSeconds": 5400
+  },
+  "creationCap": {
+    "action": "APPROVED",
+    "context": "Creation · SPK-2612080001",
+    "name": "Hendra W.",
+    "nip": "SPV20001",
+    "role": "Supervisor",
+    "at": "2026-10-30T08:12:00+07:00"
+  },
+  "completionCap": {
+    "action": "APPROVED",
+    "context": "Completion · SPK-2612080001",
+    "name": "Hendra W.",
+    "nip": "SPV20001",
+    "role": "Supervisor",
+    "at": "2026-10-31T10:00:00+07:00"
+  },
+  "checksum": "A1B2C3D400000000000000000000000000000000000000000000000000000000",
+  "steps": [
+    {
+      "sequenceNo": 1,
+      "name": "Stock",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Parts issued to the unit; stock balance updated."
+        }
+      ],
+      "files": [
+        {
+          "name": "stock-before.jpg",
+          "type": "Repair_Photo",
+          "uploadedBy": "Tegar",
+          "at": "2026-10-30T08:12:10+07:00"
+        }
+      ],
+      "costs": {
+        "parts": "958000",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "958000"
+      },
+      "times": {
+        "workingSeconds": 1409,
+        "waitingToStartSeconds": 449,
+        "pausedSeconds": 0,
+        "waitingVerificationSeconds": 1800,
+        "leadSeconds": 2400,
+        "returns": 0,
+        "longestPhase": "waitingVerification"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 1 · SPK-2612080001",
+        "name": "Tegar",
+        "nip": "WH20001",
+        "role": "Warehouse_Manager",
+        "at": "2026-10-30T08:38:40+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 1 · SPK-2612080001",
+        "name": "Nadia P.",
+        "nip": "PLN20001",
+        "role": "Planner",
+        "at": "2026-10-30T09:10:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Issue the PM parts for the unit and update the stock balance."
+        }
+      ],
+      "parts": [
+        {
+          "name": "Oil filter",
+          "qty": "1"
+        },
+        {
+          "name": "Engine oil 15W-40",
+          "qty": "18 L"
+        }
+      ],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 2,
+      "name": "Part Purchase",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T09:00:00+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Brake hose purchased; receipt attached."
+        }
+      ],
+      "files": [
+        {
+          "name": "receipt.jpg",
+          "type": "Receipt",
+          "uploadedBy": "Lestari",
+          "at": "2026-10-30T08:55:00+07:00"
+        }
+      ],
+      "costs": {
+        "parts": "145000",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "145000"
+      },
+      "times": {
+        "workingSeconds": 600,
+        "waitingToStartSeconds": 261,
+        "pausedSeconds": 0,
+        "waitingVerificationSeconds": 1300,
+        "leadSeconds": 3600,
+        "returns": 1,
+        "longestPhase": "waitingVerification"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 2 · SPK-2612080001",
+        "name": "Lestari",
+        "nip": "FC20001",
+        "role": "Field_Coordinator",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 2 · SPK-2612080001",
+        "name": "Nadia P.",
+        "nip": "PLN20001",
+        "role": "Planner",
+        "at": "2026-10-30T09:10:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Buy the brake hose from the local vendor."
+        }
+      ],
+      "parts": [
+        {
+          "name": "Brake hose",
+          "qty": "1"
+        }
+      ],
+      "notes": [
+        "Returned once at 08:55 (missing receipt); restarted 08:56."
+      ],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 3,
+      "name": "Transport",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T10:00:00+07:00",
+      "verifiedAt": "2026-10-30T10:05:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Unit arrived at the Cikarang stooring area."
+        }
+      ],
+      "files": [
+        {
+          "name": "arrival.jpg",
+          "type": "Repair_Photo",
+          "uploadedBy": "Fajar",
+          "at": "2026-10-30T09:55:00+07:00"
+        }
+      ],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": "250000",
+        "document": null,
+        "total": "250000"
+      },
+      "times": {
+        "workingSeconds": 0,
+        "waitingToStartSeconds": 449,
+        "pausedSeconds": 0,
+        "waitingVerificationSeconds": 900,
+        "leadSeconds": 5700,
+        "returns": 0,
+        "longestPhase": "waitingVerification"
+      },
+      "enteredLate": true,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 3 · SPK-2612080001",
+        "name": "Fajar",
+        "nip": "MCH20001",
+        "role": "Mechanic",
+        "at": "2026-10-30T10:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 3 · SPK-2612080001",
+        "name": "Nadia P.",
+        "nip": "PLN20001",
+        "role": "Planner",
+        "at": "2026-10-30T10:05:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Transport the unit to the Cikarang stooring area."
+        }
+      ],
+      "parts": [],
+      "notes": [
+        "Paused 09:30–09:45: waiting for the vehicle (15 min)."
+      ],
+      "firstActionAt": null,
+      "stooringArea": "Cikarang",
+      "placement": null
+    },
+    {
+      "sequenceNo": 4,
+      "name": "Mechanic Action",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T14:10:05+07:00",
+      "verifiedAt": "2026-10-31T08:21:05+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "PM completed; brake adjusted; clutch inspected."
+        }
+      ],
+      "files": [
+        {
+          "name": "service-invoice.pdf",
+          "type": "Invoice",
+          "uploadedBy": "Fajar",
+          "at": "2026-10-30T14:10:00+07:00"
+        }
+      ],
+      "costs": {
+        "parts": null,
+        "services": "770000",
+        "stooring": null,
+        "document": null,
+        "total": "770000"
+      },
+      "times": {
+        "workingSeconds": 10974,
+        "waitingToStartSeconds": 0,
+        "pausedSeconds": 2400,
+        "waitingVerificationSeconds": 89700,
+        "leadSeconds": 85865,
+        "returns": 0,
+        "longestPhase": "waitingVerification"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 4 · SPK-2612080001",
+        "name": "Fajar",
+        "nip": "MCH20001",
+        "role": "Mechanic",
+        "at": "2026-10-30T14:10:05+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 4 · SPK-2612080001",
+        "name": "Nadia P.",
+        "nip": "PLN20001",
+        "role": "Planner",
+        "at": "2026-10-31T08:21:05+07:00",
+        "selfVerified": true
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "PM 10.000 km and brake check."
+        }
+      ],
+      "parts": [],
+      "notes": [
+        "Paused 12:00–13:00: break or shift ended (60 min)."
+      ],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 5,
+      "name": "Part Replacement",
+      "status": "Verified",
+      "tracksWorkTime": false,
+      "openedAt": "2026-10-31T08:21:05+07:00",
+      "startedAt": null,
+      "submittedAt": "2026-10-31T08:45:00+07:00",
+      "verifiedAt": "2026-10-31T09:00:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "P6: T-1042 replaced by T-1099 (old tyre Worn Out)."
+        }
+      ],
+      "files": [
+        {
+          "name": "placement.jpg",
+          "type": "Repair_Photo",
+          "uploadedBy": "Fajar",
+          "at": "2026-10-31T08:42:00+07:00"
+        }
+      ],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "0"
+      },
+      "times": {
+        "workingSeconds": 0,
+        "waitingToStartSeconds": 235,
+        "pausedSeconds": 0,
+        "waitingVerificationSeconds": 900,
+        "leadSeconds": 2335,
+        "returns": 0,
+        "longestPhase": "waitingVerification"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 5 · SPK-2612080001",
+        "name": "Fajar",
+        "nip": "MCH20001",
+        "role": "Mechanic",
+        "at": "2026-10-31T08:45:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 5 · SPK-2612080001",
+        "name": "Nadia P.",
+        "nip": "PLN20001",
+        "role": "Planner",
+        "at": "2026-10-31T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Replace the tyre at position P6."
+        }
+      ],
+      "parts": [
+        {
+          "name": "Tyre T-1099",
+          "qty": "1"
+        }
+      ],
+      "notes": [],
+      "firstActionAt": "2026-10-31T08:25:00+07:00",
+      "stooringArea": null,
+      "placement": {
+        "rows": [
+          {
+            "position": "P6",
+            "type": "Tyre",
+            "action": "Replace",
+            "old": "T-1042 (Worn Out)",
+            "new": "T-1099",
+            "by": "Fajar",
+            "at": "2026-10-31T08:40:00+07:00"
+          }
+        ],
+        "drawing": true
+      }
+    }
+  ],
+  "templateVersion": 2
+}

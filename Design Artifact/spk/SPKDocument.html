@@ -111,7 +111,7 @@ svg.docmap{width:100%;height:auto;display:block}
 <div class="screen"><div class="head"><div class="crumb">Surat Perintah Kerja / SPK-2611040147</div><h1>SPK document</h1><span class="grow"></span><button class="btn" data-act="print" type="button" onclick="window.print()"><i data-i="print"></i>Print</button><button class="btn pri" data-act="print" type="button" onclick="window.print()"><i data-i="download"></i>Download PDF</button></div>
 
 <!-- ============================== NOT FINAL ============================== -->
-<section class="variant" id="SPKDocument" data-label="Not final: step assignment with work/parts/results/notes/attachments/times and two caps per step; one cost table; no execution-time table; the creation and completion caps side by side at the bottom">
+<section class="variant" id="SPKDocument" data-label="Not final: step assignment with work/parts/results/notes/attachments/times (two waiting times; Started — and first action for the no-work-time step) and two caps per step; one cost table; no execution-time table; the creation and completion caps side by side at the bottom">
 <div class="docpage" id="notfinal-page">
   <div class="dochead">
     <img src="../_kit/bmi-logo.png" alt="BMI">
@@ -142,7 +142,7 @@ svg.docmap{width:100%;height:auto;display:block}
         </div>
         <div class="times">
           <div><b>Opened</b> 08:00:00 · <b>Started</b> 08:02:11 · <b>Submitted</b> 08:30:40 · <b>Verified</b> 09:10:00 WIB</div>
-          <div><b>Working</b> 0:23:29 · <b>Paused</b> 0:05:00 · <b>Waiting</b> 0:41:31 · <b>Lead</b> 1:10:00 · <b>Returns</b> 0 · <b>Longest</b> waiting verification 0:39:20</div>
+          <div><b>Working</b> 0:23:29 · <b>Paused</b> 0:05:00 · <b>Waiting to start</b> 0:02:11 · <b>Waiting for verification</b> 0:39:20 · <b>Lead</b> 1:10:00 · <b>Returns</b> 0 · <b>Longest</b> waiting for verification 0:39:20</div>
         </div>
       </div></div>
     </div>
@@ -165,7 +165,7 @@ svg.docmap{width:100%;height:auto;display:block}
         </div>
         <div class="times">
           <div><b>Opened</b> 08:30:40 · <b>Started</b> 08:35:00 · <b>Submitted</b> 09:00:00 · <b>Verified</b> 09:10:00 WIB</div>
-          <div><b>Working</b> 0:19:00 · <b>Paused</b> 0:00:00 · <b>Waiting</b> 0:19:21 · <b>Lead</b> 0:39:20 · <b>Returns</b> 1 · <b>Longest</b> waiting verification 0:15:00</div>
+          <div><b>Working</b> 0:19:00 · <b>Paused</b> 0:00:00 · <b>Waiting to start</b> 0:04:21 · <b>Waiting for verification</b> 0:15:00 · <b>Lead</b> 0:39:20 · <b>Returns</b> 1 · <b>Longest</b> waiting for verification 0:15:00</div>
         </div>
       </div></div>
     </div>
@@ -187,7 +187,7 @@ svg.docmap{width:100%;height:auto;display:block}
         </div>
         <div class="times">
           <div><b>Opened</b> 09:10:00 · <b>Started</b> 09:15:00 · <b>Submitted</b> 10:00:00 · <b>Verified</b> 10:05:00 WIB</div>
-          <div><b>Working</b> 0:30:00 · <b>Paused</b> 0:15:00 · <b>Waiting</b> 0:10:00 · <b>Lead</b> 0:55:00 · <b>Returns</b> 0 · <b>Longest</b> working 0:30:00</div>
+          <div><b>Working</b> 0:30:00 · <b>Paused</b> 0:15:00 · <b>Waiting to start</b> 0:05:00 · <b>Waiting for verification</b> 0:05:00 · <b>Lead</b> 0:55:00 · <b>Returns</b> 0 · <b>Longest</b> working 0:30:00</div>
         </div>
       </div></div>
     </div>
@@ -209,7 +209,7 @@ svg.docmap{width:100%;height:auto;display:block}
         </div>
         <div class="times">
           <div><b>Opened</b> 10:05:00 · <b>Started</b> 10:10:00 (entered) · <b>Submitted</b> 2026-10-30 14:10:05 · <b>Verified</b> 2026-10-31 08:21:05 WIB</div>
-          <div><b>Working</b> 3:00:05 · <b>Paused</b> 1:00:00 · <b>Waiting</b> 18:16:00 · <b>Lead</b> 22:16:05 · <b>Returns</b> 0 · <b>Longest</b> waiting verification 18:11:00</div>
+          <div><b>Working</b> 3:00:05 · <b>Paused</b> 1:00:00 · <b>Waiting to start</b> 0:05:00 · <b>Waiting for verification</b> 18:11:00 · <b>Lead</b> 22:16:05 · <b>Returns</b> 0 · <b>Longest</b> waiting for verification 18:11:00</div>
         </div>
       </div></div>
     </div>
@@ -253,25 +253,25 @@ svg.docmap{width:100%;height:auto;display:block}
           </tbody></table>
         </div>
         <div class="times">
-          <div><b>Opened</b> 2026-10-31 08:21:05 · <b>First action</b> 08:25:00 · <b>Submitted</b> — · <b>Verified</b> —</div>
-          <div><b>Working</b> — · <b>Paused</b> — · <b>Waiting</b> — · <b>Lead</b> — · <b>Returns</b> 0</div>
+          <div><b>Opened</b> 2026-10-31 08:21:05 · <b>Started</b> — · <b>First action</b> 08:25:00 · <b>Submitted</b> — · <b>Verified</b> —</div>
+          <div><b>Working</b> — · <b>Paused</b> — · <b>Waiting to start</b> 0:03:55 · <b>Waiting for verification</b> — · <b>Lead</b> — · <b>Returns</b> 0</div>
         </div>
       </div></div>
     </div>
     <aside class="caps">
-      <div class="cap empty"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Executed</span></div><div class="cap-sub">Step 5 · SPK-2611040147</div><div class="cap-empty">— (not submitted yet)</div><div class="cap-sig" role="img" aria-label="Signature area"></div></div>
-      <div class="cap empty"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Verified</span></div><div class="cap-sub">Step 5 · SPK-2611040147</div><div class="cap-empty">— (not verified yet)</div><div class="cap-sig" role="img" aria-label="Signature area"></div></div>
+      <div class="cap empty"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>—</span></div><div class="cap-sub">Step 5 · SPK-2611040147</div><div class="cap-empty">— (not submitted yet)</div><div class="cap-sig" role="img" aria-label="Signature area"></div></div>
+      <div class="cap empty"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>—</span></div><div class="cap-sub">Step 5 · SPK-2611040147</div><div class="cap-empty">— (not verified yet)</div><div class="cap-sig" role="img" aria-label="Signature area"></div></div>
     </aside>
   </div>
 
-  <div class="totals"><b>Total working</b> 4:12:34 · <b>Paused</b> 1:20:00 · <b>Waiting</b> 19:41:52 · <b>Lead time to now</b> 1 d 1:20:00</div>
+  <div class="totals"><b>Total working</b> 4:12:34 · <b>Paused</b> 1:20:00 · <b>Waiting</b> 19:30:47 · <b>Lead time to now</b> 1 d 1:20:00</div>
 
   <div class="sect">
     <h2>Cost</h2>
     <table class="doc cost"><colgroup><col class="s"><col class="c"><col class="c"><col class="c"><col class="c"></colgroup><thead><tr><th>Step</th><th class="r">Parts</th><th class="r">Services</th><th class="r">Stooring</th><th class="r">Amount</th></tr></thead><tbody>
       <tr><td>1 Stock</td><td class="r">Rp 958.000</td><td class="r">—</td><td class="r">—</td><td class="r">Rp 958.000</td></tr>
       <tr><td>2 Part Purchase</td><td class="r">Rp 145.000</td><td class="r">—</td><td class="r">—</td><td class="r">Rp 145.000</td></tr>
-      <tr><td>3 Mobilisasi</td><td class="r">—</td><td class="r">—</td><td class="r">Rp 250.000</td><td class="r">Rp 250.000</td></tr>
+      <tr><td>3 Mobilisasi · Bekasi</td><td class="r">—</td><td class="r">—</td><td class="r">Rp 250.000</td><td class="r">Rp 250.000</td></tr>
       <tr><td>4 Mechanic Action</td><td class="r">—</td><td class="r">Rp 770.000</td><td class="r">—</td><td class="r">Rp 770.000</td></tr>
       <tr class="total"><td>Total of this SPK</td><td class="r">Rp 1.103.000</td><td class="r">Rp 770.000</td><td class="r">Rp 250.000</td><td class="r">Rp 2.123.000</td></tr>
     </tbody></table>
@@ -281,12 +281,12 @@ svg.docmap{width:100%;height:auto;display:block}
     <h2>Approval</h2>
     <div class="approval">
       <div class="cap"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Approved</span></div><div class="cap-sub">Creation · SPK-2611040147</div><div class="cap-body"><div class="cap-name">Supervisor Budi S.</div><div class="cap-role">Supervisor</div><div class="cap-nip">NIP 10010</div><div class="cap-time">2026-10-30 09:12:00 WIB</div></div></div>
-      <div class="cap empty"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>Approved</span></div><div class="cap-sub">Completion · SPK-2611040147</div><div class="cap-empty">— (not requested yet)</div><div class="cap-sig" role="img" aria-label="Signature area"></div></div>
+      <div class="cap empty"><div class="cap-bar"><img src="../_kit/bmi-logo.png" alt=""><span>—</span></div><div class="cap-sub">Completion · SPK-2611040147</div><div class="cap-empty">— (not requested yet)</div><div class="cap-sig" role="img" aria-label="Signature area"></div></div>
     </div>
     <div class="approval-note"><b>Approval wait</b> creation 0:22:00 · completion —</div>
   </div>
 
-  <div class="docfoot"><span>SPK-2611040147 · Not final · Page 1 of 1</span><span>Checksum — (not final) · Template v1</span></div>
+  <div class="docfoot"><span>SPK-2611040147 · Not final · Page 1 of 1</span><span>Checksum — (not final) · Template v2</span></div>
 </div>
 </section>
 
@@ -324,7 +324,7 @@ svg.docmap{width:100%;height:auto;display:block}
         </div>
         <div class="times">
           <div><b>Opened</b> 08:00:00 · <b>Started</b> 08:02:11 · <b>Submitted</b> 08:30:40 · <b>Verified</b> 09:10:00 WIB</div>
-          <div><b>Working</b> 0:23:29 · <b>Paused</b> 0:05:00 · <b>Waiting</b> 0:41:31 · <b>Lead</b> 1:10:00 · <b>Returns</b> 0 · <b>Longest</b> waiting verification 0:39:20</div>
+          <div><b>Working</b> 0:23:29 · <b>Paused</b> 0:05:00 · <b>Waiting to start</b> 0:02:11 · <b>Waiting for verification</b> 0:39:20 · <b>Lead</b> 1:10:00 · <b>Returns</b> 0 · <b>Longest</b> waiting for verification 0:39:20</div>
         </div>
       </div></div>
     </div>
@@ -347,7 +347,7 @@ svg.docmap{width:100%;height:auto;display:block}
         </div>
         <div class="times">
           <div><b>Opened</b> 08:30:40 · <b>Started</b> 08:35:00 · <b>Submitted</b> 09:00:00 · <b>Verified</b> 09:10:00 WIB</div>
-          <div><b>Working</b> 0:19:00 · <b>Paused</b> 0:00:00 · <b>Waiting</b> 0:19:21 · <b>Lead</b> 0:39:20 · <b>Returns</b> 1 · <b>Longest</b> waiting verification 0:15:00</div>
+          <div><b>Working</b> 0:19:00 · <b>Paused</b> 0:00:00 · <b>Waiting to start</b> 0:04:21 · <b>Waiting for verification</b> 0:15:00 · <b>Lead</b> 0:39:20 · <b>Returns</b> 1 · <b>Longest</b> waiting for verification 0:15:00</div>
         </div>
       </div></div>
     </div>
@@ -369,7 +369,7 @@ svg.docmap{width:100%;height:auto;display:block}
         </div>
         <div class="times">
           <div><b>Opened</b> 09:10:00 · <b>Started</b> 09:15:00 · <b>Submitted</b> 10:00:00 · <b>Verified</b> 10:05:00 WIB</div>
-          <div><b>Working</b> 0:30:00 · <b>Paused</b> 0:15:00 · <b>Waiting</b> 0:10:00 · <b>Lead</b> 0:55:00 · <b>Returns</b> 0 · <b>Longest</b> working 0:30:00</div>
+          <div><b>Working</b> 0:30:00 · <b>Paused</b> 0:15:00 · <b>Waiting to start</b> 0:05:00 · <b>Waiting for verification</b> 0:05:00 · <b>Lead</b> 0:55:00 · <b>Returns</b> 0 · <b>Longest</b> working 0:30:00</div>
         </div>
       </div></div>
     </div>
@@ -391,7 +391,7 @@ svg.docmap{width:100%;height:auto;display:block}
         </div>
         <div class="times">
           <div><b>Opened</b> 10:05:00 · <b>Started</b> 10:10:00 (entered) · <b>Submitted</b> 2026-10-30 14:10:05 · <b>Verified</b> 2026-10-31 08:21:05 WIB</div>
-          <div><b>Working</b> 3:00:05 · <b>Paused</b> 1:00:00 · <b>Waiting</b> 18:16:00 · <b>Lead</b> 22:16:05 · <b>Returns</b> 0 · <b>Longest</b> waiting verification 18:11:00</div>
+          <div><b>Working</b> 3:00:05 · <b>Paused</b> 1:00:00 · <b>Waiting to start</b> 0:05:00 · <b>Waiting for verification</b> 18:11:00 · <b>Lead</b> 22:16:05 · <b>Returns</b> 0 · <b>Longest</b> waiting for verification 18:11:00</div>
         </div>
       </div></div>
     </div>
@@ -435,8 +435,8 @@ svg.docmap{width:100%;height:auto;display:block}
           </tbody></table>
         </div>
         <div class="times">
-          <div><b>Opened</b> 2026-10-31 08:21:05 · <b>First action</b> 08:25:00 · <b>Submitted</b> 08:45:00 · <b>Verified</b> 09:00:00 WIB</div>
-          <div><b>Working</b> — · <b>Paused</b> — · <b>Waiting</b> 0:15:00 · <b>Lead</b> 0:38:55 · <b>Returns</b> 0 · <b>Longest</b> waiting verification 0:15:00</div>
+          <div><b>Opened</b> 2026-10-31 08:21:05 · <b>Started</b> — · <b>First action</b> 08:25:00 · <b>Submitted</b> 08:45:00 · <b>Verified</b> 09:00:00 WIB</div>
+          <div><b>Working</b> — · <b>Paused</b> — · <b>Waiting to start</b> 0:03:55 · <b>Waiting for verification</b> 0:15:00 · <b>Lead</b> 0:38:55 · <b>Returns</b> 0 · <b>Longest</b> waiting for verification 0:15:00</div>
         </div>
       </div></div>
     </div>
@@ -446,14 +446,14 @@ svg.docmap{width:100%;height:auto;display:block}
     </aside>
   </div>
 
-  <div class="totals"><b>Total working</b> 4:12:34 · <b>Paused</b> 1:20:00 · <b>Waiting</b> 19:41:52 · <b>Lead time</b> 1 d 8:17:33</div>
+  <div class="totals"><b>Total working</b> 4:12:34 · <b>Paused</b> 1:20:00 · <b>Waiting</b> 19:45:47 · <b>Lead time</b> 1 d 8:17:33</div>
 
   <div class="sect">
     <h2>Cost</h2>
     <table class="doc cost"><colgroup><col class="s"><col class="c"><col class="c"><col class="c"><col class="c"></colgroup><thead><tr><th>Step</th><th class="r">Parts</th><th class="r">Services</th><th class="r">Stooring</th><th class="r">Amount</th></tr></thead><tbody>
       <tr><td>1 Stock</td><td class="r">Rp 958.000</td><td class="r">—</td><td class="r">—</td><td class="r">Rp 958.000</td></tr>
       <tr><td>2 Part Purchase</td><td class="r">Rp 145.000</td><td class="r">—</td><td class="r">—</td><td class="r">Rp 145.000</td></tr>
-      <tr><td>3 Mobilisasi</td><td class="r">—</td><td class="r">—</td><td class="r">Rp 250.000</td><td class="r">Rp 250.000</td></tr>
+      <tr><td>3 Mobilisasi · Bekasi</td><td class="r">—</td><td class="r">—</td><td class="r">Rp 250.000</td><td class="r">Rp 250.000</td></tr>
       <tr><td>4 Mechanic Action</td><td class="r">—</td><td class="r">Rp 770.000</td><td class="r">—</td><td class="r">Rp 770.000</td></tr>
       <tr class="total"><td>Total of this SPK</td><td class="r">Rp 1.103.000</td><td class="r">Rp 770.000</td><td class="r">Rp 250.000</td><td class="r">Rp 2.123.000</td></tr>
     </tbody></table>
@@ -468,7 +468,7 @@ svg.docmap{width:100%;height:auto;display:block}
     <div class="approval-note"><b>Approval wait</b> creation 0:22:00 · completion 0:32:33</div>
   </div>
 
-  <div class="docfoot"><span>SPK-2611040147 · Final · Page 1 of 1</span><span>Checksum 9F3A2B7C · Template v1</span></div>
+  <div class="docfoot"><span>SPK-2611040147 · Final · Page 1 of 1</span><span>Checksum 9F3A2B7C · Template v2</span></div>
 </div>
 </section>
 

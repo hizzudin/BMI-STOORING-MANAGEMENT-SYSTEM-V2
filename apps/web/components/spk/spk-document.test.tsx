@@ -84,6 +84,18 @@ describe('TASK-212 the SPK document page (REQ-SPKD-001, DEC-172 [B4])', () => {
     expect(screen.getByText('Completed')).toBeTruthy();
   });
 
+  it('DEC-174 [M6] a version 2 document shows its template pill and the step assignment', async () => {
+    const api = fakeApi({
+      ...completed,
+      templateVersion: 2,
+      html: '<!doctype html><html><body><h2>STEP ASSIGNMENT</h2><div>Template v2</div></body></html>',
+    });
+    render(<SpkDocumentPage id={7} api={api} />);
+    await screen.findByTitle('SPK document');
+    expect(screen.getByText('Template v2')).toBeTruthy();
+    expect(frame().getAttribute('srcdoc')).toContain('STEP ASSIGNMENT');
+  });
+
   it('DEC-172 [B4] Print calls the iframe contentWindow.print and never the shell', async () => {
     const api = fakeApi();
     render(<SpkDocumentPage id={7} api={api} />);

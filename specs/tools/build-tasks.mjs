@@ -103,7 +103,9 @@ const byId = new Map(derived.map((t) => [t.id, t]));
 for (const [ac, [home]] of Object.entries(ACCEPTANCE_HOME)) {
   if (!acs.has(ac)) unknown.push(`ACCEPTANCE_HOME: ${ac}`);
   if (!byId.has(home)) unknown.push(`ACCEPTANCE_HOME: ${home}`);
-  for (const t of derived) if (t.id !== home) t.acIds = t.acIds.filter((a) => a !== ac);
+  // An explicit AC id in a task's `ids` keeps it on that task too (a shared acceptance criterion).
+  for (const t of derived)
+    if (t.id !== home && !(t.ids ?? []).includes(ac)) t.acIds = t.acIds.filter((a) => a !== ac);
   const target = byId.get(home);
   if (target && !target.acIds.includes(ac)) target.acIds.push(ac);
 }

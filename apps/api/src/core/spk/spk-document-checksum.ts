@@ -1,13 +1,17 @@
-import { canonicalDocumentJson, type SpkDocument } from '@bmi/shared';
+import { canonicalDocumentJson, type SpkDocument, type SpkDocumentV2 } from '@bmi/shared';
 import { createHash } from 'node:crypto';
 
 /**
- * TASK-212 (DEC-172 [B5], [B6]): the document checksum is computed on the server, never in the web
- * build. It covers the canonical frozen model with its own `checksum` field omitted (no
- * self-reference); the full SHA-256 is stored, the footer prints its first 8 uppercase hex.
+ * TASK-212 (DEC-172 [B5], [B6]) and DEC-174 [B1]: the document checksum is computed on the server,
+ * never in the web build. It covers the canonical frozen model of its own template version with the
+ * `checksum` field omitted (no self-reference); a v1 snapshot keeps its stable v1 checksum. The full
+ * SHA-256 is stored, the footer prints its first 8 uppercase hex.
  */
-export function documentChecksum(model: SpkDocument): string {
-  return createHash('sha256').update(canonicalDocumentJson(model)).digest('hex');
+export function documentChecksum(
+  model: SpkDocument | SpkDocumentV2,
+  version: number = model.templateVersion,
+): string {
+  return createHash('sha256').update(canonicalDocumentJson(model, version)).digest('hex');
 }
 
 /** The 8 uppercase hex the document footer prints. */

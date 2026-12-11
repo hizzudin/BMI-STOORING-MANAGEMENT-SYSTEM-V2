@@ -1,8 +1,9 @@
 import {
+  parseStoredDocument,
   renderSpkDocument,
-  SPK_DOCUMENT_TEMPLATE_VERSION,
   type SpkDocument,
   type SpkDocumentAction,
+  type SpkDocumentV2,
 } from '@bmi/shared';
 import type { ModuleCatalog } from '../../ports/registry.js';
 import type { SpkDocumentGateway } from '../../ports/spk-documents.js';
@@ -25,7 +26,7 @@ export class SpkDocumentNotFrozenError extends Error {
 
 /** The typed document read the route and the web page share (REQ-SPKD-001, DEC-172 [N8]). */
 export interface SpkDocumentView {
-  model: SpkDocument;
+  model: SpkDocument | SpkDocumentV2;
   html: string;
   /** NFR-03: the SPK row version the PDF request must send back. */
   version: number;
@@ -59,9 +60,10 @@ export class SpkDocumentService {
         source.spk.status === 'Completed' ? await gateways.documents.read(spkId) : null;
       if (source.spk.status === 'Completed') {
         if (!stored) throw new SpkDocumentNotFrozenError();
+        const model = parseStoredDocument(stored.snapshot, stored.templateVersion);
         return {
-          model: stored.snapshot,
-          html: renderSpkDocument(stored.snapshot, stored.templateVersion),
+          model,
+          html: renderSpkDocument(model, stored.templateVersion),
           version: source.spk.version,
           checksum: stored.checksum,
           notFinal: false,
@@ -69,15 +71,7 @@ export class SpkDocumentService {
           allowedActions,
         };
       }
-      const model = await buildSpkDocument(
-        source,
-        this.catalog,
-        gateways.tx,
-        now,
-        SPK_DOCUMENT_TEMPLATE_VERSION,
-        null,
-        actor,
-      );
+      const model = await buildSpkDocument(source, this.catalog, gateways.tx, now, null, actor);
       return {
         model,
         html: renderSpkDocument(model, model.templateVersion),

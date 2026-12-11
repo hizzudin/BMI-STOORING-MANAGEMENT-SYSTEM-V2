@@ -46,7 +46,14 @@ const source = (change: Partial<DocumentSource> = {}): DocumentSource => ({
       name: 'Measured step',
       status: 'Verified',
       tracksWorkTime: true,
-      stepConfig: {},
+      stepConfig: {
+        options: { hidden: 'never printed' },
+        details: { what: 'Replace the front pads' },
+      },
+      creationSchema: [{ key: 'what', label: 'Work' }],
+      partLines: [{ name: 'Brake pad', qty: '2' }],
+      firstActionAt: null,
+      stooringArea: null,
       executedBy: { id: 2, name: 'Joko', role: 'Mechanic', nip: 'MCH01' },
       verifiedBy: { id: 3, name: 'Rina', role: 'Planner', nip: 'PLN02' },
       selfVerified: true,
@@ -66,6 +73,7 @@ const source = (change: Partial<DocumentSource> = {}): DocumentSource => ({
       ],
       partsCost: '250000.00',
       stooringFee: '50000.00',
+      placement: null,
     },
   ],
   costs: {
@@ -74,7 +82,6 @@ const source = (change: Partial<DocumentSource> = {}): DocumentSource => ({
     document: '0.00',
     stooring: '50000.00',
   },
-  placement: { rows: [], drawing: false },
   ...change,
 });
 
@@ -93,11 +100,80 @@ describe('TASK-212 SPK document model (REQ-SPKD-002, REQ-SPKD-003, DEC-171, DEC-
     expect(model.creator).toEqual({ name: 'Sari', role: 'Planner', nip: 'PLN01' });
     expect(model.vehicle).toEqual({ licensePlate: 'B 9001 RG', className: 'Tractor head' });
     expect(model.steps[0]?.rows).toEqual([{ label: 'Measured value', value: 'step 1' }]);
+    // DEC-174 [B3]: only the details values print, with the module's creation labels.
+    expect(model.steps[0]?.work).toEqual([{ label: 'Work', value: 'Replace the front pads' }]);
+    expect(model.steps[0]?.parts).toEqual([{ name: 'Brake pad', qty: '2' }]);
+    expect(model.steps[0]?.notes).toEqual([]);
+    expect(model.steps[0]?.stooringArea).toBeNull();
     expect(model.steps[0]?.times).toMatchObject({
       workingSeconds: 20 * 60,
       waitingToStartSeconds: 5 * 60,
       waitingVerificationSeconds: 30 * 60,
     });
+  });
+
+  it('DEC-174 [S2] the placement prints only on the step that carries the snapshot', async () => {
+    const first = source().steps[0];
+    if (!first) throw new Error('the model source needs a step');
+    const rows = [
+      {
+        position: 'P6',
+        type: 'Tyre',
+        action: 'Swap',
+        old: 'T-1042 (Worn Out)',
+        new: 'T-1099',
+        by: 'Joko',
+        at: '2026-12-09T01:25:00.000Z',
+      },
+    ];
+    const model = await buildSpkDocument(
+      source({
+        steps: [first, { ...first, id: 12, sequenceNo: 2, name: 'Second step' }],
+      }),
+      catalog,
+      tx,
+      now,
+    );
+    expect(model.steps[0]?.placement).toBeNull();
+    expect(model.steps[1]?.placement).toBeNull();
+    const withPlacement = await buildSpkDocument(
+      source({
+        steps: [
+          first,
+          {
+            ...first,
+            id: 12,
+            sequenceNo: 2,
+            name: 'Second step',
+            placement: { rows, drawing: true },
+          },
+        ],
+      }),
+      catalog,
+      tx,
+      now,
+    );
+    expect(withPlacement.steps[0]?.placement).toBeNull();
+    expect(withPlacement.steps[1]?.placement).toEqual({ rows, drawing: true });
+  });
+
+  it('DEC-175 [I5] a requested completion prints its pending cap and its elapsed wait', async () => {
+    const requestedAt = new Date('2026-12-09T02:00:00Z');
+    const model = await buildSpkDocument(
+      source({
+        spk: { ...source().spk, status: 'Pending_Approval' },
+        completionRequestedAt: requestedAt,
+      }),
+      catalog,
+      tx,
+      now,
+    );
+    expect(model.completionRequestedAt).toBe(requestedAt.toISOString());
+    expect(model.execution.completionWaitSeconds).toBe(2 * 60 * 60);
+    const html = (await import('@bmi/shared')).renderSpkDocument(model);
+    expect(html).toContain('Completion requested · waiting for approval');
+    expect(html).toContain('Waiting for approval 2:00:00');
+    expect(html).not.toContain('— (not requested yet)');
   });
 
   it('REQ-SPKD-003 a not-yet-approved document prints no creation or completion cap', async () => {
@@ -215,8 +291,8 @@ describe('TASK-212 SPK document model (REQ-SPKD-002, REQ-SPKD-003, DEC-171, DEC-
     });
     expect(model.costs).toEqual({
       parts: '250000.00',
-      services: '0.00',
-      document: '0.00',
+      services: null,
+      document: null,
       stooring: '50000.00',
       total: '300000.00',
     });
@@ -253,7 +329,6 @@ describe('TASK-212 SPK document model (REQ-SPKD-002, REQ-SPKD-003, DEC-171, DEC-
       catalog,
       tx,
       now,
-      1,
       'A'.repeat(64),
     );
     expect(completed.head.notFinal).toBe(false);

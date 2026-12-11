@@ -1,6 +1,7 @@
 import { SpkDocumentService } from '../../../src/core/spk/spk-document-service.js';
-import { SpkDocumentSchema, type PermissionCode } from '@bmi/shared';
+import { parseStoredDocument, type PermissionCode } from '@bmi/shared';
 import { documentChecksum } from '../../../src/core/spk/spk-document-checksum.js';
+import { documentFixture, insertStoredDocument } from './document-harness.js';
 import type { Actor } from '../../../src/core/iam/actions.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { testPool } from '../harness/database.js';
@@ -158,19 +159,40 @@ describe('TASK-212 SPK document snapshot (DEC-172, TX-13)', () => {
     );
     expect(rows).toHaveLength(1);
     const row = rows[0];
-    expect(row?.template_version).toBe(1);
+    expect(row?.template_version).toBe(2);
     expect(row?.pdf_key).toBeNull();
     expect(row?.snapshot.head).toMatchObject({ status: 'Completed', notFinal: false });
     expect(row?.snapshot.checksum).toBe(row?.checksum);
     expect(row?.checksum).toMatch(/^[0-9a-f]{64}$/);
-    // I5: the stored JSONB round-trip still hashes to the stored checksum.
-    expect(documentChecksum(SpkDocumentSchema.parse(row?.snapshot))).toBe(row?.checksum);
+    // I5/DEC-174 [B1]: the stored JSONB round-trip still hashes to the stored checksum, by version.
+    expect(documentChecksum(parseStoredDocument(row?.snapshot, 2), 2)).toBe(row?.checksum);
     expect(new Date(row?.frozen_at ?? 0).toISOString()).toBe(clock.now().toISOString());
     expect(row?.snapshot.completionCap).toMatchObject({
       action: 'APPROVED',
     });
     expect(row?.snapshot.completionCap?.context).toMatch(/^Completion · SPK-/);
     expect(JSON.stringify(row?.snapshot)).toContain('Measured value');
+  });
+
+  it('DEC-174 [B1] a stored v1 snapshot still renders the v1 layout with its stable checksum', async () => {
+    const { spkId } = await insertSpkWithSteps(
+      vehicleId,
+      plannerId,
+      ['Snapshot_Rows_Module'],
+      'Completed',
+    );
+    const checksum = await insertStoredDocument(
+      spkId,
+      await documentFixture('normal'),
+      clock.now(),
+      1,
+    );
+    const view = await service.document(planner(), spkId, clock.now());
+    expect(view.templateVersion).toBe(1);
+    expect(view.checksum).toBe(checksum);
+    expect(view.html).toContain('EXECUTION TIME');
+    expect(view.html).toContain('Template v1');
+    expect(view.html).not.toContain('<h2 class="spk-section-h">STEP ASSIGNMENT</h2>');
   });
 
   it('REQ-SPKD-003 the Completed document reads the snapshot, not the live rows', async () => {

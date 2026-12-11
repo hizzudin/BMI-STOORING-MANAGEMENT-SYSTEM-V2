@@ -1,4 +1,4 @@
-import { SpkDocumentSchema, type SpkDocument } from '@bmi/shared';
+import { parseStoredDocument, type SpkDocument, type SpkDocumentV2 } from '@bmi/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type {
   SpkDocumentGateway,
@@ -17,7 +17,7 @@ export class DrizzleSpkDocumentGateway implements SpkDocumentGateway {
 
   async insert(row: {
     spkId: number;
-    snapshot: SpkDocument;
+    snapshot: SpkDocument | SpkDocumentV2;
     templateVersion: number;
     checksum: string;
     frozenAt: Date;
@@ -41,9 +41,10 @@ export class DrizzleSpkDocumentGateway implements SpkDocumentGateway {
       .where(eq(spkDocuments.spkId, spkId))
       .limit(1);
     if (!row) return null;
+    const rawSnapshot = typeof row.snapshot === 'string' ? JSON.parse(row.snapshot) : row.snapshot;
     return {
       spkId: row.spkId,
-      snapshot: SpkDocumentSchema.parse(row.snapshot),
+      snapshot: parseStoredDocument(rawSnapshot, row.templateVersion),
       templateVersion: row.templateVersion,
       checksum: row.checksum.trim(),
       frozenAt: row.frozenAt,

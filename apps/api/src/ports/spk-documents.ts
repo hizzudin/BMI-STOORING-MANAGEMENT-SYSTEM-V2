@@ -1,11 +1,12 @@
 import type {
   AsgStatus,
   AttachmentType,
-  DocumentPlacementRow,
+  DocumentPlacement,
   PauseReason,
   Role,
   SpkCategory,
   SpkDocument,
+  SpkDocumentV2,
   SpkSource,
   SpkStatus,
   TimeEventKind,
@@ -18,7 +19,8 @@ import type { TxHandle } from './unit-of-work.js';
  */
 export interface StoredDocument {
   spkId: number;
-  snapshot: SpkDocument;
+  /** DEC-174 [B1]: the stored snapshot carries the shape of its own `templateVersion`. */
+  snapshot: SpkDocument | SpkDocumentV2;
   templateVersion: number;
   /** The full SHA-256 of the canonical snapshot (the footer prints its first 8 uppercase hex). */
   checksum: string;
@@ -34,7 +36,7 @@ export interface SpkDocumentGateway {
    */
   insert(row: {
     spkId: number;
-    snapshot: SpkDocument;
+    snapshot: SpkDocument | SpkDocumentV2;
     templateVersion: number;
     checksum: string;
     frozenAt: Date;
@@ -83,6 +85,18 @@ export interface DocumentFileRow {
   at: Date;
 }
 
+/** One creation-section field label the document prints for the step's work content (DEC-174 [B3]). */
+export interface DocumentCreationField {
+  key: string;
+  label: string;
+}
+
+/** The actual part line of a step: a name and a quantity, never a price (DEC-173, DEC-174 [B3]). */
+export interface DocumentPartLineSource {
+  name: string;
+  qty: string;
+}
+
 /** DEC-172 [S2]: the per-step money; null prints "—" (the line is not known yet). */
 export interface DocumentStepSource {
   id: number;
@@ -93,11 +107,21 @@ export interface DocumentStepSource {
   tracksWorkTime: boolean;
   /** DEC-172 [B1]: the frozen options the module's documentRows parses. */
   stepConfig: unknown;
+  /** DEC-174 [B3]: the module's creation-schema field labels; only `step_config.details` values print. */
+  creationSchema: DocumentCreationField[] | null;
+  /** DEC-173: the actual part lines of the step (name and quantity, never a price). */
+  partLines: DocumentPartLineSource[];
+  /** DEC-174 [B4]: the first save/action of a module without work time; null never becomes a start. */
+  firstActionAt: Date | null;
+  /** DEC-174 [S1]: the stooring area of a Mobilisasi step (TASK-405); null prints "—". */
+  stooringArea: string | null;
   executedBy: DocumentPerson | null;
   verifiedBy: DocumentPerson | null;
   selfVerified: boolean;
   events: readonly DocumentTimeEvent[];
   files: readonly DocumentFileRow[];
+  /** DEC-174 [S2]: the placement snapshot of this step, only while it has rows; never global. */
+  placement: DocumentPlacement | null;
   /** The actual Stock lines of the step, summed; null when it has none. */
   partsCost: string | null;
   /** DEC-171: the stooring/mobilisasi fee of the step; null when it has none. */
@@ -125,7 +149,8 @@ export interface DocumentSpk {
 /**
  * Everything the frozen model is built from, read in one transaction. DEC-172 [S2]: the cost sources
  * today are `spk_parts` (actual Stock lines), `spk_assignments.stooring_fee` and the four cached
- * `spks.*_cost` totals; placement is empty until TASK-508/509.
+ * `spks.*_cost` totals. DEC-174 [S2]: the placement is a per-step read; it stays null until
+ * TASK-508/509 supplies the snapshot on the step that has one.
  */
 export interface DocumentSource {
   spk: DocumentSpk;
@@ -136,7 +161,6 @@ export interface DocumentSource {
   completionRequestedAt: Date | null;
   steps: DocumentStepSource[];
   costs: { parts: string; services: string; document: string; stooring: string };
-  placement: { rows: DocumentPlacementRow[]; drawing: boolean };
 }
 
 /** The document reads of one SPK; null when the SPK does not exist (soft-deleted). */

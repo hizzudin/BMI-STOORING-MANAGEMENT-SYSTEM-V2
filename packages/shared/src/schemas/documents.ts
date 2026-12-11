@@ -17,7 +17,11 @@ import { SPK_PRIORITIES } from './spks.js';
  */
 
 /** The template version; a future change adds a version and keeps version 1 for old snapshots. */
-export const SPK_DOCUMENT_TEMPLATE_VERSION = 1;
+export const SPK_DOCUMENT_TEMPLATE_VERSION = 2;
+
+/** Every template version the stored snapshots may carry (DEC-174 [B1]). */
+export const SPK_DOCUMENT_TEMPLATE_VERSIONS = [1, 2] as const;
+export type SpkDocumentTemplateVersion = (typeof SPK_DOCUMENT_TEMPLATE_VERSIONS)[number];
 
 /** DEC-172: the typed document action the policy computes (DEC-93), never a role name. */
 export const SPK_DOCUMENT_ACTIONS = ['download'] as const;
@@ -188,6 +192,67 @@ export const SpkDocumentSchema = z.object({
   templateVersion: z.number().int().min(1),
 });
 export type SpkDocument = z.infer<typeof SpkDocumentSchema>;
+
+/** DEC-173: one used part line of a step; never a price (the cost table carries the money). */
+export const DocumentPartLineSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200),
+    qty: z.string().trim().min(1).max(30),
+  })
+  .strict();
+export type DocumentPartLine = z.infer<typeof DocumentPartLineSchema>;
+
+/**
+ * DEC-173/DEC-174: the version 2 step. It adds the work the module's creation section described,
+ * the actual parts used, the notes of the step, the first action of a module without work time and
+ * the placement (only the Part Replacement step) to the version 1 step. `template_version` 2 selects it.
+ */
+export const DocumentStepSchemaV2 = DocumentStepSchema.extend({
+  /** The module's creation-schema labels with only the step's `step_config.details` values. */
+  work: z.array(CompletionRowSchema),
+  /** The actual part lines of the step (name and quantity, never a price). */
+  parts: z.array(DocumentPartLineSchema),
+  /** The pause/return/verify notes of the step, only when present. */
+  notes: z.array(z.string().trim().min(1).max(500)),
+  /** The first save/action of a module without work time; null never becomes a fabricated start. */
+  firstActionAt: z.string().nullable(),
+  /** The stooring area of a Mobilisasi step (TASK-405); null prints "—". */
+  stooringArea: z.string().nullable(),
+  /** The placement snapshot rows + drawing, only on the step that carries one. */
+  placement: DocumentPlacementSchema.nullable(),
+});
+export type DocumentStepV2 = z.infer<typeof DocumentStepSchemaV2>;
+
+/** The version 2 frozen model: the placement is per step and the summary drops the creation approver. */
+export const SpkDocumentSchemaV2 = SpkDocumentSchema.omit({
+  steps: true,
+  placement: true,
+  templateVersion: true,
+}).extend({
+  steps: z.array(DocumentStepSchemaV2).min(1),
+  /** DEC-175: the last Completion/Request_Completion time; the pending cap and wait read it. */
+  completionRequestedAt: z.string().nullable(),
+  templateVersion: z.literal(2),
+});
+export type SpkDocumentV2 = z.infer<typeof SpkDocumentSchemaV2>;
+
+/** DEC-174 [B1]: the stored `template_version` selects the schema, parser and renderer. */
+export function documentSchemaFor(
+  version: number,
+): typeof SpkDocumentSchema | typeof SpkDocumentSchemaV2 {
+  if (version === 1) return SpkDocumentSchema;
+  if (version === 2) return SpkDocumentSchemaV2;
+  throw new Error(`Unknown SPK document template version ${version}.`);
+}
+
+export function parseStoredDocument(
+  snapshot: unknown,
+  version: number,
+): SpkDocument | SpkDocumentV2 {
+  if (version === 1) return SpkDocumentSchema.parse(snapshot);
+  if (version === 2) return SpkDocumentSchemaV2.parse(snapshot);
+  throw new Error(`Unknown SPK document template version ${version}.`);
+}
 
 /** GET /spks/:id/document: the rendered HTML and the small metadata beside it. */
 export const SpkDocumentResponseSchema = z.object({

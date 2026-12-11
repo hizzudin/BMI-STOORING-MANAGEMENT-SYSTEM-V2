@@ -152,7 +152,7 @@ describe('TASK-212 the document routes (REQ-SPKD-001, DEC-93, DEC-172 [S10])', (
       version: 1,
       notFinal: true,
       checksum: null,
-      templateVersion: 1,
+      templateVersion: 2,
       allowedActions: ['download'],
     });
     expect(body.document.html).toContain('NOT FINAL');
@@ -171,6 +171,31 @@ describe('TASK-212 the document routes (REQ-SPKD-001, DEC-93, DEC-172 [S10])', (
     expect(body.document.version).toBe(version);
     expect(body.document.html).toContain(checksum.slice(0, 8).toUpperCase());
     expect(body.document.html).not.toContain('NOT FINAL — FINAL ONLY AFTER');
+  });
+
+  it('DEC-174 [B1] a Completed SPK whose stored snapshot is version 2 reads the v2 layout', async () => {
+    const { spkId } = await insertSpkWithSteps(
+      vehicleId,
+      plannerId,
+      ['Doc_Route_Module'],
+      'Completed',
+    );
+    const checksum = await insertStoredDocument(
+      spkId,
+      await documentFixture('v2-normal'),
+      clock.now(),
+      2,
+    );
+    const response = await getDocument('planner', spkId);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      document: { templateVersion: number; checksum: string; html: string };
+    };
+    expect(body.document.templateVersion).toBe(2);
+    expect(body.document.checksum).toBe(checksum);
+    expect(body.document.html).toContain('STEP ASSIGNMENT');
+    expect(body.document.html).toContain('Template v2');
+    expect(body.document.html).not.toContain('EXECUTION TIME');
   });
 
   it('REQ-SPKD-001 the routes refuse without spk.view and answer 404 for an unknown SPK', async () => {
@@ -203,7 +228,7 @@ describe('TASK-212 the PDF routes (NFR-01, NFR-03, NFR-13, DEC-172 [B3], [S10])'
     expect(first.status).toBe(202);
     const one = (await first.json()) as { status: string; jobId: string };
     expect(one.status).toBe('queued');
-    expect(one.jobId).toBe(`spk-document-${spkId}-v1-t1`);
+    expect(one.jobId).toBe(`spk-document-${spkId}-v1-t2`);
 
     // NFR-01: the same key and body replay the first answer without a second enqueue.
     const second = await requestPdf('planner', spkId, { version: 1, checksum: null }, 'same-key');
@@ -283,7 +308,7 @@ describe('TASK-212 the PDF routes (NFR-01, NFR-03, NFR-13, DEC-172 [B3], [S10])'
     expect(queued.status).toBe(200);
     expect(await queued.json()).toEqual({ status: 'queued', jobId });
 
-    await storage.write(liveKey(spkId, 1), storagePdf, 'application/pdf');
+    await storage.write(liveKey(spkId, 1, 2), storagePdf, 'application/pdf');
     const ready = await call('planner', 'GET', `/spks/${spkId}/document/pdf/${jobId}`);
     const readyBody = (await ready.json()) as { status: string; url: string };
     expect(readyBody.status).toBe('ready');
@@ -292,7 +317,7 @@ describe('TASK-212 the PDF routes (NFR-01, NFR-03, NFR-13, DEC-172 [B3], [S10])'
     const foreign = await call(
       'planner',
       'GET',
-      `/spks/${spkId}/document/pdf/spk-document-999-v1-t1`,
+      `/spks/${spkId}/document/pdf/spk-document-999-v1-t2`,
     );
     expect(foreign.status).toBe(404);
   });

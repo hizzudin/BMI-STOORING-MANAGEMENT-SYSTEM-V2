@@ -170,13 +170,23 @@ test.describe('§6.9 Master journey on the dummy module', () => {
       await expect(frame.locator('body')).toContainText(spkNumber);
       await expect(frame.locator('body')).toContainText(`B ${run}`);
       await expect(frame.locator('body')).toContainText('Created by Planner E2E');
-      await expect(frame.locator('body')).toContainText('Budi E2E · NIP SPV002');
+      // DEC-173/DEC-174: the creation approver lives in the bottom APPROVAL cap, not the summary.
+      await expect(frame.locator('body')).toContainText('STEP ASSIGNMENT');
+      await expect(frame.locator('body')).toContainText('Template v2');
+      await expect(frame.locator('body')).not.toContainText('EXECUTION TIME');
+      await expect(frame.locator('body')).not.toContainText(
+        'CREATION APPROVAL (ABOVE THE STEP ROWS)',
+      );
+      const creationCap = frame.locator('.spk-cap').filter({ hasText: `Creation · ${spkNumber}` });
+      await expect(creationCap).toContainText('APPROVED');
+      await expect(creationCap).toContainText('Budi E2E');
+      await expect(creationCap).toContainText('Supervisor · NIP SPV002');
       await expect(frame.locator('body')).toContainText('Agus E2E');
       await expect(frame.locator('body')).toContainText('Mechanic · NIP MCH003');
       await expect(frame.locator('body')).toContainText('Planner E2E');
       await expect(frame.locator('body')).toContainText('Planner · NIP PLN001');
       // I1: the completion approver cap itself, not the creation summary line above it.
-      await expect(frame.locator('body')).toContainText('COMPLETION APPROVAL (AT THE VERY BOTTOM)');
+      await expect(frame.locator('body')).toContainText('APPROVAL');
       const completionCap = frame
         .locator('.spk-cap')
         .filter({ hasText: `Completion · ${spkNumber}` });

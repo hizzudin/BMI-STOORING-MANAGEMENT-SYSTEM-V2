@@ -82,6 +82,28 @@ describe('TASK-212 SPK document execution time (REQ-SPKD-008, DEC-172)', () => {
     expect(times.waitingToStartSeconds).toBe(45 * 60);
     expect(times.waitingVerificationSeconds).toBe(15 * 60);
     expect(times.startedAt).toBeNull();
+    expect(times.firstActionAt).toBeNull();
+  });
+
+  it('DEC-174 [B4] a module without work time waits to its first action when one exists', () => {
+    const firstAction = at('2026-11-04T13:05:00Z');
+    const times = documentStepTimes(
+      {
+        tracksWorkTime: false,
+        status: 'Verified',
+        firstActionAt: firstAction,
+        events: [
+          event(1, 'Open', '2026-11-04T13:00:00Z'),
+          event(1, 'Submit', '2026-11-04T13:45:00Z'),
+          event(1, 'Verify', '2026-11-04T14:00:00Z'),
+        ],
+      },
+      at('2026-11-04T15:00:00Z'),
+    );
+    expect(times.firstActionAt).toEqual(firstAction);
+    expect(times.waitingToStartSeconds).toBe(5 * 60);
+    expect(times.waitingVerificationSeconds).toBe(15 * 60);
+    expect(times.startedAt).toBeNull();
   });
 
   it('DEC-172 an entered start and the open phase are marked; an open step leads to now', () => {

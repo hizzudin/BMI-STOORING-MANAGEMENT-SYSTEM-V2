@@ -1,0 +1,2052 @@
+{
+  "head": {
+    "number": "SPK-2612089998",
+    "title": "Maximal v2 fixture with a very long title that still fits the header",
+    "category": "PM",
+    "priority": "Normal",
+    "source": "Manual_Planner",
+    "reportReference": null,
+    "status": "Completed",
+    "notFinal": false
+  },
+  "creator": {
+    "name": "Nadia P.",
+    "role": "Planner",
+    "nip": "PLN20001"
+  },
+  "createdAt": "2026-10-30T07:45:00+07:00",
+  "vehicle": {
+    "licensePlate": "B 3140 TQ",
+    "className": "Tractor head"
+  },
+  "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "costs": {
+    "parts": "1000145",
+    "services": "1000155",
+    "stooring": "1000165",
+    "document": null,
+    "total": "3000465"
+  },
+  "execution": {
+    "totalWorkingSeconds": 108465,
+    "totalPausedSeconds": 900,
+    "totalWaitingSeconds": 5400,
+    "leadSeconds": 120000,
+    "creationWaitSeconds": 60,
+    "completionWaitSeconds": null
+  },
+  "creationCap": {
+    "action": "APPROVED",
+    "context": "Creation · SPK-2612089998",
+    "name": "Hendra W.",
+    "nip": "SPV20001",
+    "role": "Supervisor",
+    "at": "2026-10-30T08:12:00+07:00"
+  },
+  "completionCap": null,
+  "checksum": "ABCDEF1200000000000000000000000000000000000000000000000000000000",
+  "steps": [
+    {
+      "sequenceNo": 1,
+      "name": "Step 1 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 1"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": "100001",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "100001"
+      },
+      "times": {
+        "workingSeconds": 3601,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 1 · SPK-2612089998",
+        "name": "Executor number 1",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 1 · SPK-2612089998",
+        "name": "Verifier number 1",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 1"
+        }
+      ],
+      "parts": [
+        {
+          "name": "Part 1",
+          "qty": "1"
+        }
+      ],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 2,
+      "name": "Step 2 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 2"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": "100002",
+        "stooring": null,
+        "document": null,
+        "total": "100002"
+      },
+      "times": {
+        "workingSeconds": 3602,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 2 · SPK-2612089998",
+        "name": "Executor number 2",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 2 · SPK-2612089998",
+        "name": "Verifier number 2",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 2"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 3,
+      "name": "Step 3 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 3"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": "100003",
+        "document": null,
+        "total": "100003"
+      },
+      "times": {
+        "workingSeconds": 3603,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 3 · SPK-2612089998",
+        "name": "Executor number 3",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 3 · SPK-2612089998",
+        "name": "Verifier number 3",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 3"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": "Workshop",
+      "placement": null
+    },
+    {
+      "sequenceNo": 4,
+      "name": "Step 4 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 4"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": "100004",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "100004"
+      },
+      "times": {
+        "workingSeconds": 3604,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 4 · SPK-2612089998",
+        "name": "Executor number 4",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 4 · SPK-2612089998",
+        "name": "Verifier number 4",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 4"
+        }
+      ],
+      "parts": [
+        {
+          "name": "Part 4",
+          "qty": "1"
+        }
+      ],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 5,
+      "name": "Step 5 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 5"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": "100005",
+        "stooring": null,
+        "document": null,
+        "total": "100005"
+      },
+      "times": {
+        "workingSeconds": 3605,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 5 · SPK-2612089998",
+        "name": "Executor number 5",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 5 · SPK-2612089998",
+        "name": "Verifier number 5",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 5"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 6,
+      "name": "Step 6 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 6"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": "100006",
+        "document": null,
+        "total": "100006"
+      },
+      "times": {
+        "workingSeconds": 3606,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 6 · SPK-2612089998",
+        "name": "Executor number 6",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 6 · SPK-2612089998",
+        "name": "Verifier number 6",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 6"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": "Workshop",
+      "placement": null
+    },
+    {
+      "sequenceNo": 7,
+      "name": "Step 7 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 7"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": "100007",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "100007"
+      },
+      "times": {
+        "workingSeconds": 3607,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 7 · SPK-2612089998",
+        "name": "Executor number 7",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 7 · SPK-2612089998",
+        "name": "Verifier number 7",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 7"
+        }
+      ],
+      "parts": [
+        {
+          "name": "Part 7",
+          "qty": "1"
+        }
+      ],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 8,
+      "name": "Step 8 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 8"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": "100008",
+        "stooring": null,
+        "document": null,
+        "total": "100008"
+      },
+      "times": {
+        "workingSeconds": 3608,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 8 · SPK-2612089998",
+        "name": "Executor number 8",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 8 · SPK-2612089998",
+        "name": "Verifier number 8",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 8"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 9,
+      "name": "Step 9 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 9"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": "100009",
+        "document": null,
+        "total": "100009"
+      },
+      "times": {
+        "workingSeconds": 3609,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 9 · SPK-2612089998",
+        "name": "Executor number 9",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 9 · SPK-2612089998",
+        "name": "Verifier number 9",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 9"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": "Workshop",
+      "placement": null
+    },
+    {
+      "sequenceNo": 10,
+      "name": "Step 10 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 10"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": "100010",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "100010"
+      },
+      "times": {
+        "workingSeconds": 3610,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 10 · SPK-2612089998",
+        "name": "Executor number 10",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 10 · SPK-2612089998",
+        "name": "Verifier number 10",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 10"
+        }
+      ],
+      "parts": [
+        {
+          "name": "Part 10",
+          "qty": "1"
+        }
+      ],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 11,
+      "name": "Step 11 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 11"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": "100011",
+        "stooring": null,
+        "document": null,
+        "total": "100011"
+      },
+      "times": {
+        "workingSeconds": 3611,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 11 · SPK-2612089998",
+        "name": "Executor number 11",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 11 · SPK-2612089998",
+        "name": "Verifier number 11",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 11"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 12,
+      "name": "Step 12 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 12"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": "100012",
+        "document": null,
+        "total": "100012"
+      },
+      "times": {
+        "workingSeconds": 3612,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 12 · SPK-2612089998",
+        "name": "Executor number 12",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 12 · SPK-2612089998",
+        "name": "Verifier number 12",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 12"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": "Workshop",
+      "placement": null
+    },
+    {
+      "sequenceNo": 13,
+      "name": "Step 13 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 13"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": "100013",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "100013"
+      },
+      "times": {
+        "workingSeconds": 3613,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 13 · SPK-2612089998",
+        "name": "Executor number 13",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 13 · SPK-2612089998",
+        "name": "Verifier number 13",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 13"
+        }
+      ],
+      "parts": [
+        {
+          "name": "Part 13",
+          "qty": "1"
+        }
+      ],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 14,
+      "name": "Step 14 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 14"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": "100014",
+        "stooring": null,
+        "document": null,
+        "total": "100014"
+      },
+      "times": {
+        "workingSeconds": 3614,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 14 · SPK-2612089998",
+        "name": "Executor number 14",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 14 · SPK-2612089998",
+        "name": "Verifier number 14",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 14"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 15,
+      "name": "Step 15 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 15"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": "100015",
+        "document": null,
+        "total": "100015"
+      },
+      "times": {
+        "workingSeconds": 3615,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 15 · SPK-2612089998",
+        "name": "Executor number 15",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 15 · SPK-2612089998",
+        "name": "Verifier number 15",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 15"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": "Workshop",
+      "placement": null
+    },
+    {
+      "sequenceNo": 16,
+      "name": "Step 16 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 16"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": "100016",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "100016"
+      },
+      "times": {
+        "workingSeconds": 3616,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 16 · SPK-2612089998",
+        "name": "Executor number 16",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 16 · SPK-2612089998",
+        "name": "Verifier number 16",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 16"
+        }
+      ],
+      "parts": [
+        {
+          "name": "Part 16",
+          "qty": "1"
+        }
+      ],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 17,
+      "name": "Step 17 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 17"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": "100017",
+        "stooring": null,
+        "document": null,
+        "total": "100017"
+      },
+      "times": {
+        "workingSeconds": 3617,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 17 · SPK-2612089998",
+        "name": "Executor number 17",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 17 · SPK-2612089998",
+        "name": "Verifier number 17",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 17"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 18,
+      "name": "Step 18 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 18"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": "100018",
+        "document": null,
+        "total": "100018"
+      },
+      "times": {
+        "workingSeconds": 3618,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 18 · SPK-2612089998",
+        "name": "Executor number 18",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 18 · SPK-2612089998",
+        "name": "Verifier number 18",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 18"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": "Workshop",
+      "placement": null
+    },
+    {
+      "sequenceNo": 19,
+      "name": "Step 19 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 19"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": "100019",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "100019"
+      },
+      "times": {
+        "workingSeconds": 3619,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 19 · SPK-2612089998",
+        "name": "Executor number 19",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 19 · SPK-2612089998",
+        "name": "Verifier number 19",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 19"
+        }
+      ],
+      "parts": [
+        {
+          "name": "Part 19",
+          "qty": "1"
+        }
+      ],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 20,
+      "name": "Step 20 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 20"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": "100020",
+        "stooring": null,
+        "document": null,
+        "total": "100020"
+      },
+      "times": {
+        "workingSeconds": 3620,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 20 · SPK-2612089998",
+        "name": "Executor number 20",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 20 · SPK-2612089998",
+        "name": "Verifier number 20",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 20"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 21,
+      "name": "Step 21 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 21"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": "100021",
+        "document": null,
+        "total": "100021"
+      },
+      "times": {
+        "workingSeconds": 3621,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 21 · SPK-2612089998",
+        "name": "Executor number 21",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 21 · SPK-2612089998",
+        "name": "Verifier number 21",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 21"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": "Workshop",
+      "placement": null
+    },
+    {
+      "sequenceNo": 22,
+      "name": "Step 22 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 22"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": "100022",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "100022"
+      },
+      "times": {
+        "workingSeconds": 3622,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 22 · SPK-2612089998",
+        "name": "Executor number 22",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 22 · SPK-2612089998",
+        "name": "Verifier number 22",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 22"
+        }
+      ],
+      "parts": [
+        {
+          "name": "Part 22",
+          "qty": "1"
+        }
+      ],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 23,
+      "name": "Step 23 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 23"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": "100023",
+        "stooring": null,
+        "document": null,
+        "total": "100023"
+      },
+      "times": {
+        "workingSeconds": 3623,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 23 · SPK-2612089998",
+        "name": "Executor number 23",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 23 · SPK-2612089998",
+        "name": "Verifier number 23",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 23"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 24,
+      "name": "Step 24 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 24"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": "100024",
+        "document": null,
+        "total": "100024"
+      },
+      "times": {
+        "workingSeconds": 3624,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 24 · SPK-2612089998",
+        "name": "Executor number 24",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 24 · SPK-2612089998",
+        "name": "Verifier number 24",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 24"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": "Workshop",
+      "placement": null
+    },
+    {
+      "sequenceNo": 25,
+      "name": "Step 25 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 25"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": "100025",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "100025"
+      },
+      "times": {
+        "workingSeconds": 3625,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 25 · SPK-2612089998",
+        "name": "Executor number 25",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 25 · SPK-2612089998",
+        "name": "Verifier number 25",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 25"
+        }
+      ],
+      "parts": [
+        {
+          "name": "Part 25",
+          "qty": "1"
+        }
+      ],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 26,
+      "name": "Step 26 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 26"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": "100026",
+        "stooring": null,
+        "document": null,
+        "total": "100026"
+      },
+      "times": {
+        "workingSeconds": 3626,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 26 · SPK-2612089998",
+        "name": "Executor number 26",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 26 · SPK-2612089998",
+        "name": "Verifier number 26",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 26"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 27,
+      "name": "Step 27 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 27"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": "100027",
+        "document": null,
+        "total": "100027"
+      },
+      "times": {
+        "workingSeconds": 3627,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 27 · SPK-2612089998",
+        "name": "Executor number 27",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 27 · SPK-2612089998",
+        "name": "Verifier number 27",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 27"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": "Workshop",
+      "placement": null
+    },
+    {
+      "sequenceNo": 28,
+      "name": "Step 28 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 28"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": "100028",
+        "services": null,
+        "stooring": null,
+        "document": null,
+        "total": "100028"
+      },
+      "times": {
+        "workingSeconds": 3628,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 28 · SPK-2612089998",
+        "name": "Executor number 28",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 28 · SPK-2612089998",
+        "name": "Verifier number 28",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 28"
+        }
+      ],
+      "parts": [
+        {
+          "name": "Part 28",
+          "qty": "1"
+        }
+      ],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 29,
+      "name": "Step 29 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 29"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": "100029",
+        "stooring": null,
+        "document": null,
+        "total": "100029"
+      },
+      "times": {
+        "workingSeconds": 3629,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 29 · SPK-2612089998",
+        "name": "Executor number 29",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 29 · SPK-2612089998",
+        "name": "Verifier number 29",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 29"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": null,
+      "placement": null
+    },
+    {
+      "sequenceNo": 30,
+      "name": "Step 30 long module name",
+      "status": "Verified",
+      "tracksWorkTime": true,
+      "openedAt": "2026-10-30T08:30:00+07:00",
+      "startedAt": "2026-10-30T08:37:29+07:00",
+      "submittedAt": "2026-10-30T08:38:40+07:00",
+      "verifiedAt": "2026-10-30T09:10:00+07:00",
+      "attemptNo": 1,
+      "returnCount": 0,
+      "pauses": [],
+      "rows": [
+        {
+          "label": "Result",
+          "value": "Result for step 30"
+        }
+      ],
+      "files": [],
+      "costs": {
+        "parts": null,
+        "services": null,
+        "stooring": "100030",
+        "document": null,
+        "total": "100030"
+      },
+      "times": {
+        "workingSeconds": 3630,
+        "waitingToStartSeconds": 60,
+        "pausedSeconds": 30,
+        "waitingVerificationSeconds": 120,
+        "leadSeconds": 4000,
+        "returns": 0,
+        "longestPhase": "working"
+      },
+      "enteredLate": false,
+      "inProgress": false,
+      "executor": {
+        "action": "EXECUTED",
+        "context": "Step 30 · SPK-2612089998",
+        "name": "Executor number 30",
+        "nip": "10050",
+        "role": "Mechanic",
+        "at": "2026-10-30T08:00:00+07:00"
+      },
+      "verifier": {
+        "action": "VERIFIED",
+        "context": "Step 30 · SPK-2612089998",
+        "name": "Verifier number 30",
+        "nip": "10051",
+        "role": "Planner",
+        "at": "2026-10-30T09:00:00+07:00"
+      },
+      "work": [
+        {
+          "label": "Task",
+          "value": "Work for step 30"
+        }
+      ],
+      "parts": [],
+      "notes": [],
+      "firstActionAt": null,
+      "stooringArea": "Workshop",
+      "placement": null
+    }
+  ],
+  "completionRequestedAt": null,
+  "templateVersion": 2
+}

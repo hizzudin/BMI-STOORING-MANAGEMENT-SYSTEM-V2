@@ -28,6 +28,13 @@ test('DEC-172 REQ-SPKD-001 SPKDetail opens the Not final document, Print and the
   await expect(page.getByTestId('spk-document-meta')).toContainText('Checksum — (not final)');
   await expect(frame.locator('body')).toContainText('NOT FINAL');
   await expect(frame.locator('body')).toContainText('Checksum — (not final)');
+  // TASK-216 (DEC-173/DEC-174): the v2 step assignment, the bottom approval block, no execution table.
+  await expect(frame.locator('body')).toContainText('STEP ASSIGNMENT');
+  await expect(frame.locator('body')).toContainText('Waiting to start');
+  await expect(frame.locator('body')).toContainText('APPROVAL');
+  await expect(frame.locator('body')).toContainText('Template v2');
+  await expect(frame.locator('body')).not.toContainText('EXECUTION TIME');
+  await expect(frame.locator('body')).not.toContainText('CREATION APPROVAL');
   await expect(page.getByRole('button', { name: 'Print' })).toBeEnabled();
   // M9: Print really calls the iframe's contentWindow.print, not only enabled.
   await frame.locator('body').evaluate(() => {
@@ -119,8 +126,11 @@ test('DEC-172 a Completed SPK prints the 8 uppercase hex checksum', async ({ pag
   const meta = (await page.getByTestId('spk-document-meta').textContent()) ?? '';
   expect(meta).toMatch(/Checksum [0-9A-F]{8}\b/);
   await expect(frame.locator('body')).toContainText('Final');
-  // I4/C1: the Completed page is the frozen artifact: the black bar and its completion time.
+  // I4/C1/TASK-216: the Completed page is the frozen v2 artifact.
   await expect(frame.locator('body')).toContainText('FINAL — COMPLETED ON');
+  await expect(frame.locator('body')).toContainText('Template v2');
+  await expect(frame.locator('body')).toContainText('APPROVAL');
+  await expect(frame.locator('body')).not.toContainText('EXECUTION TIME');
   await expect(frame.locator('body')).not.toContainText('NOT FINAL — FINAL ONLY AFTER');
 });
 

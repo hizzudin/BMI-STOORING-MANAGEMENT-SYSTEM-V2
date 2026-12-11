@@ -11,6 +11,8 @@ export interface DocumentTimingInput {
   tracksWorkTime: boolean;
   status: AsgStatus;
   events: readonly DocumentTimeEvent[];
+  /** DEC-174 [B4]: the first save/action of a module without work time; never a fabricated start. */
+  firstActionAt?: Date | null;
 }
 
 const SECOND = 1000;
@@ -49,6 +51,8 @@ export interface DocumentStepClock {
   paused: { at: Date; reason: PauseReason; note: string | null }[];
   enteredLate: boolean;
   inProgress: boolean;
+  /** The first save/action of a no-work-time step; null when none exists (DEC-174 [B4]). */
+  firstActionAt: Date | null;
 }
 
 /**
@@ -104,8 +108,9 @@ export function documentStepTimes(
         workingMs += Math.max(0, end.getTime() - started.getTime() - attemptPausedMs);
       }
     } else if (opened) {
-      // DEC-95, REQ-ENG-017: a module without work time waits to start until its submit.
-      const ended = submitted ?? verified ?? now;
+      // DEC-95/REQ-ENG-017/DEC-174 [B4]: a module without work time waits to its first action;
+      // with no first action the honest fallback is its submit/verify (or now), never a start.
+      const ended = input.firstActionAt ?? submitted ?? verified ?? now;
       waitingToStartMs += Math.max(0, ended.getTime() - opened.getTime());
     }
 
@@ -163,5 +168,6 @@ export function documentStepTimes(
     paused: pauses,
     enteredLate: events.some((event) => event.event === 'Start' && event.enteredLate === true),
     inProgress,
+    firstActionAt: input.firstActionAt ?? null,
   };
 }

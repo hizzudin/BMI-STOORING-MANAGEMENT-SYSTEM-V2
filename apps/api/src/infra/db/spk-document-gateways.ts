@@ -45,9 +45,10 @@ export class DrizzleSpkDocumentGateway implements SpkDocumentGateway {
       .where(eq(spkDocuments.spkId, spkId))
       .limit(1);
     if (!row) return null;
+    const rawSnapshot = typeof row.snapshot === 'string' ? JSON.parse(row.snapshot) : row.snapshot;
     return {
       spkId: row.spkId,
-      snapshot: parseStoredDocument(row.snapshot, row.templateVersion),
+      snapshot: parseStoredDocument(rawSnapshot, row.templateVersion),
       templateVersion: row.templateVersion,
       checksum: row.checksum.trim(),
       frozenAt: row.frozenAt,

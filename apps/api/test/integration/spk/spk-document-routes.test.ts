@@ -152,7 +152,7 @@ describe('TASK-212 the document routes (REQ-SPKD-001, DEC-93, DEC-172 [S10])', (
       version: 1,
       notFinal: true,
       checksum: null,
-      templateVersion: 1,
+      templateVersion: 2,
       allowedActions: ['download'],
     });
     expect(body.document.html).toContain('NOT FINAL');
@@ -203,7 +203,7 @@ describe('TASK-212 the PDF routes (NFR-01, NFR-03, NFR-13, DEC-172 [B3], [S10])'
     expect(first.status).toBe(202);
     const one = (await first.json()) as { status: string; jobId: string };
     expect(one.status).toBe('queued');
-    expect(one.jobId).toBe(`spk-document-${spkId}-v1-t1`);
+    expect(one.jobId).toBe(`spk-document-${spkId}-v1-t2`);
 
     // NFR-01: the same key and body replay the first answer without a second enqueue.
     const second = await requestPdf('planner', spkId, { version: 1, checksum: null }, 'same-key');
@@ -283,7 +283,7 @@ describe('TASK-212 the PDF routes (NFR-01, NFR-03, NFR-13, DEC-172 [B3], [S10])'
     expect(queued.status).toBe(200);
     expect(await queued.json()).toEqual({ status: 'queued', jobId });
 
-    await storage.write(liveKey(spkId, 1), storagePdf, 'application/pdf');
+    await storage.write(liveKey(spkId, 1, 2), storagePdf, 'application/pdf');
     const ready = await call('planner', 'GET', `/spks/${spkId}/document/pdf/${jobId}`);
     const readyBody = (await ready.json()) as { status: string; url: string };
     expect(readyBody.status).toBe('ready');
@@ -292,7 +292,7 @@ describe('TASK-212 the PDF routes (NFR-01, NFR-03, NFR-13, DEC-172 [B3], [S10])'
     const foreign = await call(
       'planner',
       'GET',
-      `/spks/${spkId}/document/pdf/spk-document-999-v1-t1`,
+      `/spks/${spkId}/document/pdf/spk-document-999-v1-t2`,
     );
     expect(foreign.status).toBe(404);
   });

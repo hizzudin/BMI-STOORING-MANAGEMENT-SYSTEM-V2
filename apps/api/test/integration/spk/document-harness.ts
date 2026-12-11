@@ -1,8 +1,4 @@
-import {
-  parseStoredDocument,
-  type SpkDocument,
-  type SpkDocumentV2,
-} from '@bmi/shared';
+import { parseStoredDocument, type SpkDocument, type SpkDocumentV2 } from '@bmi/shared';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { documentChecksum } from '../../../src/core/spk/spk-document-checksum.js';

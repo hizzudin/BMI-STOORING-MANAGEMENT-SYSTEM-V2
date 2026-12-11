@@ -132,11 +132,7 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
         })
         .from(spkParts)
         .where(
-          and(
-            eq(spkParts.spkId, spkId),
-            isNotNull(spkParts.assignmentId),
-            gt(spkParts.qty, 0),
-          ),
+          and(eq(spkParts.spkId, spkId), isNotNull(spkParts.assignmentId), gt(spkParts.qty, 0)),
         )
         .orderBy(asc(spkParts.id)),
     ]);
@@ -207,7 +203,9 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
 
     const firstActionOf = (id: number): Date | null => {
       const times = [
-        ...(eventsByStep.get(id) ?? []).filter((event) => event.event !== 'Open').map((event) => event.at),
+        ...(eventsByStep.get(id) ?? [])
+          .filter((event) => event.event !== 'Open')
+          .map((event) => event.at),
         ...(filesByStep.get(id) ?? []).map((file) => file.at),
         ...(partTimesByStep.get(id) ?? []),
       ];

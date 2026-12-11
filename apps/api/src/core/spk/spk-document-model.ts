@@ -237,7 +237,8 @@ export async function buildSpkDocument(
   const placementStep = source.steps.findIndex((step) => step.module === 'Part_Replacement');
   if (source.placement.rows.length > 0 && placementStep >= 0) {
     const target = steps[placementStep];
-    if (target) target.placement = { rows: source.placement.rows, drawing: source.placement.drawing };
+    if (target)
+      target.placement = { rows: source.placement.rows, drawing: source.placement.drawing };
   }
   const { creationCap, completionCap } = approvalCap(source);
   const opened = steps

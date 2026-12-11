@@ -1,8 +1,4 @@
-import {
-  parseStoredDocument,
-  type SpkDocument,
-  type SpkDocumentV2,
-} from '@bmi/shared';
+import { parseStoredDocument, type SpkDocument, type SpkDocumentV2 } from '@bmi/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type {
   SpkDocumentGateway,

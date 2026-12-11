@@ -154,14 +154,7 @@ export class SpkDocumentPdfService {
       const templateVersion = stored?.templateVersion ?? payload.templateVersion;
       const model = stored
         ? stored.snapshot
-        : await buildSpkDocument(
-            source,
-            this.catalog,
-            gateways.tx,
-            this.clock.now(),
-            null,
-            null,
-          );
+        : await buildSpkDocument(source, this.catalog, gateways.tx, this.clock.now(), null, null);
       const final = source.spk.status === 'Completed';
       return {
         html: renderSpkDocument(model, templateVersion),

@@ -235,13 +235,18 @@ export const SpkDocumentSchemaV2 = SpkDocumentSchema.omit({
 export type SpkDocumentV2 = z.infer<typeof SpkDocumentSchemaV2>;
 
 /** DEC-174 [B1]: the stored `template_version` selects the schema, parser and renderer. */
-export function documentSchemaFor(version: number): typeof SpkDocumentSchema | typeof SpkDocumentSchemaV2 {
+export function documentSchemaFor(
+  version: number,
+): typeof SpkDocumentSchema | typeof SpkDocumentSchemaV2 {
   if (version === 1) return SpkDocumentSchema;
   if (version === 2) return SpkDocumentSchemaV2;
   throw new Error(`Unknown SPK document template version ${version}.`);
 }
 
-export function parseStoredDocument(snapshot: unknown, version: number): SpkDocument | SpkDocumentV2 {
+export function parseStoredDocument(
+  snapshot: unknown,
+  version: number,
+): SpkDocument | SpkDocumentV2 {
   if (version === 1) return SpkDocumentSchema.parse(snapshot);
   if (version === 2) return SpkDocumentSchemaV2.parse(snapshot);
   throw new Error(`Unknown SPK document template version ${version}.`);

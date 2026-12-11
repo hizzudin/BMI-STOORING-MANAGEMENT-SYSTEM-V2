@@ -46,7 +46,10 @@ const source = (change: Partial<DocumentSource> = {}): DocumentSource => ({
       name: 'Measured step',
       status: 'Verified',
       tracksWorkTime: true,
-      stepConfig: { options: { hidden: 'never printed' }, details: { what: 'Replace the front pads' } },
+      stepConfig: {
+        options: { hidden: 'never printed' },
+        details: { what: 'Replace the front pads' },
+      },
       creationSchema: [{ key: 'what', label: 'Work' }],
       partLines: [{ name: 'Brake pad', qty: '2' }],
       firstActionAt: null,

@@ -2,7 +2,6 @@ import { formatRupiah } from '../format/index.js';
 import {
   type DocumentCap,
   type DocumentPlacement,
-  type DocumentPlacementRow,
   type DocumentStep,
   type DocumentStepV2,
   type SpkDocument,
@@ -252,7 +251,9 @@ const stepBlockV2 = (step: DocumentStepV2): string => {
           .join(' · '),
       )
     : '';
-  const firstAction = step.tracksWorkTime ? '' : ` · <b>First action</b> ${dateTime(step.firstActionAt)}`;
+  const firstAction = step.tracksWorkTime
+    ? ''
+    : ` · <b>First action</b> ${dateTime(step.firstActionAt)}`;
   const t = step.times;
   const longest = ((): string => {
     if (t.longestPhase === null) return '';
@@ -301,8 +302,7 @@ const costTableV2 = (model: SpkDocumentV2): string => {
     COST_COLUMNS.some(([key]) => step.costs[key] !== null),
   );
   const totalOnly = COST_COLUMNS.filter(
-    ([key]) =>
-      model.costs[key] !== null && !model.steps.some((step) => step.costs[key] !== null),
+    ([key]) => model.costs[key] !== null && !model.steps.some((step) => step.costs[key] !== null),
   );
   const head = `<thead><tr><th>Step</th>${columns.map(([, label]) => `<th class="num">${label}</th>`).join('')}<th class="num">Amount</th></tr></thead>`;
   const rows = costSteps

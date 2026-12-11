@@ -1,6 +1,5 @@
 import type {
   DocumentCap,
-  DocumentPlacement,
   DocumentStep,
   DocumentStepV2,
   SpkDocument,
@@ -417,7 +416,9 @@ const NORMAL_RESULTS: Record<number, DocumentStep['rows']> = {
 const NORMAL_EXTRAS: Record<number, V2Extra> = {
   1: {
     ...EMPTY_EXTRA,
-    work: [{ label: 'Task', value: 'Issue the PM parts for the unit and update the stock balance.' }],
+    work: [
+      { label: 'Task', value: 'Issue the PM parts for the unit and update the stock balance.' },
+    ],
     parts: [
       { name: 'Oil filter', qty: '1' },
       { name: 'Engine oil 15W-40', qty: '18 L' },

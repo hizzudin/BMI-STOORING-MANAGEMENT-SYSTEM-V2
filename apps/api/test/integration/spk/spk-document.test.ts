@@ -1,4 +1,4 @@
-import type { PermissionCode } from '@bmi/shared';
+import type { PermissionCode, SpkDocumentV2 } from '@bmi/shared';
 import type { Actor } from '../../../src/core/iam/actions.js';
 import { SpkDocumentService } from '../../../src/core/spk/spk-document-service.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -149,7 +149,8 @@ describe('TASK-212 SPK document read (REQ-SPKD-002, REQ-SPKD-003, DEC-171)', () 
       total: '300000.00',
     });
     // DEC-173/DEC-174 [B3]: the actual part line prints in the step assignment, without a price.
-    expect(view.model.steps[0]?.parts).toEqual([{ name: 'Brake pad', qty: '2' }]);
+    const model = view.model as SpkDocumentV2;
+    expect(model.steps[0]?.parts).toEqual([{ name: 'Brake pad', qty: '2' }]);
     const stepAssignment = view.html
       .slice(
         view.html.indexOf('<h2 class="spk-section-h">STEP ASSIGNMENT</h2>'),

@@ -18,7 +18,8 @@ import {
 } from './documents.js';
 
 const v2 = (model = normalDocumentV2Fixture) => renderSpkDocument(model, 2);
-const costPart = (doc: string): string => doc.slice(doc.indexOf('<h2 class="spk-section-h">COST</h2>'));
+const costPart = (doc: string): string =>
+  doc.slice(doc.indexOf('<h2 class="spk-section-h">COST</h2>'));
 
 describe('TASK-216 the approved v2 SPK document (DEC-173, DEC-174)', () => {
   it('DEC-174 [B1] the versioned schema/parser/renderer select v1 and v2', () => {
@@ -200,10 +201,7 @@ describe('TASK-216 the approved v2 SPK document (DEC-173, DEC-174)', () => {
     expect(model.execution.totalWorkingSeconds).toBe(sum((step) => step.times.workingSeconds));
     expect(model.execution.totalPausedSeconds).toBe(sum((step) => step.times.pausedSeconds));
     expect(model.execution.totalWaitingSeconds).toBe(
-      sum(
-        (step) =>
-          step.times.waitingToStartSeconds + step.times.waitingVerificationSeconds,
-      ),
+      sum((step) => step.times.waitingToStartSeconds + step.times.waitingVerificationSeconds),
     );
   });
 });

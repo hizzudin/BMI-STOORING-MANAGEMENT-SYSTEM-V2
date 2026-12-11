@@ -714,7 +714,7 @@ CREATE TABLE spk_services (
 
 ```sql
 CREATE TABLE parts_catalog (                  -- SD, OL; parts only, never tyres
-  sku VARCHAR(40) NOT NULL UNIQUE,
+  sku VARCHAR(40) NOT NULL UNIQUE,            -- never reused: foreign keys refer to it, so deleted rows count (DEC-176, TX-18)
   part_name VARCHAR(150) NOT NULL,
   category VARCHAR(60),
   unit VARCHAR(10) NOT NULL DEFAULT 'pcs',    -- locked after the first movement
@@ -740,7 +740,7 @@ CREATE SEQUENCE gr_number_seq;                 -- running part of GR-yymmddNNNN 
 CREATE TABLE goods_receipts (                 -- SD; posted without approval (BR-12)
   gr_number VARCHAR(30) NOT NULL UNIQUE,      -- GR-yymmddNNNN (NFR-15, DEC-110)
   po_number VARCHAR(40),
-  supplier_name VARCHAR(150) NOT NULL,          -- replaced by vendor_id (REQ-INV-014) in the build
+  vendor_id BIGINT NOT NULL REFERENCES vendors(id),   -- the supplier (REQ-INV-014)
   source_spk_id BIGINT REFERENCES spks(id),   -- set for a receipt of parts bought for a cancelled SPK (REQ-SPK-008)
   invoice_number VARCHAR(60) NOT NULL,        -- invoice or delivery note
   received_date DATE NOT NULL,
@@ -780,13 +780,13 @@ CREATE TABLE goods_receipt_items (
 CREATE SEQUENCE grc_number_seq;                -- running part of GRC-yymmddNNNN (DEC-110)
 CREATE TABLE gr_corrections (                 -- fixes a posted receipt line; no approval
   correction_number VARCHAR(30) NOT NULL UNIQUE,   -- GRC-yymmddNNNN
-  goods_receipt_id BIGINT NOT NULL REFERENCES goods_receipts(id),
-  sku VARCHAR(40) NOT NULL REFERENCES parts_catalog(sku),
+  goods_receipt_item_id BIGINT NOT NULL REFERENCES goods_receipt_items(id),   -- the line it corrects, and so its receipt and SKU (DEC-176)
   qty_change INT NOT NULL DEFAULT 0,
-  new_unit_price NUMERIC(14,4),
-  reason TEXT NOT NULL,
+  new_unit_price NUMERIC(14,4) CHECK (new_unit_price >= 0),
+  reason TEXT NOT NULL CHECK (length(trim(reason)) > 0),
   posted_by BIGINT NOT NULL REFERENCES users(id),
-  posted_at TIMESTAMP NOT NULL DEFAULT now()
+  posted_at TIMESTAMP NOT NULL DEFAULT now(),
+  CHECK (qty_change <> 0 OR new_unit_price IS NOT NULL)
 );
 CREATE SEQUENCE gi_number_seq;                 -- running part of GI-yymmddNNNN (DEC-110)
 CREATE TABLE goods_issues (                   -- Warehouse source only
@@ -828,8 +828,11 @@ CREATE TABLE stock_adjustment_items (
   variance INT GENERATED ALWAYS AS (physical_qty - system_qty) STORED,
   reason_code reason_t,
   explanation TEXT,
+  unit_cost NUMERIC(14,4) CHECK (unit_cost >= 0),   -- Opening only, and required there (DEC-176); guard
+  rack_location VARCHAR(30),                  -- Opening only (REQ-INV-013)
   UNIQUE (stock_adjustment_id, sku),
-  CHECK (physical_qty = system_qty OR (reason_code IS NOT NULL AND length(trim(explanation)) > 0))
+  CHECK (unit_cost IS NOT NULL OR physical_qty = system_qty
+      OR (reason_code IS NOT NULL AND length(trim(coalesce(explanation, ''))) > 0))   -- a variance reason is for an Opname line
 );
 CREATE TABLE stock_cards (                    -- AO ledger
   sku VARCHAR(40) NOT NULL REFERENCES parts_catalog(sku),
@@ -840,9 +843,13 @@ CREATE TABLE stock_cards (                    -- AO ledger
   qty_in INT NOT NULL DEFAULT 0 CHECK (qty_in >= 0),
   qty_out INT NOT NULL DEFAULT 0 CHECK (qty_out >= 0),
   balance_after INT NOT NULL CHECK (balance_after >= 0),
+  unit_cost NUMERIC(14,4) NOT NULL CHECK (unit_cost >= 0),          -- cost of this movement (DEC-176)
+  average_after NUMERIC(14,4) NOT NULL CHECK (average_after >= 0),  -- average cost of the SKU after it (DEC-176)
   user_id BIGINT NOT NULL REFERENCES users(id),
-  tx_at TIMESTAMP NOT NULL DEFAULT now()
+  tx_at TIMESTAMP NOT NULL DEFAULT now(),
+  CHECK (qty_in = 0 OR qty_out = 0)           -- both are 0 only when a correction or opening balance changes the cost alone
 );
+-- At commit, stock_qty and average_cost of a part equal balance_after and average_after of its last stock_cards row, or 0 when it has none (BR-06).
 ```
 
 ## 9.9 Tyres, tyre documents and retread
@@ -1153,9 +1160,9 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
 | TX-01 | Creation order | Create enums, then tables in the order of 9.2 to 9.12, then 9.14 (customers before the foreign key vehicles.customer\_id). Add the circular foreign keys last: `vehicle_part_items` → `parts_catalog`, `spks`; `maintenance_alerts` → `tyres`, `spks`; `dvir_logs`, `breakdown_reports` → `spks`; `spk_attachments` → `spk_parts`, `spk_services`; `spk_parts` → `tyres`, `goods_issue_items`; `tyres.issued_spk_id`. |
 | TX-02 | Approve creation (T3) | Lock the SPK; check status Pending\_Approval, BR-03 and the step checks of REQ-REG-004; freeze the SPK's `spk_assignments` (module, order, `step_config`, roles); set step 1 Open, the rest Locked; write `spk_approvals` (`self_approved` when the System Admin approves its own SPK) and `audit_logs`; notify the executor of step 1. |
 | TX-03 | Stock step submit | Lock the part rows (`SELECT … FOR UPDATE`); check the SPK is Active or In\_Progress, the step is Open or In\_Progress and each SKU and tyre size is on the SPK list; check stock; insert `goods_issues` and `goods_issue_items`; decrease `parts_catalog.stock_qty`; insert `stock_cards` (GI); write `spk_parts` at the average cost; for each chosen tyre set Issued, `issued_spk_id`, write a `spk_parts` row at its purchase cost and a `tyre_events` row (Issued); set the step Submitted and open the next one; write `audit_logs`. Any failure rolls back everything. Take each line from its lots, oldest first or as chosen, and write `goods_issue_item_lots` (TX-25). |
-| TX-05 | Issue reversal | On submit write the reversing `goods_issues` row with reason and no stock change; on verification increase `stock_qty` at the original `unit_cost`, insert `stock_cards` (GIR), write the reversing `spk_parts` line, and set any Issued tyre back to In\_Stock (event Released). On verification return the quantity to the lots of the original issue (TX-25). |
-| TX-06 | Post a Goods Receipt | Set Posted; for each line increase `stock_qty`, recompute `average_cost = (old_qty × old_cost + qty × unit_price) / (old_qty + qty)`, insert `stock_cards` (GR). A GR correction does the same with its signed change and writes GRC. Create one `stock_lots` row per line (TX-25). |
-| TX-07 | Approve a stock opname | For each row set `stock_qty = physical_qty`, insert `stock_cards` (SA) for non-zero variance; set Approved, `approved_by`, `self_approved`; write `audit_logs`. Take a shortage from the oldest lots and put a surplus in a new lot (TX-25). |
+| TX-05 | Issue reversal | On submit write the reversing `goods_issues` row with reason and no stock change; on verification increase `stock_qty` at the original `unit_cost`, recompute `average_cost` as for a receipt at that cost (DEC-176), insert `stock_cards` (GIR), write the reversing `spk_parts` line, and set any Issued tyre back to In\_Stock (event Released). On verification return the quantity to the lots of the original issue (TX-25). |
+| TX-06 | Post a Goods Receipt | Set Posted; for each line increase `stock_qty`, recompute `average_cost = (old_qty × old_cost + qty × unit_price) / (old_qty + qty)`, insert `stock_cards` (GR). A GR correction does the same for its receipt line with its signed change at the price of that line and writes GRC; a new price changes the value of only min(line quantity, stock on hand) units; the average cost stays when the stock value would be below zero or the stock becomes zero (DEC-176). Create one `stock_lots` row per line (TX-25). |
+| TX-07 | Approve a stock opname | For each row set `stock_qty = physical_qty`, insert `stock_cards` (SA) for non-zero variance, the average cost unchanged; set Approved, `approved_by`, `self_approved`; write `audit_logs`. Saving an opening balance does the same without approval, sets `average_cost` to the entered unit cost and writes OB (REQ-INV-013, DEC-176). Take a shortage from the oldest lots and put a surplus in a new lot (TX-25). |
 | TX-08 | Confirm Receive tyres | New: one `tyres` row per tyre with `tyre_code` from `tyre_code_seq`, status In\_Stock, a `tyre_events` row (Received) and the invoice in `tyre_attachments`. Retread return: per tyre update `retread_order_items`, set In\_Stock (+1 `retread_count`, cost added, `last_retread_vendor`) or Scrapped, write `tyre_events`; set the dispatch Partial or Closed. Never writes `goods_receipts`, `parts_catalog` or `stock_cards`. |
 | TX-09 | Mount, demount, rotate | Mount only a tyre with status Issued and `issued_spk_id` = this SPK, not Active in `part_placements`, at a position of the vehicle's layout; mount sets Mounted and clears `issued_spk_id`. Demount sets the chosen status. Each writes `part_placements`, `part_placement_logs` and `tyre_events`. |
 | TX-10 | Approve a tyre count | For each Missing row write `tyre_events` (Missing, then Lost) and set status Lost; set Approved; write `audit_logs`. |
@@ -1166,7 +1173,7 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
 | TX-15 | Document first entry and renewal | First entry inserts `vehicle_documents` and `audit_logs` with no SPK and no `document_renewals` row. Correct entry writes `document_corrections`, refused once a `document_renewals` row exists. A verified Document step writes `document_renewals` (with `spk_id`), updates `vehicle_documents`, recalculates status and vehicle status, and adds the cost to `spks.document_cost`. A required type with no row counts as Missing and blocks trips. |
 | TX-16 | Daily job (NFR-12) | Document statuses and one Document SPK per Warning document; PM, part item and tyre alerts (one pending per subject); schedule Missed marks, the roll-forward of each Missed card to the next day with `spk_schedule.is_rolled_over` and a Moved row in `spk_schedule_log` (REQ-SCH-003), late alerts (REQ-SCH-007) and Today alerts; `spks.off_days` +1 once per WIB day for each SPK whose vehicle is OFF, guarded by `off_last_counted_date` (DEC-92); vehicle status recalculation. Each part is idempotent (NFR-12). Removes idempotency keys older than 30 days (TX-22). |
 | TX-17 | Shared map data | The Vehicles tab and the Part Replacement step both read `part_positions` of the vehicle's layout and the Active `part_placements`; there is no second copy of a layout. |
-| TX-18 | Soft delete | Unique indexes on soft-deleted tables ignore rows where `deleted_at` is set. |
+| TX-18 | Soft delete | Unique indexes on soft-deleted tables ignore rows where `deleted_at` is set. The one exception is a unique column that foreign keys refer to (`parts_catalog.sku`): its value is never reused (DEC-176). |
 | TX-19 | Bill a completed SPK | Inside TX-13: find the Draft invoice of the vehicle for the completion date or create it (customer from vehicles.customer\_id); insert an invoice\_wos row and one invoice\_lines row per part, tyre and service line of the SPK (parts and tyres at cost × (1 + invoice\_part\_markup\_pct), services at their price), never merged; recompute subtotal, tax and total. No customer: insert the invoice\_wos row with invoice\_id NULL (Not billable) and no lines until a customer is set. Write audit\_logs. |
 | TX-20 | Planner approval switch | Set app\_settings.planner\_approval\_until (or null to switch off), write audit\_logs with the reason, notify Supervisors and GMs. Every approval by a Planner checks the switch and BR-03 at decision time. |
 | TX-21 | Part Purchase step submit | Write spk\_purchases and its lines with the calculated total, create a tyres row (status Issued, issued\_spk\_id) for each Tyre line, attach the receipt photos, add the total to spks.parts\_cost; never touch parts\_catalog, goods\_issues or stock\_cards (DEC-60). |

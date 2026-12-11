@@ -647,10 +647,10 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
 **Goal:** Parts enter by Goods Receipt, leave by the Stock step, are bought outside by the Part Purchase step and are counted by stock opname, all through one stock ledger (PRD §10 R1 step 3).
 
 - [ ] **TASK-301** Inventory migrations and the stock ledger function
-  - _Scope_: §8.3: the stock card is the single ledger; one function computes quantity and moving average; corrections are reversing entries. DEC-124: adds the references of spk_parts.sku and spk_parts.goods_issue_item_id.
-  - _Rules_: BR-06, DEC-11, DEC-124
+  - _Scope_: §8.3: the stock card is the single ledger; one function computes quantity and moving average; corrections are reversing entries. DEC-124: adds the references of spk_parts.sku, spk_parts.goods_issue_item_id and spk_check_items.sku. DEC-176: the cost rules of a correction, the receipt line of a correction, the cost and rack of an opening balance line, the costs on a stock card row.
+  - _Rules_: BR-06, DEC-11, DEC-124, DEC-176
   - _Data_: `parts_catalog` (§9.8), `stock_cards` (§9.8), `goods_receipts` (§9.8), `goods_receipt_items` (§9.8), `gr_corrections` (§9.8), `goods_issues` (§9.8), `goods_issue_items` (§9.8), `stock_adjustments` (§9.8), `stock_adjustment_items` (§9.8), `spk_purchases` (§9.7), `spk_purchase_lines` (§9.7)
-  - _Read_: `docs/prd/data-model.md` §9.7, §9.8 (parts_catalog, stock_cards, goods_receipts, goods_receipt_items, gr_corrections, goods_issues, goods_issue_items, stock_adjustments, stock_adjustment_items, spk_purchases, spk_purchase_lines) and §9.13 for the TX named in _Rules_; `PRD.md` for BR-06, DEC-11, DEC-124 (§2 roles, §3 machines, §5 rules, §8 NFRs, §11 decisions)
+  - _Read_: `docs/prd/data-model.md` §9.7, §9.8 (parts_catalog, stock_cards, goods_receipts, goods_receipt_items, gr_corrections, goods_issues, goods_issue_items, stock_adjustments, stock_adjustment_items, spk_purchases, spk_purchase_lines) and §9.13 for the TX named in _Rules_; `PRD.md` for BR-06, DEC-11, DEC-124, DEC-176 (§2 roles, §3 machines, §5 rules, §8 NFRs, §11 decisions)
   - _Depends_: TASK-201
   - _Skill_: postgres-pro, database-optimizer, ecc:postgres-patterns, ecc:database-migrations, ecc:hexagonal-architecture, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `unit @bmi/api "stock ledger"`; `int "BR-06"`
@@ -883,7 +883,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
 **Goal:** Every tyre is traced from receipt to scrap and shown on the chassis map; part items carry their baseline, life used and early-failure alerts (PRD §10 R1 step 5).
 
 - [ ] **TASK-501** Tyre, placement, part item and early failure migrations
-  - _Scope_: §9.5, §9.9, §9.10 (tyre_min_levels stays with REQ-TYR-015, P1). DEC-122: also tests AC-VEH-003 (a mounted tyre refuses a class change). DEC-124: adds the references of spks.alert_id and spk_parts.tyre_id.
+  - _Scope_: §9.5, §9.9, §9.10 (tyre_min_levels stays with REQ-TYR-015, P1). DEC-122: also tests AC-VEH-003 (a mounted tyre refuses a class change). DEC-124: adds the references of spks.alert_id and spk_parts.tyre_id. DEC-176: adds the references of parts_catalog.part_item_type_id, spk_check_items.part_item_type_id and spk_purchase_lines.tyre_id.
   - _Acceptance_: AC-VEH-003 (here because it needs mounted tyres (DEC-122))
   - _Rules_: DEC-124
   - _Data_: `tyre_statuses` (§9.9), `tyres` (§9.9), `tyre_events` (§9.9), `tyre_attachments` (§9.9), `tyre_receipts` (§9.9), `retread_orders` (§9.9), `retread_order_items` (§9.9), `retread_attachments` (§9.9), `tyre_counts` (§9.9), `tyre_count_items` (§9.9), `tyre_inspections` (§9.9), `part_placements` (§9.10), `part_placement_logs` (§9.10), `placement_map_snapshots` (§9.10), `part_item_types` (§9.5), `part_item_type_classes` (§9.5), `vehicle_part_items` (§9.5), `early_failure_events` (§9.5), `maintenance_alerts` (§9.5)

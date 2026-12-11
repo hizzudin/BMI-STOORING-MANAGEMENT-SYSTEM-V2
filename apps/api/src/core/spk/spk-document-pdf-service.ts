@@ -151,14 +151,16 @@ export class SpkDocumentPdfService {
         source.spk.status === 'Completed' ? await gateways.documents.read(payload.spkId) : null;
       if (source.spk.status === 'Completed' && !stored) throw new SpkDocumentNotFrozenError();
       if (stored && stored.checksum !== payload.checksum) throw new ConcurrentUpdateError();
-      const templateVersion = stored?.templateVersion ?? payload.templateVersion;
+      // I8/DEC-175: a stored snapshot renders its own version; a live (not-final) document always
+      // uses the current template version, so a queued version 1 job never renders the v2 model.
+      const templateVersion = stored?.templateVersion ?? SPK_DOCUMENT_TEMPLATE_VERSION;
       const model = stored
         ? stored.snapshot
         : await buildSpkDocument(source, this.catalog, gateways.tx, this.clock.now(), null, null);
       const final = source.spk.status === 'Completed';
       return {
         html: renderSpkDocument(model, templateVersion),
-        key: stored?.pdf?.key ?? pdfStorageKey(payload, this.keyEnv, final),
+        key: stored?.pdf?.key ?? pdfStorageKey({ ...payload, templateVersion }, this.keyEnv, final),
         stored,
       };
     });

@@ -295,13 +295,18 @@ export async function buildSpkDocument(
       creationWaitSeconds: source.creationApproval
         ? secondsBetween(source.spk.createdAt, source.creationApproval.at)
         : null,
+      // DEC-175: a request that is not yet approved keeps its elapsed wait, never a fabricated 0.
       completionWaitSeconds:
         source.completionApproval && source.completionRequestedAt
           ? secondsBetween(source.completionRequestedAt, source.completionApproval.at)
-          : null,
+          : source.completionRequestedAt
+            ? secondsBetween(source.completionRequestedAt, now)
+            : null,
     },
     creationCap,
     completionCap,
+    /** DEC-175: requested-but-not-approved prints its pending state and elapsed wait. */
+    completionRequestedAt: iso(source.completionRequestedAt),
     checksum,
     templateVersion: 2,
   };

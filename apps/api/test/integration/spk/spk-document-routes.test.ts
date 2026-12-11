@@ -173,6 +173,31 @@ describe('TASK-212 the document routes (REQ-SPKD-001, DEC-93, DEC-172 [S10])', (
     expect(body.document.html).not.toContain('NOT FINAL — FINAL ONLY AFTER');
   });
 
+  it('DEC-174 [B1] a Completed SPK whose stored snapshot is version 2 reads the v2 layout', async () => {
+    const { spkId } = await insertSpkWithSteps(
+      vehicleId,
+      plannerId,
+      ['Doc_Route_Module'],
+      'Completed',
+    );
+    const checksum = await insertStoredDocument(
+      spkId,
+      await documentFixture('v2-normal'),
+      clock.now(),
+      2,
+    );
+    const response = await getDocument('planner', spkId);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      document: { templateVersion: number; checksum: string; html: string };
+    };
+    expect(body.document.templateVersion).toBe(2);
+    expect(body.document.checksum).toBe(checksum);
+    expect(body.document.html).toContain('STEP ASSIGNMENT');
+    expect(body.document.html).toContain('Template v2');
+    expect(body.document.html).not.toContain('EXECUTION TIME');
+  });
+
   it('REQ-SPKD-001 the routes refuse without spk.view and answer 404 for an unknown SPK', async () => {
     await engine.account('access', 'Access_Manager');
     const refused = await getDocument('access', await activeSpk());

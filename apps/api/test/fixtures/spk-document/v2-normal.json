@@ -222,7 +222,13 @@
       "verifiedAt": "2026-10-30T10:05:00+07:00",
       "attemptNo": 1,
       "returnCount": 0,
-      "pauses": [],
+      "pauses": [
+        {
+          "at": "2026-10-30T09:30:00+07:00",
+          "reason": "Waiting_Vehicle",
+          "note": "waiting for the vehicle"
+        }
+      ],
       "rows": [
         {
           "label": "Result",
@@ -294,7 +300,13 @@
       "verifiedAt": "2026-10-31T08:21:05+07:00",
       "attemptNo": 1,
       "returnCount": 0,
-      "pauses": [],
+      "pauses": [
+        {
+          "at": "2026-10-30T12:00:00+07:00",
+          "reason": "Break_Shift_End",
+          "note": null
+        }
+      ],
       "rows": [
         {
           "label": "Result",
@@ -447,5 +459,6 @@
       }
     }
   ],
+  "completionRequestedAt": null,
   "templateVersion": 2
 }

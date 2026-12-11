@@ -209,16 +209,16 @@ export type DocumentPartLine = z.infer<typeof DocumentPartLineSchema>;
  */
 export const DocumentStepSchemaV2 = DocumentStepSchema.extend({
   /** The module's creation-schema labels with only the step's `step_config.details` values. */
-  work: z.array(CompletionRowSchema).max(20),
+  work: z.array(CompletionRowSchema),
   /** The actual part lines of the step (name and quantity, never a price). */
-  parts: z.array(DocumentPartLineSchema).max(50),
+  parts: z.array(DocumentPartLineSchema),
   /** The pause/return/verify notes of the step, only when present. */
-  notes: z.array(z.string().trim().min(1).max(500)).max(20),
+  notes: z.array(z.string().trim().min(1).max(500)),
   /** The first save/action of a module without work time; null never becomes a fabricated start. */
   firstActionAt: z.string().nullable(),
   /** The stooring area of a Mobilisasi step (TASK-405); null prints "—". */
   stooringArea: z.string().nullable(),
-  /** The placement snapshot rows + drawing, only on the Part Replacement step. */
+  /** The placement snapshot rows + drawing, only on the step that carries one. */
   placement: DocumentPlacementSchema.nullable(),
 });
 export type DocumentStepV2 = z.infer<typeof DocumentStepSchemaV2>;
@@ -230,6 +230,8 @@ export const SpkDocumentSchemaV2 = SpkDocumentSchema.omit({
   templateVersion: true,
 }).extend({
   steps: z.array(DocumentStepSchemaV2).min(1),
+  /** DEC-175: the last Completion/Request_Completion time; the pending cap and wait read it. */
+  completionRequestedAt: z.string().nullable(),
   templateVersion: z.literal(2),
 });
 export type SpkDocumentV2 = z.infer<typeof SpkDocumentSchemaV2>;

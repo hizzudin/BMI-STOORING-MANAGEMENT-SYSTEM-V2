@@ -463,13 +463,26 @@ const NORMAL_EXTRAS: Record<number, V2Extra> = {
   },
 };
 
+const NORMAL_PAUSES: Record<number, DocumentStepV2['pauses']> = {
+  3: [
+    {
+      at: '2026-10-30T09:30:00+07:00',
+      reason: 'Waiting_Vehicle',
+      note: 'waiting for the vehicle',
+    },
+  ],
+  4: [{ at: '2026-10-30T12:00:00+07:00', reason: 'Break_Shift_End', note: null }],
+};
+
 const normalV2Steps: DocumentStepV2[] = normalDocumentFixture.steps.map((step) => {
   const base = { ...step, rows: NORMAL_RESULTS[step.sequenceNo] ?? step.rows };
   const extra = NORMAL_EXTRAS[step.sequenceNo] ?? EMPTY_EXTRA;
-  if (step.sequenceNo !== 5) return { ...base, ...extra } as DocumentStepV2;
+  const pauses = NORMAL_PAUSES[step.sequenceNo] ?? base.pauses;
+  if (step.sequenceNo !== 5) return { ...base, ...extra, pauses } as DocumentStepV2;
   return {
     ...base,
     ...extra,
+    pauses,
     tracksWorkTime: false,
     startedAt: null,
     openedAt: '2026-10-31T08:21:05+07:00',
@@ -505,6 +518,8 @@ export const normalDocumentV2Fixture: SpkDocumentV2 = {
     creationWaitSeconds: 1620,
     completionWaitSeconds: 5400,
   },
+  // DEC-175: this fixture is already completed, so its completion request is approved.
+  completionRequestedAt: null,
   templateVersion: 2,
 };
 

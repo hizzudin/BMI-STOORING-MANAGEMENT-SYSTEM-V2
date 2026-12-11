@@ -93,18 +93,81 @@ describe('TASK-216 the approved v2 SPK document (DEC-173, DEC-174)', () => {
     expect(cost).toContain('Rp 50.000');
   });
 
-  it('DEC-173 the placement prints only inside the Part Replacement step, with its drawing alternative', () => {
+  it('DEC-174 [S2] the placement prints only inside the Part Replacement step, with its drawing alternative', () => {
     const doc = v2();
     expect(doc).toContain('Placement');
     expect(doc).toContain('P6');
     expect(doc).toContain('T-1042 (Worn Out)');
     expect(doc).toContain('T-1099');
-    expect(doc).toContain('role="img" aria-label="Placement drawing"');
+    expect(doc).toContain(
+      'role="img" aria-label="Placement drawing: the changed positions on the vehicle"',
+    );
     expect((doc.match(/class="spk-placement"/g) ?? []).length).toBe(1);
     const steps = normalDocumentV2Fixture.steps.map((step, index) =>
       index === 4 ? { ...step, placement: null } : step,
     );
     expect(v2({ ...normalDocumentV2Fixture, steps })).not.toContain('class="spk-placement"');
+  });
+
+  it('DEC-173 [I1] the v2 step assignment prints the pauses with their time, reason and note', () => {
+    const doc = v2();
+    expect(doc).toContain(
+      'Paused 2026-10-30 09:30:00 WIB: Waiting for the vehicle — waiting for the vehicle',
+    );
+    expect(doc).toContain('Paused 2026-10-30 12:00:00 WIB: Break or shift ended');
+  });
+
+  it('DEC-173 [I2] an entered start prints (entered) after Started', () => {
+    const doc = v2();
+    expect(doc).toContain('<b>Started</b> 2026-10-30 08:37:29 WIB (entered)');
+    expect(doc).toContain('<b>Opened</b> 2026-10-30 08:30:00 WIB');
+  });
+
+  it('DEC-174 [S1][I4] the stooring area is — until TASK-405 carries the rate', () => {
+    const steps = normalDocumentV2Fixture.steps.map((step, index) =>
+      index === 2 ? { ...step, stooringArea: null } : step,
+    );
+    const cost = costPart(v2({ ...normalDocumentV2Fixture, steps }));
+    expect(cost).toContain('3 Transport · —');
+    expect(cost).toContain('Rp 250.000');
+  });
+
+  it('DEC-175 [I5] a completion request that is not approved prints its pending state and wait', () => {
+    const doc = v2({
+      ...normalDocumentV2Fixture,
+      completionCap: null,
+      completionRequestedAt: '2026-10-31T08:30:00+07:00',
+      execution: { ...normalDocumentV2Fixture.execution, completionWaitSeconds: 600 },
+    });
+    expect(doc).toContain('Completion requested · waiting for approval');
+    expect(doc).toContain('Waiting for approval 0:10:00');
+    expect(doc).not.toContain('— (not requested yet)');
+  });
+
+  it('DEC-175 [I8] a document with more than 50 parts and 20 notes still parses and renders', () => {
+    const first = normalDocumentV2Fixture.steps[0];
+    if (!first) throw new Error('the fixture needs a step');
+    const many = {
+      ...normalDocumentV2Fixture,
+      steps: [
+        {
+          ...first,
+          work: Array.from({ length: 25 }, (_, index) => ({
+            label: `Field ${index}`,
+            value: `Value ${index}`,
+          })),
+          parts: Array.from({ length: 60 }, (_, index) => ({
+            name: `Spare part ${index}`,
+            qty: '1',
+          })),
+          notes: Array.from({ length: 25 }, (_, index) => `Note ${index}`),
+        },
+      ],
+    };
+    expect(() => SpkDocumentSchemaV2.parse(many)).not.toThrow();
+    const doc = v2(many);
+    expect(doc).toContain('Spare part 59 × 1');
+    expect(doc).toContain('Note 24');
   });
 
   it('DEC-173 the approval block puts creation and completion side by side with no guide heading', () => {
@@ -159,6 +222,11 @@ describe('TASK-216 the approved v2 SPK document (DEC-173, DEC-174)', () => {
     expect((doc.match(/<h3 class="spk-step-h">/g) ?? []).length).toBe(5);
     expect(doc).toContain('Template v2');
     expect(doc).not.toContain('Template v1');
+    // N2/M1: the page logo is named; the cap logo stays decorative.
+    expect(doc).toContain('class="spk-logo" src="data:image/png;base64,');
+    expect(doc).toContain('alt="BMI logo"');
+    expect(doc).toContain('class="spk-cap-logo"');
+    expect(doc).toContain('alt="" aria-hidden="true"');
   });
 
   it('DEC-174 [N3] an empty cap shows — in its bar with the exact text and its signature area', () => {

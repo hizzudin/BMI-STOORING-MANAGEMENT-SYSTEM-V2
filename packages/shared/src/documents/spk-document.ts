@@ -218,7 +218,7 @@ const field = (label: string, value: string): string =>
 
 const placementBlockV2 = (placement: DocumentPlacement): string => {
   const drawing = placement.drawing
-    ? `<svg class="spk-placement-map" viewBox="0 0 150 170" role="img" aria-label="Placement drawing"><rect x="1" y="1" width="148" height="168" fill="none" stroke="#111" stroke-width="1"/><rect x="34" y="12" width="82" height="146" fill="none" stroke="#111" stroke-width="1.3"/><line x1="42" y1="20" x2="108" y2="20" stroke="#111" stroke-width="4"/><line x1="42" y1="150" x2="108" y2="150" stroke="#111" stroke-width="4"/><g stroke="#111" stroke-width="1.2" fill="#fff"><rect x="30" y="35" width="12" height="24"/><rect x="108" y="35" width="12" height="24"/><rect x="30" y="82" width="12" height="24"/><rect x="108" y="82" width="12" height="24"/><rect x="30" y="119" width="12" height="24"/><rect x="108" y="119" width="12" height="24"/></g></svg>`
+    ? `<svg class="spk-placement-map" viewBox="0 0 150 170" role="img" aria-label="Placement drawing: the changed positions on the vehicle"><rect x="1" y="1" width="148" height="168" fill="none" stroke="#111" stroke-width="1"/><rect x="34" y="12" width="82" height="146" fill="none" stroke="#111" stroke-width="1.3"/><line x1="42" y1="20" x2="108" y2="20" stroke="#111" stroke-width="4"/><line x1="42" y1="150" x2="108" y2="150" stroke="#111" stroke-width="4"/><g stroke="#111" stroke-width="1.2" fill="#fff"><rect x="30" y="35" width="12" height="24"/><rect x="108" y="35" width="12" height="24"/><rect x="30" y="82" width="12" height="24"/><rect x="108" y="82" width="12" height="24"/><rect x="30" y="119" width="12" height="24"/><rect x="108" y="119" width="12" height="24"/></g></svg>`
     : '';
   const rows = placement.rows
     .map(
@@ -226,7 +226,7 @@ const placementBlockV2 = (placement: DocumentPlacement): string => {
         `<tr><td>${e(row.position)}</td><td>${e(row.old)}</td><td>${e(row.new)}</td><td>${e(row.action)}</td><td>${e(row.by)}</td><td>${dateTime(row.at)}</td></tr>`,
     )
     .join('');
-  return `<div class="spk-placement${placement.drawing ? '' : ' no-drawing'}">${drawing}<table class="spk-table"><thead><tr><th>Position</th><th>Old</th><th>New</th><th>Action</th><th>By</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="spk-placement${placement.drawing ? '' : ' no-drawing'}"><div class="spk-placement-h"><b>Placement</b> — changed positions</div>${drawing}<table class="spk-table"><thead><tr><th>Position</th><th>Old</th><th>New</th><th>Action</th><th>By</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 };
 
 const stepBlockV2 = (step: DocumentStepV2): string => {
@@ -240,6 +240,13 @@ const stepBlockV2 = (step: DocumentStepV2): string => {
     ? field('Results', step.rows.map((row) => `${row.label}: ${row.value}`).join(' · '))
     : '';
   const notes = step.notes.length ? field('Notes', step.notes.join(' · ')) : '';
+  // I1/DEC-173: the step's pauses print with their time, reason label and note.
+  const pauses = step.pauses
+    .map(
+      (pause) =>
+        `<div class="spk-pause">Paused ${dateTime(pause.at)}: ${e(pauseLabel(pause.reason))}${pause.note ? ` — ${e(pause.note)}` : ''}</div>`,
+    )
+    .join('');
   const files = step.files.length
     ? field(
         'Attachments',
@@ -254,6 +261,8 @@ const stepBlockV2 = (step: DocumentStepV2): string => {
   const firstAction = step.tracksWorkTime
     ? ''
     : ` · <b>First action</b> ${dateTime(step.firstActionAt)}`;
+  // I2/DEC-173: an entered start prints "(entered)" after Started, as the v1 execution table did.
+  const entered = step.enteredLate ? ' (entered)' : '';
   const t = step.times;
   const longest = ((): string => {
     if (t.longestPhase === null) return '';
@@ -276,11 +285,11 @@ const stepBlockV2 = (step: DocumentStepV2): string => {
   return `<div class="spk-step-row">
   <div class="spk-main">
     <h3 class="spk-step-h"><span class="spk-n">${step.sequenceNo}</span><b>${e(step.name)}</b><span class="spk-status">${e(human(step.status))}</span></h3>
-    ${work}${parts}${results}${notes}${files}
+    ${work}${parts}${results}${notes}${files}${pauses}
     ${placement}
     <div class="spk-times">
-      <div class="spk-time-line"><b>Opened</b> ${dateTime(step.openedAt)} · <b>Started</b> ${dateTime(step.startedAt)}${firstAction} · <b>Submitted</b> ${dateTime(step.submittedAt)} · <b>Verified</b> ${dateTime(step.verifiedAt)}</div>
-      <div class="spk-time-line"><b>Working</b> ${clock(t.workingSeconds)} · <b>Paused</b> ${clock(t.pausedSeconds)} · <b>Waiting to start</b> ${clock(t.waitingToStartSeconds)} · <b>Waiting for verification</b> ${clock(t.waitingVerificationSeconds)} · <b>Lead</b> ${lead(t.leadSeconds)} · <b>Returns</b> ${t.returns}${longest}</div>
+      <div class="spk-time-line"><b>Opened</b> ${dateTime(step.openedAt)} · <b>Started</b> ${dateTime(step.startedAt)}${entered}${firstAction} · <b>Submitted</b> ${dateTime(step.submittedAt)} · <b>Verified</b> ${dateTime(step.verifiedAt)}</div>
+      <div class="spk-time-line">${step.tracksWorkTime ? `<b>Working</b> ${clock(t.workingSeconds)} · <b>Paused</b> ${clock(t.pausedSeconds)}` : '<b>Working</b> — · <b>Paused</b> —'} · <b>Waiting to start</b> ${clock(t.waitingToStartSeconds)} · <b>Waiting for verification</b> ${step.tracksWorkTime ? clock(t.waitingVerificationSeconds) : '—'} · <b>Lead</b> ${step.tracksWorkTime ? lead(t.leadSeconds) : '—'} · <b>Returns</b> ${t.returns}${step.tracksWorkTime ? longest : ''}</div>
     </div>
   </div>
   <div class="spk-caps">${cap(step.executor, '— (not submitted yet)')}${cap(step.verifier, '— (not verified yet)')}</div>
@@ -307,7 +316,12 @@ const costTableV2 = (model: SpkDocumentV2): string => {
   const head = `<thead><tr><th>Step</th>${columns.map(([, label]) => `<th class="num">${label}</th>`).join('')}<th class="num">Amount</th></tr></thead>`;
   const rows = costSteps
     .map((step) => {
-      const area = step.stooringArea ? ` · ${e(step.stooringArea)}` : '';
+      // I4/DEC-174 [S1]: the area is `—` beside the fee until TASK-405 carries `stooring_rates`.
+      const area = step.stooringArea
+        ? ` · ${e(step.stooringArea)}`
+        : step.costs.stooring !== null
+          ? ' · —'
+          : '';
       return `<tr><td>${step.sequenceNo} ${e(step.name)}${area}</td>${columns
         .map(([key]) => `<td class="num">${money(step.costs[key])}</td>`)
         .join('')}<td class="num">${money(step.costs.total)}</td></tr>`;
@@ -330,7 +344,26 @@ const costTableV2 = (model: SpkDocumentV2): string => {
 /** The version 2 document (DEC-173/DEC-174): the step assignment, the filtered cost and the bottom approval. */
 function renderV2(model: SpkDocumentV2, templateVersion: number = 2): string {
   const h = model.head;
-  const approvalWaits = `Approval wait creation ${model.execution.creationWaitSeconds === null ? '—' : clock(model.execution.creationWaitSeconds)} · completion ${model.execution.completionWaitSeconds === null ? '—' : clock(model.execution.completionWaitSeconds)}`;
+  // I5/DEC-175: a completion request that is not yet approved keeps its pending state and wait.
+  const pendingCompletion =
+    model.completionCap === null && model.completionRequestedAt !== null
+      ? `<div class="spk-cap spk-cap-empty"><div class="spk-cap-h"><img class="spk-cap-logo" src="${SPK_BMI_LOGO_DATA_URI}" alt="" aria-hidden="true"><b>—</b></div><div class="spk-cap-sub">Completion requested · waiting for approval</div><div class="spk-cap-sig" role="img" aria-label="Signature area"></div></div>`
+      : '';
+  const completionWait =
+    model.completionCap !== null
+      ? model.execution.completionWaitSeconds === null
+        ? '—'
+        : clock(model.execution.completionWaitSeconds)
+      : model.completionRequestedAt !== null
+        ? `Waiting for approval${
+            model.execution.completionWaitSeconds === null
+              ? ''
+              : ` ${clock(model.execution.completionWaitSeconds)}`
+          }`
+        : '—';
+  const creationWait =
+    model.execution.creationWaitSeconds === null ? '—' : clock(model.execution.creationWaitSeconds);
+  const approvalWaits = `Approval wait creation ${creationWait} · completion ${completionWait}`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -342,7 +375,7 @@ function renderV2(model: SpkDocumentV2, templateVersion: number = 2): string {
 <body>
 <div class="spk-doc" data-template-version="${templateVersion}">
 <header class="spk-head">
-  <img class="spk-logo" src="${SPK_BMI_LOGO_DATA_URI}" alt="" aria-hidden="true">
+  <img class="spk-logo" src="${SPK_BMI_LOGO_DATA_URI}" alt="BMI logo">
   <div class="spk-ht"><div class="spk-kicker">BMI STOORING SYSTEM</div><b>SURAT PERINTAH KERJA</b><div class="spk-no">${e(h.number)}</div></div>
   <div class="spk-hm"><b>${h.notFinal ? 'NOT FINAL' : 'COMPLETED'}</b><small>${e(human(h.status))}</small></div>
 </header>
@@ -362,7 +395,13 @@ ${h.notFinal ? '<div class="spk-notfinal">NOT FINAL</div>' : `<div class="spk-fi
 ${costTableV2(model)}
 <section class="spk-approval-block">
   <h2 class="spk-section-h">APPROVAL</h2>
-  <div class="spk-approval">${cap(model.creationCap, '— (not approved yet)')}${cap(model.completionCap, '— (not requested yet)')}</div>
+  <div class="spk-approval">${cap(model.creationCap, '— (not approved yet)')}${
+    model.completionCap
+      ? cap(model.completionCap, '— (not requested yet)')
+      : model.completionRequestedAt !== null
+        ? pendingCompletion
+        : cap(null, '— (not requested yet)')
+  }</div>
   <div class="spk-approval-wait">${approvalWaits}</div>
 </section>
 <footer class="spk-foot"><span>${e(h.number)} · ${h.notFinal ? 'Not final' : 'Final'}</span><span>Checksum ${shortChecksum(model.checksum)} · Template v${templateVersion}</span></footer>
@@ -492,6 +531,7 @@ export const SPK_DOCUMENT_CSS_V2 = `${SPK_DOCUMENT_CSS}
 .spk-doc[data-template-version="2"] .spk-time-line { font-size: 6.4px; color: #111; line-height: 1.3; }
 .spk-doc[data-template-version="2"] .spk-placement { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 6px; align-items: center; border-top: 1px dotted #999; margin-top: 2px; padding-top: 2px; }
 .spk-doc[data-template-version="2"] .spk-placement.no-drawing { grid-template-columns: minmax(0, 1fr); }
+.spk-doc[data-template-version="2"] .spk-placement-h { grid-column: 1 / -1; font-size: 6.4px; font-weight: 700; }
 .spk-doc[data-template-version="2"] .spk-placement-map { width: 100%; height: auto; display: block; }
 .spk-doc[data-template-version="2"] .spk-totals { font-size: 6.8px; margin-top: 3px; padding-top: 1px; }
 .spk-doc[data-template-version="2"] .spk-cost { table-layout: fixed; }
@@ -502,7 +542,6 @@ export const SPK_DOCUMENT_CSS_V2 = `${SPK_DOCUMENT_CSS}
 .spk-doc[data-template-version="2"] .spk-approval .spk-cap { min-height: 126px; }
 .spk-doc[data-template-version="2"] .spk-approval .spk-cap-sig { min-height: 38px; }
 .spk-doc[data-template-version="2"] .spk-approval-wait { font-size: 6.8px; margin-top: 2px; }
-.spk-doc[data-template-version="2"] .spk-approval-block { margin-top: auto; }
 .spk-doc[data-template-version="2"] .spk-foot { margin-top: 3px; }
 @media print {
   .spk-doc[data-template-version="2"] .spk-step-row,

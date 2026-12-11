@@ -157,6 +157,25 @@ describe('TASK-212 SPK document model (REQ-SPKD-002, REQ-SPKD-003, DEC-171, DEC-
     expect(withPlacement.steps[1]?.placement).toEqual({ rows, drawing: true });
   });
 
+  it('DEC-175 [I5] a requested completion prints its pending cap and its elapsed wait', async () => {
+    const requestedAt = new Date('2026-12-09T02:00:00Z');
+    const model = await buildSpkDocument(
+      source({
+        spk: { ...source().spk, status: 'Pending_Approval' },
+        completionRequestedAt: requestedAt,
+      }),
+      catalog,
+      tx,
+      now,
+    );
+    expect(model.completionRequestedAt).toBe(requestedAt.toISOString());
+    expect(model.execution.completionWaitSeconds).toBe(2 * 60 * 60);
+    const html = (await import('@bmi/shared')).renderSpkDocument(model);
+    expect(html).toContain('Completion requested · waiting for approval');
+    expect(html).toContain('Waiting for approval 2:00:00');
+    expect(html).not.toContain('— (not requested yet)');
+  });
+
   it('REQ-SPKD-003 a not-yet-approved document prints no creation or completion cap', async () => {
     const model = await buildSpkDocument(source(), catalog, tx, now);
     expect(model.creationCap).toBeNull();

@@ -51,6 +51,14 @@ Integration and E2E ran with `TZ=UTC` and a UTC database session, because of the
 
 The owner asked for QA evidence before the pull request. The task has no screen, so 11 warehouse scenarios ran on the built code and PostgreSQL (throwaway database `test_w1`, sample data) on 2026-12-12: **11 of 11 as expected**. They cover the moving average, rounding, a price correction, an issue above stock, a reversal, the opening balance, a stock opname, a refused line in a document, two issues of the last units at once, a direct stock change and a change of a stock card. Report with the stock cards: `.data/task301-qa/hasil-qa.html` (not in the repository), sent to the owner.
 
+**Web screenshots.** The owner then asked for screenshots taken from the web. There is no stock screen yet, so the check used the screen that already prints the part lines this task links to the catalog: the SPK document. On the production build of the branch and the rebuilt `bmi_e2e`, at 1440 x 900, signed in as the Planner (1 run passed, no page error and no 5xx answer):
+
+- Before any issue the SPK shows no spare part and a total of Rp 0.
+- After two receipts (10 at Rp 80.000, 10 at Rp 100.000) and an issue of 4 through the ledger, it shows "Filter oli QA × 4" and Rp 360.000, 4 at the average of Rp 90.000.
+- After the second receipt is corrected to Rp 120.000, the average cost in stock becomes Rp 102.500 and the SPK keeps Rp 360.000 (DEC-176, BR-07).
+
+A script did the receipts, the issue, the part line and the cost total of the SPK, because their screens and the Stock step are TASK-303 and TASK-306. Files: `.data/task301-qa/web/` (not in the repository). The temporary Playwright spec was deleted.
+
 ## Independent review (ADR-0002)
 
 One read-only agent reviewed 670ec01..b7742ad on 2026-12-12. It ran on Opus 5.5: the first start on Fable 5.2 stopped before any work because its usage credits were finished. It ran no tests. Result: **ready to merge with fixes; 0 critical, 0 important, 8 minor**.

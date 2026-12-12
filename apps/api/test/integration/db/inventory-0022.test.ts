@@ -1,16 +1,8 @@
-import { cp, mkdtemp, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { runMigrations } from '../../../src/infra/db/migrate.js';
-import {
-  adminUrl,
-  testPool,
-  urlForDatabase,
-  withConnection,
-  workerDatabaseName,
-} from '../harness/database.js';
+import { testPool } from '../harness/database.js';
 import { insertPart } from '../harness/parts.js';
 import { insertAccount } from '../iam/auth-harness.js';
 
@@ -234,7 +226,7 @@ describe('BR-06 migration 0022 inventory', () => {
 });
 
 describe('BR-06 migration 0022 on a database that holds rows', () => {
-  async function insertPartLine(client: pg.Client, sku: string): Promise<void> {
+  async function insertPartLine(client: pg.PoolClient, sku: string): Promise<void> {
     const one = async (sql: string, params: unknown[] = []) =>
       Number((await client.query(`${sql} RETURNING id`, params)).rows[0]?.id);
     const user = await one(
@@ -262,34 +254,37 @@ describe('BR-06 migration 0022 on a database that holds rows', () => {
     ]);
   }
 
-  it('BR-06 DEC-124 fails whole on a part line with an unknown SKU, and runs once it is resolved', async () => {
-    const before = await mkdtemp(join(tmpdir(), 'bmi-inventory-'));
-    const database = `${workerDatabaseName()}_inventory`;
-    try {
-      for (const name of await readdir(MIGRATIONS_DIR)) {
-        if (name < '0022') await cp(join(MIGRATIONS_DIR, name), join(before, name));
+  // A schema in one transaction that is rolled back, not a database: CREATE and DROP DATABASE wait
+  // for a checkpoint, which takes minutes on a slow disk. The runner itself is tested under TX-01.
+  it('BR-06 DEC-124 fails on a part line with an unknown SKU, and runs once it is resolved', async () => {
+    const names = (await readdir(MIGRATIONS_DIR)).filter((name) => name.endsWith('.sql')).sort();
+    const migrate = async (client: pg.PoolClient, files: string[]) => {
+      for (const name of files) {
+        await client.query(await readFile(join(MIGRATIONS_DIR, name), 'utf8'));
       }
-      await withConnection(adminUrl(), async (admin) => {
-        await admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
-        await admin.query(`CREATE DATABASE ${database}`);
-      });
-      await withConnection(urlForDatabase(database), async (client) => {
-        await runMigrations(client, before);
-        await insertPartLine(client, 'GHOST-1');
-        await expect(runMigrations(client, MIGRATIONS_DIR)).rejects.toThrow(
-          /0022_inventory\.sql failed.*foreign key/,
-        );
-        const { rows } = await client.query(`SELECT to_regclass('parts_catalog') AS found`);
-        expect(rows).toEqual([{ found: null }]);
-
-        await client.query(`UPDATE spk_parts SET sku = NULL, tyre_size = '11R22.5'`);
-        expect((await runMigrations(client, MIGRATIONS_DIR))[0]).toBe('0022_inventory.sql');
-      });
-    } finally {
-      await rm(before, { recursive: true });
-      await withConnection(adminUrl(), (admin) =>
-        admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`),
+    };
+    const client = await testPool().connect();
+    try {
+      await client.query('BEGIN; CREATE SCHEMA before_0022; SET LOCAL search_path TO before_0022');
+      await migrate(
+        client,
+        names.filter((name) => name < '0022'),
       );
+      await insertPartLine(client, 'GHOST-1');
+
+      await client.query('SAVEPOINT before_inventory');
+      await expect(migrate(client, ['0022_inventory.sql'])).rejects.toThrow(/fk_spk_parts_sku/);
+      await client.query('ROLLBACK TO SAVEPOINT before_inventory');
+
+      await client.query(`UPDATE spk_parts SET sku = NULL, tyre_size = '11R22.5'`);
+      await migrate(client, ['0022_inventory.sql']);
+      const { rows } = await client.query(
+        `SELECT to_regclass('before_0022.parts_catalog') IS NOT NULL AS found`,
+      );
+      expect(rows).toEqual([{ found: true }]);
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
     }
   });
 });

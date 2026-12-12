@@ -6,13 +6,16 @@ import {
   CR_STATUSES,
   LOCATION_CAPTURES,
   PART_SOURCES,
+  REASONS,
   ROLES,
   SPK_CATEGORIES,
   SPK_SOURCES,
   SPK_STATUSES,
+  STOCK_TX_TYPES,
   TEAMS,
   VEHICLE_STATUSES,
 } from '@bmi/shared';
+import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
@@ -668,6 +671,182 @@ export const spkDocuments = pgTable('spk_documents', {
   pdfWrittenAt: timestamp('pdf_written_at'),
 });
 
+// §9.7, §9.8 parts inventory and the stock ledger (TASK-301, DEC-176); stock lots come with TASK-315.
+export const stockTxEnum = pgEnum('stock_tx_t', STOCK_TX_TYPES);
+export const reasonEnum = pgEnum('reason_t', REASONS);
+
+/** `stockQty`, `averageCost` and `lastMovementAt` are written by the stock ledger only (BR-06). */
+export const partsCatalog = pgTable('parts_catalog', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  deletedAt: timestamp('deleted_at'),
+  sku: varchar('sku', { length: 40 }).notNull().unique(),
+  partName: varchar('part_name', { length: 150 }).notNull(),
+  category: varchar('category', { length: 60 }),
+  unit: varchar('unit', { length: 10 }).notNull().default('pcs'),
+  brand: varchar('brand', { length: 80 }),
+  description: text('description'),
+  stockQty: integer('stock_qty').notNull().default(0),
+  reorderPoint: integer('reorder_point').notNull().default(0),
+  averageCost: numeric('average_cost', { precision: 14, scale: 4 }).notNull().default('0'),
+  rackLocation: varchar('rack_location', { length: 30 }),
+  partItemTypeId: bigint('part_item_type_id', { mode: 'number' }),
+  lastMovementAt: timestamp('last_movement_at'),
+  isActive: boolean('is_active').notNull().default(true),
+  version: integer('version').notNull().default(1),
+});
+
+export const goodsReceipts = pgTable('goods_receipts', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  deletedAt: timestamp('deleted_at'),
+  grNumber: varchar('gr_number', { length: 30 }).notNull(),
+  poNumber: varchar('po_number', { length: 40 }),
+  vendorId: bigint('vendor_id', { mode: 'number' }).notNull(),
+  sourceSpkId: bigint('source_spk_id', { mode: 'number' }),
+  invoiceNumber: varchar('invoice_number', { length: 60 }).notNull(),
+  receivedDate: date('received_date').notNull(),
+  status: varchar('status', { length: 10 }).notNull().default('Draft'),
+  createdBy: bigint('created_by', { mode: 'number' }).notNull(),
+  postedBy: bigint('posted_by', { mode: 'number' }),
+  postedAt: timestamp('posted_at'),
+});
+
+export const goodsReceiptItems = pgTable('goods_receipt_items', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  goodsReceiptId: bigint('goods_receipt_id', { mode: 'number' }).notNull(),
+  sku: varchar('sku', { length: 40 }).notNull(),
+  qty: integer('qty').notNull(),
+  unitPrice: numeric('unit_price', { precision: 14, scale: 4 }).notNull(),
+  expiryDate: date('expiry_date'),
+  rackLocation: varchar('rack_location', { length: 30 }),
+});
+
+export const grCorrections = pgTable('gr_corrections', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  correctionNumber: varchar('correction_number', { length: 30 }).notNull().unique(),
+  goodsReceiptItemId: bigint('goods_receipt_item_id', { mode: 'number' }).notNull(),
+  qtyChange: integer('qty_change').notNull().default(0),
+  newUnitPrice: numeric('new_unit_price', { precision: 14, scale: 4 }),
+  reason: text('reason').notNull(),
+  postedBy: bigint('posted_by', { mode: 'number' }).notNull(),
+  postedAt: timestamp('posted_at').notNull().defaultNow(),
+});
+
+export const goodsIssues = pgTable('goods_issues', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  giNumber: varchar('gi_number', { length: 30 }).notNull().unique(),
+  spkId: bigint('spk_id', { mode: 'number' }).notNull(),
+  assignmentId: bigint('assignment_id', { mode: 'number' }).notNull(),
+  vehicleId: bigint('vehicle_id', { mode: 'number' }).notNull(),
+  issuedDate: date('issued_date').notNull(),
+  issuedBy: bigint('issued_by', { mode: 'number' }).notNull(),
+  reversesGiId: bigint('reverses_gi_id', { mode: 'number' }),
+  reversalReason: text('reversal_reason'),
+  reversalVerifiedBy: bigint('reversal_verified_by', { mode: 'number' }),
+});
+
+export const goodsIssueItems = pgTable('goods_issue_items', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  goodsIssueId: bigint('goods_issue_id', { mode: 'number' }).notNull(),
+  sku: varchar('sku', { length: 40 }).notNull(),
+  qty: integer('qty').notNull(),
+  unitCost: numeric('unit_cost', { precision: 14, scale: 4 }).notNull(),
+});
+
+export const stockAdjustments = pgTable('stock_adjustments', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  kind: varchar('kind', { length: 8 }).notNull().default('Opname'),
+  saNumber: varchar('sa_number', { length: 30 }).notNull().unique(),
+  adjustmentDate: date('adjustment_date').notNull(),
+  rackFilter: varchar('rack_filter', { length: 30 }),
+  status: varchar('status', { length: 16 }).notNull().default('Draft'),
+  returnedReason: text('returned_reason'),
+  countedBy: bigint('counted_by', { mode: 'number' }).notNull(),
+  approvedBy: bigint('approved_by', { mode: 'number' }),
+  selfApproved: boolean('self_approved').notNull().default(false),
+});
+
+export const stockAdjustmentItems = pgTable(
+  'stock_adjustment_items',
+  {
+    id: id(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    stockAdjustmentId: bigint('stock_adjustment_id', { mode: 'number' }).notNull(),
+    sku: varchar('sku', { length: 40 }).notNull(),
+    systemQty: integer('system_qty').notNull(),
+    physicalQty: integer('physical_qty').notNull(),
+    variance: integer('variance').generatedAlwaysAs(sql`physical_qty - system_qty`),
+    reasonCode: reasonEnum('reason_code'),
+    explanation: text('explanation'),
+    unitCost: numeric('unit_cost', { precision: 14, scale: 4 }),
+    rackLocation: varchar('rack_location', { length: 30 }),
+  },
+  (table) => [unique().on(table.stockAdjustmentId, table.sku)],
+);
+
+export const stockCards = pgTable('stock_cards', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  sku: varchar('sku', { length: 40 }).notNull(),
+  transactionType: stockTxEnum('transaction_type').notNull(),
+  referenceDocId: varchar('reference_doc_id', { length: 30 }).notNull(),
+  spkId: bigint('spk_id', { mode: 'number' }),
+  vehicleId: bigint('vehicle_id', { mode: 'number' }),
+  qtyIn: integer('qty_in').notNull().default(0),
+  qtyOut: integer('qty_out').notNull().default(0),
+  balanceAfter: integer('balance_after').notNull(),
+  unitCost: numeric('unit_cost', { precision: 14, scale: 4 }).notNull(),
+  averageAfter: numeric('average_after', { precision: 14, scale: 4 }).notNull(),
+  userId: bigint('user_id', { mode: 'number' }).notNull(),
+  txAt: timestamp('tx_at').notNull().defaultNow(),
+});
+
+export const spkPurchases = pgTable('spk_purchases', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  spkId: bigint('spk_id', { mode: 'number' }).notNull(),
+  assignmentId: bigint('assignment_id', { mode: 'number' }).notNull(),
+  vendorId: bigint('vendor_id', { mode: 'number' }),
+  vendorOther: varchar('vendor_other', { length: 150 }),
+  receiptNumber: varchar('receipt_number', { length: 60 }),
+  receiptDate: date('receipt_date').notNull(),
+  calculatedTotal: money('calculated_total'),
+  nothingBoughtReason: text('nothing_bought_reason'),
+  boughtBy: bigint('bought_by', { mode: 'number' }).notNull(),
+});
+
+export const spkPurchaseLines = pgTable('spk_purchase_lines', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  purchaseId: bigint('purchase_id', { mode: 'number' }).notNull(),
+  spkPartId: bigint('spk_part_id', { mode: 'number' }).notNull(),
+  kind: varchar('kind', { length: 5 }).notNull().default('Part'),
+  sku: varchar('sku', { length: 40 }),
+  itemName: varchar('item_name', { length: 150 }).notNull(),
+  quantity: numeric('quantity', { precision: 10, scale: 2 }).notNull(),
+  unit: varchar('unit', { length: 10 }).notNull().default('pcs'),
+  unitPrice: numeric('unit_price', { precision: 14, scale: 2 }).notNull(),
+  lineTotal: numeric('line_total', { precision: 14, scale: 2 }).notNull(),
+  tyreId: bigint('tyre_id', { mode: 'number' }),
+});
+
 export const allTables: readonly PgTable[] = [
   idempotencyKeys,
   users,
@@ -706,4 +885,15 @@ export const allTables: readonly PgTable[] = [
   mobilisationLocationTrail,
   spkChangeRequests,
   spkCheckItems,
+  partsCatalog,
+  goodsReceipts,
+  goodsReceiptItems,
+  grCorrections,
+  goodsIssues,
+  goodsIssueItems,
+  stockAdjustments,
+  stockAdjustmentItems,
+  stockCards,
+  spkPurchases,
+  spkPurchaseLines,
 ];

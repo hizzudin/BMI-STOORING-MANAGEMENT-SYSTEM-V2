@@ -3,6 +3,7 @@ import { DrizzleUnitOfWork } from '../../../src/infra/db/unit-of-work.js';
 import { approvalGateways } from '../../../src/infra/db/approval-gateways.js';
 import { ConcurrentUpdateError } from '../../../src/ports/errors.js';
 import { testPool } from '../harness/database.js';
+import { insertPart } from '../harness/parts.js';
 import { insertAccount } from '../iam/auth-harness.js';
 import { codelessRow, insertModuleRow, insertVehicle } from '../harness/modules.js';
 
@@ -83,6 +84,8 @@ beforeAll(async () => {
 describe('DEC-167 the completion gateways', () => {
   it('DEC-167 completionLines reads the used parts with their source, money and step', async () => {
     const { spkId, stepIds } = await insertSpk();
+    await insertPart('FILTER-1');
+    await insertPart('DRYER-1');
     await testPool().query(
       `INSERT INTO spk_parts (spk_id, assignment_id, sku, part_name, for_step, planned_qty, qty, unit_price)
        VALUES ($1, $2, 'FILTER-1', 'Oil filter', 'Stock', 1, 1, 85000),

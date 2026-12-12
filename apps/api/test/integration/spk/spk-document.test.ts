@@ -14,6 +14,7 @@ import {
   testModule,
   type EngineApp,
 } from '../harness/modules.js';
+import { insertPart } from '../harness/parts.js';
 
 /**
  * TASK-212 (specs/design.md 5.36, DEC-171, DEC-172, REQ-SPKD-002/003/005/007, AC-REG-003): the
@@ -149,6 +150,7 @@ describe('TASK-212 SPK document read (REQ-SPKD-002, REQ-SPKD-003, DEC-171)', () 
     await testPool().query(`UPDATE spk_assignments SET stooring_fee = '50000.00' WHERE id = $1`, [
       stepId,
     ]);
+    await insertPart('BP-1');
     await testPool().query(
       `INSERT INTO spk_parts (spk_id, assignment_id, sku, part_name, qty, unit_price)
        VALUES ($1, $2, 'BP-1', 'Brake pad', 2, 125000)`,
@@ -210,6 +212,7 @@ describe('TASK-212 SPK document read (REQ-SPKD-002, REQ-SPKD-003, DEC-171)', () 
        VALUES ($1, $2, 'Repair_Photo', 'spk/doc/pad.jpg', 'pad.jpg', $3, $4)`,
       [spkId, stepId, mechanicId, new Date('2026-12-09T01:04:00Z')],
     );
+    await insertPart('BP-1');
     await testPool().query(
       `INSERT INTO spk_parts
          (spk_id, assignment_id, sku, part_name, qty, unit_price, created_at)

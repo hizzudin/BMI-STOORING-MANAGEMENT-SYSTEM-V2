@@ -14,6 +14,10 @@ const UNIQUE_INDEXES_COUNTING_DELETED_ROWS = `
       WHERE a.attrelid = table_class.oid AND a.attname = 'deleted_at' AND NOT a.attisdropped
     )
     AND coalesce(pg_get_expr(x.indpred, x.indrelid), '') NOT LIKE '%deleted_at%'
+    -- DEC-176: a foreign key needs a full unique index; its value (parts_catalog.sku) is never reused.
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_constraint c WHERE c.contype = 'f' AND c.conindid = x.indexrelid
+    )
   ORDER BY 1`;
 
 const FOREIGN_KEYS_NOT_RESTRICT = `

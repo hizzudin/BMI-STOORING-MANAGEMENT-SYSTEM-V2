@@ -1,0 +1,62 @@
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import type {
+  StockCardEntry,
+  StockLedgerGateway,
+  StockPosition,
+} from '../../ports/stock-ledger.js';
+import { partsCatalog, stockCards } from './schema/index.js';
+import type { DbTransaction } from './unit-of-work.js';
+
+/** TASK-301 (specs/design.md 5.37, BR-06, TX-03): the stock ledger in PostgreSQL. */
+export class DrizzleStockLedgerGateway implements StockLedgerGateway {
+  constructor(private readonly tx: DbTransaction) {}
+
+  /**
+   * NO KEY UPDATE, not UPDATE: a document line that another transaction has just written holds a
+   * key-share lock on its part, and two such documents would wait for each other.
+   */
+  async lockPositions(skus: readonly string[]): Promise<Map<string, StockPosition>> {
+    const rows = await this.tx
+      .select({
+        sku: partsCatalog.sku,
+        qty: partsCatalog.stockQty,
+        averageCost: partsCatalog.averageCost,
+      })
+      .from(partsCatalog)
+      .where(and(inArray(partsCatalog.sku, [...skus]), isNull(partsCatalog.deletedAt)))
+      .orderBy(asc(partsCatalog.sku))
+      .for('no key update');
+    return new Map(rows.map(({ sku, ...position }) => [sku, position]));
+  }
+
+  async insertCards(cards: readonly StockCardEntry[]): Promise<void> {
+    await this.tx.insert(stockCards).values(
+      cards.map((card) => ({
+        sku: card.sku,
+        transactionType: card.type,
+        referenceDocId: card.documentNumber,
+        spkId: card.spkId,
+        vehicleId: card.vehicleId,
+        qtyIn: card.qtyIn,
+        qtyOut: card.qtyOut,
+        balanceAfter: card.balanceAfter,
+        unitCost: card.unitCost,
+        averageAfter: card.averageAfter,
+        userId: card.userId,
+        txAt: card.at,
+      })),
+    );
+  }
+
+  async savePosition(sku: string, position: StockPosition, movedAt: Date | null): Promise<void> {
+    await this.tx
+      .update(partsCatalog)
+      .set({
+        stockQty: position.qty,
+        averageCost: position.averageCost,
+        updatedAt: sql`now()`,
+        ...(movedAt ? { lastMovementAt: movedAt } : {}),
+      })
+      .where(eq(partsCatalog.sku, sku));
+  }
+}

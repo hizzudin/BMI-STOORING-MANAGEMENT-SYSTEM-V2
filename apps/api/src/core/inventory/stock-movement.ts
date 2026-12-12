@@ -135,10 +135,11 @@ function requireStock(sku: string, available: number, needed: number): void {
   }
 }
 
+/** Rounded first, so the average uses the price that the card and the document keep. */
 function readPrice(sku: string, value: string): Decimal {
   let price: Decimal;
   try {
-    price = parseDecimal(value);
+    price = parseDecimal(toAverageCost(value));
   } catch {
     throw invalid(sku, 'A price is a decimal number.');
   }

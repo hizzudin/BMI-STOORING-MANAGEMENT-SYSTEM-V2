@@ -146,7 +146,7 @@ describe('BR-06 stock ledger', () => {
     const [line] = await post([issue(a, 4)], { number: 'GI-TEST-1', issuedTo, at: LATER });
     expect(line).toMatchObject({ qtyOut: 4, unitCost: '80000.0000', balanceAfter: 6 });
     await post([{ type: 'GIR', sku: a, qty: 4, unitCost: '80000' }], {
-      number: 'GI-TEST-1',
+      number: 'GI-TEST-2',
       issuedTo,
     });
     const [, out, back] = await cardsOf(a);
@@ -160,6 +160,7 @@ describe('BR-06 stock ledger', () => {
     });
     expect(back).toMatchObject({
       transaction_type: 'GIR',
+      reference_doc_id: 'GI-TEST-2',
       spk_id: issuedTo.spkId,
       vehicle_id: issuedTo.vehicleId,
       qty_in: 4,
@@ -213,7 +214,7 @@ describe('BR-06 stock ledger', () => {
     expect((await cardsOf(b))[1]).toMatchObject({ transaction_type: 'SA', qty_out: 3 });
   });
 
-  it('AC-INV-006 an opening balance sets the stock and the cost', async () => {
+  it('BR-06 an opening balance sets the stock and the cost', async () => {
     await post([{ type: 'OB', sku: a, countedQty: 420, unitCost: '76500' }], {
       number: 'OB-TEST-1',
     });
@@ -274,10 +275,16 @@ describe('BR-06 stock ledger', () => {
 
   it('BR-06 AC-STK-001 two issues of the last units at once: one is posted, one is refused', async () => {
     await post([receipt(a, 5)]);
-    const results = await Promise.allSettled([
-      post([issue(a, 5)], { number: 'GI-TEST-1', issuedTo }),
-      post([issue(a, 5)], { number: 'GI-TEST-2', issuedTo }),
-    ]);
+    let second: Promise<unknown> = Promise.resolve();
+    const first = work().run(async ({ ledger }) => {
+      await ledger.post(documentOf({ number: 'GI-TEST-1', issuedTo }), [issue(a, 5)]);
+      // The second issue starts while the first one is posted but not yet committed.
+      second = post([issue(a, 5)], { number: 'GI-TEST-2', issuedTo });
+      second.catch(() => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    await first;
+    const results = await Promise.allSettled([first, second]);
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     const refused = results.find((result) => result.status === 'rejected');
     expect(refused?.reason).toMatchObject({ code: 'NotEnoughStock', available: 0 });

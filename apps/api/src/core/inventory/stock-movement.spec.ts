@@ -36,7 +36,7 @@ function refusal(work: () => unknown): StockLedgerError {
 
 describe('stock ledger: one movement', () => {
   describe('receipt, issue and reversal', () => {
-    it('AC-INV-001 stock ledger: 10 at Rp 100.000 onto 10 at Rp 80.000 is 20 at Rp 90.000', () => {
+    it('TX-06 10 at Rp 100.000 onto 10 at Rp 80.000 is 20 at Rp 90.000 (figures of AC-INV-001)', () => {
       expect(apply(at(10, '80000.0000'), { type: 'GR', qty: 10, unitPrice: '100000' })).toEqual({
         position: at(20, '90000.0000'),
         qtyIn: 10,
@@ -54,6 +54,18 @@ describe('stock ledger: one movement', () => {
       expect(apply(at(1, '0'), { type: 'GR', qty: 1, unitPrice: '0.0001' }).position).toEqual(
         at(2, '0.0001'),
       );
+    });
+
+    it('TX-06 5 at Rp 120.000 onto 10 at Rp 100.000 is 15 at Rp 106.666,6667 (figures of AC-PTR-001)', () => {
+      const { position } = apply(at(10, '100000'), { type: 'GR', qty: 5, unitPrice: '120000' });
+      expect(position).toEqual(at(15, '106666.6667'));
+    });
+
+    it('NFR-16 a price counts at the 4 decimals its card and document keep', () => {
+      expect(apply(at(1, '0'), { type: 'GR', qty: 1, unitPrice: '0.00006' })).toMatchObject({
+        position: at(2, '0.0001'),
+        unitCost: '0.0001',
+      });
     });
 
     it('NFR-16 decimals never go through a binary float', () => {
@@ -82,7 +94,7 @@ describe('stock ledger: one movement', () => {
       expect(apply(at(5, '90000'), { type: 'GI', qty: 5 }).position).toEqual(at(0, '90000.0000'));
     });
 
-    it('AC-STK-001 an issue of 8 with 5 in stock is refused and names the 5', () => {
+    it('BR-06 an issue of 8 with 5 in stock is refused and names the 5 (figures of AC-STK-001)', () => {
       const error = refusal(() => apply(at(5, '1'), { type: 'GI', qty: 8 }));
       expect(error).toMatchObject({ code: 'NotEnoughStock', sku: SKU, available: 5 });
     });
@@ -133,6 +145,11 @@ describe('stock ledger: one movement', () => {
     it('DEC-176 a quantity and a price corrected together count the change at the new price', () => {
       const change = correction(10, '100', { qtyChange: 2, newUnitPrice: '120' });
       expect(apply(at(10, '100'), change).position).toEqual(at(12, '120.0000'));
+    });
+
+    it('DEC-176 a new price reaches the stock before the quantity change', () => {
+      const change = correction(10, '100', { qtyChange: -2, newUnitPrice: '120' });
+      expect(apply(at(6, '100'), change).position).toEqual(at(4, '120.0000'));
     });
 
     it('DEC-176 the average stays when a quantity correction takes the value below zero', () => {
@@ -194,7 +211,7 @@ describe('stock ledger: one movement', () => {
       });
     });
 
-    it('AC-INV-006 an opening balance of 420 at Rp 76.500 sets stock and cost', () => {
+    it('BR-06 an opening balance of 420 at Rp 76.500 sets stock and cost (figures of AC-INV-006)', () => {
       expect(apply(at(0, '0'), { type: 'OB', countedQty: 420, unitCost: '76500' })).toEqual({
         position: at(420, '76500.0000'),
         qtyIn: 420,

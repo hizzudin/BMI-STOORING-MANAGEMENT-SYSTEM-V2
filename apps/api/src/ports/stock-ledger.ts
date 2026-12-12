@@ -12,7 +12,7 @@ export interface StockPosition {
 }
 
 /**
- * One line of a document, by its stock card type (§9.8 stock_cards.tx_type). For GRC, the line
+ * One line of a document, by its stock card type (§9.8 stock_cards.transaction_type). For GRC, the line
  * quantity and price are the values after earlier corrections; a null new price means unchanged.
  */
 export type StockMovement =
@@ -32,7 +32,7 @@ export type StockMovement =
 
 /** The posted document whose lines move the stock. */
 export interface StockDocument {
-  /** Its number: GR, GRC, GI, SA or OB; a reversal uses the number of the issue. */
+  /** Its number: GR, GRC, GI, SA or OB; a reversal has its own GI number. */
   number: string;
   userId: number;
   /** The posting time of the caller's clock: `tx_at` and `last_movement_at`. */
@@ -59,7 +59,10 @@ export interface StockCardEntry {
 
 /** Runs inside the caller's unit of work, after the caller locked its SPK, step or document. */
 export interface StockLedgerGateway {
-  /** The live parts among `skus`, locked in SKU order until the transaction ends (TX-03). */
+  /**
+   * The live parts among `skus`, locked in SKU order until the transaction ends (TX-03). A caller
+   * that posts several documents in one transaction first locks the SKUs of all of them here.
+   */
   lockPositions(skus: readonly string[]): Promise<Map<string, StockPosition>>;
   /** Saves the cards in the order given. */
   insertCards(cards: readonly StockCardEntry[]): Promise<void>;

@@ -47,6 +47,10 @@ Integration and E2E ran with `TZ=UTC` and a UTC database session, because of the
 
 **A slow test found on the way.** Two full integration runs had timeouts of 180 s in `migrate.test.ts` and in the new test of migration 0022 on old rows. Measured alone, the first `CREATE`/`DROP DATABASE` took 41 to 46 s on this disk, and the new test added a second database. It now runs the migration files in a schema inside one transaction that is rolled back: 41 s became 1 s. `migrate.test.ts` still times out in a full local run: on the idle server one `DROP DATABASE` took 70 s, because it waits for a checkpoint on this disk, and that file does one for each test. CI must show it green.
 
+## QA for the owner
+
+The owner asked for QA evidence before the pull request. The task has no screen, so 11 warehouse scenarios ran on the built code and PostgreSQL (throwaway database `test_w1`, sample data) on 2026-12-12: **11 of 11 as expected**. They cover the moving average, rounding, a price correction, an issue above stock, a reversal, the opening balance, a stock opname, a refused line in a document, two issues of the last units at once, a direct stock change and a change of a stock card. Report with the stock cards: `.data/task301-qa/hasil-qa.html` (not in the repository), sent to the owner.
+
 ## Independent review (ADR-0002)
 
 One read-only agent reviewed 670ec01..b7742ad on 2026-12-12. It ran on Opus 5.5: the first start on Fable 5.2 stopped before any work because its usage credits were finished. It ran no tests. Result: **ready to merge with fixes; 0 critical, 0 important, 8 minor**.

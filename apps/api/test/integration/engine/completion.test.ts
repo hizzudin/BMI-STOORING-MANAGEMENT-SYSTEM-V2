@@ -15,6 +15,7 @@ import {
   testModule,
   type EngineApp,
 } from '../harness/modules.js';
+import { insertPart } from '../harness/parts.js';
 
 // TASK-210 (specs/design.md 5.34, DEC-166, DEC-167, DEC-168): the completion request and the
 // completion decisions on real transactions (REQ-ENG-006, AC-ENG-002, BR-05, BR-16, T13, T14,
@@ -366,6 +367,7 @@ describe('TASK-210 completion request and approval', () => {
 
   it('DEC-167 [B1, B2, N3] the review carries the verified times, the used parts and the empty evidence', async () => {
     const { spkId, stepIds } = await seedSpk({ requestedAt: new Date('2026-12-08T00:00:00Z') });
+    await insertPart('FILTER-E2E');
     await testPool().query(
       `INSERT INTO spk_parts (spk_id, assignment_id, sku, part_name, for_step, planned_qty, qty, unit_price)
        VALUES ($1, $2, 'FILTER-E2E', 'Oil filter', 'Stock', 1, 1, 85000)`,

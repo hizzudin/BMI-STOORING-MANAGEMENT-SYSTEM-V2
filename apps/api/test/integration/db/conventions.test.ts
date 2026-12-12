@@ -33,6 +33,20 @@ describe('§9.0 schema conventions', () => {
     expect(await findConventionViolations(testPool())).toEqual([]);
   });
 
+  it('TX-18 BR-06 accepts a full unique column only when a foreign key refers to it', async () => {
+    await testPool().query(
+      `CREATE TABLE sd_probe (id BIGINT PRIMARY KEY, sku TEXT NOT NULL UNIQUE,
+         name TEXT NOT NULL UNIQUE, deleted_at TIMESTAMP)`,
+    );
+    await testPool().query(
+      `CREATE TABLE sd_child_probe (id BIGINT PRIMARY KEY,
+         sku TEXT REFERENCES sd_probe (sku) ON DELETE RESTRICT)`,
+    );
+    expect(await findConventionViolations(testPool())).toEqual([
+      'TX-18: unique index sd_probe_name_key on sd_probe counts soft-deleted rows',
+    ]);
+  });
+
   it('BR-10 reports a foreign key that is not ON DELETE RESTRICT', async () => {
     await testPool().query('CREATE TABLE sd_probe (id BIGINT PRIMARY KEY)');
     await testPool().query(

@@ -1,0 +1,84 @@
+# TASK-301 Inventory migrations and the stock ledger function
+
+BR-06, DEC-11, DEC-124, DEC-176; NFR-01, NFR-03, NFR-15, NFR-16; TX-03, TX-05, TX-06, TX-07, TX-18. High tier.
+
+Branch `feat/phase3-task301-stock-ledger` from `main` 670ec01. Design note `specs/design.md` §5.37. Plan `docs/superpowers/plans/2026-12-12-task301-stock-ledger.md`. Backend only: no route, screen, permission or artboard.
+
+## Owner decisions
+
+- **DEC-176** (PRD v2.88): five questions answered one by one, about the costs of a correction, an opening balance and a stock card row.
+- **Design note §5.37:** approved on 2026-12-12 with "Ya, setujui", including five points beyond DEC-176 and the corrected part lock of TX-03.
+- **Plan:** approved as Native on 2026-12-12.
+
+## What was built
+
+- **Migration `0022_inventory.sql`:** 5 sequences, 11 tables, the references of `spk_parts.sku`, `spk_parts.goods_issue_item_id` and `spk_check_items.sku`, append-only `stock_cards`, and a deferred check that the stock and average cost of a part equal its last card at commit.
+- **`core/inventory/stock-movement.ts`:** the pure calculation of one movement (GR, GRC, GI, GIR, SA, OB).
+- **`core/inventory/stock-ledger.ts`** with `ports/stock-ledger.ts` and `infra/db/stock-ledger-gateway.ts`: `StockLedger.post`, the only writer of stock, average cost and cards, inside the caller's transaction.
+
+## TDD (RED, then GREEN)
+
+| Part | RED | GREEN |
+| --- | --- | --- |
+| Migration 0022 | 17 failed, 4 passed: the tables, sequences and references did not exist | 82 passed in 7 files, with drift, conventions and the suites that now need a catalog part |
+| TX-18 exception | 1 failed: the unique index behind a foreign key was reported | same run |
+| One movement | `Cannot find module './stock-movement.js'` | 45 passed |
+| Posting a document | `Cannot find module '…/core/inventory/stock-ledger.js'`; then 2 failed, 10 passed with a plain `FOR UPDATE`: `deadlock detected` (40P01), and `updated_at` not set | 12 passed with `FOR NO KEY UPDATE` and `updated_at` |
+| Review finding 2 (price with more than 4 decimals) | 1 failed, 47 passed: average `0.0000` instead of `0.0001` | 48 passed |
+
+Tests that passed at once were proved by breaking the code and putting it back:
+
+- The price correction counted against the stock after the change: 1 failed ("a new price reaches the stock before the quantity change").
+- No row lock: 2 failed (both issues of the last units were posted; a receipt was lost).
+
+## Gates (final code, local)
+
+| Gate | Result |
+| --- | --- |
+| build, typecheck, lint, format, layers, secrets, coverage check | OK |
+| client check | OK (run before the review fixes; no route or schema changed after it) |
+| unit | api 298, shared 482, web 456, chassis-map 129, mobile 7, api-client 2, all passed. Web and chassis-map were run alone: in the full run some test workers did not start in time on this machine |
+| `unit @bmi/api "stock ledger"` | 48 passed |
+| `int "BR-06"` | `inventory-0022` 17 and `stock-ledger` 12 passed |
+| integration, full, with Redis | 669 passed, 4 failed, 1 skipped (S3). BR-10 `identity-schema` is the known local-only failure. Three tests of `db/migrate.test.ts` timed out; that file is unchanged and passes alone (4 of 4) |
+| E2E, full | 56 passed (run before the last commit, which changes one integration test only) |
+
+Integration and E2E ran with `TZ=UTC` and a UTC database session, because of the known audit-log time zone defect (a separate task).
+
+**A slow test found on the way.** Two full integration runs had timeouts of 180 s in `migrate.test.ts` and in the new test of migration 0022 on old rows. Measured alone, the first `CREATE`/`DROP DATABASE` took 41 to 46 s on this disk, and the new test added a second database. It now runs the migration files in a schema inside one transaction that is rolled back: 41 s became 1 s. `migrate.test.ts` still times out in a full local run: on the idle server one `DROP DATABASE` took 70 s, because it waits for a checkpoint on this disk, and that file does one for each test. CI must show it green.
+
+## Independent review (ADR-0002)
+
+One read-only agent reviewed 670ec01..b7742ad on 2026-12-12. It ran on Opus 5.5: the first start on Fable 5.2 stopped before any work because its usage credits were finished. It ran no tests. Result: **ready to merge with fixes; 0 critical, 0 important, 8 minor**.
+
+| # | Finding | Outcome |
+| --- | --- | --- |
+| 1 | Two posts in one transaction break the SKU lock order | Rule added to §5.37 and the port: the caller first locks the SKUs of all its documents |
+| 2 | A price with more than 4 decimals was averaged unrounded and saved rounded | Fixed test-first |
+| 3 | A quantity or price too large for its column gives a database error | Not changed: the transaction rolls back; the limits belong to the input schemas of the document tasks (§5.37) |
+| 4 | The AC-PTR-001 figures had no test | Test added |
+| 5 | No test of a price change with a lower quantity | Test added and proved |
+| 6 | Test names that start with an AC ID of a later task would satisfy its coverage gate | Renamed; AC-INV-001, AC-INV-006 and AC-STK-001 stay open for TASK-303, 311 and 307 |
+| 7 | Which number a reversal card carries was unclear | §5.37 and the port: the number of the reversing `goods_issues` row, its own document |
+| 8 | Wrong column name in a comment | Fixed |
+
+The test of two issues at the same time had no fixed order, as the reviewer noted; the second issue now starts while the first is posted but not committed.
+
+## Rulings made while building
+
+- The pure function and the service are two small files, not one.
+- A reference to a user has no index, as in the earlier migrations.
+- The subject of commit c9913ad says "approve"; the approval line itself is in 4b59998. The history was not rewritten.
+
+## Not verified
+
+- A full local integration run without timeouts (see above); CI is the check for it.
+- The migration on staging data (no staging exists until Q-03). `bmi_e2e` and `bmi_trial` hold no SKU rows, so nothing there blocks it. `bmi_trial` was not migrated in this task.
+
+## Skills
+
+Loaded: superpowers writing-plans, executing-plans, test-driven-development, requesting-code-review; ecc database-migrations, postgres-patterns, hexagonal-architecture. Not loaded: postgres-pro, database-optimizer, test-master, ecc:tdd-workflow (the superpowers TDD skill was used) and the always-on ecc skills; their rules were followed from WORKFLOW_STANDARDS. The UI and E2E skills of the _Skill_ line do not apply: no screen.
+
+## Workflow audit (WORKFLOW_STANDARDS §1 step 20)
+
+Done: claim by branch, owner questions and DEC before code, design note and plan approved, TDD, gates, independent review, records. Different: the skills named above were not loaded, and the review did not run on the most capable model.

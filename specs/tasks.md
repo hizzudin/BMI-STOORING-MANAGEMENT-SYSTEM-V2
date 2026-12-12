@@ -646,7 +646,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
 
 **Goal:** Parts enter by Goods Receipt, leave by the Stock step, are bought outside by the Part Purchase step and are counted by stock opname, all through one stock ledger (PRD §10 R1 step 3).
 
-- [ ] **TASK-301** Inventory migrations and the stock ledger function
+- [x] **TASK-301** Inventory migrations and the stock ledger function
   - _Scope_: §8.3: the stock card is the single ledger; one function computes quantity and moving average; corrections are reversing entries. DEC-124: adds the references of spk_parts.sku, spk_parts.goods_issue_item_id and spk_check_items.sku. DEC-176: the cost rules of a correction, the receipt line of a correction, the cost and rack of an opening balance line, the costs on a stock card row.
   - _Rules_: BR-06, DEC-11, DEC-124, DEC-176
   - _Data_: `parts_catalog` (§9.8), `stock_cards` (§9.8), `goods_receipts` (§9.8), `goods_receipt_items` (§9.8), `gr_corrections` (§9.8), `goods_issues` (§9.8), `goods_issue_items` (§9.8), `stock_adjustments` (§9.8), `stock_adjustment_items` (§9.8), `spk_purchases` (§9.7), `spk_purchase_lines` (§9.7)

@@ -25,6 +25,15 @@ export function formatRupiah(value: DecimalInput): string {
   return `${plain.startsWith('-') ? '-' : ''}Rp ${digits}`;
 }
 
+const MILLION = 1_000_000;
+
+/** A figure of a summary card: whole rupiah below a million, else in jt with at most one decimal. */
+export function formatShortRupiah(value: DecimalInput): string {
+  const whole = roundHalfUp(value, 0);
+  if (parseDecimal(whole).lt(MILLION)) return formatRupiah(whole);
+  return `Rp ${formatNumber(roundHalfUp(parseDecimal(whole).div(MILLION).toFixed(), 1))} jt`;
+}
+
 export function formatKm(value: DecimalInput): string {
   return `${formatNumber(value)} km`;
 }

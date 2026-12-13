@@ -129,6 +129,16 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
       role: 'Mechanic',
       mustChangePassword: false,
     },
+    {
+      // TASK-302: keeps the parts master (FLW-WHM-04).
+      key: 'warehouse',
+      nip: 'WHM002',
+      name: 'Sari E2E',
+      email: 'sari@e2e.test',
+      password: password(),
+      role: 'Warehouse_Manager',
+      mustChangePassword: false,
+    },
   ];
   const serialized = JSON.stringify(accounts);
   execFileSync('pnpm', ['--filter', '@bmi/api', 'e2e:db'], {

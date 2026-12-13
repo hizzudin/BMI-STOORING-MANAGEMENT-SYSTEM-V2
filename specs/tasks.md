@@ -654,7 +654,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Depends_: TASK-201
   - _Skill_: postgres-pro, database-optimizer, ecc:postgres-patterns, ecc:database-migrations, ecc:hexagonal-architecture, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `unit @bmi/api "stock ledger"`; `int "BR-06"`
-- [ ] **TASK-316** Stock ledger revision after the design review
+- [x] **TASK-316** Stock ledger revision after the design review
   - _Scope_: DEC-177: a receipt correction and a reversal recompute the average from the stock cards; an opname applies its variance; part quantities with two decimals, also on the SPK part lines; the receipt and issue line on a stock card. Backend only.
   - _Rules_: BR-06, BR-07, DEC-176, DEC-177, TX-05, TX-06, TX-07
   - _Read_: `PRD.md` for BR-06, BR-07, DEC-176, DEC-177 (§2 roles, §3 machines, §5 rules, §8 NFRs, §11 decisions)

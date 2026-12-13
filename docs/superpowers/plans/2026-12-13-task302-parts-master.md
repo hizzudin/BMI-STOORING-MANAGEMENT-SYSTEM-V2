@@ -8,7 +8,7 @@
 
 **Tech Stack:** NestJS, Drizzle, PostgreSQL, Zod, Next.js, Vitest, Playwright.
 
-**Spec:** `specs/design.md` §5.39 (approved 2026-12-13); DEC-178 in `PRD.md`; REQ-INV-001 to REQ-INV-003 in `docs/prd/areas/4.13-inv.md`; the artboards `Design Artifact/inventory/{Inventory,PartDetail,AddPart,PartEdit,PartDeactivate}.html`.
+**Spec:** `specs/design.md` §5.39 (waits for the approval of the owner after the independent review of 2026-12-13; no code before it); DEC-178 in `PRD.md`; REQ-INV-001 to REQ-INV-003 in `docs/prd/areas/4.13-inv.md`; the artboards `Design Artifact/inventory/{Inventory,PartDetail,AddPart,PartEdit,PartDeactivate}.html`.
 
 ## Global constraints
 
@@ -116,7 +116,7 @@ PART_LATEST_ROWS = 10
 
 ### Task 3: The gateway and its locks
 
-**Files:** create `apps/api/src/ports/parts.ts`, `infra/db/part-gateways.ts`, `test/integration/inventory/part-gateway.test.ts`; extend `test/integration/harness/parts.ts` with `insertPlannedLine(sku, spkId, qty)` and `insertOpnameRow(sku, userId, status)`.
+**Files:** create `apps/api/src/ports/parts.ts`, `infra/db/part-gateways.ts`, `test/integration/inventory/part-gateway.test.ts`; extend `test/integration/harness/parts.ts` with `insertPlannedLine(sku, spkId, qty)` and `insertOpnameRow(sku, userId, status)`, and `harness/stock-lines.ts` so that `insertReceiptLine` takes an optional client (an uncommitted line); add `harness/locks.ts` with `untilBlocked(pid)`, which polls `pg_blocking_pids`.
 
 **Interfaces, produces:**
 
@@ -131,7 +131,7 @@ export interface PartBlockers { openSpks: string[]; draftReceipts: string[]; ope
 export interface PartGateway {
   list(): Promise<PartRow[]>;                                   // by SKU; inactive ones too
   summary(): Promise<{ active: number; belowReorder: number; outOfStock: number; stockValue: string }>;
-  categoriesInUse(): Promise<string[]>;                         // oldest first
+  categoriesInUse(exceptId?: number): Promise<string[]>;        // oldest first; an edit leaves its own part out
   findById(id: number, options?: { forUpdate?: boolean }): Promise<PartRow | null>;
   skuTaken(sku: string, exceptId?: number): Promise<boolean>;   // deleted rows count
   isNamed(sku: string): Promise<boolean>;                       // any row of the seven tables
@@ -144,16 +144,16 @@ export interface PartGateway {
   /** For a document before it writes a new line: FOR KEY SHARE in SKU order; PartNotOfferedError names the SKU. */
   holdActive(skus: readonly string[]): Promise<void>;
 }
-export interface PartGateways { parts: PartGateway; audit: AuditGateway }
+export interface PartGateways { parts: PartGateway; audit: AuditGateway; idempotency: IdempotencyGateway }
 ```
 
 - [ ] **Step 1: Write the failing integration tests**, `describe('REQ-INV-003 part gateway')`:
-  - `isNamed`: false for a new part; true after one row in each of the seven tables (`it.each`), each on its own part.
-  - `blockers`: `it.each` over the six open SPK statuses → named; Rejected, Completed, Cancelled and a soft-deleted SPK → not; a Draft receipt → named, a Posted one → not; an opname in Draft and Pending_Approval → named, Approved → not; a `spk_check_items` row → nothing.
+  - `isNamed`: false for a new part; true after one row in each of the seven tables (`it.each`), each on its own part; the foreign keys to `parts_catalog.sku` in `pg_constraint` are exactly those seven.
+  - `blockers`: `it.each` over the six open SPK statuses → named; Rejected, Completed, Cancelled and a soft-deleted SPK → not; a Draft receipt → named, a Posted one and a deleted Draft → not; an opname in Draft and Pending_Approval → named, Approved → not; a `spk_check_items` row → nothing.
   - `usedOn`: GI 4 on two steps of one SPK and GIR 1 → one row with `7.00` and the last issue date; GI 4 with GIR 4 → no row; 11 SPKs → 10 rows, total 11. `latestCards`: 12 cards → the 10 newest by id, total 12.
   - `summary`: the figures of Task 1 on five parts, with the value exact to the cent.
   - `holdActive`: refuses an unknown SKU and an inactive one by name; takes `['B','A']`.
-  - **Locks**, each with two or three connections of `testPool()` and real transactions: (1) an uncommitted receipt line, then `findById(forUpdate)` waits and `blockers` then names the receipt; (2) after its rollback it names nothing; (3) `findById(forUpdate)` first, then `holdActive` waits and refuses after the commit; (4) the same when `setActive` has already run; (5) two transactions that each wrote a line, a waiting `findById(forUpdate)`, then both call `StockLedger.post`: all three finish without `40P01`.
+  - **Locks**, each with two or three connections of `testPool()` and real transactions, going on only when `untilBlocked` shows that the waiting one waits: (1) an uncommitted receipt line, then `findById(forUpdate)` waits and `blockers` then names the receipt; (2) after its rollback it names nothing; (3) `findById(forUpdate)` first, then `holdActive` waits and refuses after the commit; (4) the same when `setActive` has already run; (5) two transactions that each wrote a line, then a `findById(forUpdate)` that is seen waiting, then both call `StockLedger.post`: all three finish without `40P01`.
 - [ ] **Step 2: Run** `pnpm --filter @bmi/api test:int -t "part gateway"`. Expected: FAIL, the module does not exist.
 - [ ] **Step 3: Implement.** Prove test (4) once with `for('no key update')` in place of `for('update')`, record that failure in the evidence, and put it back.
 - [ ] **Step 4: Run again.** Expected: PASS.
@@ -184,10 +184,10 @@ Stock opname SA-A is not approved yet.   /   Stock opnames SA-A and SA-B are not
 - [ ] **Step 2: Write the failing integration tests** over HTTP, `describe('AC-INV-005 …')` and `describe('REQ-INV-001 …')` to `REQ-INV-003`:
   - quantity 3 → 409 with the sentence, the part stays active, no audit row; quantity 0 → 200, Inactive, one audit row `deactivate`; each blocker alone → 409; activate → 200; deactivate an inactive part and activate an active one → 403.
   - create: 201 with quantity `0.00` and average `0.0000`; a body with a quantity → 400; a taken SKU and the SKU of a soft-deleted row → 409; two creates of one SKU at once → one 201 and one 409, one row; category `oil` → `Oil`.
-  - update: without a reason 400; with it 200, version + 1, audit with before, after and the reason; a stale version 409; an issue posted in between does not raise the version and the save passes; SKU or unit of a named part 409, its name and rack still 200; an unnamed part takes a new SKU and unit; pcs with the stored reorder point 2,5 → 400.
+  - update: without a reason 400; with it 200, version + 1, audit with before, after and the reason; a stale version 409; an issue posted in between does not raise the version and the save passes; SKU or unit of a named part 409, its name and rack still 200; an unnamed part takes a new SKU and unit; two renames to one SKU at once → one 200 and one 409; the only part with `ban dalam` becomes `Ban Dalam`; pcs with the stored reorder point 2,5 → 400.
   - the same key again → the same answer and one audit row; the same key with another body → 409.
   - list: parts in SKU order, the inactive one included, summary, categories, `allowedActions`; detail: `lock`, `deactivateBlock`, Used on; 404; cards newest first.
-  - planner → 403 on all seven routes; Warehouse Manager and System Admin → 200; the allowed-actions contract of the harness.
+  - planner → 403 on all seven routes; Warehouse Manager and System Admin → 200; the allowed-actions contract of the harness with the refusals `[403, 409]`, on an active, a blocked and an inactive part.
   - audit log: the area Inventory filters the record, and it is named by its SKU.
 - [ ] **Step 3: Run** `pnpm --filter @bmi/api test:int -t "AC-INV-005"`. Expected: FAIL, 404 for the routes.
 - [ ] **Step 4: Implement** in the order of checks of §5.39; then `pnpm gen:client && pnpm --filter @bmi/api-client build`.
@@ -198,12 +198,12 @@ Stock opname SA-A is not approved yet.   /   Stock opnames SA-A and SA-B are not
 
 **Files:** create `apps/web/lib/parts-api.ts`, `components/inventory/{PartList,PartDetail,InventoryPages}.tsx`, `part-format.ts`, `parts.test.tsx`, `app/(app)/inventory/page.tsx`, `app/(app)/inventory/[id]/page.tsx`; modify `components/kit/{DataTable.tsx,kit.test.tsx}`, `app/globals.css` (`.metric`, re-created with the tokens of DESIGN.md).
 
-**Interfaces, produces:** `partsApi(given?)` with `list, get, stockCards, create, update, deactivate, activate` (the writes take a key); `quantityText(value, unit, { always?: boolean })` → `14`, `120 L`, and with `always` `14 pcs`; `unitText(unit)` → `m²` for `m2`; `PART_TONES` (OK success, Low warning, Out of stock danger, Inactive neutral).
+**Interfaces, produces:** `partsApi(given?)` with `list, get, stockCards, create, update, deactivate, activate` (the writes take a key); `quantityText(value, unit, { always?: boolean })`, with `formatNumber` → `14`, `120 L`, `12.500 mL`, and with `always` `14 pcs`; the `DataTable` column gains `filterText?: (row: Row) => string`, used by search and filter in place of `value`; `unitText(unit)` → `m²` for `m2`; `PART_TONES` (OK success, Low warning, Out of stock danger, Inactive neutral).
 
 - [ ] **Step 1: Write the failing component tests** with a fake api:
   - list: the four figures, the six columns of the artboard (SKU, Part, Stock, Reorder, Avg cost, Status); the first row is selected and its card is loaded; a click on another row changes the card; with the first answer arriving last, the card still belongs to the last click; `No stock movements yet.`; `Latest 10 of 12`; Add part only with `create`; none of the hidden controls; an empty catalog says `No parts yet.`; a name with `<b>` is text.
   - detail: the rows of the Part card, average `Rp 85.000,0000`, `—` for no rack, brand or category; `Not used yet.`; links to the SPK and the vehicle only with `spk.view` and `vehicle.view`; Edit part only with `edit`; a 404 and the id `abc` show one sentence.
-  - kit: with `selectedKey` given, a row has `tabIndex` 0 and Enter and Space select it; without it nothing changes; a key pressed on the link inside the row does not select.
+  - kit: with `selectedKey` given, a row has `tabIndex` 0 and Enter and Space select it; without it nothing changes; a key pressed on the link inside the row does not select; with `filterText`, `85.000` finds the row with value 85000 and the sort stays by number.
 - [ ] **Step 2: Run** `pnpm --filter @bmi/web test inventory kit`. Expected: FAIL.
 - [ ] **Step 3: Implement** against the artboards; the numeric columns sort by number.
 - [ ] **Step 4: Run again.** Expected: PASS.
@@ -219,8 +219,9 @@ Stock opname SA-A is not approved yet.   /   Stock opnames SA-A and SA-B are not
   - add: the fields of the artboard in its order without the part item type; `2,5` with L sends `2.50`; `1.000` and `-1` show a sentence and send nothing; New category… opens a text field that is sent; success opens `/inventory/:id`.
   - edit: filled from the part; with a lock SKU and unit cannot be changed and the note says why; the note always says that quantity and average cost are not edited here; a missing reason is refused in the form; a 409 keeps every typed value; a second click sends the same key, a changed form a new one.
   - deactivate: the button only when allowed, else the note holds the block sentence; dialog `Deactivate Air filter?`, `Stops new use; history stays.`, Keep and Deactivate part; a refusal shows its sentence; success opens PartDetail.
-  - an inactive part: the note of the artboard with Activate part, no Deactivate part; activating stays on the page and keeps what was typed.
-  - Cancel with changes asks first (C-12).
+  - an inactive part: the note of the artboard with Activate part, no Deactivate part; activating stays on the page and keeps what was typed, and Save changes after it sends the new version.
+  - Cancel with changes asks first (C-12); so does Deactivate part, before its dialog.
+  - a reorder point of 12500 mL fills the field as `12500`.
 - [ ] **Step 2: Run** `pnpm --filter @bmi/web test part-form`. Expected: FAIL.
 - [ ] **Step 3: Implement.** The reason sits in the bottom bar, as on Edit vehicle.
 - [ ] **Step 4: Run again.** Expected: PASS.

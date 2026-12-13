@@ -1395,7 +1395,7 @@ High tier (§8.4). **Approved by the product owner on 2026-12-13 ("Ya, setujui (
 
 ### 5.40 Goods Receipt and GR correction: design note (TASK-303, REQ-INV-004, REQ-INV-005, AC-INV-001, AC-INV-002, DEC-177 to DEC-179, TX-06, BR-06, BR-12, NFR-01, NFR-03, NFR-08, NFR-16)
 
-High tier (§8.4). **The independent review (ADR-0002, a session of its own, 2026-12-13: approve with changes, 0 Critical, 3 Important, 6 Minor) is worked in; waits for the approval of the product owner.** It builds the first document that calls the stock ledger (§5.37, §5.38), so its transactions and locks are the pattern for TASK-306, 308, 310 and 311.
+High tier (§8.4). **The independent review (ADR-0002, a session of its own, 2026-12-13: approve with changes, 0 Critical, 3 Important, 6 Minor) is worked in; approved by the product owner on 2026-12-13 ("Ya, setujui"), with the four artboards and points (a) to (g).** It builds the first document that calls the stock ledger (§5.37, §5.38), so its transactions and locks are the pattern for TASK-306, 308, 310 and 311.
 
 - **Who.** Every route needs `inventory.manage` (L1). `allowedActions`: `create` on the list and, as `receive`, on `GET /parts` for the button of Inventory; on a Draft `edit`, `post`, `delete`; on a Posted receipt `correct`. A draft has no owner: every holder may finish it (DEC-179 (2)).
 - **Routes** (`http/goods-receipts`, service `core/inventory/receipt-service.ts`, port `ports/goods-receipts.ts`, adapter `infra/db/receipt-gateways.ts`). Every write takes an `Idempotency-Key` and runs in one unit of work.

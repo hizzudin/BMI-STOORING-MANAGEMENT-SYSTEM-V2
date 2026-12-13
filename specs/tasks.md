@@ -672,7 +672,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Depends_: TASK-301, TASK-316, TASK-126
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-INV-005"`; `e2e FLW-WHM-04`; `qa` Inventory, PartDetail, AddPart, PartEdit, PartDeactivate against their artboards
-- [ ] **TASK-303** Goods Receipt and GR correction [REQ-INV-004, REQ-INV-005]
+- [x] **TASK-303** Goods Receipt and GR correction [REQ-INV-004, REQ-INV-005]
   - _Scope_: No approval; a GR never holds tyres. DEC-177: a correction has no draft; a quantity correction is refused while an opname that counted the part is open, drafts included, or when one was approved after the receipt; the caller locks the receipt before it reads the line. Its migration lets a draft receipt have no supplier or invoice yet. The GRCorrection artboard gets the price fields that REQ-INV-005 needs before the screen is built. DEC-178: shows the Goods Receipt button and tab of Inventory; a new line holds its part with holdActive and refuses an inactive one (§5.39). DEC-179: drafts, one line per correction, corrected figures, rack, limits, corrected invoice. A receipt or correction card can only name a line of its own part.
   - _Acceptance_: AC-INV-001, AC-INV-002
   - _Rules_: BR-06, BR-12, TX-06, DEC-12, DEC-179

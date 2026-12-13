@@ -318,6 +318,8 @@ packages/
 | **SPK Web UI** | `Design Artifact/spk/` → `apps/web/components/spk/` → `apps/web/app/(app)/spk/` → `apps/web/lib/spks-api.ts` |
 | **Parts API** | `apps/api/src/ports/parts.ts` → `apps/api/src/core/inventory/part-service.ts` → `apps/api/src/infra/db/part-gateways.ts` (with `holdActive` for the document tasks) → `apps/api/src/http/parts/` → `packages/shared/src/{parts/index.ts,schemas/parts.ts}` |
 | **Parts Web UI** | `Design Artifact/inventory/` → `apps/web/components/inventory/` → `apps/web/app/(app)/inventory/` → `apps/web/lib/parts-api.ts` |
+| **Goods Receipt API** | `apps/api/src/ports/goods-receipts.ts` → `apps/api/src/core/inventory/{receipt,correction}-service.ts` → `apps/api/src/infra/db/receipt-gateways.ts` → `apps/api/src/http/goods-receipts/` → `packages/shared/src/{receipts/index.ts,schemas/goods-receipts.ts}` |
+| **Goods Receipt Web UI** | `Design Artifact/inventory/` → `apps/web/components/inventory/Receipt*.tsx` → `apps/web/app/(app)/inventory/receipts/` → `apps/web/lib/receipts-api.ts` |
 | **Vehicle API** | `apps/api/src/ports/vehicles.ts` → `apps/api/src/core/fleet/` → `apps/api/src/http/vehicles/` |
 | **Vehicle Web UI** | `Design Artifact/fleet/` → `apps/web/components/fleet/` → `apps/web/app/(app)/vehicles/` |
 | **Permissions** | `PRD.md §2.4` → `packages/shared/src/enums/permissions.ts` → `apps/api/src/core/iam/` → `apps/api/src/ports/iam.ts` |

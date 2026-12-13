@@ -1393,6 +1393,81 @@ High tier (§8.4). **Approved by the product owner on 2026-12-13 ("Ya, setujui (
 
 **Differences from the artboards, accepted by the owner at the PR gate** (2026-12-13, "Ya, buat PR"): (1) Category on AddPart starts at "Choose a category"; (2) the Inventory list has the search and column filters of the shared table; (3) the stock card has the clock icon; (4) Used on has the document icon, as SPK in the menu; (5) the Inactive notice of PartEdit is at the top; (6) the notice of PartEdit also says why the part cannot be deactivated yet.
 
+### 5.40 Goods Receipt and GR correction: design note (TASK-303, REQ-INV-004, REQ-INV-005, AC-INV-001, AC-INV-002, DEC-177 to DEC-179, TX-06, BR-06, BR-12, NFR-01, NFR-03, NFR-08, NFR-16)
+
+High tier (§8.4). **Draft: waits for the independent review (ADR-0002) and then for the approval of the product owner.** It builds the first document that calls the stock ledger (§5.37, §5.38), so its transactions and locks are the pattern for TASK-306, 308, 310 and 311.
+
+- **Who.** Every route needs `inventory.manage` (L1). `allowedActions`: `create` on the list and, as `receive`, on `GET /parts` for the button of Inventory; on a Draft `edit`, `post`, `delete`; on a Posted receipt `correct`. A draft has no owner: every holder may finish it (DEC-179 (2)).
+- **Routes** (`http/goods-receipts`, service `core/inventory/receipt-service.ts`, port `ports/goods-receipts.ts`, adapter `infra/db/receipt-gateways.ts`). Every write takes an `Idempotency-Key` and runs in one unit of work.
+
+  | Route                                  | Answer                                                                                                              |
+  | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+  | `GET /goods-receipts?q&page&pageSize`  | one page, newest first by `id`; `q` is searched in the number, vendor, PO number and invoice number; deleted drafts left out |
+  | `GET /goods-receipts/:id`              | the receipt, its lines with corrected figures, the corrections with before and after, signed links of their files, `allowedActions` |
+  | `POST /goods-receipts`                 | 201; a Draft with its number; fields may be empty                                                                   |
+  | `PATCH /goods-receipts/:id`            | saves the whole draft, with `version`                                                                               |
+  | `POST /goods-receipts/:id/post`        | the whole complete receipt with `version`: saves it and posts it in one transaction                                 |
+  | `POST /goods-receipts/:id/delete`      | `version`; sets `deleted_at`                                                                                        |
+  | `POST /goods-receipts/:id/corrections` | 201; `lineId`, `quantity`, `unitPrice`, `reason`, `invoiceFileId` or null, `version` of the receipt                 |
+
+  Order of the checks of a write, as §5.39: 403 capability, 400 for the form, 404, 403 state policy, 409 version, then 409 for what the stock or another document forbids. **AC-INV-002:** PATCH, post or delete of a Posted receipt is the 403 of the state policy with the sentence "GR-… is posted and cannot be edited. Correct it with a GR correction."; the edit address of a posted receipt shows that sentence with the button GR correction.
+
+- **Fields** (`@bmi/shared` `schemas/goods-receipts.ts`, the same in the form and the API). Two schemas over the same fields: the draft schema allows an empty vendor, invoice number, quantity and unit price and no line at all; the posting schema asks for all of them and at least one line. Date required, not after today in WIB (checked in the service with the clock port, 409). PO number at most 40, invoice number 60, rack 30, reason 1 to 500, at most 200 lines. Quantity above 0 and at most 1.000.000, through `parseQuantity` with the unit of the part, so 2,5 pcs is refused, also in a draft. Unit price 0 to 1.000.000.000 with at most 4 decimals; 0 is a price (a free part), empty is not. The form accepts a decimal comma and refuses a thousands separator, as §5.39. The expiry date is any date: an expired part that came in is still a fact. The same SKU may be on two lines (DEC-176), for example with two expiry dates.
+- **Line total** = quantity × unit price rounded half up to 2 decimals; the receipt total is the sum of the line totals (one function in `@bmi/shared`, used by the form, the list and the page). In a draft a line without quantity or price counts 0. Example: 0,33 L at Rp 48.500,5555 = 16.005,18.
+- **Vendor.** Picked from the active vendors of type Supplier and Shop. A draft keeps the vendor it already has when that vendor is deactivated afterwards, also at posting: the goods did come from there. Any other inactive vendor, or one of another type, is refused.
+- **Rack (DEC-179 (6)).** The form shows `line rack, else rack of the part`. At every save a rack equal to the present rack of the part, or an empty one, is stored as NULL, so only a rack that a person changed is kept. At posting: a kept rack is written to the part (its `version` goes up, because the rack is a field of PartEdit, and an audit record `part`/`update` gives the GR number as its reason); then NULL is filled with the rack of the part, so the posted line keeps where it went. Example: the part is at A-12 when the draft is saved untouched, someone moves the part to B-01, then the draft is posted: the part stays at B-01 and the line says B-01. With two lines of one SKU and two changed racks, the last line wins.
+- **Number.** GR-yymmddNNNN is taken at the first save from `gr_number_seq` with the WIB date of creation (DEC-111); before that the form says that it is given at the first save. `DrizzleDocumentNumbers` learns GR and GRC. Post receipt on a form that was never saved first creates the draft and then posts it, as Create SPK does; the form is checked as complete before the first request, so a forgotten field leaves no draft. If the posting itself is refused, the draft stays and the form goes on as that draft.
+
+**The transaction of a document that moves stock** (the pattern)
+
+1. Lock its own document `FOR UPDATE`; state policy, then `version`.
+2. `parts.holdActive(all SKUs)` (§5.39): key-share locks in SKU order; an unknown or inactive part is refused by name.
+3. Write the lines (a draft save deletes the old lines and inserts the new ones, as the steps of an SPK draft).
+4. `ledger.lockPositions(all SKUs)`, and only then read the clock: that moment is `posted_at` and `tx_at`. So two documents of one part have times in the order in which they changed the stock. TASK-310 and 311 set `approved_at` in the same way.
+5. Set the document Posted, then `StockLedger.post`, one GR movement per line in line order.
+6. Other changes of the parts (the rack), then the audit record. Any refusal rolls everything back (NFR-01), also the number, the lines and the racks.
+
+Locks always go document → parts in SKU order → nothing else. `holdActive` before `lockPositions` is the key-share then no-key-update order that §5.37 and §5.39 tried on PostgreSQL: two posts of the same SKUs in opposite line order do not deadlock.
+
+**The transaction of a correction**
+
+1. Lock the receipt `FOR UPDATE`; it must be Posted; `version`; the line must be one of this receipt (404 otherwise). Every correction raises the `version` of the receipt, so the figures "Was" on the screen are the figures that the server corrects; a second correction sent from an old page is a 409.
+2. Corrected figures of the line: quantity = line quantity + the sum of its `qty_change`; price = the last `new_unit_price`, or the line price. The request holds the figures that should be right, not the difference. Neither changed → 409 "Change the quantity or the unit price." A quantity of 0 is allowed (the line was never delivered); the same limits and unit rule as a receipt line.
+3. Only when the quantity changes: lock the part `FOR UPDATE`, then look for a `stock_adjustments` row with this SKU that is not Approved, or whose `approved_at` is at or after the `posted_at` of the receipt, of either kind. Found → 409 that names it, and nothing is corrected, also not the price in the same request.
+4. Insert `gr_corrections` with its GRC number, then `StockLedger.post` with one GRC movement. The ledger refuses a correction that takes the stock below zero, and one that leaves an inactive part with stock (§5.38, §5.39).
+5. Attach the file, raise `version`, write the audit record (`goods_receipt`/`correct`, the line before and after, the GRC number, the reason).
+
+- **Why `FOR UPDATE` in step 3.** An opname row that another transaction has written but not committed holds a key-share lock on the part; `FOR UPDATE` waits for it and the query after the lock then sees the sheet. `FOR NO KEY UPDATE` would pass it. An opname row that comes later waits for the correction in `holdActive` and must read its system quantity after that call (scope of TASK-310). A correction locks one part and nothing after it, so it cannot close a cycle.
+- **Why `approved_at`.** A sheet whose count equals the stock writes no card, so the cards cannot show that the part was counted. The column comes with this task because the rule needs it; TASK-310 and 311 fill it. Until then the tests insert the sheets.
+- **The stored line never changes.** `goods_receipt_items` keeps what was posted; what the screens show is computed from it and the corrections by one pure function, which an integration test compares with the cards of the ledger.
+- **A card names a line of its own part.** The ledger takes the line and the SKU from its caller and did not compare them for a GR. The guard is in the database: UNIQUE (id, sku) on `goods_receipt_items` and a foreign key (`goods_receipt_item_id`, `sku`) on `stock_cards`. A wrong pair can only be a fault in the code, never something a user did, so it is an error that rolls back and not a sentence. TASK-306 does the same for issue lines.
+- **Corrected invoice.** One file, by the rules of a step attachment: uploaded by the same person, Ready, not attached elsewhere; Document image for a picture, PDF for a PDF; its `storage_key` goes into `gr_corrections.invoice_file_url` and `attached_at` is set in the same transaction. A file that is still being processed is a 409; the button waits for it (`SubmitWhenReady`). The slot shows only to a holder of `files.upload`. It opens in the shared viewer.
+- **Migration `0024`.** `goods_receipts`: `version`, vendor and invoice number may be NULL, CHECK that a Posted receipt without `source_spk_id` has both. `goods_receipt_items`: quantity and unit price may be NULL, UNIQUE (id, sku). `gr_corrections.invoice_file_url`. `stock_adjustments.approved_at` with CHECK that an Approved sheet has it. The foreign key of two columns on `stock_cards`. Nothing is dropped and no row is changed; the migration fails, and changes nothing, when an Approved sheet or a card with a line of another part exists. `vendor_other` stays with TASK-313.
+- **Audit.** Entity `goods_receipt` (area Inventory, named by its number): `create`, `update`, `post`, `delete`, `correct`.
+- **Web.** `/inventory` and `/inventory/receipts` share the head and the tabs Stock and Goods Receipts; `/inventory/receipts/new`, `/:id`, `/:id/edit`, `/:id/correct`. A part is added with a search in the catalog of active parts (the PartPicker panel is TASK-306); tyres are not in it. Cancel and Delete draft as the action map; Print is the browser print of the page without menu and buttons. The search and the pager of the list are those of the SPK list.
+- **Left to later tasks:** the stock card page (304), low stock (305), opname and opening balance (310, 311), receipts from a cancelled SPK (313), lots (315), Dead Stock and an expiry warning (no requirement in Release 1).
+
+**Worked examples, to attack**
+
+| # | Before | Action | After |
+| - | ------ | ------ | ----- |
+| 1 | 10 at 80.000 | post 10 at 100.000 (AC-INV-001) | 20 at 90.000; one GR card |
+| 2 | example 1 | correct that line to 9 at 99.000 | 19 at (800.000 + 891.000) / 19 = 89.000; one GRC card: out 1, unit cost 99.000; the receipt shows 9, 99.000 and 891.000 |
+| 3 | example 1, then 15 issued, stock 5 | correct 10 → 4 | refused: −6 would leave −1; nothing is written |
+| 4 | example 1, SA-1 in Draft counts the part | correct 10 → 9 | 409, names SA-1; with 10 and 99.000 it is posted: (800.000 + 990.000) / 20 = 89.500 |
+| 5 | receipt posted 10:00:00; SA-2 approved 10:05 with variance 0 | correct 10 → 9 | 409, names SA-2, although SA-2 wrote no card |
+| 6 | SA-3 approved 09:55, receipt posted 10:00 | correct 10 → 9 | posted: the count came before the receipt |
+| 7 | receipt, two people open the correction page | both post 10 → 9 | the first is posted; the second is a 409 on `version`, not 10 → 8 |
+| 8 | empty stock, one line 5 at 20.000 | correct to 0 | stock 0, average 0 (§5.38); the line shows 0 |
+| 9 | two lines of one SKU, 5 at 10.000 and 5 at 20.000 | post | two GR cards, 10 at 15.000 |
+| 10 | a draft names part P | deactivate P | refused, names the draft (§5.39); after Delete draft it is accepted |
+| 11 | a draft is open in two windows | one posts, the other saves | 403, the sentence of AC-INV-002 |
+| 12 | posting 3 lines, the third part became inactive | — | cannot happen while the draft names it; a new line added in the form is refused by `holdActive`, and nothing of the receipt is posted |
+
+- **Tests.** Shared unit: both schemas, the limits, line total, corrected figures. Integration "AC-INV-001", "AC-INV-002", "REQ-INV-004", "REQ-INV-005": the twelve examples; each lock with `pg_blocking_pids` (a correction and an uncommitted opname row in both orders; two posts with the SKUs in opposite order; a post and a deactivate); a repeated key; a role without the capability; the racks; the file (of another person, attached, pending, rejected); a card with a line of another part fails; the migration on a database with rows; drift and §9.0 conventions green. Web component tests and E2E `FLW-WHM-03` (draft, incomplete post refused, post, stock and average on Inventory, edit refused with GR correction offered, correction, no tyre in the form). The local trial seed gets a draft and a posted receipt with two lines.
+
+**Points that go beyond the answers of DEC-179, for the owner's approval with this note:** (a) the list of receipts is sent in pages with one search field; (b) a price of 0 is accepted; (c) a draft keeps its vendor when that vendor is deactivated; (d) a quantity can be corrected to 0; (e) an expiry date in the past is accepted; (f) with two changed racks for one part the last line wins; (g) at most 200 lines in a receipt.
+
 ## 6. Assignment engine and module registry (critical tier)
 
 - The engine is built and tested first with `modules/dummy` (§8.3). It owns step order, freezing the steps at approval by locking their `spk_assignments` rows (TX-02, DEC-145), Locked → Open on the previous submit (BR-05), claim and assignment (REQ-ENG-011), the step time log (`step_time_events`, REQ-ENG-012 to 017, honouring `tracks_work_time`), verify and return attempts, and the completion request.

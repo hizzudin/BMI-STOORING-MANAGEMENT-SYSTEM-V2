@@ -228,6 +228,21 @@ export const GoodsReceiptSchema = z.object({
 });
 export type GoodsReceipt = z.infer<typeof GoodsReceiptSchema>;
 
-/** The answer of the detail and of every write. */
+/**
+ * The answer of every write. It is kept under the idempotency key, so it holds no signed file link;
+ * the pages read the receipt itself.
+ */
+export const GoodsReceiptSavedSchema = GoodsReceiptSchema.pick({
+  id: true,
+  number: true,
+  status: true,
+  version: true,
+  allowedActions: true,
+});
+export type GoodsReceiptSaved = z.infer<typeof GoodsReceiptSavedSchema>;
+export const GoodsReceiptSavedResponseSchema = z.object({ receipt: GoodsReceiptSavedSchema });
+export type GoodsReceiptSavedResponse = z.infer<typeof GoodsReceiptSavedResponseSchema>;
+
+/** The answer of the detail. */
 export const GoodsReceiptResponseSchema = z.object({ receipt: GoodsReceiptSchema });
 export type GoodsReceiptResponse = z.infer<typeof GoodsReceiptResponseSchema>;

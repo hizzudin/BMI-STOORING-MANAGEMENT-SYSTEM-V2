@@ -58,6 +58,8 @@ export interface FileGateway {
   /** REQ-FUP-009: Pending or Rejected, never attached, created before `before`. */
   listExpirable(before: Date): Promise<StoredFileRow[]>;
   setExpired(id: number): Promise<void>;
+  /** A record uses the file from now on; the caller locked and checked it. */
+  attach(id: number, at: Date): Promise<void>;
 }
 
 /**

@@ -471,7 +471,7 @@ describe('REQ-INV-001 read the parts', () => {
     const skus = list.parts.map((part) => part.sku);
     expect(skus).toContain(off.sku);
     expect(list.parts.find((part) => part.sku === off.sku)?.status).toBe('Inactive');
-    expect(list.allowedActions).toEqual(['create']);
+    expect(list.allowedActions).toEqual(['create', 'receive']);
     expect(list.categories.slice(0, 5)).toEqual(['Filter', 'Oil', 'Brake', 'Clutch', 'Other']);
     expect(list.categories).toContain('Zz last');
     expect(list.summary.active).toBe(list.parts.filter((part) => part.isActive).length);

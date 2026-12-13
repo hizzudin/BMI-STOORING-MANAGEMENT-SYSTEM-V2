@@ -127,6 +127,14 @@ import {
 import { systemModeGateways } from './infra/db/system-mode-gateways.js';
 import { PartService } from './core/inventory/part-service.js';
 import { PartErrorFilter, PartsController } from './http/parts/parts.controller.js';
+import { CorrectionService } from './core/inventory/correction-service.js';
+import { ReceiptService } from './core/inventory/receipt-service.js';
+import {
+  GoodsReceiptsController,
+  ReceiptErrorFilter,
+} from './http/goods-receipts/goods-receipts.controller.js';
+import { StockErrorFilter } from './http/stock-error.filter.js';
+import { receiptGateways } from './infra/db/receipt-gateways.js';
 import { partGateways } from './infra/db/part-gateways.js';
 import { VendorService } from './core/inventory/vendor-service.js';
 import { FileCleanup, FileProcessor } from './core/files/file-jobs.js';
@@ -224,6 +232,7 @@ const authHttpConfig = (): AuthHttpConfig => ({
     SpkPresetsController,
     PmPackagesController,
     PartsController,
+    GoodsReceiptsController,
     ApprovalsController,
     AuditLogController,
     AccessHistoryController,
@@ -250,6 +259,8 @@ const authHttpConfig = (): AuthHttpConfig => ({
     { provide: APP_FILTER, useClass: SpkPresetErrorFilter },
     { provide: APP_FILTER, useClass: PmPackageErrorFilter },
     { provide: APP_FILTER, useClass: PartErrorFilter },
+    { provide: APP_FILTER, useClass: ReceiptErrorFilter },
+    { provide: APP_FILTER, useClass: StockErrorFilter },
     { provide: APP_FILTER, useClass: AuditLogErrorFilter },
     { provide: APP_FILTER, useClass: SystemModeErrorFilter },
     { provide: APP_FILTER, useClass: VendorErrorFilter },
@@ -472,6 +483,18 @@ const authHttpConfig = (): AuthHttpConfig => ({
       provide: PartService,
       inject: [PG_POOL],
       useFactory: (pool: pg.Pool) => new PartService(new DrizzleUnitOfWork(pool, partGateways)),
+    },
+    {
+      provide: ReceiptService,
+      inject: [PG_POOL, CLOCK, FileService],
+      useFactory: (pool: pg.Pool, clock: ClockPort, files: FileService) =>
+        new ReceiptService(new DrizzleUnitOfWork(pool, receiptGateways), clock, files),
+    },
+    {
+      provide: CorrectionService,
+      inject: [PG_POOL, CLOCK],
+      useFactory: (pool: pg.Pool, clock: ClockPort) =>
+        new CorrectionService(new DrizzleUnitOfWork(pool, receiptGateways), clock),
     },
     {
       provide: PmPackageService,

@@ -86,7 +86,11 @@ import type { DbTransaction } from './unit-of-work.js';
 type Db = NodePgDatabase | DbTransaction;
 
 /** NFR-15, DEC-111: each code has its own sequence (§9); a later code adds its line here. */
-const SEQUENCES: Record<NumberedKind, string> = { SPK: 'spk_number_seq' };
+const SEQUENCES: Record<NumberedKind, string> = {
+  SPK: 'spk_number_seq',
+  GR: 'gr_number_seq',
+  GRC: 'grc_number_seq',
+};
 
 /** Numbers from the stored formats and the code's sequence, inside the caller's transaction. */
 export class DrizzleDocumentNumbers implements DocumentNumberGateway {

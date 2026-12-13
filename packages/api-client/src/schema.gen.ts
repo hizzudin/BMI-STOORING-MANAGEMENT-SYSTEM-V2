@@ -1224,6 +1224,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/goods-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Goods Receipts, newest first, in pages */
+        get: operations["listGoodsReceipts"];
+        put?: never;
+        /** Save a new Goods Receipt as a draft; needs an Idempotency-Key */
+        post: operations["createGoodsReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goods-receipts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A Goods Receipt with its lines as corrected and its corrections */
+        get: operations["getGoodsReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Save a whole draft; needs an Idempotency-Key */
+        patch: operations["updateGoodsReceipt"];
+        trace?: never;
+    };
+    "/goods-receipts/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save and post a Goods Receipt: stock and average cost at once (AC-INV-001) */
+        post: operations["postGoodsReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goods-receipts/{id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete a draft; its number is not used again; needs an Idempotency-Key */
+        post: operations["deleteGoodsReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goods-receipts/{id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Correct the quantity or the unit price of a posted line (REQ-INV-005) */
+        post: operations["correctGoodsReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/approvals/count": {
         parameters: {
             query?: never;
@@ -3055,7 +3142,7 @@ export interface components {
                 stockValue: string;
             };
             categories: string[];
-            allowedActions: "create"[];
+            allowedActions: ("create" | "receive")[];
         };
         PartDetailResponse: {
             part: {
@@ -3147,6 +3234,164 @@ export interface components {
             reason: string;
         };
         PartStatusRequest: {
+            version: number;
+        };
+        GoodsReceiptListResponse: {
+            receipts: {
+                id: number;
+                number: string;
+                /** @enum {string} */
+                status: "Draft" | "Posted";
+                vendorName: string | null;
+                poNumber: string | null;
+                lineCount: number;
+                total: string;
+                postedDate: string | null;
+            }[];
+            pagination: {
+                page: number;
+                pageSize: number;
+                total: number;
+                totalPages: number;
+            };
+            allowedActions: "create"[];
+        };
+        GoodsReceiptResponse: {
+            receipt: {
+                id: number;
+                number: string;
+                /** @enum {string} */
+                status: "Draft" | "Posted";
+                version: number;
+                receivedDate: string;
+                vendor: {
+                    id: number;
+                    name: string;
+                    isActive: boolean;
+                } | null;
+                poNumber: string | null;
+                invoiceNumber: string | null;
+                total: string;
+                posted: {
+                    at: string;
+                    byName: string;
+                } | null;
+                lines: {
+                    id: number;
+                    sku: string;
+                    partName: string;
+                    /** @enum {string} */
+                    unit: "pcs" | "set" | "L" | "mL" | "kg" | "g" | "m" | "cm" | "mm" | "m2" | "cm2";
+                    quantity: string | null;
+                    unitPrice: string | null;
+                    total: string;
+                    expiryDate: string | null;
+                    rack: string | null;
+                    partRack: string | null;
+                }[];
+                corrections: {
+                    id: number;
+                    number: string;
+                    postedAt: string;
+                    sku: string;
+                    partName: string;
+                    /** @enum {string} */
+                    unit: "pcs" | "set" | "L" | "mL" | "kg" | "g" | "m" | "cm" | "mm" | "m2" | "cm2";
+                    quantityBefore: string;
+                    quantityAfter: string;
+                    priceBefore: string;
+                    priceAfter: string;
+                    reason: string;
+                    byName: string;
+                    file: {
+                        id: number;
+                        /** @enum {string} */
+                        profile: "Photo" | "Document" | "PDF";
+                        /** @enum {string} */
+                        status: "Pending" | "Ready" | "Rejected" | "Expired";
+                        rejectReason: string | null;
+                        originalName: string | null;
+                        originalBytes: number | null;
+                        storedBytes: number | null;
+                        width: number | null;
+                        height: number | null;
+                        pageCount: number | null;
+                        capturedAt: string | null;
+                        thumbnailUrl: string | null;
+                        fileUrl: string | null;
+                        uploadedBy: {
+                            name: string;
+                            role: string | null;
+                        };
+                        uploadedAt: string;
+                    } | null;
+                }[];
+                allowedActions: ("edit" | "post" | "delete" | "correct")[];
+            };
+        };
+        GoodsReceiptSavedResponse: {
+            receipt: {
+                id: number;
+                number: string;
+                /** @enum {string} */
+                status: "Draft" | "Posted";
+                version: number;
+                allowedActions: ("edit" | "post" | "delete" | "correct")[];
+            };
+        };
+        GoodsReceiptDraftRequest: {
+            /** Format: date */
+            receivedDate: string;
+            poNumber: string | null;
+            vendorId: number | null;
+            invoiceNumber: string | null;
+            lines: {
+                sku: string;
+                expiryDate: string | null;
+                rack: string | null;
+                quantity: string | null;
+                unitPrice: string | null;
+            }[];
+        };
+        GoodsReceiptUpdateRequest: {
+            /** Format: date */
+            receivedDate: string;
+            poNumber: string | null;
+            vendorId: number | null;
+            invoiceNumber: string | null;
+            lines: {
+                sku: string;
+                expiryDate: string | null;
+                rack: string | null;
+                quantity: string | null;
+                unitPrice: string | null;
+            }[];
+            version: number;
+        };
+        GoodsReceiptPostRequest: {
+            /** Format: date */
+            receivedDate: string;
+            poNumber: string | null;
+            vendorId: number;
+            invoiceNumber: string;
+            lines: {
+                sku: string;
+                expiryDate: string | null;
+                rack: string | null;
+                quantity: string;
+                unitPrice: string;
+            }[];
+            version: number;
+        };
+        GoodsReceiptVersionRequest: {
+            version: number;
+        };
+        GrCorrectionRequest: {
+            lineId: number;
+            quantity: string;
+            unitPrice: string;
+            reason: string;
+            invoiceFileId: number | null;
             version: number;
         };
         ApprovalCountResponse: {
@@ -5568,6 +5813,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PartResponse"];
+                };
+            };
+        };
+    };
+    listGoodsReceipts: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Goods Receipts, newest first, in pages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptListResponse"];
+                };
+            };
+        };
+    };
+    createGoodsReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoodsReceiptDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Save a new Goods Receipt as a draft; needs an Idempotency-Key */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptSavedResponse"];
+                };
+            };
+        };
+    };
+    getGoodsReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A Goods Receipt with its lines as corrected and its corrections */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptResponse"];
+                };
+            };
+        };
+    };
+    updateGoodsReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoodsReceiptUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Save a whole draft; needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptSavedResponse"];
+                };
+            };
+        };
+    };
+    postGoodsReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoodsReceiptPostRequest"];
+            };
+        };
+        responses: {
+            /** @description Save and post a Goods Receipt: stock and average cost at once (AC-INV-001) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptSavedResponse"];
+                };
+            };
+        };
+    };
+    deleteGoodsReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoodsReceiptVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description Delete a draft; its number is not used again; needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptSavedResponse"];
+                };
+            };
+        };
+    };
+    correctGoodsReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrCorrectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Correct the quantity or the unit price of a posted line (REQ-INV-005) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptSavedResponse"];
                 };
             };
         };

@@ -707,27 +707,32 @@ export const goodsReceipts = pgTable('goods_receipts', {
   deletedAt: timestamp('deleted_at'),
   grNumber: varchar('gr_number', { length: 30 }).notNull(),
   poNumber: varchar('po_number', { length: 40 }),
-  vendorId: bigint('vendor_id', { mode: 'number' }).notNull(),
+  vendorId: bigint('vendor_id', { mode: 'number' }),
   sourceSpkId: bigint('source_spk_id', { mode: 'number' }),
-  invoiceNumber: varchar('invoice_number', { length: 60 }).notNull(),
+  invoiceNumber: varchar('invoice_number', { length: 60 }),
   receivedDate: date('received_date').notNull(),
   status: varchar('status', { length: 10 }).notNull().default('Draft'),
   createdBy: bigint('created_by', { mode: 'number' }).notNull(),
   postedBy: bigint('posted_by', { mode: 'number' }),
   postedAt: timestamp('posted_at'),
+  version: integer('version').notNull().default(1),
 });
 
-export const goodsReceiptItems = pgTable('goods_receipt_items', {
-  id: id(),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-  goodsReceiptId: bigint('goods_receipt_id', { mode: 'number' }).notNull(),
-  sku: varchar('sku', { length: 40 }).notNull(),
-  qty: quantity('qty').notNull(),
-  unitPrice: numeric('unit_price', { precision: 14, scale: 4 }).notNull(),
-  expiryDate: date('expiry_date'),
-  rackLocation: varchar('rack_location', { length: 30 }),
-});
+export const goodsReceiptItems = pgTable(
+  'goods_receipt_items',
+  {
+    id: id(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    goodsReceiptId: bigint('goods_receipt_id', { mode: 'number' }).notNull(),
+    sku: varchar('sku', { length: 40 }).notNull(),
+    qty: quantity('qty'),
+    unitPrice: numeric('unit_price', { precision: 14, scale: 4 }),
+    expiryDate: date('expiry_date'),
+    rackLocation: varchar('rack_location', { length: 30 }),
+  },
+  (table) => [unique().on(table.id, table.sku)],
+);
 
 export const grCorrections = pgTable('gr_corrections', {
   id: id(),
@@ -740,6 +745,7 @@ export const grCorrections = pgTable('gr_corrections', {
   reason: text('reason').notNull(),
   postedBy: bigint('posted_by', { mode: 'number' }).notNull(),
   postedAt: timestamp('posted_at').notNull().defaultNow(),
+  invoiceFileUrl: varchar('invoice_file_url', { length: 500 }),
 });
 
 export const goodsIssues = pgTable('goods_issues', {
@@ -780,6 +786,7 @@ export const stockAdjustments = pgTable('stock_adjustments', {
   countedBy: bigint('counted_by', { mode: 'number' }).notNull(),
   approvedBy: bigint('approved_by', { mode: 'number' }),
   selfApproved: boolean('self_approved').notNull().default(false),
+  approvedAt: timestamp('approved_at'),
 });
 
 export const stockAdjustmentItems = pgTable(

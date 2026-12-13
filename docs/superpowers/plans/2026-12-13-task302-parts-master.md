@@ -8,7 +8,7 @@
 
 **Tech Stack:** NestJS, Drizzle, PostgreSQL, Zod, Next.js, Vitest, Playwright.
 
-**Spec:** `specs/design.md` §5.39 (waits for the approval of the owner after the independent review of 2026-12-13; no code before it); DEC-178 in `PRD.md`; REQ-INV-001 to REQ-INV-003 in `docs/prd/areas/4.13-inv.md`; the artboards `Design Artifact/inventory/{Inventory,PartDetail,AddPart,PartEdit,PartDeactivate}.html`.
+**Spec:** `specs/design.md` §5.39 (approved by the owner on 2026-12-13, after the independent review); DEC-178 in `PRD.md`; REQ-INV-001 to REQ-INV-003 in `docs/prd/areas/4.13-inv.md`; the artboards `Design Artifact/inventory/{Inventory,PartDetail,AddPart,PartEdit,PartDeactivate}.html`.
 
 ## Global constraints
 

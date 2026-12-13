@@ -106,9 +106,9 @@ Each flow lists the screens of the design canvas in the order the user meets the
 
 **FLW-WHM-03 Goods Receipt, no approval** (REQ-INV-004, REQ-INV-005).
 
-1. Inventory → [`GoodsReceipts`](<../../Design Artifact/inventory/GoodsReceipts.html#GoodsReceipts>) → "+ Goods Receipt" → [`GoodsReceiptForm`](<../../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptForm>): supplier, invoice, lines → Post receipt. Stock and average cost update at once.
+1. Inventory → [`GoodsReceipts`](<../../Design Artifact/inventory/GoodsReceipts.html#GoodsReceipts>) → "+ Goods Receipt" → [`GoodsReceiptForm`](<../../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptForm>): supplier, invoice, lines → Post receipt. Stock and average cost update at once. "Save draft" keeps an incomplete receipt, which every holder of `inventory.manage` can open, finish or delete (DEC-179).
 2. Open a posted receipt → [`GoodsReceiptDetail`](<../../Design Artifact/inventory/GoodsReceiptDetail.html#GoodsReceiptDetail>).
-3. A mistake → "GR correction" → [`GRCorrection`](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>) with a reason → Post. It links to the original receipt.
+3. A mistake → "GR correction" → [`GRCorrection`](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>): pick the line, correct its quantity, its unit price or both, give a reason and, if there is one, the corrected invoice → Post. The receipt shows the corrected figures and lists the correction (DEC-179).
 
 **FLW-WHM-04 Parts master and stock card** (REQ-INV-002, REQ-INV-003, REQ-INV-007, REQ-INV-008).
 

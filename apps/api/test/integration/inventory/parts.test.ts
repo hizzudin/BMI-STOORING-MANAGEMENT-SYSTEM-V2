@@ -24,6 +24,7 @@ import {
   startEngineApp,
   type EngineApp,
 } from '../harness/modules.js';
+import { openTransaction, untilBlocking } from '../harness/locks.js';
 import { insertOpnameRow, insertPart, insertPlannedLine } from '../harness/parts.js';
 import { insertIssueLine, insertReceiptLine } from '../harness/stock-lines.js';
 
@@ -165,7 +166,40 @@ afterAll(async () => {
   await engine.app.close();
 });
 
+/** Sends a write while a receipt line of the part is written but not committed, then commits it. */
+async function duringReceipt(sku: string, write: () => Promise<Response>): Promise<Response> {
+  const receipt = await openTransaction();
+  let open = true;
+  try {
+    await insertReceiptLine(sku, warehouseId, {}, receipt.client);
+    const answer = write();
+    answer.catch(() => undefined);
+    await untilBlocking(receipt.pid);
+    open = false;
+    await receipt.end('COMMIT');
+    return await answer;
+  } finally {
+    if (open) await receipt.end('ROLLBACK');
+  }
+}
+
 describe('AC-INV-005 REQ-INV-003 deactivate a part', () => {
+  it('REQ-INV-003 NFR-01 a receipt line that is being written stops the deactivation', async () => {
+    const part = await added();
+    const answer = await duringReceipt(part.sku, () => toggle(part, 'deactivate'));
+    const [status, sentence] = await refusal(answer);
+    expect(status).toBe(409);
+    expect(sentence).toMatch(/^Goods Receipt .+ is a draft\.$/);
+    expect((await detail(part.id)).part.isActive).toBe(true);
+  });
+
+  it('REQ-INV-003 NFR-01 a receipt line that is being written locks the unit', async () => {
+    const part = await added();
+    const answer = await duringReceipt(part.sku, () => edit(part, { unit: 'L' }));
+    expect(await refusal(answer)).toEqual([409, LOCKED]);
+    expect((await detail(part.id)).part.unit).toBe('pcs');
+  });
+
   it('AC-INV-005 refused with 3 in stock: the part stays active and nothing is recorded', async () => {
     const part = await added();
     await receive(part.sku, '3');

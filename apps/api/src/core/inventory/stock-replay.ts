@@ -13,8 +13,8 @@ export interface Replayed {
   averageCost: string;
   /** False when no receipt, return or opening balance is left to give the units a cost. */
   hasCost: boolean;
-  /** By issue line: its cost with the receipt lines as corrected. */
-  issueCosts: ReadonlyMap<number, string>;
+  /** By issue line: its cost with the receipt lines as corrected; null when its units had none. */
+  issueCosts: ReadonlyMap<number, string | null>;
 }
 
 export interface CorrectedLine {
@@ -63,10 +63,14 @@ export function averageWith(
   return toAverageCost(value.div(before.plus(added)).toFixed());
 }
 
+/** An issue at 0 from stock without a cost has no cost either; it is not a part received for nothing. */
+const costOnCard = (card: ReplayCard): string | null =>
+  parseDecimal(card.unitCost).eq(0) ? null : toAverageCost(card.unitCost);
+
 /** `cards` are all cards of one SKU, oldest first. */
 export function replay(cards: readonly ReplayCard[]): Replayed {
   const lines = correctedLines(cards);
-  const issueCosts = new Map<number, string>();
+  const issueCosts = new Map<number, string | null>();
   let qty = parseDecimal('0');
   let averageCost = toAverageCost('0');
   let hasCost = false;
@@ -88,13 +92,16 @@ export function replay(cards: readonly ReplayCard[]): Replayed {
         break; // already in the GR
       case 'GI':
         if (card.issueItemId !== null) {
-          issueCosts.set(card.issueItemId, hasCost ? averageCost : toAverageCost(card.unitCost));
+          issueCosts.set(card.issueItemId, hasCost ? averageCost : costOnCard(card));
         }
         qty = qty.plus(change(card));
         break;
-      case 'GIR':
-        receive(card.qtyIn, issueCosts.get(card.issueItemId ?? 0) ?? card.unitCost);
+      case 'GIR': {
+        const cost = issueCosts.get(card.issueItemId ?? 0) ?? null;
+        if (cost === null) qty = qty.plus(change(card));
+        else receive(card.qtyIn, cost);
         break;
+      }
       case 'SA':
         qty = qty.plus(change(card));
         break;

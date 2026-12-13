@@ -213,6 +213,25 @@ describe('stock ledger: corrections and reversals (DEC-177)', () => {
       '92.3077',
     ],
   ];
+  const withoutCost = [gr(A, '10', '100'), sa('3'), grc(A, '-10'), gi('2')];
+  it.each<[string, StockMovement[], string, string]>([
+    ['before the next receipt', [gir('2'), gr(B, '10', '120')], '13.00', '120.0000'],
+    ['after the next receipt', [gr(B, '10', '120'), gir('2')], '13.00', '120.0000'],
+    [
+      'and the receipt is corrected back',
+      [gir('2'), gr(B, '10', '120'), grc(A, '10')],
+      '23.00',
+      '108.6957',
+    ],
+  ])(
+    'DEC-177 units issued without a cost and returned %s have none',
+    async (_name, movements, qty, averageCost) => {
+      const warehouse = await after([...withoutCost, ...movements]);
+      expect(warehouse.stock()).toEqual([qty, averageCost]);
+      expect(replay(warehouse.cards).averageCost).toBe(averageCost);
+    },
+  );
+
   it.each(histories)('DEC-177 %s', async (_name, movements, qty, averageCost) => {
     expect((await after(movements)).stock()).toEqual([qty, averageCost]);
   });
@@ -268,6 +287,12 @@ describe('stock ledger: corrections and reversals (DEC-177)', () => {
     ]);
   });
 
+  it('DEC-177 a correction of one line and then of another line of the SKU', async () => {
+    const warehouse = await after([gr(A, '10', '100'), gr(A2, '10', '200')]);
+    const posted = await warehouse.post([grc(A, '0', '120'), grc(A2, '0', '400')]);
+    expect(posted.map((line) => line.averageAfter)).toEqual(['160.0000', '260.0000']);
+  });
+
   it('DEC-177 a plain receipt or issue does not read the history', async () => {
     const warehouse = await after([gr(A, '10', '100')]);
     const before = warehouse.historyReads;
@@ -312,6 +337,11 @@ describe('stock ledger: refusals (DEC-177)', () => {
     const warehouse = await after([gr(A, '10', '1'), grc(A, '-10')]);
     expect(warehouse.stock()).toEqual(['0.00', '0.0000']);
     expect(await refusal(warehouse.post([sa('3')]))).toMatchObject({ code: 'NoCost', sku: SKU });
+  });
+
+  it('DEC-177 a surplus after units without a cost came back', async () => {
+    const warehouse = await after([gr(A, '10', '100'), sa('3'), grc(A, '-10'), gi('2'), gir('2')]);
+    expect(await refusal(warehouse.post([sa('1')]))).toMatchObject({ code: 'NoCost', sku: SKU });
   });
 
   it.each([

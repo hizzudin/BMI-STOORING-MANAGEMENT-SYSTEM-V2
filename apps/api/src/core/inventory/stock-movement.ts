@@ -70,6 +70,10 @@ export function applyMovement(
       const returned = readMoved(position, movement);
       const cost = replay(history).issueCosts.get(movement.issueItemId);
       if (cost === undefined) throw unknownLine(sku, 'issue');
+      if (cost === null) {
+        // Units without a cost come back without one: the average stays.
+        return applied(position, stock.plus(returned), position.averageCost, position.averageCost);
+      }
       return receive(position, returned, cost, history);
     }
     case 'SA': {

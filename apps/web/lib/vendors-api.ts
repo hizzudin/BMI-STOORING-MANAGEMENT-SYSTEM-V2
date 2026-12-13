@@ -9,6 +9,8 @@ export function vendorsApi(given?: ApiClient) {
   const path = (id: number) => ({ params: { path: { id: String(id) } } });
   return {
     list: () => settle(client().GET('/vendors')),
+    /** The active vendors of every kind, for a form that picks one. */
+    options: () => settle(client().GET('/vendors/options')),
     create: (body: VendorRequest) => settle(client().POST('/vendors', { body })),
     update: (id: number, body: VendorUpdateRequest) =>
       settle(client().PATCH('/vendors/{id}', { ...path(id), body })),

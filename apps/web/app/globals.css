@@ -1990,6 +1990,58 @@ textarea:focus-visible {
   }
 }
 
+/* TASK-303: a sentence under its own field, the search of Add item and the lines of the form. */
+.field-problem {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--danger-text);
+  font-size: 12px;
+  text-align: left;
+  white-space: normal;
+}
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.receipt-lines tbody tr {
+  cursor: default;
+}
+.receipt-lines tbody tr:hover td {
+  background: none;
+}
+.receipt-lines td {
+  vertical-align: top;
+}
+.receipt-lines .input {
+  min-width: 96px;
+}
+.receipt-lines .num .input {
+  text-align: right;
+}
+.part-search {
+  max-width: 420px;
+  margin-top: 12px;
+}
+.part-options {
+  margin: 6px 0 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff;
+  list-style: none;
+}
+.part-options:empty {
+  display: none;
+}
+.part-options li {
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.part-options li:hover,
+.part-options li[aria-selected='true'] {
+  background: var(--mist);
+}
+
 /* DEC-179: Print gives the page without the menu and the buttons. */
 @media print {
   .rail,

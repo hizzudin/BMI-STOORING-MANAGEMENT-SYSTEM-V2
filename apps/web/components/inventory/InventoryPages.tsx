@@ -4,14 +4,17 @@ import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import { partsApi } from '../../lib/parts-api';
 import { receiptsApi } from '../../lib/receipts-api';
+import { vendorsApi } from '../../lib/vendors-api';
 import { PartDetail } from './PartDetail';
 import { PartForm } from './PartForm';
 import { PartList } from './PartList';
 import { ReceiptDetail } from './ReceiptDetail';
+import { ReceiptForm } from './ReceiptForm';
 import { ReceiptList } from './ReceiptList';
 
 const useApi = () => useMemo(() => partsApi(), []);
 const useReceipts = () => useMemo(() => receiptsApi(), []);
+const useVendors = () => useMemo(() => vendorsApi(), []);
 
 /** Inventory wired to the API of the browser. */
 export function PartListPage() {
@@ -40,4 +43,19 @@ export function ReceiptListPage() {
 
 export function ReceiptDetailPage({ id }: { id: number }) {
   return <ReceiptDetail api={useReceipts()} id={id} replace={useRouter().replace} />;
+}
+
+/** New Goods Receipt without an id, else the form of a draft. */
+export function ReceiptFormPage({ id }: { id: number | null }) {
+  const router = useRouter();
+  return (
+    <ReceiptForm
+      api={useReceipts()}
+      parts={useApi()}
+      vendors={useVendors()}
+      id={id}
+      navigate={(path) => router.push(path)}
+      setAddress={(path) => window.history.replaceState(null, '', path)}
+    />
+  );
 }

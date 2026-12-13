@@ -1468,6 +1468,12 @@ textarea:focus-visible {
   margin: 0;
   font-weight: 700;
 }
+.note-action {
+  margin-top: 8px;
+}
+.bar .reason .field {
+  margin: 0;
+}
 /* TASK-302: a summary figure, its icon left of the figure and its label under it. */
 .metrics {
   margin: 16px 0 14px;

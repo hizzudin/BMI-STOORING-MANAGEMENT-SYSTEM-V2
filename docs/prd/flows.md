@@ -112,7 +112,7 @@ Each flow lists the screens of the design canvas in the order the user meets the
 
 **FLW-WHM-04 Parts master and stock card** (REQ-INV-002, REQ-INV-003, REQ-INV-007, REQ-INV-008).
 
-1. [`Inventory`](<../../Design Artifact/inventory/Inventory.html#Inventory>) → "+ Add part" → [`AddPart`](<../../Design Artifact/inventory/AddPart.html#AddPart>); select a part → [`PartDetail`](<../../Design Artifact/inventory/PartDetail.html#PartDetail>) → Edit → [`PartEdit`](<../../Design Artifact/inventory/PartEdit.html#PartEdit>); a part with quantity 0 can be deactivated → [`PartDeactivate`](<../../Design Artifact/inventory/PartDeactivate.html#PartDeactivate>); it stays listed as Inactive and can be activated again on Edit part.
+1. [`Inventory`](<../../Design Artifact/inventory/Inventory.html#Inventory>) → "+ Add part" → [`AddPart`](<../../Design Artifact/inventory/AddPart.html#AddPart>); select a part → [`PartDetail`](<../../Design Artifact/inventory/PartDetail.html#PartDetail>) → Edit → [`PartEdit`](<../../Design Artifact/inventory/PartEdit.html#PartEdit>); a part with quantity 0 that no open SPK, draft receipt or open stock opname names can be deactivated → [`PartDeactivate`](<../../Design Artifact/inventory/PartDeactivate.html#PartDeactivate>); it stays listed as Inactive and can be activated again on Edit part.
 2. [`StockCard`](<../../Design Artifact/inventory/StockCard.html#StockCard>) → Export → [`StockCardExport`](<../../Design Artifact/inventory/StockCardExport.html#StockCardExport>).
 
 **FLW-WHM-05 Stock opname** (REQ-INV-010, REQ-INV-011).

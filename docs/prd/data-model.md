@@ -717,11 +717,11 @@ CREATE TABLE parts_catalog (                  -- SD, OL; parts only, never tyres
   sku VARCHAR(40) NOT NULL UNIQUE,            -- never reused: foreign keys refer to it, so deleted rows count (DEC-176, TX-18); capitals, digits and hyphens, locked once a line names it (DEC-178, guard)
   part_name VARCHAR(150) NOT NULL,
   category VARCHAR(60),
-  unit VARCHAR(10) NOT NULL DEFAULT 'pcs' CHECK (unit IN ('pcs','set','L','mL','kg','g','m','cm','mm','m2','cm2')),   -- locked after the first movement; pcs and set: whole quantities only (DEC-177, guard)
+  unit VARCHAR(10) NOT NULL DEFAULT 'pcs' CHECK (unit IN ('pcs','set','L','mL','kg','g','m','cm','mm','m2','cm2')),   -- locked with the SKU (DEC-178); pcs and set: whole quantities only (DEC-177, guard)
   brand VARCHAR(80),
   description TEXT,
   stock_qty NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (stock_qty >= 0),
-  reorder_point NUMERIC(10,2) NOT NULL DEFAULT 0,
+  reorder_point NUMERIC(10,2) NOT NULL DEFAULT 0,   -- 0: none is set (DEC-178)
   average_cost NUMERIC(14,4) NOT NULL DEFAULT 0,   -- moving average
   rack_location VARCHAR(30),
   part_item_type_id BIGINT REFERENCES part_item_types(id),

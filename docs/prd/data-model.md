@@ -749,7 +749,7 @@ CREATE TABLE goods_receipts (                 -- SD, OL; posted without approval
   created_by BIGINT NOT NULL REFERENCES users(id),
   posted_by BIGINT REFERENCES users(id),
   posted_at TIMESTAMP,
-  CHECK (status = 'Draft' OR posted_by IS NOT NULL),
+  CHECK (status = 'Draft' OR (posted_by IS NOT NULL AND posted_at IS NOT NULL)),
   CHECK (status = 'Draft' OR source_spk_id IS NOT NULL OR (vendor_id IS NOT NULL AND invoice_number IS NOT NULL AND vendor_other IS NULL))
 );
 CREATE TABLE stock_lots (                     -- REQ-PTR-001; the remaining quantities of a SKU add up to parts_catalog.stock_qty (TX-25)

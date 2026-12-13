@@ -89,7 +89,7 @@ The rules of §5.37 stay in this task; only the types and the line columns chang
 **Interfaces, consumes:** Task 1. **Produces:** `StockPosition { unit: PartUnit; qty: string; averageCost: string }`; every quantity in `StockMovement`, `StockCardEntry`, `AppliedMovement`, `PostedMovement` and `StockLedgerError.available` is `string`; `GR` and `GRC` gain `receiptItemId: number`, `GI` and `GIR` gain `issueItemId: number`; `StockCardEntry` gains `receiptItemId: number | null` and `issueItemId: number | null`.
 
 - [ ] **Step 1: Write the failing migration tests**, `describe('BR-06 migration 0023 stock ledger revision')`:
-  - `it.each` over the 14 columns of `parts_catalog`, `goods_receipt_items`, `gr_corrections`, `goods_issue_items`, `stock_adjustment_items`, `stock_cards`, `spk_parts`: numeric, precision 10, scale 2;
+  - `it.each` over the 13 quantity columns of `parts_catalog`, `goods_receipt_items`, `gr_corrections`, `goods_issue_items`, `stock_adjustment_items`, `stock_cards`, `spk_parts`: numeric, precision 10, scale 2;
   - `variance` is still generated: system 4.00, counted 2.50 gives `'-1.50'`;
   - a part with unit `box` is refused, each of the 11 units is accepted;
   - a GR card without a receipt line, an SA card with one, a GI card without an issue line: refused; a second GR card for one line and a second GI card for one line: `duplicate key`; two GRC cards for one line: accepted;

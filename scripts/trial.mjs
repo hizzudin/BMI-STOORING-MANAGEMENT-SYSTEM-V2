@@ -52,6 +52,8 @@ start('api', 'node', ['apps/api/dist/main.js'], {
   DATABASE_URL: trialUrl,
   // DEC-172 [B3]: the local trial has no Redis, so the PDF renders in-process (the same renderer).
   PDF_RENDER_INLINE: '1',
+  // Files go through the web app's own origin: the API answers no other one (design.md 5.22).
+  STORAGE_PUBLIC_URL: 'http://localhost:3000/api',
 });
 start('web', 'pnpm', ['--filter', '@bmi/web', 'dev'], {});
 console.log('\nLocal trial: open http://localhost:3000 (accounts in .data/trial-accounts.md).');

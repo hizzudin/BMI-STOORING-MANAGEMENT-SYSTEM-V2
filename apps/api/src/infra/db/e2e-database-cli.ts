@@ -78,7 +78,7 @@ try {
   await client.end();
 }
 
-/** FLW-WHM-04 (TASK-302, AC-INV-005): a part with 3 pcs in stock, which cannot be deactivated. */
+/** The parts of the Inventory journeys; FLW-WHM-04 needs one with 3 pcs in stock (AC-INV-005). */
 async function seedStockedPart(db: pg.Client): Promise<void> {
   const { rows: keeper } = await db.query<{ id: string }>(
     `SELECT id FROM users WHERE email = 'sari@e2e.test'`,
@@ -103,6 +103,19 @@ async function seedStockedPart(db: pg.Client): Promise<void> {
       qty: '3',
       unitPrice: '85000',
     },
+  });
+  // FLW-WHM-03 (TASK-303): a supplier and a part without stock, received by that journey alone.
+  await db.query(
+    `INSERT INTO vendors (code, name, vendor_type) VALUES ('E2E_SUPPLIER', 'E2E Supplier', 'Supplier')`,
+  );
+  await seedPart(db, {
+    sku: 'E2E-GR-01',
+    name: 'Air filter E2E',
+    category: 'Filter',
+    unit: 'pcs',
+    brand: null,
+    reorderPoint: '0',
+    rack: 'A-14',
   });
   await db.query('COMMIT');
 }

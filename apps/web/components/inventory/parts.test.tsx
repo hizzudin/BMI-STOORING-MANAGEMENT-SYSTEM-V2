@@ -216,18 +216,26 @@ describe('REQ-INV-001 Inventory', () => {
     );
   });
 
-  it('DEC-93 Add part shows only when the API allows it; later controls stay hidden (DEC-178)', async () => {
-    await show(<PartList api={apiWith()} />);
+  it('DEC-93 Add part and Goods Receipt show only when the API allows them; later controls stay hidden', async () => {
+    const both = { ...page, allowedActions: ['create' as const, 'receive' as const] };
+    await show(<PartList api={apiWith({ list: vi.fn(() => ok(both)) })} />);
+    expect(screen.getByRole('link', { name: 'Goods Receipt' }).getAttribute('href')).toBe(
+      '/inventory/receipts/new',
+    );
+    expect(screen.getByRole('link', { name: 'Goods Receipts' }).getAttribute('href')).toBe(
+      '/inventory/receipts',
+    );
     expect(screen.getByRole('link', { name: 'Add part' }).getAttribute('href')).toBe(
       '/inventory/new',
     );
-    expect(screen.queryByRole('link', { name: /Goods Receipt|Tyres|Open stock card/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Tyres|tock card|opname/ })).toBeNull();
     expect(screen.queryByRole('tab')).toBeNull();
     cleanup();
     await show(
       <PartList api={apiWith({ list: vi.fn(() => ok({ ...page, allowedActions: [] })) })} />,
     );
     expect(screen.queryByRole('link', { name: 'Add part' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Goods Receipt' })).toBeNull();
   });
 
   it('REQ-INV-001 an empty catalog says so and loads no card', async () => {

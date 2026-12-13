@@ -737,19 +737,19 @@ CREATE TABLE vendors (                        -- SD, REQ-INV-014; every vendor_n
   is_active BOOLEAN NOT NULL DEFAULT true
 );
 CREATE SEQUENCE gr_number_seq;                 -- running part of GR-yymmddNNNN (DEC-110)
-CREATE TABLE goods_receipts (                 -- SD; posted without approval (BR-12)
+CREATE TABLE goods_receipts (                 -- SD, OL; posted without approval (BR-12)
   gr_number VARCHAR(30) NOT NULL UNIQUE,      -- GR-yymmddNNNN (NFR-15, DEC-110)
   po_number VARCHAR(40),
-  vendor_id BIGINT REFERENCES vendors(id),    -- the supplier (REQ-INV-014); may be empty only with source_spk_id (DEC-177)
+  vendor_id BIGINT REFERENCES vendors(id),    -- the supplier (REQ-INV-014); may be empty only in a draft (DEC-179) or with source_spk_id (DEC-177)
   vendor_other VARCHAR(150),                  -- the typed shop of the purchase, only with source_spk_id (DEC-177)
   source_spk_id BIGINT REFERENCES spks(id),   -- set for a receipt of parts bought for a cancelled SPK (REQ-SPK-008)
-  invoice_number VARCHAR(60),                 -- invoice or delivery note; may be empty only with source_spk_id (DEC-177)
+  invoice_number VARCHAR(60),                 -- invoice or delivery note; may be empty only in a draft (DEC-179) or with source_spk_id (DEC-177)
   received_date DATE NOT NULL,
   status VARCHAR(10) NOT NULL DEFAULT 'Draft' CHECK (status IN ('Draft','Posted')),
   created_by BIGINT NOT NULL REFERENCES users(id),
   posted_by BIGINT REFERENCES users(id),
   posted_at TIMESTAMP,
-  CHECK (status = 'Draft' OR posted_by IS NOT NULL),
+  CHECK (status = 'Draft' OR (posted_by IS NOT NULL AND posted_at IS NOT NULL)),
   CHECK (status = 'Draft' OR source_spk_id IS NOT NULL OR (vendor_id IS NOT NULL AND invoice_number IS NOT NULL AND vendor_other IS NULL))
 );
 CREATE TABLE stock_lots (                     -- REQ-PTR-001; the remaining quantities of a SKU add up to parts_catalog.stock_qty (TX-25)
@@ -774,10 +774,11 @@ CREATE TABLE goods_issue_item_lots (          -- which lots an issue line took (
 CREATE TABLE goods_receipt_items (
   goods_receipt_id BIGINT NOT NULL REFERENCES goods_receipts(id),
   sku VARCHAR(40) NOT NULL REFERENCES parts_catalog(sku),
-  qty NUMERIC(10,2) NOT NULL CHECK (qty > 0),
-  unit_price NUMERIC(14,4) NOT NULL CHECK (unit_price >= 0),
+  qty NUMERIC(10,2) CHECK (qty > 0),          -- empty only in a draft (DEC-179, guard); at most 1.000.000 (guard)
+  unit_price NUMERIC(14,4) CHECK (unit_price >= 0),   -- empty only in a draft (DEC-179, guard); at most Rp 1.000.000.000 (guard)
   expiry_date DATE,
-  rack_location VARCHAR(30)
+  rack_location VARCHAR(30),                  -- becomes the rack of the part when posted; empty changes nothing (DEC-179)
+  UNIQUE (id, sku)                            -- so a stock card can only name a line of its own part
 );
 CREATE SEQUENCE grc_number_seq;                -- running part of GRC-yymmddNNNN (DEC-110)
 CREATE TABLE gr_corrections (                 -- fixes a posted receipt line; no approval
@@ -786,6 +787,7 @@ CREATE TABLE gr_corrections (                 -- fixes a posted receipt line; no
   qty_change NUMERIC(10,2) NOT NULL DEFAULT 0,
   new_unit_price NUMERIC(14,4) CHECK (new_unit_price >= 0),
   reason TEXT NOT NULL CHECK (length(trim(reason)) > 0),
+  invoice_file_url VARCHAR(500),              -- the corrected invoice, optional (DEC-179)
   posted_by BIGINT NOT NULL REFERENCES users(id),
   posted_at TIMESTAMP NOT NULL DEFAULT now(),
   CHECK (qty_change <> 0 OR new_unit_price IS NOT NULL)
@@ -820,7 +822,9 @@ CREATE TABLE stock_adjustments (              -- stock opname document, or the o
   returned_reason TEXT,                       -- set by a reject; shown as Returned
   counted_by BIGINT NOT NULL REFERENCES users(id),
   approved_by BIGINT REFERENCES users(id),    -- Supervisor, GM or System Admin; not counted_by unless System Admin
-  self_approved BOOLEAN NOT NULL DEFAULT false
+  approved_at TIMESTAMP,                      -- when it was approved, or when an opening balance was saved; compared with goods_receipts.posted_at (DEC-177, DEC-179)
+  self_approved BOOLEAN NOT NULL DEFAULT false,
+  CHECK (status <> 'Approved' OR approved_at IS NOT NULL)
 );
 CREATE TABLE stock_adjustment_items (
   stock_adjustment_id BIGINT NOT NULL REFERENCES stock_adjustments(id),
@@ -851,6 +855,7 @@ CREATE TABLE stock_cards (                    -- AO ledger
   average_after NUMERIC(14,4) NOT NULL CHECK (average_after >= 0),  -- average cost of the SKU after it (DEC-176)
   user_id BIGINT NOT NULL REFERENCES users(id),
   tx_at TIMESTAMP NOT NULL DEFAULT now(),
+  FOREIGN KEY (goods_receipt_item_id, sku) REFERENCES goods_receipt_items (id, sku),   -- the line is of the same part
   CHECK ((transaction_type IN ('GR','GRC')) = (goods_receipt_item_id IS NOT NULL)),
   CHECK ((transaction_type IN ('GI','GIR')) = (goods_issue_item_id IS NOT NULL)),
   CHECK (qty_in = 0 OR qty_out = 0)           -- both are 0 only when a correction or opening balance changes the cost alone
@@ -1168,8 +1173,8 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
 | TX-02 | Approve creation (T3) | Lock the SPK; check status Pending\_Approval, BR-03 and the step checks of REQ-REG-004; freeze the SPK's `spk_assignments` (module, order, `step_config`, roles); set step 1 Open, the rest Locked; write `spk_approvals` (`self_approved` when the System Admin approves its own SPK) and `audit_logs`; notify the executor of step 1. |
 | TX-03 | Stock step submit | Lock the SPK and the step; check the SPK is Active or In\_Progress, the step is Open or In\_Progress and each SKU and tyre size is on the SPK list; lock the part rows last (`SELECT … FOR NO KEY UPDATE`, in SKU order); check stock; insert `goods_issues` and `goods_issue_items`; decrease `parts_catalog.stock_qty`; insert `stock_cards` (GI); write `spk_parts` at the average cost; for each chosen tyre set Issued, `issued_spk_id`, write a `spk_parts` row at its purchase cost and a `tyre_events` row (Issued); set the step Submitted and open the next one; write `audit_logs`. Any failure rolls back everything. Take each line from its lots, oldest first or as chosen, and write `goods_issue_item_lots` (TX-25). |
 | TX-05 | Issue reversal | On submit write the reversing `goods_issues` row with reason and no stock change; on verification increase `stock_qty` at the cost the issue would have had with the receipt lines as corrected since, recompute `average_cost` as for a receipt at that cost (DEC-177), insert `stock_cards` (GIR), write the reversing `spk_parts` line at the cost saved on the original line, and set any Issued tyre back to In\_Stock (event Released). On verification return the quantity to the lots of the original issue (TX-25). |
-| TX-06 | Post a Goods Receipt | Set Posted; for each line increase `stock_qty`, recompute `average_cost = (old_qty × old_cost + qty × unit_price) / (old_qty + qty)`, insert `stock_cards` (GR). A GR correction writes GRC with its signed change and recomputes `average_cost` as if the line had held the corrected quantity and price from the start, with every later movement of the SKU applied again (DEC-177). Create one `stock_lots` row per line (TX-25). |
-| TX-07 | Approve a stock opname | For each row with a variance add it to `stock_qty` as it is now, refused below zero or for a surplus of a part with no cost yet (DEC-177), and insert `stock_cards` (SA), the average cost unchanged; set Approved, `approved_by`, `self_approved`; write `audit_logs`. Saving an opening balance does the same without approval, sets `average_cost` to the entered unit cost and writes OB (REQ-INV-013, DEC-176). Take a shortage from the oldest lots and put a surplus in a new lot (TX-25). |
+| TX-06 | Post a Goods Receipt | Set Posted; a changed rack of a line becomes the rack of its part (DEC-179); for each line increase `stock_qty`, recompute `average_cost = (old_qty × old_cost + qty × unit_price) / (old_qty + qty)`, insert `stock_cards` (GR). A GR correction writes GRC with its signed change and recomputes `average_cost` as if the line had held the corrected quantity and price from the start, with every later movement of the SKU applied again (DEC-177). Create one `stock_lots` row per line (TX-25). |
+| TX-07 | Approve a stock opname | For each row with a variance add it to `stock_qty` as it is now, refused below zero or for a surplus of a part with no cost yet (DEC-177), and insert `stock_cards` (SA), the average cost unchanged; set Approved, `approved_by`, `approved_at`, `self_approved`; write `audit_logs`. Saving an opening balance does the same without approval, sets `average_cost` to the entered unit cost and writes OB (REQ-INV-013, DEC-176). Take a shortage from the oldest lots and put a surplus in a new lot (TX-25). |
 | TX-08 | Confirm Receive tyres | New: one `tyres` row per tyre with `tyre_code` from `tyre_code_seq`, status In\_Stock, a `tyre_events` row (Received) and the invoice in `tyre_attachments`. Retread return: per tyre update `retread_order_items`, set In\_Stock (+1 `retread_count`, cost added, `last_retread_vendor`) or Scrapped, write `tyre_events`; set the dispatch Partial or Closed. Never writes `goods_receipts`, `parts_catalog` or `stock_cards`. |
 | TX-09 | Mount, demount, rotate | Mount only a tyre with status Issued and `issued_spk_id` = this SPK, not Active in `part_placements`, at a position of the vehicle's layout; mount sets Mounted and clears `issued_spk_id`. Demount sets the chosen status. Each writes `part_placements`, `part_placement_logs` and `tyre_events`. |
 | TX-10 | Approve a tyre count | For each Missing row write `tyre_events` (Missing, then Lost) and set status Lost; set Approved; write `audit_logs`. |

@@ -67,6 +67,8 @@ export interface PartGateway {
   categoriesInUse(exceptId?: number): Promise<string[]>;
   /** `forUpdate` waits for every document line that is being written for the part, and holds new ones. */
   findById(id: number, options?: { forUpdate?: boolean }): Promise<PartRow | null>;
+  /** These parts, by SKU. After `holdActive` nobody can change their unit any more. */
+  bySkus(skus: readonly string[]): Promise<PartRow[]>;
   /** Deleted parts count: a SKU is never used again (DEC-176). */
   skuTaken(sku: string, exceptId?: number): Promise<boolean>;
   /** Whether any line of any document names the SKU (DEC-178 (6)). */
@@ -80,6 +82,8 @@ export interface PartGateway {
   /** As `insert`, and `ConcurrentUpdateError` on a stale version. */
   update(id: number, fields: PartFields, version: number): Promise<void>;
   setActive(id: number, isActive: boolean, version: number): Promise<void>;
+  /** A posted Goods Receipt that put the part on another rack (DEC-179 (6)). */
+  moveRack(id: number, rack: string, version: number): Promise<void>;
   /**
    * For a document, in its own transaction, before it writes a new line or opens again: holds its
    * parts as active until it commits. Throws `PartNotOfferedError` for the first SKU that is not.

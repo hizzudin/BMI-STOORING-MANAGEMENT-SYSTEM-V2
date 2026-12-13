@@ -1,4 +1,5 @@
 import type { PartUnit } from '@bmi/shared';
+import type { PoolClient } from 'pg';
 import { testPool } from './database.js';
 
 /** TASK-301: a catalog part with no stock; a SKU on a part line must exist (DEC-124). */
@@ -27,20 +28,25 @@ export async function insertPlannedLine(sku: string, spkId: number, qty = '1'): 
 
 let opnames = 0;
 
-/** TASK-302: a stock opname with one line that names the part; returns its number. */
+/** TASK-302: a stock sheet with one line that names the part; returns its number. */
 export async function insertOpnameRow(
   sku: string,
   userId: number,
   status: 'Draft' | 'Pending_Approval' | 'Approved',
+  {
+    kind = 'Opname',
+    approvedAt = new Date(),
+  }: { kind?: 'Opname' | 'Opening'; approvedAt?: Date } = {},
+  db: Pick<PoolClient, 'query'> = testPool(),
 ): Promise<string> {
-  const number = `SA-T${process.pid}-${(opnames += 1)}`;
-  await testPool().query(
+  const number = `${kind === 'Opname' ? 'SA' : 'OB'}-T${process.pid}-${(opnames += 1)}`;
+  await db.query(
     `WITH sheet AS (
-       INSERT INTO stock_adjustments (sa_number, adjustment_date, counted_by, status)
-       VALUES ($1, '2026-12-13', $2, $3) RETURNING id)
+       INSERT INTO stock_adjustments (sa_number, kind, adjustment_date, counted_by, status, approved_at)
+       VALUES ($1, $2, '2026-12-13', $3, $4, $5::timestamptz AT TIME ZONE 'UTC') RETURNING id)
      INSERT INTO stock_adjustment_items (stock_adjustment_id, sku, system_qty, physical_qty)
-     SELECT id, $4, 0, 0 FROM sheet`,
-    [number, userId, status, sku],
+     SELECT id, $6, 0, 0 FROM sheet`,
+    [number, kind, userId, status, status === 'Approved' ? approvedAt.toISOString() : null, sku],
   );
   return number;
 }

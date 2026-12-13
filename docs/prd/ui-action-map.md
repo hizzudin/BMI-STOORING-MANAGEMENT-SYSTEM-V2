@@ -23,7 +23,7 @@ Every control drawn in the canvas, with what it does, where it goes and the rule
 | C-12 | Cancel (form page) | Leaves the form without saving and returns to the page it came from; if anything was typed, asks Leave without saving? (Leave, Stay) | \[New\] |
 | C-13 | Leaving a page with unsaved changes (any way) | Same question as C-12; Save draft is never automatic except the mobile offline draft (REQ-MOB-009) | \[New\] |
 | C-14 | Cancel (dialog) / Close / × | Closes the dialog or panel; nothing changes | \[New\] |
-| C-15 | Save draft | Saves what is typed without the submit checks; stays on the page; shows Saved at hh:mm; only the owner and the SPK creator see a draft | \[New\] |
+| C-15 | Save draft | Saves what is typed without the submit checks; stays on the page; shows Saved at hh:mm; only the owner and the SPK creator see a draft; a Goods Receipt draft is open to every holder of `inventory.manage` (DEC-179) | \[New\] |
 | C-16 | Discard / Discard changes (settings and masters) | Reverts the page to the last saved version after Discard your changes? (Discard, Keep editing); no navigation | \[New\] |
 | C-17 | Save (settings and masters) | Runs the page checks, saves one version with an audit record, stays on the page and shows Saved; refused with the reason when a check fails | FLW-SA-05 |
 | C-18 | Submit step / Submit step again | Runs the module's submit checks; on success stamps the executor, sets Submitted, opens the next step and returns to SPKDetail with Step n submitted. Disabled with the reason while a check fails, while paused (REQ-ENG-013) or while files are still uploading (shows Sending when photos finish) | REQ-ENG-002, NAV-1 |
@@ -394,7 +394,8 @@ Every control drawn in the canvas, with what it does, where it goes and the rule
 | [Inventory](<../../Design Artifact/inventory/Inventory.html#Inventory>), [GoodsReceipts](<../../Design Artifact/inventory/GoodsReceipts.html#GoodsReceipts>) | Add part | [AddPart](<../../Design Artifact/inventory/AddPart.html#AddPart>) | FLW-WHM-04 |
 | [Inventory](<../../Design Artifact/inventory/Inventory.html#Inventory>), [GoodsReceipts](<../../Design Artifact/inventory/GoodsReceipts.html#GoodsReceipts>) | Goods Receipt | [GoodsReceiptForm](<../../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptForm>) | FLW-WHM-03 |
 | [Inventory](<../../Design Artifact/inventory/Inventory.html#Inventory>) | Stock row | Selects the part; the stock card on the right follows; the part name opens PartDetail | NAV-3, \[New\] |
-| [GoodsReceipts](<../../Design Artifact/inventory/GoodsReceipts.html#GoodsReceipts>) | Receipt row | [GoodsReceiptDetail](<../../Design Artifact/inventory/GoodsReceiptDetail.html#GoodsReceiptDetail>) | FLW-WHM-03 |
+| [GoodsReceipts](<../../Design Artifact/inventory/GoodsReceipts.html#GoodsReceipts>) | Receipt row | Posted: [GoodsReceiptDetail](<../../Design Artifact/inventory/GoodsReceiptDetail.html#GoodsReceiptDetail>); Draft: [GoodsReceiptForm](<../../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptDraft>) | FLW-WHM-03 |
+| [GoodsReceipts](<../../Design Artifact/inventory/GoodsReceipts.html#GoodsReceipts>) | Search | Finds receipts by number, vendor, PO number or invoice number | DEC-179 |
 | [StockCard](<../../Design Artifact/inventory/StockCard.html#StockCard>) | Export | [StockCardExport](<../../Design Artifact/inventory/StockCardExport.html#StockCardExport>) | FLW-WHM-04 |
 | [StockCardExport](<../../Design Artifact/inventory/StockCardExport.html#StockCardExport>) | Close / Cancel | C-14 | C-14 |
 | [StockCardExport](<../../Design Artifact/inventory/StockCardExport.html#StockCardExport>) | Export | Exports the stock card for the chosen part, period and format; logged | REQ-INV-008 |
@@ -405,13 +406,17 @@ Every control drawn in the canvas, with what it does, where it goes and the rule
 | [GoodsReceiptForm](<../../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptForm>) | Add item | Adds a part line (catalog search) | REQ-INV-004 |
 | [GoodsReceiptForm](<../../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptForm>) | Cancel | C-12 | C-12 |
 | [GoodsReceiptForm](<../../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptForm>) | Save draft | C-15 | C-15 |
-| [GoodsReceiptForm](<../../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptForm>) | Post receipt | Stock and average cost update at once; no approval; cannot be edited after | REQ-INV-005 |
+| [GoodsReceiptForm](<../../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptForm>) | Post receipt | Refused while something is empty, each field with its sentence; stock and average cost update at once; no approval; cannot be edited after; opens GoodsReceiptDetail | REQ-INV-004, REQ-INV-005, DEC-179 |
+| [GoodsReceiptForm](<../../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptForm>) | Remove | C-30 | C-30 |
+| [GoodsReceiptForm](<../../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptDraft>) | Delete draft | Only on a saved draft; asks Delete this draft? (Delete draft, Keep it); returns to GoodsReceipts; the number is not used again | DEC-179 |
 | [GoodsReceiptDetail](<../../Design Artifact/inventory/GoodsReceiptDetail.html#GoodsReceiptDetail>) | Back to Goods Receipts | C-28 | C-28 |
-| [GoodsReceiptDetail](<../../Design Artifact/inventory/GoodsReceiptDetail.html#GoodsReceiptDetail>) | Print | C-27 | C-27 |
+| [GoodsReceiptDetail](<../../Design Artifact/inventory/GoodsReceiptDetail.html#GoodsReceiptDetail>) | Print | Opens the browser print of this page, without the menu and the buttons | \[New\], DEC-179 |
 | [GoodsReceiptDetail](<../../Design Artifact/inventory/GoodsReceiptDetail.html#GoodsReceiptDetail>) | GR correction | GRCorrection for this receipt | FLW-WHM-03 |
 | [GRCorrection](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>) | Cancel | C-12 | C-12 |
-| [GRCorrection](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>) | Post correction | Needs a reason; linked to the original receipt | REQ-INV-006 |
-| [GRCorrection](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>) | INV-7781-rev.jpg | C-29 | C-29 |
+| [GRCorrection](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>) | Post correction | Needs a changed quantity or price and a reason; a quantity change is refused next to an opname or opening balance, which the sentence names; opens GoodsReceiptDetail | REQ-INV-005, DEC-177, DEC-179 |
+| [GRCorrection](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>) | Line to correct | Picks one line of the receipt; its present quantity and price fill the table | DEC-179 |
+| [GRCorrection](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>) | Corrected invoice | Optional upload of one photo or PDF (8.1); Post correction sends when the file is ready | DEC-179, REQ-FUP-007 |
+| [GoodsReceiptDetail](<../../Design Artifact/inventory/GoodsReceiptDetail.html#GoodsReceiptDetail>) | Corrected invoice (in the Corrections card) | C-29 | C-29 |
 | [AddPart](<../../Design Artifact/inventory/AddPart.html#AddPart>) | Cancel | C-12 | C-12 |
 | [AddPart](<../../Design Artifact/inventory/AddPart.html#AddPart>) | Save part | Creates the part with quantity 0; SKU unique; opens PartDetail | REQ-INV-002, DEC-178 |
 | [PartDetail](<../../Design Artifact/inventory/PartDetail.html#PartDetail>) | Back to stock | C-28 | C-28 |

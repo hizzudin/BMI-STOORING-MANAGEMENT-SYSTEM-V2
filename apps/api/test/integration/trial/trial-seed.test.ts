@@ -1,9 +1,12 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
+  NUMBERING_CONFIG,
   ROLES,
   SPK_STATUSES,
   parseStoredDocument,
+  type GoodsReceiptListResponse,
+  type GoodsReceiptResponse,
   type PartDetailResponse,
   type PartListResponse,
   type SpkResponse,
@@ -56,6 +59,11 @@ async function signIn(role: string): Promise<{ status: number; token: string }> 
 beforeAll(async () => {
   // The harness empties role_permissions; a migrated trial database holds the default matrix.
   await seedRolePermissions();
+  // It also empties the numbering formats of migration 0009, which the receipts of the seed read.
+  await testPool().query(
+    `INSERT INTO app_settings (setting_key, setting_value) VALUES ('numbering_formats', $1::jsonb)`,
+    [JSON.stringify(NUMBERING_CONFIG)],
+  );
   const client = await testPool().connect();
   try {
     accounts = await seedTrial(client, {
@@ -252,6 +260,26 @@ describe('DEC-113 DEC-130 the trial seed', () => {
       parts.map((part) => read<PartDetailResponse>(`/parts/${part.id}`)),
     );
     expect(details.flatMap((detail) => detail.usedOn.rows)).toHaveLength(1);
+  });
+
+  it('REQ-INV-004 REQ-INV-005 the Warehouse Manager finds a draft and a posted receipt of two lines with a correction', async () => {
+    const { token } = await signIn('Warehouse_Manager');
+    const read = async <T>(path: string): Promise<T> => {
+      const answer = await fetch(`${baseUrl}${path}`, {
+        headers: { authorization: `Bearer ${token}` },
+      });
+      expect(answer.status).toBe(200);
+      return (await answer.json()) as T;
+    };
+    const { receipts } = await read<GoodsReceiptListResponse>('/goods-receipts');
+    const [draft, posted] = receipts;
+    expect(draft).toMatchObject({ status: 'Draft', vendorName: null, lineCount: 1, total: '0.00' });
+    expect(posted).toMatchObject({ status: 'Posted', lineCount: 2 });
+    for (const one of [draft, posted]) expect(one?.number).toMatch(/^GR-\d{10}$/);
+    const { receipt } = await read<GoodsReceiptResponse>(`/goods-receipts/${posted?.id}`);
+    expect(receipt.corrections).toHaveLength(1);
+    expect(receipt.corrections[0]).toMatchObject({ quantityBefore: '4.00', quantityAfter: '3.00' });
+    expect(receipt.allowedActions).toEqual(['correct']);
   });
 
   it('DEC-160 the trial holds the dummy row', async () => {

@@ -133,6 +133,15 @@ export class DrizzlePartGateway implements PartGateway {
     return row ?? null;
   }
 
+  async bySkus(skus: readonly string[]): Promise<PartRow[]> {
+    if (skus.length === 0) return [];
+    return this.tx
+      .select(PART_COLUMNS)
+      .from(partsCatalog)
+      .where(and(inArray(partsCatalog.sku, [...skus]), isNull(partsCatalog.deletedAt)))
+      .orderBy(asc(partsCatalog.sku));
+  }
+
   async skuTaken(sku: string, exceptId?: number): Promise<boolean> {
     const rows = await this.tx
       .select({ id: partsCatalog.id })
@@ -260,6 +269,10 @@ export class DrizzlePartGateway implements PartGateway {
 
   setActive(id: number, isActive: boolean, version: number): Promise<void> {
     return updateWithVersion(this.tx, partsCatalog, id, version, { isActive });
+  }
+
+  moveRack(id: number, rack: string, version: number): Promise<void> {
+    return updateWithVersion(this.tx, partsCatalog, id, version, { rackLocation: rack });
   }
 
   async holdActive(skus: readonly string[]): Promise<void> {

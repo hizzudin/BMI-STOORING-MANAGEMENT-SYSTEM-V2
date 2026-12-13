@@ -22,6 +22,8 @@ export const AREA_OF: Readonly<Record<string, AuditArea>> = {
   system_mode: 'Settings',
   /** TASK-302, DEC-178: the parts master. */
   part: 'Inventory',
+  /** TASK-303: Goods Receipt and GR correction. */
+  goods_receipt: 'Inventory',
   vendor: 'Settings',
   assignment_module: 'Settings',
   assignment_modules: 'Settings',

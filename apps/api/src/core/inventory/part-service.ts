@@ -46,7 +46,11 @@ type Key = Omit<IdempotentRequest, 'userId'>;
 
 const MANAGE = ['inventory.manage'] as const;
 
-const PAGE_POLICIES: Policies<null, PartsPageAction> = { create: { anyOf: MANAGE } };
+const PAGE_POLICIES: Policies<null, PartsPageAction> = {
+  create: { anyOf: MANAGE },
+  /** TASK-303: Goods Receipt. */
+  receive: { anyOf: MANAGE },
+};
 
 /** What the part itself allows; an open document that names it is a 409 with its number. */
 const PART_POLICIES: Policies<PartRow, PartAction> = {
@@ -96,7 +100,16 @@ export function deactivateBlockOf(
 const listItem = (part: PartRow): PartListItem => ({ ...part, status: partStatus(part) });
 
 /** The audit record: what a person can change, never the quantity or the cost. */
-const recordOf = ({ sku, name, category, unit, brand, reorderPoint, rack, isActive }: PartRow) => ({
+export const partRecordOf = ({
+  sku,
+  name,
+  category,
+  unit,
+  brand,
+  reorderPoint,
+  rack,
+  isActive,
+}: PartRow) => ({
   sku,
   name,
   category,
@@ -232,8 +245,8 @@ export class PartService {
       entity: 'part',
       entityId: id,
       action,
-      ...(before ? { before: recordOf(before) } : {}),
-      after: recordOf(after),
+      ...(before ? { before: partRecordOf(before) } : {}),
+      after: partRecordOf(after),
       ...(reason === undefined ? {} : { reason }),
       userId: actor.user.id,
       userRole: actor.user.role,

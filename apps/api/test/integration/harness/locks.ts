@@ -28,9 +28,9 @@ export async function openTransaction(): Promise<OpenTransaction> {
   };
 }
 
-async function until(sql: string, pid: number, failure: string): Promise<void> {
+async function until(sql: string, value: number, failure: string): Promise<void> {
   for (let attempt = 0; attempt < 200; attempt += 1) {
-    const { rows } = await testPool().query<{ met: boolean }>(sql, [pid]);
+    const { rows } = await testPool().query<{ met: boolean }>(sql, [value]);
     if (rows[0]?.met) return;
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
@@ -45,10 +45,20 @@ export const untilBlocked = (pid: number): Promise<void> =>
     `Connection ${pid} does not wait for a lock.`,
   );
 
-/** Resolves once some other connection, such as one of the API, waits for a lock of this one. */
-export const untilBlocking = (pid: number): Promise<void> =>
+/** Resolves once that many other connections, such as those of the API, wait for a lock of this one. */
+export const untilBlocking = (pid: number, waiting = 1): Promise<void> =>
   until(
-    `SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE $1::int = ANY (pg_blocking_pids(pid))) AS met`,
+    `SELECT count(*) >= ${waiting} AS met FROM pg_stat_activity
+     WHERE $1::int = ANY (pg_blocking_pids(pid))`,
     pid,
-    `No connection waits for a lock of ${pid}.`,
+    `Fewer than ${waiting} connections wait for a lock of ${pid}.`,
+  );
+
+/** Resolves once that many connections of this test database wait for a lock. */
+export const untilWaiting = (waiting: number): Promise<void> =>
+  until(
+    `SELECT count(*) >= $1::int AS met FROM pg_stat_activity
+     WHERE datname = current_database() AND cardinality(pg_blocking_pids(pid)) > 0`,
+    waiting,
+    `Fewer than ${waiting} connections wait for a lock.`,
   );

@@ -2,13 +2,23 @@ import {
   formatDocumentNumber,
   NUMBERING_CONFIG,
   NumberingConfigSchema,
+  wibCalendarDay,
+  type GoodsReceiptSavedResponse,
   type Role,
 } from '@bmi/shared';
 import type pg from 'pg';
-import type { NodePgClient } from 'drizzle-orm/node-postgres';
+import { drizzle, type NodePgClient } from 'drizzle-orm/node-postgres';
+import type { Actor } from '../../../core/iam/actions.js';
+import { CorrectionService } from '../../../core/inventory/correction-service.js';
+import { ReceiptService } from '../../../core/inventory/receipt-service.js';
+import type { ClockPort } from '../../../ports/clock.js';
+import type { ReceiptGateways } from '../../../ports/goods-receipts.js';
+import type { UnitOfWork } from '../../../ports/unit-of-work.js';
 import { ScryptPasswordHasher } from '../../crypto/scrypt-password-hasher.js';
 import { seedCompletedDocument } from '../seed-completed-document.js';
+import { receiptGateways } from '../receipt-gateways.js';
 import { seedPart, type SeedPart } from '../seed-part.js';
+import type { DbTransaction } from '../unit-of-work.js';
 
 /**
  * DEC-113, DEC-130, ADR-0003: dummy data for the local trial, typed by hand (never read from the
@@ -455,7 +465,10 @@ export async function seedTrial(
       }
     }
 
-    await seedTrialParts(db, Number(idOf('Warehouse_Manager')));
+    const warehouse = accounts.find(({ role }) => role === 'Warehouse_Manager');
+    const warehouseId = Number(idOf('Warehouse_Manager'));
+    await seedTrialParts(db, warehouseId);
+    await seedTrialReceipts(db, { id: warehouseId, name: warehouse?.name ?? '' }, options.now);
 
     await db.query('COMMIT');
     return accounts;
@@ -542,4 +555,85 @@ async function seedTrialParts(db: Db, userId: number): Promise<void> {
     },
   ];
   for (const part of parts) await seedPart(client, part);
+}
+
+/**
+ * TASK-303: a posted receipt of two lines with one correction, then an unfinished draft. The services
+ * write them inside the transaction of the seed, so numbers, cards and audit records are real ones.
+ */
+async function seedTrialReceipts(
+  db: Db,
+  user: { id: number; name: string },
+  now: Date,
+): Promise<void> {
+  const gateways = receiptGateways(
+    drizzle(db as unknown as NodePgClient) as unknown as DbTransaction,
+  );
+  const inSeed: UnitOfWork<ReceiptGateways> = { run: (work) => work(gateways) };
+  const clock: ClockPort = { now: () => now, wibToday: () => wibCalendarDay(now) };
+  const service = new ReceiptService(inSeed, clock, { views: () => Promise.resolve([]) });
+  const actor: Actor = {
+    user: {
+      ...user,
+      email: emailOf('Warehouse_Manager'),
+      role: 'Warehouse_Manager',
+      mustChangePassword: false,
+    },
+    capabilities: new Set(['inventory.manage']),
+    systemMode: 'Live',
+  };
+  const key = (step: string) => ({ key: `trial-receipt-${step}`, requestHash: step });
+  const savedIn = (answer: { body: unknown }) => (answer.body as GoodsReceiptSavedResponse).receipt;
+
+  const { rows: vendor } = await db.query<{ id: string }>(
+    `SELECT id FROM vendors WHERE code = 'TRIAL_FILTER'`,
+  );
+  const line = { expiryDate: null, rack: null };
+  const receipt = {
+    receivedDate: wibCalendarDay(now),
+    vendorId: Number(vendor[0]?.id),
+    poNumber: 'PO-TRIAL-0007',
+    invoiceNumber: 'INV-TRIAL-0031',
+    lines: [
+      { ...line, sku: 'TRL-FLT-01', quantity: '4.00', unitPrice: '141000.0000' },
+      {
+        ...line,
+        sku: 'TRL-OIL-90',
+        quantity: '209.50',
+        unitPrice: '53150.0000',
+        expiryDate: '2029-03-31',
+      },
+    ],
+  };
+  const { id, version } = savedIn(await service.create(actor, receipt, key('create')));
+  const posted = savedIn(await service.post(actor, id, { ...receipt, version }, key('post')));
+  const { rows: first } = await db.query<{ id: string }>(
+    `SELECT id FROM goods_receipt_items WHERE goods_receipt_id = $1 AND sku = 'TRL-FLT-01'`,
+    [id],
+  );
+  await new CorrectionService(inSeed, clock).correct(
+    actor,
+    id,
+    {
+      lineId: Number(first[0]?.id),
+      quantity: '3.00',
+      unitPrice: '141000.0000',
+      reason: 'One filter was dented and went back with the driver.',
+      invoiceFileId: null,
+      version: posted.version,
+    },
+    key('correct'),
+  );
+
+  await service.create(
+    actor,
+    {
+      receivedDate: wibCalendarDay(now),
+      vendorId: null,
+      poNumber: 'PO-TRIAL-0009',
+      invoiceNumber: null,
+      lines: [{ ...line, sku: 'TRL-BRK-07', quantity: '4.00', unitPrice: null }],
+    },
+    key('draft'),
+  );
 }

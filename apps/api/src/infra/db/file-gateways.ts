@@ -100,6 +100,13 @@ export class DrizzleFileGateway implements FileGateway {
     return rows.filter((row) => !seen.has(row.file.id) && seen.add(row.file.id)).map(toRow);
   }
 
+  async attach(id: number, at: Date): Promise<void> {
+    await this.tx
+      .update(storedFiles)
+      .set({ attachedAt: at, updatedAt: at })
+      .where(eq(storedFiles.id, id));
+  }
+
   /** The file with its uploader's name and role. */
   private joined() {
     return this.tx

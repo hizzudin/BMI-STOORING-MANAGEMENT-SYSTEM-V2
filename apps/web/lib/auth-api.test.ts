@@ -1,8 +1,11 @@
 // @vitest-environment node
 // This test needs no DOM, so it does not wait for jsdom to load.
 import { createApiClient } from '@bmi/api-client';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { approvalsApi } from './approvals-api';
 import { authApi, homeAfterSignIn } from './auth-api';
+import { notificationsApi } from './notifications-api';
+import { receiptsApi } from './receipts-api';
 
 const user = {
   id: 1,
@@ -92,64 +95,84 @@ describe('DEC-66 the web reaches the sign-in API through the generated client', 
     expect(requestOf(reset.fetchStub).url).toBe('http://web.test/api/auth/reset-password');
   });
 
-  it('NFR-05 a 401 from /me is answered by one refresh and the call again', async () => {
-    const answers = [
-      [401, { message: 'Your session ended. Sign in again.' }],
-      [200, { user }],
-      [200, { user, capabilities: [], systemMode: 'Live' }],
-    ] as const;
-    let calls = 0;
-    const fetchStub = vi.fn<typeof fetch>((): Promise<Response> => {
-      const [status, body] = answers[calls] ?? [500, {}];
-      calls += 1;
-      return Promise.resolve(
-        new Response(JSON.stringify(body), {
-          status,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      );
-    });
-    const api = authApi(createApiClient('http://web.test/api', { fetch: fetchStub }));
-    expect(await api.me()).toMatchObject({ ok: true, data: { systemMode: 'Live' } });
-    expect(fetchStub.mock.calls.map((call) => (call[0] as Request).url)).toEqual([
-      'http://web.test/api/me',
-      'http://web.test/api/auth/refresh',
-      'http://web.test/api/me',
-    ]);
-  });
-
-  it('NFR-05 when the refresh is refused too, /me stays refused', async () => {
-    const { api, fetchStub } = apiAnswering(401, { message: 'Your session ended. Sign in again.' });
-    expect(await api.me()).toEqual({
-      ok: false,
-      status: 401,
-      message: 'Your session ended. Sign in again.',
-    });
-    // /me, the refused refresh, and /me once more in case another tab rotated the token.
-    expect(fetchStub).toHaveBeenCalledTimes(3);
-  });
-
-  it('NFR-05 calls that find the token expired together send one refresh', async () => {
-    const urls: string[] = [];
-    const fetchStub = vi.fn<typeof fetch>((input): Promise<Response> => {
-      const url = (input as Request).url;
-      urls.push(url);
-      const expired = url.endsWith('/me') && urls.filter((u) => u.endsWith('/me')).length <= 2;
-      return Promise.resolve(
-        new Response(JSON.stringify(expired ? { message: 'Your session ended.' } : { user }), {
-          status: expired ? 401 : 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      );
-    });
-    const api = authApi(createApiClient('http://web.test/api', { fetch: fetchStub }));
-    const [a, b] = await Promise.all([api.me(), api.me()]);
-    expect(a.ok && b.ok).toBe(true);
-    expect(urls.filter((url) => url.endsWith('/auth/refresh'))).toHaveLength(1);
-  });
-
   it('REQ-IAM-009 the first sign-in goes to ChangePassword, any other to the home page', () => {
     expect(homeAfterSignIn({ ...user, mustChangePassword: true })).toBe('/change-password');
     expect(homeAfterSignIn(user)).toBe('/');
+  });
+});
+
+describe('NFR-05 the access token lives 5 minutes: the browser client renews it (specs/design.md 5.1)', () => {
+  const ENDED = { message: 'Your session ended. Sign in again.' };
+  const answer = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+  /** A server whose access token is expired until a refresh; `open` false refuses the refresh too. */
+  function expiredServer({ open = true } = {}) {
+    let renewed = false;
+    const calls: { route: string; key: string | null; body: string }[] = [];
+    vi.stubGlobal('window', { location: { origin: 'http://web.test' } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(async (input) => {
+        const request = input as Request;
+        const route = `${request.method} ${new URL(request.url).pathname}`;
+        const key = request.headers.get('Idempotency-Key');
+        calls.push({ route, key, body: await request.text() });
+        if (route === 'POST /api/auth/refresh') {
+          renewed = open;
+          return open ? answer(200, { user }) : answer(401, ENDED);
+        }
+        return renewed ? answer(200, { ok: true }) : answer(401, ENDED);
+      }),
+    );
+    return { calls, routes: () => calls.map(({ route }) => route) };
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('a change is sent again after one refresh, with the same body and Idempotency-Key', async () => {
+    const { calls, routes } = expiredServer();
+    expect((await receiptsApi().post(6, { version: 2 } as never, 'key-1')).ok).toBe(true);
+    expect(routes()).toEqual([
+      'POST /api/goods-receipts/6/post',
+      'POST /api/auth/refresh',
+      'POST /api/goods-receipts/6/post',
+    ]);
+    expect(calls[0]).toEqual({ ...calls[2] });
+    expect(calls[2]).toMatchObject({ key: 'key-1', body: '{"version":2}' });
+  });
+
+  it('calls of different screens that find the token expired together share one refresh', async () => {
+    const { routes } = expiredServer();
+    const [me, receipt] = await Promise.all([authApi().me(), receiptsApi().get(6)]);
+    expect(me.ok && receipt.ok).toBe(true);
+    expect(routes().filter((route) => route === 'POST /api/auth/refresh')).toHaveLength(1);
+  });
+
+  it('a session that has ended stays refused, after one more try in case another tab renewed it', async () => {
+    const { routes } = expiredServer({ open: false });
+    expect(await authApi().me()).toEqual({ ok: false, status: 401, message: ENDED.message });
+    expect(routes()).toEqual(['GET /api/me', 'POST /api/auth/refresh', 'GET /api/me']);
+  });
+
+  it('the counts read every 60 seconds never renew, so 30 minutes without activity still end it', async () => {
+    const { routes } = expiredServer();
+    expect((await notificationsApi().unreadCount()).ok).toBe(false);
+    expect((await approvalsApi().count()).ok).toBe(false);
+    expect(routes()).toEqual(['GET /api/notifications/unread-count', 'GET /api/approvals/count']);
+  });
+
+  it('a wrong password at sign-in is asked once, without a refresh', async () => {
+    const { routes } = expiredServer();
+    expect((await authApi().signIn('b@bmi.co.id', 'x')).ok).toBe(false);
+    expect(routes()).toEqual(['POST /api/auth/sign-in']);
+  });
+
+  it('Sign out reaches the session after 5 minutes too', async () => {
+    expiredServer();
+    expect((await authApi().signOut()).ok).toBe(true);
   });
 });

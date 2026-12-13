@@ -1391,6 +1391,8 @@ High tier (§8.4). **Approved by the product owner on 2026-12-13 ("Ya, setujui (
 
 **Points that go beyond the answers of DEC-178, for the owner's approval with this note:** (a) the ledger refuses a correction or a return that puts stock on an inactive part until the Warehouse Manager or the System Admin activates it; (b) the summary counts active parts only.
 
+**Differences from the artboards, accepted by the owner at the PR gate** (2026-12-13, "Ya, buat PR"): (1) Category on AddPart starts at "Choose a category"; (2) the Inventory list has the search and column filters of the shared table; (3) the stock card has the clock icon; (4) Used on has the document icon, as SPK in the menu; (5) the Inactive notice of PartEdit is at the top; (6) the notice of PartEdit also says why the part cannot be deactivated yet.
+
 ## 6. Assignment engine and module registry (critical tier)
 
 - The engine is built and tested first with `modules/dummy` (§8.3). It owns step order, freezing the steps at approval by locking their `spk_assignments` rows (TX-02, DEC-145), Locked → Open on the previous submit (BR-05), claim and assignment (REQ-ENG-011), the step time log (`step_time_events`, REQ-ENG-012 to 017, honouring `tracks_work_time`), verify and return attempts, and the completion request.

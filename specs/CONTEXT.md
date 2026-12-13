@@ -126,3 +126,4 @@ The design choices are D-01 to D-14 in design.md §11. Process and product decis
 | ADR-0002 interim reviewer rule (PRD §8.4) | Accepted (Q20); revisit when an internal developer joins |
 | TASK-125 SPKList vehicle filter is a select of the vehicles that have an SPK; the artboard shows a text input | Accepted (owner, 2026-11-16); design.md §5.11 |
 | TASK-210 CompletionReview header shows status + Completion + priority pills; DEC-166's artboard first showed status + Completion only | Accepted (owner at the PR gate, 2026-12-09: "Ya, buat PR (priority dipertahankan)"); design.md §5.34 |
+| TASK-302 parts master: six small differences from the artboards (category start, list search and filters, two icons, the place of the Inactive notice, the reason a part cannot be deactivated) | Accepted (owner at the PR gate, 2026-12-13: "Ya, buat PR"); design.md §5.39 |

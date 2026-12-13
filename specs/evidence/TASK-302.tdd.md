@@ -47,7 +47,7 @@ The two integration cases of the ledger ran only after the code; their unit case
 
 All five screens were compared side by side with their artboards. No console error, no 5xx answer, no sideways scrolling. Three differences were found and fixed (80e1f5d): a long part name pushed Status out of view, the cards stretched to the same height, and number headings were not right-aligned.
 
-Differences that stay, for the owner's decision at the PR gate:
+Differences that stay, accepted by the owner at the PR gate (2026-12-13, "Ya, buat PR"):
 
 | Screen | Built | Artboard |
 | --- | --- | --- |

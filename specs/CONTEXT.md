@@ -6,11 +6,11 @@
 
 | Item | Value |
 | --- | --- |
-| Active task | **TASK-301** (Phase 3: inventory migrations and the stock ledger function) is **merged into `main`** as PR **#36** (squash **`f524cc7`**, 2026-12-12) after a green CI (run 48943240741, verify 6m52s, 977 passed / 1 skipped, E2E 56/56). Evidence `specs/evidence/TASK-301.tdd.md`. Next task: **TASK-302** (parts master). Step 2 is complete and signed off with the SPK document v2. TASK-127 B, TASK-128, TASK-129 (staging UAT, with the v2 Step 2 document) and TASK-709 to TASK-711 wait for Q-03; OQ-11 before TASK-704 |
+| Active task | **TASK-316** (revision of the stock ledger after the independent design review, DEC-177) on `feat/phase3-task316-stock-ledger-revision`: the design note §5.38 waits for the owner, no code yet. It comes before TASK-302. **TASK-301** (Phase 3: inventory migrations and the stock ledger function) is **merged into `main`** as PR **#36** (squash **`f524cc7`**, 2026-12-12) after a green CI (run 48943240741, verify 6m52s, 977 passed / 1 skipped, E2E 56/56). Evidence `specs/evidence/TASK-301.tdd.md`. Next task after TASK-316: **TASK-302** (parts master). Step 2 is complete and signed off with the SPK document v2. TASK-127 B, TASK-128, TASK-129 (staging UAT, with the v2 Step 2 document) and TASK-709 to TASK-711 wait for Q-03; OQ-11 before TASK-704 |
 | Phase | 3 (R1 step 3: Stock step, Part Purchase, parts inventory) in progress |
-| Spec status | PRD v2.88 (DEC-176); `main` at `f524cc7`; §9.7, §9.8 and TX-03 changed by TASK-301; design note §5.37 approved |
+| Spec status | PRD v2.89 (DEC-177) on the TASK-316 branch; `main` has v2.88 (DEC-176); `main` at `f524cc7`; §9.7, §9.8 and TX-03 changed by TASK-301; design note §5.37 approved |
 | Blockers | Q-03 blocks TASK-127 part B, TASK-128, TASK-129 and the staging UAT (Step 1 and the v2 Step 2 document), TASK-709 to TASK-711 |
-| Spec version | PRD v2.88 |
+| Spec version | PRD v2.89 |
 | Branching | squash merges on `main`; pushed to `origin` from session 13 on owner's go-ahead; the next task branches from `main` |
 
 **Ringkasan untuk product owner:** TASK-301 (tabel inventaris dan buku stok) sudah di-merge ke `main` sebagai **`f524cc7`** (PR #36) pada 2026-12-12, setelah persetujuan Anda dan CI hijau. Setiap perubahan stok dan harga rata-rata kini hanya bisa lewat satu fungsi yang menulis kartu stok; database menolak stok yang berubah tanpa kartu, dan kartu tidak bisa diubah atau dihapus. Aturan biaya koreksi mengikuti keputusan Anda (DEC-176). Belum ada layar: layar dan dokumennya dikerjakan mulai TASK-302. Review independen: 0 temuan kritis, 0 penting, 8 kecil (7 ditangani, 1 sengaja diserahkan ke tugas dokumen). Tes yang melewati batas waktu di komputer ini (disk lambat) lulus di CI: 977 lulus, 1 dilewati, E2E 56/56. UAT staging Step 1 dan Step 2 tetap menunggu Q-03.

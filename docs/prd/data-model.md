@@ -750,7 +750,7 @@ CREATE TABLE goods_receipts (                 -- SD; posted without approval (BR
   posted_by BIGINT REFERENCES users(id),
   posted_at TIMESTAMP,
   CHECK (status = 'Draft' OR posted_by IS NOT NULL),
-  CHECK (source_spk_id IS NOT NULL OR (vendor_id IS NOT NULL AND invoice_number IS NOT NULL AND vendor_other IS NULL))
+  CHECK (status = 'Draft' OR source_spk_id IS NOT NULL OR (vendor_id IS NOT NULL AND invoice_number IS NOT NULL AND vendor_other IS NULL))
 );
 CREATE TABLE stock_lots (                     -- REQ-PTR-001; the remaining quantities of a SKU add up to parts_catalog.stock_qty (TX-25)
   sku VARCHAR(40) NOT NULL REFERENCES parts_catalog(sku),
@@ -855,6 +855,7 @@ CREATE TABLE stock_cards (                    -- AO ledger
   CHECK ((transaction_type IN ('GI','GIR')) = (goods_issue_item_id IS NOT NULL)),
   CHECK (qty_in = 0 OR qty_out = 0)           -- both are 0 only when a correction or opening balance changes the cost alone
 );
+-- One GR card per receipt line and one GI card per issue line: partial unique indexes (DEC-177).
 -- At commit, stock_qty and average_cost of a part equal balance_after and average_after of its last stock_cards row, or 0 when it has none (BR-06).
 ```
 
@@ -1186,7 +1187,7 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
 | TX-22 | Idempotent request (NFR-01) | Inside the transaction of the action: insert the `idempotency_keys` row first. A concurrent request with the same key waits for the first to finish. A row that already exists returns its stored response and the action does not run; the same key with another request hash is refused. The response is stored before the commit. A rollback removes the row with the action, so a retry runs again. Rows older than 30 days [A] are removed by the daily job (DEC-108). |
 | TX-23 | Send a Report Breakdown | Take the number from `report_number_seq`; insert `breakdown_reports` and its photos; for an Urgent report of kind Breakdown also insert the Draft SPK (number from `spk_number_seq`, source `Breakdown_Report`, priority Urgent, `finding_note`) and its one Mobilisasi `spk_assignments` row with the captured location, and set the report Converted; write `audit_logs` and the notifications. An inspection Fail inserts `dvir_logs` and its report in the same transaction. |
 | TX-24 | Reject a Report Breakdown | Lock the report; refuse when its SPK has left Draft; with a linked Draft, Cancel it (T6) with the same reason; set the report Rejected with `rejected_by`, `rejected_at`, `rejected_reason`; write `audit_logs`; notify the reporter. Cancelling an SPK in any other way (T6, TX-14) sets its report back to New. |
-| TX-25 | Stock lots | Every change of `parts_catalog.stock_qty` changes `stock_lots.qty_remaining` by the same amount in the same transaction: a Goods Receipt or opening balance line creates a lot, a GR correction changes its own lot and takes what that lot no longer holds from the oldest other lots (DEC-177), an issue takes lots oldest first or as chosen, a reversal returns to the same lots, a stock opname shortage takes the oldest lots and a surplus creates a lot. A lot never goes below zero; the moving average is computed as before (TX-06). |
+| TX-25 | Stock lots | Every change of `parts_catalog.stock_qty` changes `stock_lots.qty_remaining` by the same amount in the same transaction: a Goods Receipt or opening balance line creates a lot, a GR correction changes its own lot and takes what that lot no longer holds from the oldest other lots (DEC-177), an issue takes lots oldest first or as chosen, a reversal returns to the same lots, at most up to their corrected received quantity, and the rest to the lots that covered that correction (DEC-177), a stock opname shortage takes the oldest lots and a surplus creates a lot. A lot never goes below zero; the moving average is computed as before (TX-06). |
 | TX-26 | Part history at completion and verification | Inside TX-13, for each part item the SPK resets: close the open `part_installations` row (removed date, odometer, km and days used, end reason, early-failure event) and insert the new one with brand, vendor and cost from the lots of its issue lines or its Part Purchase line. On verification of a Mechanic Action step, write one `part_repairs` row per service line with a part item or a tyre. |
 
 ## 9.14 Customers and invoices

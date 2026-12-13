@@ -662,7 +662,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: postgres-pro, database-optimizer, ecc:postgres-patterns, ecc:database-migrations, ecc:hexagonal-architecture, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `unit @bmi/api "stock ledger"`; `int "BR-06"`
 - [ ] **TASK-302** Parts master: add, edit, detail, deactivate [REQ-INV-001, REQ-INV-002, REQ-INV-003]
-  - _Scope_: Inventory in Parts mode (REQ-TYR-004 adds Tyres mode). DEC-177: the units to pick from; fractions only for a metric unit.
+  - _Scope_: Inventory in Parts mode (REQ-TYR-004 adds Tyres mode). DEC-177: the units to pick from; fractions only for a metric unit; a change to pcs or set is refused while a planned line, a draft document or the reorder point holds a fraction.
   - _Acceptance_: AC-INV-005
   - _Screens built here (visual target)_: [`Inventory`](<../Design Artifact/inventory/Inventory.html#Inventory>), [`PartDetail`](<../Design Artifact/inventory/PartDetail.html#PartDetail>), [`AddPart`](<../Design Artifact/inventory/AddPart.html#AddPart>), [`PartEdit`](<../Design Artifact/inventory/PartEdit.html#PartEdit>), [`PartDeactivate`](<../Design Artifact/inventory/PartDeactivate.html#PartDeactivate>)
   - _Data_: `parts_catalog` (§9.8), `audit_logs` (§9.2)
@@ -672,7 +672,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-INV-005"`; `e2e FLW-WHM-04`; `qa` Inventory, PartDetail, AddPart, PartEdit, PartDeactivate against their artboards
 - [ ] **TASK-303** Goods Receipt and GR correction [REQ-INV-004, REQ-INV-005]
-  - _Scope_: No approval; a GR never holds tyres. DEC-177: a correction has no draft; the caller locks the receipt before it reads the line.
+  - _Scope_: No approval; a GR never holds tyres. DEC-177: a correction has no draft; a quantity correction is refused while an opname that counted the part is open, drafts included, or when one was approved after the receipt; the caller locks the receipt before it reads the line. Its migration lets a draft receipt have no supplier or invoice yet. The GRCorrection artboard gets the price fields that REQ-INV-005 needs before the screen is built.
   - _Acceptance_: AC-INV-001, AC-INV-002
   - _Rules_: BR-06, BR-12, TX-06, DEC-12
   - _Screens built here (visual target)_: [`GoodsReceipts`](<../Design Artifact/inventory/GoodsReceipts.html#GoodsReceipts>), [`GoodsReceiptForm`](<../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptForm>), [`GoodsReceiptDetail`](<../Design Artifact/inventory/GoodsReceiptDetail.html#GoodsReceiptDetail>), [`GRCorrection`](<../Design Artifact/inventory/GRCorrection.html#GRCorrection>)
@@ -723,7 +723,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-STK-001|AC-STK-006"`; regression check of Stock, PartPurchase
 - [ ] **TASK-308** Issue reversal with verification; cancel reverses posted issues [REQ-STK-008]
-  - _Scope_: Stock returns at the original unit cost. DEC-140: fills the reversal port of the TASK-124 cancel. DEC-177: the stock returns at the corrected cost, the SPK line at its saved cost. Its migration adds the state of a reversal (pending, returned with a note, posted) and its times; a pending reversal counts against the issued quantity and is closed when the SPK is cancelled; reversed lines leave the parts list of the completion request.
+  - _Scope_: DEC-140: fills the reversal port of the TASK-124 cancel. DEC-177: the stock returns at the corrected cost, the SPK line at its saved cost. Its migration adds the line that a reversing line reverses, the state of a reversal (pending, returned with a note, posted) and its times; a reversing line stores the saved cost of its original line; a pending reversal counts against the issued quantity and is closed when the SPK is cancelled; the SPK document and the completion request subtract reversed lines.
   - _Acceptance_: AC-STK-005
   - _Rules_: BR-06, TX-05, TX-14
   - _Screens built here (visual target)_: [`StockReversal`](<../Design Artifact/steps/StockReversal.html#StockReversal>)
@@ -768,7 +768,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-INV-006"`; `e2e FLW-SA-08`; `qa` OpeningBalance against their artboards
 - [ ] **TASK-315** Stock lots: lot per receipt and opening line, oldest first on issue, choose lots, reversal and opname [REQ-PTR-001, REQ-PTR-002]
-  - _Scope_: The lots of a SKU always add up to its stock; the moving average cost is not changed. DEC-177: a correction takes what its own lot no longer holds from the oldest other lots. Lots are also created for the stock received before this task.
+  - _Scope_: The lots of a SKU always add up to its stock; the moving average cost is not changed. DEC-177: a correction takes what its own lot no longer holds from the oldest other lots; a later reversal fills its own lot up to the corrected quantity and returns the rest to those lots. Lots are also created for the stock received before this task.
   - _Acceptance_: AC-PTR-001, AC-PTR-002, AC-PTR-003
   - _Rules_: TX-25, BR-06, TX-03, TX-05, DEC-112
   - _Screens built here (visual target)_: [`StockLotPicker`](<../Design Artifact/steps/StockLotPicker.html#StockLotPicker>)

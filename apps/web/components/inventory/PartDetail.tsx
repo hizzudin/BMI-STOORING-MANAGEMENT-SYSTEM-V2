@@ -66,7 +66,7 @@ export function PartDetail({ api, id }: { api: PartsApi; id: number }) {
       <p className="muted subline">
         {`${part.sku} · ${part.category ?? '—'} · ${part.brand ?? '—'}`}
       </p>
-      <div className="grid g2 vehicle-body">
+      <div className="grid g2 top vehicle-body">
         <section className="card white">
           <h2>
             <span className="circle-ic">

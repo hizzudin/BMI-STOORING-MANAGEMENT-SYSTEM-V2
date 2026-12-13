@@ -1474,6 +1474,17 @@ textarea:focus-visible {
 .bar .reason .field {
   margin: 0;
 }
+.grid.top {
+  align-items: start;
+}
+/* A long part name wraps, so the status stays in view. */
+.part-name {
+  white-space: normal;
+}
+.table th.num .th-sort {
+  display: block;
+  margin-left: auto;
+}
 /* TASK-302: a summary figure, its icon left of the figure and its label under it. */
 .metrics {
   margin: 16px 0 14px;

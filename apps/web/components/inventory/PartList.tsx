@@ -43,7 +43,7 @@ const COLUMNS: Column<PartListItem>[] = [
     value: (p) => p.name,
     searchable: true,
     render: (p) => (
-      <a className="b" href={`/inventory/${p.id}`}>
+      <a className="b part-name" href={`/inventory/${p.id}`}>
         {p.name}
       </a>
     ),
@@ -113,7 +113,7 @@ export function PartList({ api }: { api: PartsApi }) {
         <>
           <Summary {...page.summary} />
           {selected ? (
-            <div className="grid g2">
+            <div className="grid g2 top">
               <DataTable
                 rows={page.parts}
                 columns={COLUMNS}
@@ -176,7 +176,7 @@ function StockCard({ api, part }: { api: PartsApi; part: PartListItem }) {
   const moved = (quantity: string) =>
     Number(quantity) === 0 ? '' : quantityText(quantity, part.unit);
   return (
-    <section className="card white stock-card" aria-label={title}>
+    <section className="card white" aria-label={title}>
       <h2>
         <span className="circle-ic">
           <Icon name="clock" size={18} />

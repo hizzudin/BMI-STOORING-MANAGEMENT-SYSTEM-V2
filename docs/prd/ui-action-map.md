@@ -410,7 +410,6 @@ Every control drawn in the canvas, with what it does, where it goes and the rule
 | [GoodsReceiptDetail](<../../Design Artifact/inventory/GoodsReceiptDetail.html#GoodsReceiptDetail>) | Print | C-27 | C-27 |
 | [GoodsReceiptDetail](<../../Design Artifact/inventory/GoodsReceiptDetail.html#GoodsReceiptDetail>) | GR correction | GRCorrection for this receipt | FLW-WHM-03 |
 | [GRCorrection](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>) | Cancel | C-12 | C-12 |
-| [GRCorrection](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>) | Save draft | C-15 | C-15 |
 | [GRCorrection](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>) | Post correction | Needs a reason; linked to the original receipt | REQ-INV-006 |
 | [GRCorrection](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>) | INV-7781-rev.jpg | C-29 | C-29 |
 | [AddPart](<../../Design Artifact/inventory/AddPart.html#AddPart>) | Cancel | C-12 | C-12 |

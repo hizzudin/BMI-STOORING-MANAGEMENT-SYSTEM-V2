@@ -1292,7 +1292,7 @@ Critical/high tier (§8.4: the task carries the critical REG acceptance AC-REG-0
 - `must_change_password` lets the session reach only `POST /auth/change-password`, `POST /auth/sign-out` and `GET /me` until the password is changed.
 - Forgot password: `POST /auth/forgot-password` always answers the same way (no account discovery); for an active account it voids older links, stores the SHA-256 of a new 32-byte token valid 60 minutes, and sends the link through `EmailPort`. Adapters: `FakeEmailAdapter` (tests), `ConsoleEmailAdapter` (local trial, prints the link), the provider adapter after Q-03. `POST /auth/reset-password` accepts a token once, sets the new password, clears the lock and `must_change_password`, and revokes every session.
 
-### 5.37 Inventory tables and the stock ledger: approved design note (BR-06, DEC-11, DEC-124, DEC-176, TX-03, TX-05 to TX-07, NFR-01, NFR-16, §8.3)
+### 5.37 Inventory tables and the stock ledger: approved design note, revised by §5.38 (BR-06, DEC-11, DEC-124, DEC-176, TX-03, TX-05 to TX-07, NFR-01, NFR-16, §8.3)
 
 High tier (§8.4). The product owner approved this note on 2026-12-12 ("Ya, setujui"), with the five points that go beyond the DEC-176 answers and the corrected part lock of TX-03. ADR-0002: one independent agent review and the owner's PR approval come before the merge. Backend only: no route, no screen, no permission. Each document task (TASK-303, 306, 308, 310, 311) writes its own document and calls the ledger in the same transaction.
 
@@ -1315,6 +1315,33 @@ High tier (§8.4). The product owner approved this note on 2026-12-12 ("Ya, setu
 - **Second line of defence in the database (BR-06):** a deferred constraint trigger on `parts_catalog` and `stock_cards` checks at commit that the quantity and average cost of a part equal the last card of that part, or zero when it has no card. A direct update of stock without a document therefore fails at commit, also from a script or a seed.
 - **Left to later tasks:** issuing the numbers, the screens and the refusal of an edited posted receipt (TASK-303), what a count does when stock moved after it was taken (TASK-310), Setup mode only for an opening balance (TASK-311), the daily reconciliation (TASK-312), lots (TASK-315).
 - **Tests:** unit "stock ledger": every row of the table above, the AC-INV-001 and AC-PTR-001 figures, the DEC-176 examples, rounding, refusals. Integration "BR-06": one card per movement with the right balances; a refusal changes nothing; a direct stock change fails at commit; cards cannot be updated or deleted; two issues of the last units at the same time (one succeeds, one is refused); two documents with the same SKUs in opposite order finish without a deadlock, also when both wrote their lines before they call the ledger; the references, the checks and the migration on a database that holds rows; drift and §9.0 conventions green.
+
+### 5.38 Stock ledger revision: draft design note (TASK-316, BR-06, BR-07, DEC-176, DEC-177, TX-03, TX-05 to TX-07, TX-25, NFR-01, NFR-16)
+
+High tier (§8.4). **Draft: not yet approved by the product owner.** It follows the independent review of §5.37 (2026-12-13, `specs/evidence/TASK-301.tdd.md`) and replaces the GRC, GIR and SA rows and the whole-number quantities of §5.37; the rest of §5.37 stays. No document, route or screen uses the ledger yet, so no stored card has to change. Backend only.
+
+- **The cards say which line they belong to.** `stock_cards` gains `goods_receipt_item_id` (GR and GRC) and `goods_issue_item_id` (GI its own line, GIR the line of the original issue), required for those types and empty for the others. So the history of a SKU can be recomputed from its cards alone: the corrected quantity of a receipt line is its GR card plus its GRC cards, its corrected price is the unit cost of its last GRC card. The document lines are written before the ledger is called.
+- **`replay(cards)` (`core/inventory/stock-replay.ts`, pure):** applies the cards of one SKU in `id` order with the calculation of the ledger, and returns the average cost and the cost of every issue line.
+  - GR: the corrected quantity and price of its line. GRC: nothing, it is already in the GR.
+  - GI: takes its quantity; its cost is the average at that moment. SA: adds its signed change, the average stays.
+  - GIR: adds its quantity at the replayed cost of its issue line. OB: adds its signed change; the average becomes its unit cost.
+  - The recomputed history may have no stock, or less than none, at some moment (a corrected receipt that was smaller than what was issued). Then the average stays, and the next receipt or return counts only its own units: `average = (max(qty, 0) × average + added × cost) / (max(qty, 0) + added)`. Every average is therefore between real prices, and the stock value is never negative; the rule "unchanged when the value is below zero" of §5.37 is no longer needed.
+  - The average is rounded to 4 decimals after each card, as in the ledger, so a history without corrections gives exactly the stored averages. TASK-312 can use the same function.
+- **The movements that change:**
+
+  | Type | Quantity | Average cost after | Card unit cost |
+  | --- | --- | --- | --- |
+  | GRC | + or − the change; refused when the stock or the line goes below zero | `replay` with this correction | price of the line after the correction |
+  | GIR | + qty | as GR, at the card unit cost | the cost of the issue line from `replay` |
+  | SA | + or − the variance; refused below zero, and for a surplus of a part that has no card yet | unchanged | average cost |
+
+  A GRC also changes the average when the stock is zero, so the kept average is the corrected one. A GRC for the same line and an issue of the SKU cannot pass each other: both hold the part lock of §5.37, and the cards are read after it.
+- **The cost on the SPK** is not part of the ledger: the reversing `spk_parts` line uses the cost saved on the original line (BR-07, TASK-308), the card uses the replayed cost.
+- **Quantities are decimals with 2 places**, as text in the ports and computed with the helpers of `@bmi/shared`, never as a JavaScript number. `@bmi/shared` gets the unit list, `isWholeUnit(unit)`, one parser for a quantity and one function that prints it without useless zeros. The ledger reads the unit of the part and refuses a fraction for pcs and set, and more than 2 decimals for every unit.
+- **Migration `0023`:** the quantity columns of `parts_catalog` (with `reorder_point`), `goods_receipt_items`, `gr_corrections`, `goods_issue_items`, `stock_adjustment_items`, `stock_cards` and `spk_parts` (`planned_qty`, `qty`) become `NUMERIC(10,2)`; the generated `variance` and the trigger on `stock_qty` are dropped and made again, because PostgreSQL refuses to change the type of a column they use; the two columns and checks on `stock_cards`; the unit check on `parts_catalog`. Whole numbers keep their value. The migration fails, and changes nothing, when a stock card or a part with another unit exists.
+- **The SPK document must not change.** `spk_parts.qty` is read by the document and the completion review. Both print 4 as `4`, not `4.00`, so the checksum of a stored or recomputed document stays the same; the golden files prove it.
+- **Left to the document tasks, recorded in their scope:** the state of a reversal (TASK-308), the link to the purchase line, the not-kept reason and the empty vendor or invoice number (TASK-313), the submit time and draft rows of an opname (TASK-310), lots (TASK-315). Each adds its own columns.
+- **Tests:** unit "stock ledger": the DEC-176 and DEC-177 figures, two corrections of one line, a correction after an opname, an opening balance and a reversal, a history that goes below zero, a reversal after a correction, fractions and the refusal per unit, and a replay of a long random history without corrections that equals the ledger. Integration "BR-06": the same through the database, a correction and an issue at the same time, the migration on a database that holds SPK part lines, drift and §9.0 conventions green.
 
 ## 6. Assignment engine and module registry (critical tier)
 

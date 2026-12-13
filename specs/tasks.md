@@ -724,7 +724,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-STK-001|AC-STK-006"`; regression check of Stock, PartPurchase
 - [ ] **TASK-308** Issue reversal with verification; cancel reverses posted issues [REQ-STK-008]
-  - _Scope_: DEC-140: fills the reversal port of the TASK-124 cancel. DEC-177: the stock returns at the corrected cost, the SPK line at its saved cost. Its migration adds the line that a reversing line reverses, the state of a reversal (pending, returned with a note, posted) and its times; a reversing line stores the saved cost of its original line; a pending reversal counts against the issued quantity and is closed when the SPK is cancelled; the SPK document and the completion request subtract reversed lines.
+  - _Scope_: DEC-140: fills the reversal port of the TASK-124 cancel. DEC-177: the stock returns at the corrected cost, the SPK line at its saved cost. Its migration adds the line that a reversing line reverses, the state of a reversal (pending, returned with a note, posted) and its times; a reversing line stores the saved cost of its original line; a pending reversal counts against the issued quantity and is closed when the SPK is cancelled; the SPK document and the completion request subtract reversed lines. DEC-178: the ledger refuses a return to an inactive part until it is activated (§5.39).
   - _Acceptance_: AC-STK-005
   - _Rules_: BR-06, TX-05, TX-14
   - _Screens built here (visual target)_: [`StockReversal`](<../Design Artifact/steps/StockReversal.html#StockReversal>)
@@ -736,7 +736,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, postgres-pro, database-optimizer, ecc:postgres-patterns, ecc:database-migrations, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-STK-005"`; `e2e FLW-WHM-02`; `e2e FLW-APR-05`; `qa` StockReversal against their artboards; regression check of StepVerify
 - [ ] **TASK-309** Part Purchase module and screen with shared decimal totals [REQ-PUR-001, REQ-PUR-002, REQ-PUR-003, REQ-PUR-004, REQ-PUR-006, REQ-PUR-007, REQ-PUR-009]
-  - _Scope_: §8.3: line and grand totals use one function from packages/shared with decimal arithmetic. DEC-159: the parts to buy of its creation section in Create SPK, declared through its registry row. DEC-177: pcs and set are bought in whole numbers. Its migration lets a step with nothing bought have no receipt date.
+  - _Scope_: §8.3: line and grand totals use one function from packages/shared with decimal arithmetic. DEC-159: the parts to buy of its creation section in Create SPK, declared through its registry row. DEC-177: pcs and set are bought in whole numbers. Its migration lets a step with nothing bought have no receipt date. DEC-178: a new line holds its part and refuses an inactive one (§5.39); bought parts join Used on of PartDetail.
   - _Acceptance_: AC-PUR-001, AC-PUR-002, AC-PUR-003, AC-PUR-005, AC-PUR-006
   - _Rules_: BR-02, NFR-16, NFR-06, BR-06, TX-21, DEC-58, DEC-60, DEC-61, DEC-62, DEC-63, DEC-64
   - _Screens built here (visual target)_: [`PartPurchase`](<../Design Artifact/steps/PartPurchase.html#PartPurchase>), [`NothingBought`](<../Design Artifact/steps/NothingBought.html#NothingBought>)
@@ -759,7 +759,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-INV-003|AC-INV-004|AC-IAM-008"`; `e2e FLW-WHM-05`; `e2e FLW-APR-04`; `qa` StockOpname, StockOpnameApproval, StockOpnameReturned, ApprovalsWarehouse against their artboards
 - [ ] **TASK-311** Opening balance in Setup mode [REQ-INV-013]
-  - _Scope_: Refused after Go live.
+  - _Scope_: Refused after Go live. DEC-178: a new row holds its part and refuses an inactive one (§5.39).
   - _Acceptance_: AC-INV-006
   - _Rules_: BR-06, BR-12, DEC-54, DEC-55
   - _Screens built here (visual target)_: [`OpeningBalance`](<../Design Artifact/inventory/OpeningBalance.html#OpeningBalance>)

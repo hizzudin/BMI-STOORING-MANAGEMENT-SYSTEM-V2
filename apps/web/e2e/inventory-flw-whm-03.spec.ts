@@ -59,6 +59,8 @@ test.describe('FLW-WHM-03 Goods Receipt', () => {
       page.getByText('Enter the price without a thousands separator, such as 85000 or 85000,50.'),
     ).toBeVisible();
     await page.getByLabel(`Unit price of ${SKU}`).fill('85000');
+    // NFR-05: the access token lives 5 minutes and the form took longer; nothing typed is lost.
+    await page.context().clearCookies({ name: 'bmi_access' });
     await page.getByRole('button', { name: 'Post receipt' }).click();
 
     await expect(page).toHaveURL(/\/inventory\/receipts\/\d+$/);

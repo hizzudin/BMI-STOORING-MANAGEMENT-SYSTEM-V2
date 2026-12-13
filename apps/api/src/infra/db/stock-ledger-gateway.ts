@@ -7,7 +7,7 @@ import type {
 import { partsCatalog, stockCards } from './schema/index.js';
 import type { DbTransaction } from './unit-of-work.js';
 
-/** TASK-301 (specs/design.md 5.37, BR-06, TX-03): the stock ledger in PostgreSQL. */
+/** TASK-301, TASK-316 (specs/design.md 5.37 and 5.38, BR-06, TX-03): the stock ledger in PostgreSQL. */
 export class DrizzleStockLedgerGateway implements StockLedgerGateway {
   constructor(private readonly tx: DbTransaction) {}
 
@@ -19,6 +19,7 @@ export class DrizzleStockLedgerGateway implements StockLedgerGateway {
     const rows = await this.tx
       .select({
         sku: partsCatalog.sku,
+        unit: partsCatalog.unit,
         qty: partsCatalog.stockQty,
         averageCost: partsCatalog.averageCost,
       })
@@ -29,6 +30,17 @@ export class DrizzleStockLedgerGateway implements StockLedgerGateway {
     return new Map(rows.map(({ sku, ...position }) => [sku, position]));
   }
 
+  async cardsOf(skus: readonly string[]): Promise<Map<string, StockCardEntry[]>> {
+    const rows = await this.tx
+      .select()
+      .from(stockCards)
+      .where(inArray(stockCards.sku, [...skus]))
+      .orderBy(asc(stockCards.id));
+    const bySku = new Map<string, StockCardEntry[]>(skus.map((sku) => [sku, []]));
+    for (const row of rows) bySku.get(row.sku)?.push(toEntry(row));
+    return bySku;
+  }
+
   async insertCards(cards: readonly StockCardEntry[]): Promise<void> {
     await this.tx.insert(stockCards).values(
       cards.map((card) => ({
@@ -37,6 +49,8 @@ export class DrizzleStockLedgerGateway implements StockLedgerGateway {
         referenceDocId: card.documentNumber,
         spkId: card.spkId,
         vehicleId: card.vehicleId,
+        goodsReceiptItemId: card.receiptItemId,
+        goodsIssueItemId: card.issueItemId,
         qtyIn: card.qtyIn,
         qtyOut: card.qtyOut,
         balanceAfter: card.balanceAfter,
@@ -60,3 +74,20 @@ export class DrizzleStockLedgerGateway implements StockLedgerGateway {
       .where(eq(partsCatalog.sku, sku));
   }
 }
+
+const toEntry = (row: typeof stockCards.$inferSelect): StockCardEntry => ({
+  sku: row.sku,
+  type: row.transactionType,
+  documentNumber: row.referenceDocId,
+  spkId: row.spkId,
+  vehicleId: row.vehicleId,
+  receiptItemId: row.goodsReceiptItemId,
+  issueItemId: row.goodsIssueItemId,
+  qtyIn: row.qtyIn,
+  qtyOut: row.qtyOut,
+  balanceAfter: row.balanceAfter,
+  unitCost: row.unitCost,
+  averageAfter: row.averageAfter,
+  userId: row.userId,
+  at: row.txAt,
+});

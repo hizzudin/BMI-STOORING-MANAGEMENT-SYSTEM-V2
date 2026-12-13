@@ -65,13 +65,13 @@ Package names: `@bmi/api`, `@bmi/web`, `@bmi/mobile`, `@bmi/shared`, `@bmi/api-c
 
 ## 3. Layering inside the API (hexagonal)
 
-| Layer | May import | Never imports |
-| --- | --- | --- |
-| `core/*`, `engine/`, `modules/*` | `@bmi/shared`, `ports/` | Drizzle, `pg`, BullMQ, S3 SDK, Nest HTTP types |
-| `engine/` | `core/iam` (policies, `assertAllowed`, `allowedActions`), `core/idempotency` (`runIdempotent`), `core/` contracts, `ports/` (DEC-146) | any `modules/*` folder (checked in CI, §8.3), `infra/` |
-| `modules/*` | the engine's module contract, `core/`, `ports/` | another module |
-| `infra/*` | everything above | — |
-| `http/*` | `core/`, `engine/`, `modules/` services | `infra/` directly |
+| Layer                            | May import                                                                                                                            | Never imports                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `core/*`, `engine/`, `modules/*` | `@bmi/shared`, `ports/`                                                                                                               | Drizzle, `pg`, BullMQ, S3 SDK, Nest HTTP types         |
+| `engine/`                        | `core/iam` (policies, `assertAllowed`, `allowedActions`), `core/idempotency` (`runIdempotent`), `core/` contracts, `ports/` (DEC-146) | any `modules/*` folder (checked in CI, §8.3), `infra/` |
+| `modules/*`                      | the engine's module contract, `core/`, `ports/`                                                                                       | another module                                         |
+| `infra/*`                        | everything above                                                                                                                      | —                                                      |
+| `http/*`                         | `core/`, `engine/`, `modules/` services                                                                                               | `infra/` directly                                      |
 
 Enforced by `dependency-cruiser` rules in CI (TASK-008).
 
@@ -192,13 +192,13 @@ Enforced by `dependency-cruiser` rules in CI (TASK-008).
 - Order: Urgent, High, Normal, Low, then newest first. Pages of 10, 20, 50 or 100 (20 by default); `totalPages` is at least 1.
 - Each row: the SPK with its `allowedActions` from the Create SPK policy table, its current step and who it waits on. The current step (DEC-147) is the first step that is Open or In_Progress, else the first not Verified or Skipped; one function `currentStepOf` in `@bmi/shared` serves SPKList and the SPKDetail tracker:
 
-  | Status | Waiting on |
-  | --- | --- |
-  | Draft, Rejected, Pending_Amendment | the creator (role and name) |
-  | Pending_Approval | "Approvers" |
-  | Active, In_Progress | the assignee of the current step, else its executor roles |
-  | Pending_Verification | the verifier role of the current step |
-  | Completed, Cancelled | none |
+  | Status                             | Waiting on                                                |
+  | ---------------------------------- | --------------------------------------------------------- |
+  | Draft, Rejected, Pending_Amendment | the creator (role and name)                               |
+  | Pending_Approval                   | "Approvers"                                               |
+  | Active, In_Progress                | the assignee of the current step, else its executor roles |
+  | Pending_Verification               | the verifier role of the current step                     |
+  | Completed, Cancelled               | none                                                      |
 
 - The page action is `create` with spk.create; the response also carries the vehicles that have an SPK (the vehicle filter).
 - Detail: the header, the vehicle with class, unit kind and odometer, the creator, the steps (status, executor roles, assignee, opened, submitted and verified times), the `spk_approvals` rows and the costs with their total, as decimal strings.
@@ -225,6 +225,7 @@ Enforced by `dependency-cruiser` rules in CI (TASK-008).
   - `notOwnWork`, with the System Admin as the one exception, marked Self-approved.
 
   The inbox lists the items the user may decide now (`inInbox`). The other kinds reuse the table when their tasks come.
+
 - `core/approvals/approval-service.ts` behind `ApprovalGateways` (the SPK gateways plus `approvals` and `idempotency`). The Planner switch is read inside the transaction of each request.
   - Approve (T3, TX-02):
     - lock the SPK;
@@ -242,16 +243,17 @@ Enforced by `dependency-cruiser` rules in CI (TASK-008).
 - History lists the Approve and Reject rows of every Approver, newest first. "Decided by" shows the role the decision was taken in.
 - Routes:
 
-  | Route | Needs |
-  | --- | --- |
-  | `GET /approvals/count` | spk.approve or count.approve |
-  | `GET /approvals/history` | spk.approve or count.approve |
-  | `GET /approvals/spk` | spk.approve |
-  | `GET /approvals/spk/:id` | spk.approve |
+  | Route                             | Needs                              |
+  | --------------------------------- | ---------------------------------- |
+  | `GET /approvals/count`            | spk.approve or count.approve       |
+  | `GET /approvals/history`          | spk.approve or count.approve       |
+  | `GET /approvals/spk`              | spk.approve                        |
+  | `GET /approvals/spk/:id`          | spk.approve                        |
   | `POST /approvals/spk/:id/approve` | spk.approve and an Idempotency-Key |
-  | `POST /approvals/spk/:id/reject` | spk.approve and an Idempotency-Key |
+  | `POST /approvals/spk/:id/reject`  | spk.approve and an Idempotency-Key |
 
   An unknown SPK is 404; a stale version is 409.
+
 - SPKList: a Rejected SPK waited on "Rejected: <reason>" until SPKRejected came in TASK-123 (5.13). It now waits on its creator again.
 - Web:
   - `/approvals` (Surat Perintah Kerja tab):
@@ -291,6 +293,7 @@ Enforced by `dependency-cruiser` rules in CI (TASK-008).
     - for the creator only, Edit and resubmit (`/spk/:id/edit`) and Cancel SPK.
 
     SPK document stays hidden.
+
   - **`CancelSpkDialog`:** a required reason; Keep SPK, Escape and the scrim close it (C-14); a retry keeps its key. On success the page goes to `/spk?tab=cancelled`.
   - **`CreateSpk`:** shows the rejection note above the form for a Rejected SPK, and Cancel SPK when the SPK allows `cancel`. Cancel still leaves without saving (C-12).
   - **SPKList:** reads `?tab=`, and a Rejected row opens `/spk/:id`.
@@ -308,6 +311,7 @@ Enforced by `dependency-cruiser` rules in CI (TASK-008).
     - one SPK per status, numbered from `spk_number_seq`, with steps and approval rows that agree.
 
     Times are written as UTC text (NFR-14). Without stored numbering formats it uses `NUMBERING_CONFIG`.
+
   - **`trial-cli.ts`:** creates `bmi_trial` when it is missing (`--reset` drops it first), migrates, and seeds once. It writes `.data/trial-accounts.md` and prints emails only.
 - **`scripts/trial.mjs`:** builds the shared package and the API, runs the CLI, then starts the API on `bmi_trial` and `next dev` with `[api]`/`[web]` prefixes; Ctrl+C stops both. `pnpm trial` and `pnpm trial:reset` (database only).
 - **CI:** "Local trial seed follows the migrations" runs the CLI with `--reset` after the tests.
@@ -318,14 +322,15 @@ Enforced by `dependency-cruiser` rules in CI (TASK-008).
 
 - **Writer:** every service already writes through `AuditGateway.write` in its own transaction. `core/audit/audit-format.ts` `AREA_OF` maps each written entity to an area:
 
-  | Entity | Area |
-  | --- | --- |
-  | spk | SPK |
-  | user, role_permissions, planner_approval | Access |
-  | vehicle, vehicle_class | Vehicles |
-  | document_type | Settings |
+  | Entity                                   | Area     |
+  | ---------------------------------------- | -------- |
+  | spk                                      | SPK      |
+  | user, role_permissions, planner_approval | Access   |
+  | vehicle, vehicle_class                   | Vehicles |
+  | document_type                            | Settings |
 
   A unit test reads every `entity: '…'` that `src/` writes and fails while one has no area; a later task adds its entity there and its area to `AUDIT_AREAS` (`@bmi/shared`).
+
 - **Shared (`schemas/audit.ts`):**
   - `AuditLogQuerySchema`: `userId`, `area`, `from`, `to` (WIB days, From ≤ To), `page`, and `pageSize` of 10, 20, 50 or 100.
   - `AuditLogExportQuerySchema`: the same filters and `format` (csv or xlsx).
@@ -343,14 +348,15 @@ Enforced by `dependency-cruiser` rules in CI (TASK-008).
   - **Access history:** the Access-area rows, all time, in words (`accessChange`).
 - **Routes:**
 
-  | Route | Needs | Answers |
-  | --- | --- | --- |
-  | `GET /audit-logs` | `audit.view` | a page of rows |
-  | `GET /audit-logs/export` | `audit.view` | a file, `audit-log-<WIB day>.<format>` |
-  | `GET /audit-logs/:id` | `audit.view` | one row with its full JSON |
-  | `GET /access-history` | `accounts.manage` | a page of access changes |
+  | Route                    | Needs             | Answers                                |
+  | ------------------------ | ----------------- | -------------------------------------- |
+  | `GET /audit-logs`        | `audit.view`      | a page of rows                         |
+  | `GET /audit-logs/export` | `audit.view`      | a file, `audit-log-<WIB day>.<format>` |
+  | `GET /audit-logs/:id`    | `audit.view`      | one row with its full JSON             |
+  | `GET /access-history`    | `accounts.manage` | a page of access changes               |
 
   A file route carries `@ApiFileContract` (its media types in the OpenAPI document; the interceptor passes the bytes through).
+
 - **Migration 0011:** `export_logs` as §9.12, append-only by trigger.
 - **Web:**
   - **`/audit-log` (`AuditLog`):**
@@ -414,10 +420,10 @@ Enforced by `dependency-cruiser` rules in CI (TASK-008).
   - every save writes one audit record (entity `vendor`, area Settings); the Audit log names the record by its code.
 - **Routes:**
 
-  | Route | Needs |
-  | --- | --- |
-  | `GET /vendors`, `POST /vendors`, `PATCH /vendors/:id`, `POST /vendors/:id/deactivate`, `POST /vendors/:id/activate` | `masterdata.manage` |
-  | `GET /vendors/options?kind=` (active vendors by name) | any of `masterdata.manage`, `inventory.manage`, `tyre.manage`, `purchase.line`, `mechanic.execute` |
+  | Route                                                                                                               | Needs                                                                                              |
+  | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+  | `GET /vendors`, `POST /vendors`, `PATCH /vendors/:id`, `POST /vendors/:id/deactivate`, `POST /vendors/:id/activate` | `masterdata.manage`                                                                                |
+  | `GET /vendors/options?kind=` (active vendors by name)                                                               | any of `masterdata.manage`, `inventory.manage`, `tyre.manage`, `purchase.line`, `mechanic.execute` |
 
 - **Web `/settings/vendors` (`Vendors`), on the DocumentTypes pattern:**
   - the table: Vendor (with an Inactive pill), Kind, Phone;
@@ -593,6 +599,7 @@ Critical tier (§8.4, area REG). Reviewed before code under ADR-0002: an indepen
   - renumbers the existing rows 1 to n by (`sort_order`, `name`, `id`), so no two rows tie (review 6).
 
   Drizzle gains `version` (D-12 drift test). The seeds and the tests that insert several rows keep distinct names.
+
 - **Shared (`registry/index.ts`, `enums/index.ts`):**
   - `NOT_FINAL_SPK_STATUSES` in `enums` (which `machines` imports, so it cannot read the machine): `SPK_STATUSES` without Completed and Cancelled, kept equal to `SPK_MACHINE.states` minus its `finals` and to `APPROVER_CANCEL_STATUSES` by a test. `OPEN_SPK_STATUSES` is not the right list, because it leaves out Rejected, which DEC-150 counts;
   - `ModuleNameSchema`: trimmed, 1 to 100 characters;
@@ -689,6 +696,7 @@ Critical tier (§8.4, area ENG). Reviewed before code under ADR-0002: an indepen
   - `correctTime`: `step.correct_time` (System Admin only, DEC-152) and at least one Start, Pause, Resume or Submit event; any SPK status.
 
   The same table fills SPKDetail and the step page `allowedActions`; the contract test runs over it.
+
 - **`StepTimeService` (`engine/step-time-service.ts`), each under an Idempotency-Key in one transaction, SPK then steps locked, with its audit record (entity `spk_assignment`) carrying the status before and after, `at`, `recordedAt`, `deviceNow`, `clockFlag` and `onBehalfOf` (review 19):**
   - every status change goes through `transition(STEP_MACHINE, stepState(step), event)`, and the service never writes Paused (review 14); T7 is one helper `startSpkIfActive(gateways, spk, actor, at)` used by start, start earlier, first action and submit, writing `spks.started_at`, the version and its audit record one way (review 14);
   - `start(actor, spkId, stepId, { at?, deviceNow?, onBehalfOf? })` and `startEarlier(actor, spkId, stepId, { startedAt, reason, onBehalfOf? })`: Open → In_Progress (`'Start'` or `'StartEarlier'`); `started_at` (the entered time with `start_entered`); the Start event (`entered_late`, `note` = the reason text: Forgot to press Start, No signal, Phone was off; the service is the only check that an entered start has its note, §9 unchanged, review 19); an unassigned step is claimed (`assigned_to`, `claimed_at`, REQ-ENG-012); T7. Audit `step_start`, `step_start_earlier`;
@@ -961,7 +969,6 @@ Critical tier (§8.4, area REG and ENG). Approved by the product owner as DEC-16
   - web: `spk-presets.test.tsx` (table, search, filter, keyboard select, panel, rename with focus and refusal, deactivate, Edit steps and New preset by `compose`, card visibility, headings), `create-spk.test.tsx` (Start from preset: replace, ask with steps, title and category only when empty, workshop flag, left-out note, focus and announcement, `presetId` sent; Save as preset: version note, refused without a category, Saved as version N from the response, own key, a read-only SPK; the 409 "no longer offered" recovery; `?preset=` of an inactive, unknown or stale id; `from=presets` after Save draft), `document-types.test.tsx` (the field and its label);
   - e2e `spk-presets.spec.ts` FLW-PLN-08 on the e2e seed as a Planner: compose a dummy step, Save as preset (v1), open SPK presets, Edit steps in Create SPK, add a step, Save as preset (v2 note, v2), Rename, start a new SPK from the preset and save it as a draft, Deactivate, the preset no longer offered in Start from preset nor in the DocumentTypes select.
 
-
 ### 5.33 PM packages per vehicle class (REQ-REG-007, REQ-PM-008, DEC-70, DEC-86, DEC-162, DEC-164, BR-10, NFR-01, NFR-03)
 
 Critical tier (§8.4, area REG). Approved by the product owner as DEC-165 after the ADR-0002 agent review (approve with changes: 4 blocking, 13 should-fix, 7 nits, all accepted; the review is recorded in `specs/evidence/TASK-209.tdd.md`). No §3 change. §9.5 changes under DEC-164: `pm_packages` gains `version` (`-- OL`, NFR-03), its `preset_id` becomes nullable, and its code is unique per class regardless of case. REQ-PM-010 and AC-PM-004 are asserted in TASK-607 and TASK-608; this task only makes the column nullable so a package can have None. Artboards approved by the owner: `settings/SettingsPMPackages` (corrected) and `settings/PMPackageForm` (drawn).
@@ -1058,7 +1065,7 @@ Critical tier (§8.4, area ENG). Reviewed before code under ADR-0002: an indepen
   - the SPK not Pending_Verification: "Completion can be requested only while the SPK is pending verification.";
   - already requested: "This SPK is already waiting for completion approval.";
   - a step not Verified or Skipped: "Every step must be verified or skipped before you can request completion approval." (AC-ENG-002).
-  The same function answers `completion.refusal` and the sent action; the send maps it to 409 (`CompletionConflictError`), while L1 stays 403.
+    The same function answers `completion.refusal` and the sent action; the send maps it to 409 (`CompletionConflictError`), while L1 stays 403.
 - **Approvals (`core/approvals/can-approve.ts`):** `ApprovalItem` gains `requestedById: number | null`; the kind `spk_completion` uses `spk.approve` and the Planner kinds of the switch. Two rules join the one `decision` table: `notOwnWork(createdBy)` (BR-03, the SPK creator, Setup marked Self-approved) and, on the **approve** policy only, `notRequester`: "You requested this completion, so you cannot approve it." while Live (a requester may Reject, [S2]; Setup passes both, marked Self-approved, DEC-133). `DecisionRow` and `ApprovalHistoryItem` carry the requester id (`spk_approvals.acted_by`), which `SpkApprovalRow` gains as `actedById` for the detail [N1].
 - **Service (`core/spk/completion-service.ts`, `CompletionService`), one transaction under an Idempotency-Key (NFR-01):**
   - `request(actor, spkId, { version }, key)`: `spks.findById(spkId, { forUpdate: true })` (404), then `gateways.steps.statuses(spkId)` — a status-bearing read, not the composer's `list` [B4] — `completionConflict` (409), `assertAllowed` (403), a roleless account refused as in creation [S13], `spks.requestCompletion(id, version, now)` (`completion_requested_at`, `version + 1`; a stale version is 409, NFR-03), `insertApproval({ stage: 'Completion', action: 'Request_Completion', actedBy, approverRole: actor.user.role })`, the audit record `completion_request` (before and after `completion_requested_at`), then `notifyApprovers` reading the switch for `spk_completion` (Supervisors, GM and System Admin, and the Planners while it covers it; REQ-NTF-005): title "<number> waits for completion approval", body "Completion approval · <plate> · <title>", link `/approvals/spk/:id/completion`, dedupe `spk:<id>:completion-request:v<version>`. It returns the new version and the request time.
@@ -1292,7 +1299,7 @@ Critical/high tier (§8.4: the task carries the critical REG acceptance AC-REG-0
 - `must_change_password` lets the session reach only `POST /auth/change-password`, `POST /auth/sign-out` and `GET /me` until the password is changed.
 - Forgot password: `POST /auth/forgot-password` always answers the same way (no account discovery); for an active account it voids older links, stores the SHA-256 of a new 32-byte token valid 60 minutes, and sends the link through `EmailPort`. Adapters: `FakeEmailAdapter` (tests), `ConsoleEmailAdapter` (local trial, prints the link), the provider adapter after Q-03. `POST /auth/reset-password` accepts a token once, sets the new password, clears the lock and `must_change_password`, and revokes every session.
 
-### 5.37 Inventory tables and the stock ledger: approved design note (BR-06, DEC-11, DEC-124, DEC-176, TX-03, TX-05 to TX-07, NFR-01, NFR-16, §8.3)
+### 5.37 Inventory tables and the stock ledger: approved design note, revised by §5.38 (BR-06, DEC-11, DEC-124, DEC-176, TX-03, TX-05 to TX-07, NFR-01, NFR-16, §8.3)
 
 High tier (§8.4). The product owner approved this note on 2026-12-12 ("Ya, setujui"), with the five points that go beyond the DEC-176 answers and the corrected part lock of TX-03. ADR-0002: one independent agent review and the owner's PR approval come before the merge. Backend only: no route, no screen, no permission. Each document task (TASK-303, 306, 308, 310, 311) writes its own document and calls the ledger in the same transaction.
 
@@ -1300,21 +1307,50 @@ High tier (§8.4). The product owner approved this note on 2026-12-12 ("Ya, setu
 - **SKU is never reused.** `sku` is the target of foreign keys, and PostgreSQL does not accept a partial unique index there, so `parts_catalog.sku` keeps a full UNIQUE although the table is soft-deleted. The TX-18 check allows exactly a unique index that a foreign key refers to; `goods_receipts.gr_number` uses the usual index that ignores deleted rows.
 - **One function (`core/inventory/stock-movement.ts`, pure, decimals from `@bmi/shared`):** `applyMovement(position, movement)` takes `{ qty, averageCost }` and returns the new position and the card amounts, or throws `StockLedgerError`.
 
-  | Type | Quantity | Average cost after | Card unit cost |
-  | --- | --- | --- | --- |
-  | GR | + qty | `(old_qty × old_avg + qty × price) / new_qty` | receipt price |
-  | GRC | + or − the change | old value + `min(line qty, stock) × (new price − line price)` + `change × new price`, over the new quantity; unchanged when that value is below zero or the new quantity is zero | price of the line after the correction |
-  | GI | − qty | unchanged | average cost at issue |
-  | GIR | + qty | as GR, at the unit cost of the issue | unit cost of the issue |
-  | SA | set to the counted quantity | unchanged | average cost |
-  | OB | set to the counted quantity | the entered unit cost | the entered unit cost |
+  | Type | Quantity                    | Average cost after                                                                                                                                                               | Card unit cost                         |
+  | ---- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+  | GR   | + qty                       | `(old_qty × old_avg + qty × price) / new_qty`                                                                                                                                    | receipt price                          |
+  | GRC  | + or − the change           | old value + `min(line qty, stock) × (new price − line price)` + `change × new price`, over the new quantity; unchanged when that value is below zero or the new quantity is zero | price of the line after the correction |
+  | GI   | − qty                       | unchanged                                                                                                                                                                        | average cost at issue                  |
+  | GIR  | + qty                       | as GR, at the unit cost of the issue                                                                                                                                             | unit cost of the issue                 |
+  | SA   | set to the counted quantity | unchanged                                                                                                                                                                        | average cost                           |
+  | OB   | set to the counted quantity | the entered unit cost                                                                                                                                                            | the entered unit cost                  |
 
   Line quantity and line price of a GRC are the values after earlier corrections of that line. The average is rounded half up to 4 decimals after each movement (NFR-16). A movement that takes the stock, or the corrected receipt line, below zero is refused. An SA with no difference, and an OB that changes neither the quantity nor the average cost, write no card; a GRC that changes only the price writes a card with 0 in and 0 out. A SKU with no live catalog row is refused.
+
 - **`StockLedger.post(document, movements)`** (`core/inventory/stock-ledger.ts`) is the only writer of `stock_qty`, `average_cost`, `last_movement_at` and `stock_cards`. It runs inside the caller's unit of work through the port `ports/stock-ledger.ts` (adapter `infra/db/stock-ledger-gateway.ts`): lock the parts `FOR NO KEY UPDATE` in SKU order, so two documents cannot deadlock on parts (a plain `FOR UPDATE` conflicts with the key-share lock that inserting a document line takes on its part, so two documents that write their lines first would deadlock); apply the movements in the order given; insert the cards; update the parts. `tx_at` and `last_movement_at` are the time the caller passes, never the database clock; `last_movement_at` moves only when the quantity changes, so a cost-only row does not hide dead stock (REQ-INV-012). It returns the unit cost and the balance of each movement, so an issue can save its cost. Callers lock their SPK, step or document first and the parts last. One refused movement rolls back the whole transaction (NFR-01). Every card names the number of its own document: a reversal is its own `goods_issues` row, so its card carries the number of the reversing row, not of the original issue. A caller that posts several documents in one transaction (a cancel that reverses several issues, TX-14) first calls `lockPositions` with the SKUs of all of them, because each post sorts only its own. Prices are rounded to 4 decimals before use. The upper limits of a quantity and a price belong to the input schema of each document; a value too large for its column fails in the database and rolls back.
 - **Optimistic lock:** the ledger does not raise `parts_catalog.version`. The part form never edits the stock columns, so an issue must not turn an open edit form into a 409 (NFR-03); the row lock protects the stock columns.
 - **Second line of defence in the database (BR-06):** a deferred constraint trigger on `parts_catalog` and `stock_cards` checks at commit that the quantity and average cost of a part equal the last card of that part, or zero when it has no card. A direct update of stock without a document therefore fails at commit, also from a script or a seed.
 - **Left to later tasks:** issuing the numbers, the screens and the refusal of an edited posted receipt (TASK-303), what a count does when stock moved after it was taken (TASK-310), Setup mode only for an opening balance (TASK-311), the daily reconciliation (TASK-312), lots (TASK-315).
 - **Tests:** unit "stock ledger": every row of the table above, the AC-INV-001 and AC-PTR-001 figures, the DEC-176 examples, rounding, refusals. Integration "BR-06": one card per movement with the right balances; a refusal changes nothing; a direct stock change fails at commit; cards cannot be updated or deleted; two issues of the last units at the same time (one succeeds, one is refused); two documents with the same SKUs in opposite order finish without a deadlock, also when both wrote their lines before they call the ledger; the references, the checks and the migration on a database that holds rows; drift and §9.0 conventions green.
+
+### 5.38 Stock ledger revision: design note (TASK-316, BR-06, BR-07, DEC-176, DEC-177, TX-03, TX-05 to TX-07, TX-25, NFR-01, NFR-16)
+
+High tier (§8.4). **Approved by the product owner on 2026-12-13.** The independent review of this note (ADR-0002, 2026-12-13: approve with changes, 1 blocking, 7 should-fix, 8 nits) is worked in. It follows the independent review of §5.37 (2026-12-13, `specs/evidence/TASK-301.tdd.md`) and replaces the GRC, GIR and SA rows and the whole-number quantities of §5.37; the rest of §5.37 stays. No document, route or screen uses the ledger yet, so no stored card has to change. Backend only.
+
+- **The cards say which line they belong to.** `stock_cards` gains `goods_receipt_item_id` (GR and GRC) and `goods_issue_item_id` (GI its own line, GIR the line of the original issue), required for those types and empty for the others. So the history of a SKU can be recomputed from its cards alone: the corrected quantity of a receipt line is its GR card plus its GRC cards, its corrected price is the unit cost of its last GRC card, or of its GR card when it has none. A partial unique index allows one GR card per receipt line and one GI card per issue line, and the ledger refuses a GRC or GIR whose line has no such card for that SKU. The document lines are written before `post`: the caller calls `lockPositions` first, writes its issue lines with the average cost that it returns, and then posts.
+- **`replay(cards)` (`core/inventory/stock-replay.ts`, pure):** applies the cards of one SKU in `id` order, then those of the same post that are not stored yet, with the calculation of the ledger. It returns the average cost, whether the part has a cost, and the cost of every issue line.
+  - GR: the corrected quantity and price of its line; a line corrected to 0 is skipped. GRC: nothing, it is already in the GR.
+  - GI: takes its quantity; its cost is the average at that moment, or the cost on its own card when no earlier receipt is left to give one (the only receipt was corrected to 0). SA: adds its signed change, the average stays.
+  - GIR: adds its quantity at the replayed cost of its issue line. OB: adds its signed change; the average becomes its unit cost.
+  - The recomputed history may have no stock, or less than none, at some moment (a corrected receipt that was smaller than what was issued). Then the average stays, and the next receipt or return counts only its own units: `average = (max(qty, 0) × average + added × cost) / (max(qty, 0) + added)`. The shortage itself is forgotten at that moment. Every average is therefore between prices that were entered, and the stock value is never negative; the rule "unchanged when the value is below zero" of §5.37 is no longer needed.
+  - The average is rounded to 4 decimals after each card, as in the ledger, so a history without corrections gives exactly the stored averages. TASK-312 can use the same function.
+- **The movements that change:**
+
+  | Type | Quantity                                                                                                                                     | Average cost after            | Card unit cost                           |
+  | ---- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------- |
+  | GRC  | + or − the change; refused when the stock or the line goes below zero                                                                        | `replay` with this correction | price of the line after the correction   |
+  | GIR  | + qty                                                                                                                                        | as GR, at the card unit cost  | the cost of the issue line from `replay` |
+  | SA   | + or − the variance; refused below zero, and for a surplus of a part that has no cost (no receipt or opening balance left after corrections) | unchanged                     | average cost                             |
+
+  A GRC also changes the average when the stock is zero, so the kept average is the corrected one; when no cost is left it is 0. Units without a cost do not count in the next average: the next receipt or return gives its own price to all of them, and units that were issued without a cost come back without one, so the average stays (found while planning, approved with the plan on 2026-12-13). An OB always writes its card, also when it changes nothing, because it sets the cost again in the history. One refused row of an opname refuses the whole sheet (NFR-01); the message names the SKU. A GRC for the same line and an issue of the SKU cannot pass each other: both hold the part lock of §5.37, and the cards are read after it.
+
+- **The cost on the SPK** is not part of the ledger: the reversing `spk_parts` line uses the cost saved on the original line (BR-07, TASK-308), the card uses the replayed cost.
+- **Quantities are decimals with 2 places**, as text in the ports and computed with the helpers of `@bmi/shared`, never as a JavaScript number. `@bmi/shared` gets the unit list, `isWholeUnit(unit)`, one parser for a quantity and one function that prints it without useless zeros. The ledger reads the unit of the part and refuses a fraction for pcs and set, and more than 2 decimals for every unit.
+- **Migration `0023`:** the quantity columns of `parts_catalog` (with `reorder_point`), `goods_receipt_items`, `gr_corrections`, `goods_issue_items`, `stock_adjustment_items`, `stock_cards` and `spk_parts` (`planned_qty`, `qty`) become `NUMERIC(10,2)`; the generated `variance` and the trigger on `stock_qty` are dropped and made again, because PostgreSQL refuses to change the type of a column they use; the two columns and checks on `stock_cards`; the unit check on `parts_catalog`. Whole numbers keep their value. The migration fails, and changes nothing, when a GR, GRC, GI or GIR card or a part with another unit exists.
+- **The SPK document must not change.** `spk_parts.qty` is read by the document and the completion review. Both print 4 as `4`, not `4.00`, so the checksum of a stored or recomputed document stays the same; the golden files prove it.
+- **Left to the document tasks, recorded in their scope:** the refusal of a quantity correction next to an opname and the price field of the correction screen (TASK-303, 310), the state of a reversal and the line it reverses (TASK-308), the link to the purchase line, the not-kept reason and the empty vendor or invoice number (TASK-313), the submit time and draft rows of an opname (TASK-310), lots (TASK-315). Each adds its own columns.
+- **Tests:** unit "stock ledger": the DEC-176 and DEC-177 figures, two corrections of one line, a correction after an opname, an opening balance and a reversal, a history that goes below zero, the only receipt line corrected to 0 (before and after an issue), a reversal after a correction, fractions and the refusal per unit, and a replay of a long random history without corrections that equals the ledger. Integration "BR-06": the same through the database, a correction and an issue at the same time, the migration on a database that holds SPK part lines, drift and §9.0 conventions green.
 
 ## 6. Assignment engine and module registry (critical tier)
 
@@ -1345,40 +1381,40 @@ High tier (§8.4). The product owner approved this note on 2026-12-12 ("Ya, setu
 
 ## 10. Environments, local setup, CI and testing
 
-| Item | Choice |
-| --- | --- |
-| Local services | PostgreSQL 16 and Redis inside the existing WSL Ubuntu 24.04, moved to D: (D-01); API, web and tests run on Windows against `localhost` |
-| Integration DB isolation | migrations applied once to `bmi_template`; each Vitest worker gets `test_w<N>` created from it; tables truncated between test files; no per-test rollback (D-02) |
-| Storage locally | filesystem adapter (D-03) |
-| CI | GitHub Actions on every PR: install, lint, typecheck, unit, integration (Postgres and Redis service containers), Playwright, dependency-cruiser, client drift, migration drift, coverage gates (D-06) |
-| Coverage | 80 % global; 90 % for `@bmi/shared` and `engine/`, which holds the module registry service in `engine/registry/` (D-09) |
-| Branches and merges | `type/phaseN-taskNNN-slug`; RED and GREEN checkpoint commits on the branch; squash merge to `main` with the RED/GREEN summary in the PR body; evidence in `specs/evidence/TASK-nnn.tdd.md` (D-08) |
-| Environments | development (local), staging, production; staging and production deploys wait for Q-03 |
-| Staging seed | canvas example values re-typed as a staging-only seed script; never imported from artboards, never in production (ADR-0001) |
+| Item                     | Choice                                                                                                                                                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local services           | PostgreSQL 16 and Redis inside the existing WSL Ubuntu 24.04, moved to D: (D-01); API, web and tests run on Windows against `localhost`                                                               |
+| Integration DB isolation | migrations applied once to `bmi_template`; each Vitest worker gets `test_w<N>` created from it; tables truncated between test files; no per-test rollback (D-02)                                      |
+| Storage locally          | filesystem adapter (D-03)                                                                                                                                                                             |
+| CI                       | GitHub Actions on every PR: install, lint, typecheck, unit, integration (Postgres and Redis service containers), Playwright, dependency-cruiser, client drift, migration drift, coverage gates (D-06) |
+| Coverage                 | 80 % global; 90 % for `@bmi/shared` and `engine/`, which holds the module registry service in `engine/registry/` (D-09)                                                                               |
+| Branches and merges      | `type/phaseN-taskNNN-slug`; RED and GREEN checkpoint commits on the branch; squash merge to `main` with the RED/GREEN summary in the PR body; evidence in `specs/evidence/TASK-nnn.tdd.md` (D-08)     |
+| Environments             | development (local), staging, production; staging and production deploys wait for Q-03                                                                                                                |
+| Staging seed             | canvas example values re-typed as a staging-only seed script; never imported from artboards, never in production (ADR-0001)                                                                           |
 
 Test layers, naming and journeys: [tdd-user-journeys.md](tdd-user-journeys.md). `_Verify_` lines in tasks.md filter tests by AC or FLW ID.
 
 ## 11. Design decisions
 
-| ID | Decision | Why | Origin |
-| --- | --- | --- | --- |
-| D-01 | Local Postgres 16 and Redis in WSL Ubuntu (moved to D:), no Docker | Little disk (C: 7,5 GB free); WSL already installed; real PostgreSQL as §8.2 requires | grilling Q4, Q10 |
-| D-02 | One test database per worker from a template, truncate per file | Tests must exercise real commits, rollbacks and row locks (NFR-01, §8.3) | Q11 |
-| D-03 | Filesystem storage adapter locally, R2 in staging, one contract suite | No MinIO install; NFR-13 adapter boundary kept | Q12 |
-| D-04 | openapi-typescript + openapi-fetch, TanStack Query on top | Thin generated layer, same client on web and mobile | Q14 |
-| D-05 | Plain transition tables and a pure `transition()` in `@bmi/shared`, no XState | State lives in the database; one table drives server, UI labels and tests (§8.3) | Q15 |
-| D-06 | GitHub Actions with service containers; `main` accepts only green PRs | Runners have Docker without local disk cost | Q13 |
-| D-07 | A gateway port per aggregate + UnitOfWork; Drizzle and locks inside infra | CLAUDE.md hexagonal rule; each TX-* is one `run` | Q16 |
-| D-08 | Squash merge; RED/GREEN summary in the PR body and `specs/evidence/` | Clean `main` without losing the TDD proof | Q21, Q22 |
-| D-09 | Coverage 80 % global, 90 % for shared, ENG and REG | Critical tier (§8.4) | Q23 |
-| D-10 | Tasks are vertical slices per AC group or journey with Req/Journey/Skill/Verify/Depends lines; foundations are horizontal tasks | Small PRs, each proving one journey | Q17 |
-| D-11 | Mobile spike split: sign-in, camera, location in Expo Go on the owner's phone over the LAN, with no Expo account (DEC-141); push and signed APK wait for Q-03 | Q-03 open; a local Android SDK is too large for the disk | Q18, DEC-141 |
-| D-12 | Plain SQL migrations are the schema source; Drizzle definitions are checked for drift | §8.2 keeps enums, CHECKs and triggers in the database; §9 cannot change silently | PRD §8.2 |
-| D-13 | One NestJS code base with HTTP and worker entry points | Shared services and transactions; two Cloud Run services | PRD §8.2 |
-| D-14 | Spec files and code in English; a short Indonesian summary for the product owner in CONTEXT.md | Same terms as the PRD and the code | Q8 |
-| D-16 | Local trial with a dummy seed (DEC-113, ADR-0003) | The owner tries each feature on a local database as it lands; `pnpm trial` migrates, seeds and runs the API and web app, `pnpm trial:reset` reseeds | PRD §10 |
-| D-17 | One Expo code base for the Android APK and the mobile web app in Chrome on the phone (Expo Router web with react-native-web) | DEC-142: the field users must work from the phone browser or the app; one set of screens and rules; camera, position and push in the browser need HTTPS; the web build is served from the API's origin behind a proxy, so the API needs no CORS (DEC-143) | DEC-142, DEC-143 |
-| D-15 | big.js for decimal money in `packages/shared` | Exact decimals with half-up rounding on web, phone and API; small, no dependencies, MIT; a private constructor keeps its settings local | NFR-16 |
+| ID   | Decision                                                                                                                                                      | Why                                                                                                                                                                                                                                                       | Origin           |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| D-01 | Local Postgres 16 and Redis in WSL Ubuntu (moved to D:), no Docker                                                                                            | Little disk (C: 7,5 GB free); WSL already installed; real PostgreSQL as §8.2 requires                                                                                                                                                                     | grilling Q4, Q10 |
+| D-02 | One test database per worker from a template, truncate per file                                                                                               | Tests must exercise real commits, rollbacks and row locks (NFR-01, §8.3)                                                                                                                                                                                  | Q11              |
+| D-03 | Filesystem storage adapter locally, R2 in staging, one contract suite                                                                                         | No MinIO install; NFR-13 adapter boundary kept                                                                                                                                                                                                            | Q12              |
+| D-04 | openapi-typescript + openapi-fetch, TanStack Query on top                                                                                                     | Thin generated layer, same client on web and mobile                                                                                                                                                                                                       | Q14              |
+| D-05 | Plain transition tables and a pure `transition()` in `@bmi/shared`, no XState                                                                                 | State lives in the database; one table drives server, UI labels and tests (§8.3)                                                                                                                                                                          | Q15              |
+| D-06 | GitHub Actions with service containers; `main` accepts only green PRs                                                                                         | Runners have Docker without local disk cost                                                                                                                                                                                                               | Q13              |
+| D-07 | A gateway port per aggregate + UnitOfWork; Drizzle and locks inside infra                                                                                     | CLAUDE.md hexagonal rule; each TX-* is one `run`                                                                                                                                                                                                          | Q16              |
+| D-08 | Squash merge; RED/GREEN summary in the PR body and `specs/evidence/`                                                                                          | Clean `main` without losing the TDD proof                                                                                                                                                                                                                 | Q21, Q22         |
+| D-09 | Coverage 80 % global, 90 % for shared, ENG and REG                                                                                                            | Critical tier (§8.4)                                                                                                                                                                                                                                      | Q23              |
+| D-10 | Tasks are vertical slices per AC group or journey with Req/Journey/Skill/Verify/Depends lines; foundations are horizontal tasks                               | Small PRs, each proving one journey                                                                                                                                                                                                                       | Q17              |
+| D-11 | Mobile spike split: sign-in, camera, location in Expo Go on the owner's phone over the LAN, with no Expo account (DEC-141); push and signed APK wait for Q-03 | Q-03 open; a local Android SDK is too large for the disk                                                                                                                                                                                                  | Q18, DEC-141     |
+| D-12 | Plain SQL migrations are the schema source; Drizzle definitions are checked for drift                                                                         | §8.2 keeps enums, CHECKs and triggers in the database; §9 cannot change silently                                                                                                                                                                          | PRD §8.2         |
+| D-13 | One NestJS code base with HTTP and worker entry points                                                                                                        | Shared services and transactions; two Cloud Run services                                                                                                                                                                                                  | PRD §8.2         |
+| D-14 | Spec files and code in English; a short Indonesian summary for the product owner in CONTEXT.md                                                                | Same terms as the PRD and the code                                                                                                                                                                                                                        | Q8               |
+| D-16 | Local trial with a dummy seed (DEC-113, ADR-0003)                                                                                                             | The owner tries each feature on a local database as it lands; `pnpm trial` migrates, seeds and runs the API and web app, `pnpm trial:reset` reseeds                                                                                                       | PRD §10          |
+| D-17 | One Expo code base for the Android APK and the mobile web app in Chrome on the phone (Expo Router web with react-native-web)                                  | DEC-142: the field users must work from the phone browser or the app; one set of screens and rules; camera, position and push in the browser need HTTPS; the web build is served from the API's origin behind a proxy, so the API needs no CORS (DEC-143) | DEC-142, DEC-143 |
+| D-15 | big.js for decimal money in `packages/shared`                                                                                                                 | Exact decimals with half-up rounding on web, phone and API; small, no dependencies, MIT; a private constructor keeps its settings local                                                                                                                   | NFR-16           |
 
 ADRs (divergences): [ADR-0001](../docs/adr/0001-staging-seed-from-canvas-values.md), staging seed from canvas values (Q6); [ADR-0002](../docs/adr/0002-interim-review-rule.md), interim reviewer rule until an internal developer joins (Q20).
 
@@ -1386,30 +1422,29 @@ ADRs (divergences): [ADR-0001](../docs/adr/0001-staging-seed-from-canvas-values.
 
 Always on for every implementation task (not repeated on task lines): `ecc:search-first`, `ecc:coding-standards` + `typescript-pro`, `ecc:git-workflow`, `ecc:verification-loop`, `ecc:architecture-decision-records` (before any divergence), `ecc:tdd-workflow`.
 
-| Area | Skills named on `_Skill_` lines |
-| --- | --- |
-| API | nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling |
-| Data seam | ecc:hexagonal-architecture |
-| PostgreSQL | postgres-pro, database-optimizer, ecc:postgres-patterns, ecc:database-migrations, ecc:benchmark |
-| Jobs | ecc:redis-patterns |
-| Web | nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y |
-| Mobile | react-native-expert, ecc:react-native-patterns, ecc:accessibility |
-| Tests | test-master, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa |
-| Security | security-reviewer, ecc:security-review, ecc:production-audit |
-| Deploy | ecc:deployment-patterns, ecc:docker-patterns, ecc:delivery-gate, ecc:canary-watch |
-| Docs | code-documenter, ecc:living-docs-governance |
+| Area       | Skills named on `_Skill_` lines                                                                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| API        | nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling                                                                                           |
+| Data seam  | ecc:hexagonal-architecture                                                                                                                                                                                               |
+| PostgreSQL | postgres-pro, database-optimizer, ecc:postgres-patterns, ecc:database-migrations, ecc:benchmark                                                                                                                          |
+| Jobs       | ecc:redis-patterns                                                                                                                                                                                                       |
+| Web        | nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y |
+| Mobile     | react-native-expert, ecc:react-native-patterns, ecc:accessibility                                                                                                                                                        |
+| Tests      | test-master, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa                                                                                                                                                          |
+| Security   | security-reviewer, ecc:security-review, ecc:production-audit                                                                                                                                                             |
+| Deploy     | ecc:deployment-patterns, ecc:docker-patterns, ecc:delivery-gate, ecc:canary-watch                                                                                                                                        |
+| Docs       | code-documenter, ecc:living-docs-governance                                                                                                                                                                              |
 
 ## 13. Spec tooling: how the specs stay identical to the PRD
 
-| File | Role |
-| --- | --- |
-| `specs/tools/tasks.source.mjs` | The only hand-written part of the plan: per task its ID, phase, title, the explicit REQ IDs it builds, extra PRD IDs (AC, BR, SM, TX, NFR, RL, C-, NAV-, DQ-, DEC-), extra screens and tables, flows, dependencies, skill bundles, scope sentence, extra verify lines; plus `ACCEPTANCE_HOME` (an AC moved to the task where it can pass, with the reason) and `SCREEN_HOME` (the task that builds a screen several tasks touch) |
-| `specs/tools/build-tasks.mjs` | Generates `specs/tasks.md`, `specs/decision-index.md` and `specs/acceptance-tests.md` (every AC with its area file, the task that writes its test RED, the journeys that also assert it, and the test name prefix). Tests come from three sources: acceptance criteria, user flows, and rules and machines (tdd-user-journeys.md §0.0). For every task it **derives** from the PRD: the screens (with their artboard links) and tables named by its requirements' Screens and Data columns, the rules of their Rules column, every AC that verifies them, and the `_Read_` list (area files, data-model sections, ui.md and ui-action-map.md rows, artboards, flows) |
-| `specs/tools/check-coverage.mjs` | Reads the PRD directly and fails unless every P0 REQ (and the R1 part of REQ-NTF-002), every AC that verifies one, every BR, NFR, SM, TX, flow, P0 screen of the 7.3 inventory, §9 table, shared control C-*, NAV-*, DQ-* and decision is placed in a task, every screen has its artboard in `Design Artifact/`, and every task has `_Read_`, an `ecc:` skill and `_Verify_`. Deferred items are named in the tool with their PRD reason (Supervisor/GM mobile flow; the AI, tyre-minimum and push-mute tables) |
+| File                             | Role                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `specs/tools/tasks.source.mjs`   | The only hand-written part of the plan: per task its ID, phase, title, the explicit REQ IDs it builds, extra PRD IDs (AC, BR, SM, TX, NFR, RL, C-, NAV-, DQ-, DEC-), extra screens and tables, flows, dependencies, skill bundles, scope sentence, extra verify lines; plus `ACCEPTANCE_HOME` (an AC moved to the task where it can pass, with the reason) and `SCREEN_HOME` (the task that builds a screen several tasks touch)                                                                                                                                                                                                                                     |
+| `specs/tools/build-tasks.mjs`    | Generates `specs/tasks.md`, `specs/decision-index.md` and `specs/acceptance-tests.md` (every AC with its area file, the task that writes its test RED, the journeys that also assert it, and the test name prefix). Tests come from three sources: acceptance criteria, user flows, and rules and machines (tdd-user-journeys.md §0.0). For every task it **derives** from the PRD: the screens (with their artboard links) and tables named by its requirements' Screens and Data columns, the rules of their Rules column, every AC that verifies them, and the `_Read_` list (area files, data-model sections, ui.md and ui-action-map.md rows, artboards, flows) |
+| `specs/tools/check-coverage.mjs` | Reads the PRD directly and fails unless every P0 REQ (and the R1 part of REQ-NTF-002), every AC that verifies one, every BR, NFR, SM, TX, flow, P0 screen of the 7.3 inventory, §9 table, shared control C-_, NAV-_, DQ-* and decision is placed in a task, every screen has its artboard in `Design Artifact/`, and every task has `_Read_`, an `ecc:` skill and `_Verify_`. Deferred items are named in the tool with their PRD reason (Supervisor/GM mobile flow; the AI, tyre-minimum and push-mute tables)                                                                                                                                                      |
 
 The checker runs in CI (TASK-008) and before a task is closed. When the PRD changes, the plan is regenerated and the checker shows what the change left unplaced.
 
 ## 14. Open questions
 
 Tracked in [CONTEXT.md](CONTEXT.md) under Open questions; answered ones move into this file.
-

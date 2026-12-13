@@ -1,15 +1,12 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import type pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { testPool } from '../harness/database.js';
+import { inSchemaBefore, insertOldPartLine, runMigrationFile } from '../harness/old-schema.js';
 import { insertPart } from '../harness/parts.js';
+import { insertReceiptLine } from '../harness/stock-lines.js';
 import { insertAccount } from '../iam/auth-harness.js';
 
 // TASK-301 (specs/design.md 5.37, BR-06, DEC-124, DEC-176): the inventory tables of §9.7 and §9.8,
 // the references earlier tasks left open, and the guard that stock never changes without a card.
-
-const MIGRATIONS_DIR = join(import.meta.dirname, '../../../migrations');
 
 const INVENTORY_TABLES = [
   'goods_issue_items',
@@ -36,22 +33,6 @@ async function insertedId(sql: string, params: unknown[]): Promise<number> {
   return Number(rows[0]?.id);
 }
 
-async function insertReceiptLine(sku: string): Promise<number> {
-  const vendorId = await insertedId(
-    `INSERT INTO vendors (code, name, vendor_type) VALUES ($1, $1, 'Supplier')`,
-    [nextTag()],
-  );
-  const receiptId = await insertedId(
-    `INSERT INTO goods_receipts (gr_number, vendor_id, invoice_number, received_date, created_by)
-     VALUES ($1, $2, 'INV-1', '2026-12-12', $3)`,
-    [nextTag(), vendorId, userId],
-  );
-  return insertedId(
-    `INSERT INTO goods_receipt_items (goods_receipt_id, sku, qty, unit_price) VALUES ($1, $2, 10, 100)`,
-    [receiptId, sku],
-  );
-}
-
 /** A card, and the part set to `stockQty`, in one transaction, as the ledger writes them. */
 async function saveCard(
   sku: string,
@@ -64,7 +45,7 @@ async function saveCard(
     await client.query(
       `INSERT INTO stock_cards (sku, transaction_type, reference_doc_id, qty_in, qty_out,
          balance_after, unit_cost, average_after, user_id)
-       VALUES ($1, 'GR', 'GR-TEST', $2, $3, $4, 100, 100, $5)`,
+       VALUES ($1, 'SA', 'SA-TEST', $2, $3, $4, 100, 100, $5)`,
       [sku, card.qtyIn ?? 0, card.qtyOut ?? 0, card.balance, userId],
     );
     await client.query(
@@ -127,7 +108,7 @@ describe('BR-06 migration 0022 inventory', () => {
   );
 
   it('BR-06 a correction needs a reason and a change', async () => {
-    const lineId = await insertReceiptLine(await insertPart(nextTag()));
+    const lineId = await insertReceiptLine(await insertPart(nextTag()), userId);
     const correct = (qtyChange: number, price: number | null, reason: string) =>
       query(
         `INSERT INTO gr_corrections (correction_number, goods_receipt_item_id, qty_change,
@@ -158,7 +139,7 @@ describe('BR-06 migration 0022 inventory', () => {
     await expect(line(3, null, 'Found one box', null)).rejects.toThrow(/check constraint/);
     await expect(line(3, 'Found', ' ', null)).rejects.toThrow(/check constraint/);
     await expect(line(0, null, '', null)).resolves.toBeTruthy();
-    expect((await line(3, 'Found', 'Found one box', null)).rows).toEqual([{ variance: 3 }]);
+    expect((await line(3, 'Found', 'Found one box', null)).rows).toEqual([{ variance: '3.00' }]);
     await expect(line(420, null, '', 76500)).resolves.toBeTruthy();
   });
 
@@ -169,7 +150,7 @@ describe('BR-06 migration 0022 inventory', () => {
       query(`INSERT INTO parts_catalog (sku, part_name) VALUES ($1, 'Again')`, [sku]),
     ).rejects.toThrow(/duplicate key/);
 
-    await insertReceiptLine(await insertPart(nextTag()));
+    await insertReceiptLine(await insertPart(nextTag()), userId);
     const copyReceipt = () =>
       query(
         `INSERT INTO goods_receipts (gr_number, vendor_id, invoice_number, received_date, created_by)
@@ -226,65 +207,22 @@ describe('BR-06 migration 0022 inventory', () => {
 });
 
 describe('BR-06 migration 0022 on a database that holds rows', () => {
-  async function insertPartLine(client: pg.PoolClient, sku: string): Promise<void> {
-    const one = async (sql: string, params: unknown[] = []) =>
-      Number((await client.query(`${sql} RETURNING id`, params)).rows[0]?.id);
-    const user = await one(
-      `INSERT INTO users (name, email, password_hash) VALUES ('Planner', 'planner@bmi.test', 'x')`,
-    );
-    const layout = await one(
-      `INSERT INTO chassis_layouts (code, name, definition, axle_count, tyre_count) VALUES ('L', 'L', '{}', 1, 2)`,
-    );
-    const klass = await one(
-      `INSERT INTO vehicle_classes (code, name, default_chassis_layout_id) VALUES ('C', 'C', $1)`,
-      [layout],
-    );
-    const vehicle = await one(
-      `INSERT INTO vehicles (license_plate, vehicle_class_id, chassis_layout_id) VALUES ('B 1 X', $1, $2)`,
-      [klass, layout],
-    );
-    const spk = await one(
-      `INSERT INTO spks (spk_number, vehicle_id, title, category, request_source, description, created_by)
-       VALUES ('SPK-1', $1, 'Old', 'PM', 'Manual_Planner', '', $2)`,
-      [vehicle, user],
-    );
-    await one(`INSERT INTO spk_parts (spk_id, sku, part_name) VALUES ($1, $2, 'Old line')`, [
-      spk,
-      sku,
-    ]);
-  }
-
-  // A schema in one transaction that is rolled back, not a database: CREATE and DROP DATABASE wait
-  // for a checkpoint, which takes minutes on a slow disk. The runner itself is tested under TX-01.
   it('BR-06 DEC-124 fails on a part line with an unknown SKU, and runs once it is resolved', async () => {
-    const names = (await readdir(MIGRATIONS_DIR)).filter((name) => name.endsWith('.sql')).sort();
-    const migrate = async (client: pg.PoolClient, files: string[]) => {
-      for (const name of files) {
-        await client.query(await readFile(join(MIGRATIONS_DIR, name), 'utf8'));
-      }
-    };
-    const client = await testPool().connect();
-    try {
-      await client.query('BEGIN; CREATE SCHEMA before_0022; SET LOCAL search_path TO before_0022');
-      await migrate(
-        client,
-        names.filter((name) => name < '0022'),
-      );
-      await insertPartLine(client, 'GHOST-1');
+    await inSchemaBefore('0022', async (client, schema) => {
+      await insertOldPartLine(client, 'GHOST-1');
 
       await client.query('SAVEPOINT before_inventory');
-      await expect(migrate(client, ['0022_inventory.sql'])).rejects.toThrow(/fk_spk_parts_sku/);
+      await expect(runMigrationFile(client, '0022_inventory.sql')).rejects.toThrow(
+        /fk_spk_parts_sku/,
+      );
       await client.query('ROLLBACK TO SAVEPOINT before_inventory');
 
       await client.query(`UPDATE spk_parts SET sku = NULL, tyre_size = '11R22.5'`);
-      await migrate(client, ['0022_inventory.sql']);
+      await runMigrationFile(client, '0022_inventory.sql');
       const { rows } = await client.query(
-        `SELECT to_regclass('before_0022.parts_catalog') IS NOT NULL AS found`,
+        `SELECT to_regclass('${schema}.parts_catalog') IS NOT NULL AS found`,
       );
       expect(rows).toEqual([{ found: true }]);
-    } finally {
-      await client.query('ROLLBACK');
-      client.release();
-    }
+    });
   });
 });

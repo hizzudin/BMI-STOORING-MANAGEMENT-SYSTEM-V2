@@ -1,0 +1,56 @@
+import { testPool } from './database.js';
+
+// TASK-316 (DEC-177): a stock card names its receipt or issue line, so a test needs a real one.
+
+let sequence = 0;
+const nextTag = (prefix: string) => `${prefix}-T${process.pid}-${(sequence += 1)}`;
+
+async function insertedId(sql: string, params: unknown[]): Promise<number> {
+  const { rows } = await testPool().query<{ id: string }>(`${sql} RETURNING id`, params);
+  return Number(rows[0]?.id);
+}
+
+/** One line on a new Goods Receipt. */
+export async function insertReceiptLine(
+  sku: string,
+  userId: number,
+  line: { qty?: string; unitPrice?: string } = {},
+): Promise<number> {
+  const vendorId = await insertedId(
+    `INSERT INTO vendors (code, name, vendor_type) VALUES ($1, $1, 'Supplier')`,
+    [nextTag('V').slice(0, 20)],
+  );
+  const receiptId = await insertedId(
+    `INSERT INTO goods_receipts (gr_number, vendor_id, invoice_number, received_date, created_by)
+     VALUES ($1, $2, 'INV-1', '2026-12-12', $3)`,
+    [nextTag('GR'), vendorId, userId],
+  );
+  return insertedId(
+    `INSERT INTO goods_receipt_items (goods_receipt_id, sku, qty, unit_price) VALUES ($1, $2, $3, $4)`,
+    [receiptId, sku, line.qty ?? '10', line.unitPrice ?? '100'],
+  );
+}
+
+export interface IssuedTo {
+  spkId: number;
+  stepId: number;
+  vehicleId: number;
+  userId: number;
+}
+
+/** One line on a new Goods Issue. */
+export async function insertIssueLine(
+  sku: string,
+  to: IssuedTo,
+  line: { qty?: string; unitCost?: string } = {},
+): Promise<number> {
+  const issueId = await insertedId(
+    `INSERT INTO goods_issues (gi_number, spk_id, assignment_id, vehicle_id, issued_date, issued_by)
+     VALUES ($1, $2, $3, $4, '2026-12-12', $5)`,
+    [nextTag('GI'), to.spkId, to.stepId, to.vehicleId, to.userId],
+  );
+  return insertedId(
+    `INSERT INTO goods_issue_items (goods_issue_id, sku, qty, unit_cost) VALUES ($1, $2, $3, $4)`,
+    [issueId, sku, line.qty ?? '1', line.unitCost ?? '100'],
+  );
+}

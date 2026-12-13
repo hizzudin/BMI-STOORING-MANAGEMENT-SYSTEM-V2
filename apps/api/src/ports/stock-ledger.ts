@@ -1,34 +1,36 @@
-import type { StockTxType } from '@bmi/shared';
+import type { PartUnit, StockTxType } from '@bmi/shared';
 
 /**
- * TASK-301 (specs/design.md 5.37, BR-06, DEC-176, TX-03, TX-05 to TX-07): the stock ledger. Every
- * change of stock or average cost goes through a movement of a posted document.
+ * TASK-301, TASK-316 (specs/design.md 5.37 and 5.38, BR-06, DEC-176, DEC-177, TX-03, TX-05 to TX-07):
+ * the stock ledger. Every change of stock or average cost goes through a movement of a posted document.
+ * Quantities are text with at most 2 decimals, whole for pcs and set.
  */
 
-/** The stock of one SKU: whole units and their moving average cost, 4 decimals as text. */
+/** The stock of one SKU and its moving average cost, 4 decimals as text. */
 export interface StockPosition {
-  qty: number;
+  unit: PartUnit;
+  qty: string;
   averageCost: string;
 }
 
 /**
- * One line of a document, by its stock card type (§9.8 stock_cards.transaction_type). For GRC, the line
- * quantity and price are the values after earlier corrections; a null new price means unchanged.
+ * One line of a document, by its stock card type (§9.8 stock_cards.transaction_type). The document line
+ * it names is saved first. GRC: a signed change, and a null new price means unchanged. GIR: the line of
+ * the original issue; the cost comes from the history. SA: the signed variance of the count.
  */
 export type StockMovement =
-  | { type: 'GR'; sku: string; qty: number; unitPrice: string }
+  | { type: 'GR'; sku: string; receiptItemId: number; qty: string; unitPrice: string }
   | {
       type: 'GRC';
       sku: string;
-      lineQty: number;
-      linePrice: string;
-      qtyChange: number;
+      receiptItemId: number;
+      qtyChange: string;
       newUnitPrice: string | null;
     }
-  | { type: 'GI'; sku: string; qty: number }
-  | { type: 'GIR'; sku: string; qty: number; unitCost: string }
-  | { type: 'SA'; sku: string; countedQty: number }
-  | { type: 'OB'; sku: string; countedQty: number; unitCost: string };
+  | { type: 'GI'; sku: string; issueItemId: number; qty: string }
+  | { type: 'GIR'; sku: string; issueItemId: number; qty: string }
+  | { type: 'SA'; sku: string; variance: string }
+  | { type: 'OB'; sku: string; countedQty: string; unitCost: string };
 
 /** The posted document whose lines move the stock. */
 export interface StockDocument {
@@ -48,9 +50,13 @@ export interface StockCardEntry {
   documentNumber: string;
   spkId: number | null;
   vehicleId: number | null;
-  qtyIn: number;
-  qtyOut: number;
-  balanceAfter: number;
+  /** GR and GRC: the receipt line. */
+  receiptItemId: number | null;
+  /** GI: its issue line; GIR: the line of the original issue. */
+  issueItemId: number | null;
+  qtyIn: string;
+  qtyOut: string;
+  balanceAfter: string;
   unitCost: string;
   averageAfter: string;
   userId: number;
@@ -64,6 +70,8 @@ export interface StockLedgerGateway {
    * that posts several documents in one transaction first locks the SKUs of all of them here.
    */
   lockPositions(skus: readonly string[]): Promise<Map<string, StockPosition>>;
+  /** Every card of the locked `skus`, oldest first. */
+  cardsOf(skus: readonly string[]): Promise<Map<string, StockCardEntry[]>>;
   /** Saves the cards in the order given. */
   insertCards(cards: readonly StockCardEntry[]): Promise<void>;
   /** A null `movedAt` means only the cost changed: `last_movement_at` stays (REQ-INV-012). */

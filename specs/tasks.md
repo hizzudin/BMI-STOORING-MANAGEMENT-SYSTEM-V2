@@ -654,18 +654,25 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Depends_: TASK-201
   - _Skill_: postgres-pro, database-optimizer, ecc:postgres-patterns, ecc:database-migrations, ecc:hexagonal-architecture, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `unit @bmi/api "stock ledger"`; `int "BR-06"`
+- [x] **TASK-316** Stock ledger revision after the design review
+  - _Scope_: DEC-177: a receipt correction and a reversal recompute the average from the stock cards; an opname applies its variance; part quantities with two decimals, also on the SPK part lines; the receipt and issue line on a stock card. Backend only.
+  - _Rules_: BR-06, BR-07, DEC-176, DEC-177, TX-05, TX-06, TX-07
+  - _Read_: `PRD.md` for BR-06, BR-07, DEC-176, DEC-177 (§2 roles, §3 machines, §5 rules, §8 NFRs, §11 decisions)
+  - _Depends_: TASK-301
+  - _Skill_: postgres-pro, database-optimizer, ecc:postgres-patterns, ecc:database-migrations, ecc:hexagonal-architecture, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
+  - _Verify_: `unit @bmi/api "stock ledger"`; `int "BR-06"`
 - [ ] **TASK-302** Parts master: add, edit, detail, deactivate [REQ-INV-001, REQ-INV-002, REQ-INV-003]
-  - _Scope_: Inventory in Parts mode (REQ-TYR-004 adds Tyres mode).
+  - _Scope_: Inventory in Parts mode (REQ-TYR-004 adds Tyres mode). DEC-177: the units to pick from; fractions only for a metric unit; a change to pcs or set is refused while a planned line, a draft document or the reorder point holds a fraction.
   - _Acceptance_: AC-INV-005
   - _Screens built here (visual target)_: [`Inventory`](<../Design Artifact/inventory/Inventory.html#Inventory>), [`PartDetail`](<../Design Artifact/inventory/PartDetail.html#PartDetail>), [`AddPart`](<../Design Artifact/inventory/AddPart.html#AddPart>), [`PartEdit`](<../Design Artifact/inventory/PartEdit.html#PartEdit>), [`PartDeactivate`](<../Design Artifact/inventory/PartDeactivate.html#PartDeactivate>)
   - _Data_: `parts_catalog` (§9.8), `audit_logs` (§9.2)
   - _Journey_: FLW-WHM-04 Parts master and stock card
   - _Read_: `docs/prd/areas/4.13-inv.md` (REQ-INV-001, REQ-INV-002, REQ-INV-003); `docs/prd/data-model.md` §9.2, §9.8 (parts_catalog, audit_logs) and §9.13 for the TX named in _Rules_; `docs/prd/ui.md` §7.3 rows and §7.4 key layouts and §7.5–7.6 for Inventory, PartDetail, AddPart, PartEdit, PartDeactivate; `docs/prd/ui-action-map.md`: every row of Inventory, PartDetail, AddPart, PartEdit, PartDeactivate and the shared controls they cite; `DESIGN.md` and the artboards below (the visual target, DEC-96); `docs/prd/flows.md` FLW-WHM-04 and `specs/tdd-user-journeys.md` for the same IDs
-  - _Depends_: TASK-301, TASK-126
+  - _Depends_: TASK-301, TASK-316, TASK-126
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-INV-005"`; `e2e FLW-WHM-04`; `qa` Inventory, PartDetail, AddPart, PartEdit, PartDeactivate against their artboards
 - [ ] **TASK-303** Goods Receipt and GR correction [REQ-INV-004, REQ-INV-005]
-  - _Scope_: No approval; a GR never holds tyres.
+  - _Scope_: No approval; a GR never holds tyres. DEC-177: a correction has no draft; a quantity correction is refused while an opname that counted the part is open, drafts included, or when one was approved after the receipt; the caller locks the receipt before it reads the line. Its migration lets a draft receipt have no supplier or invoice yet. The GRCorrection artboard gets the price fields that REQ-INV-005 needs before the screen is built.
   - _Acceptance_: AC-INV-001, AC-INV-002
   - _Rules_: BR-06, BR-12, TX-06, DEC-12
   - _Screens built here (visual target)_: [`GoodsReceipts`](<../Design Artifact/inventory/GoodsReceipts.html#GoodsReceipts>), [`GoodsReceiptForm`](<../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptForm>), [`GoodsReceiptDetail`](<../Design Artifact/inventory/GoodsReceiptDetail.html#GoodsReceiptDetail>), [`GRCorrection`](<../Design Artifact/inventory/GRCorrection.html#GRCorrection>)
@@ -676,7 +683,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, postgres-pro, database-optimizer, ecc:postgres-patterns, ecc:database-migrations, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-INV-001|AC-INV-002"`; `e2e FLW-WHM-03`; `qa` GoodsReceipts, GoodsReceiptForm, GoodsReceiptDetail, GRCorrection against their artboards
 - [ ] **TASK-304** Stock card, documents-only stock changes, stock card export [REQ-INV-006, REQ-INV-007, REQ-INV-008]
-  - _Scope_: xlsx and CSV via ExcelJS (§8.2).
+  - _Scope_: xlsx and CSV via ExcelJS (§8.2). The card list is in card order (id), not in tx_at order.
   - _Rules_: BR-06, DEC-74
   - _Screens built here (visual target)_: [`StockCard`](<../Design Artifact/inventory/StockCard.html#StockCard>), [`StockCardExport`](<../Design Artifact/inventory/StockCardExport.html#StockCardExport>), [`ExportDialog`](<../Design Artifact/components/ExportDialog.html#ExportDialog>)
   - _Data_: `stock_cards` (§9.8), `export_logs` (§9.12)
@@ -694,7 +701,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "REQ-INV-009"`
 - [ ] **TASK-306** Stock module: issue parts, scope lock, insufficient stock, per-SKU lock, one transaction [REQ-STK-001, REQ-STK-002, REQ-STK-003, REQ-STK-009, REQ-STK-011]
-  - _Scope_: Reference module (§8.3) with Mechanic Action; passes the module contract suite; concurrency tests for stock. DEC-126: also builds PartPicker, the Add part panel of the creation section of the Stock step. DEC-148, DEC-149 (TASK-203 merge review): its migration upserts the Stock registry row (the trial seed already holds a code-less Stock row) and gives the contract suite a submit fixture; it decides the shape and enforcement of scope_rules by a DEC before its row is migrated. DEC-159: the part lines with quantity of the Stock creation section in Create SPK, declared through its registry row; AC-SPK-003 and AC-REG-002 proven again with Stock. DEC-160: removes the dummy module row from the local trial seed; decides by a DEC how the steps of a draft keep data outside the composer.
+  - _Scope_: Reference module (§8.3) with Mechanic Action; passes the module contract suite; concurrency tests for stock. DEC-126: also builds PartPicker, the Add part panel of the creation section of the Stock step. DEC-148, DEC-149 (TASK-203 merge review): its migration upserts the Stock registry row (the trial seed already holds a code-less Stock row) and gives the contract suite a submit fixture; it decides the shape and enforcement of scope_rules by a DEC before its row is migrated. DEC-159: the part lines with quantity of the Stock creation section in Create SPK, declared through its registry row; AC-SPK-003 and AC-REG-002 proven again with Stock. DEC-160: removes the dummy module row from the local trial seed; decides by a DEC how the steps of a draft keep data outside the composer. DEC-177: fractions for metric units.
   - _Acceptance_: AC-STK-003
   - _Rules_: BR-02, BR-06, BR-07, NFR-01, NFR-06, TX-03, BR-01, NFR-03, DEC-60, DEC-126
   - _Screens built here (visual target)_: [`Stock`](<../Design Artifact/steps/Stock.html#Stock>), [`PartPicker`](<../Design Artifact/spk/PartPicker.html#PartPicker>)
@@ -702,7 +709,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Data_: `spk_parts` (§9.7), `goods_issues` (§9.8), `goods_issue_items` (§9.8), `parts_catalog` (§9.8), `stock_cards` (§9.8), `spk_attachments` (§9.6), `notifications` (§9.12)
   - _Journey_: FLW-WHM-01 Issue parts and tyres for an SPK
   - _Read_: `docs/prd/areas/4.4-stk.md` (REQ-STK-001, REQ-STK-002, REQ-STK-003, REQ-STK-009, REQ-STK-011); `docs/prd/data-model.md` §9.12, §9.6, §9.7, §9.8 (spk_parts, goods_issues, goods_issue_items, parts_catalog, stock_cards, spk_attachments, notifications) and §9.13 for the TX named in _Rules_; `PRD.md` for BR-02, BR-06, BR-07, NFR-01, NFR-06, BR-01, NFR-03, DEC-60, DEC-126 (§2 roles, §3 machines, §5 rules, §8 NFRs, §11 decisions); `docs/prd/ui.md` §7.3 rows and §7.4 key layouts and §7.5–7.6 for Stock, PartPurchase, ChangeRequest, NotificationCenter, PartPicker; `docs/prd/ui-action-map.md`: every row of Stock, PartPurchase, ChangeRequest, NotificationCenter and the shared controls they cite; `DESIGN.md` and the artboards below (the visual target, DEC-96); `docs/prd/flows.md` FLW-WHM-01 and `specs/tdd-user-journeys.md` for the same IDs
-  - _Depends_: TASK-301, TASK-203, TASK-204, TASK-130, TASK-211
+  - _Depends_: TASK-301, TASK-316, TASK-203, TASK-204, TASK-130, TASK-211
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, postgres-pro, database-optimizer, ecc:postgres-patterns, ecc:database-migrations, ecc:hexagonal-architecture, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-STK-003"`; `e2e FLW-WHM-01`; `qa` Stock, PartPicker against their artboards; regression check of NotificationCenter
 - [ ] **TASK-307** Shortfall confirmation adds a Part Purchase step [REQ-STK-004, REQ-PUR-008]
@@ -716,7 +723,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-STK-001|AC-STK-006"`; regression check of Stock, PartPurchase
 - [ ] **TASK-308** Issue reversal with verification; cancel reverses posted issues [REQ-STK-008]
-  - _Scope_: Stock returns at the original unit cost. DEC-140: fills the reversal port of the TASK-124 cancel.
+  - _Scope_: DEC-140: fills the reversal port of the TASK-124 cancel. DEC-177: the stock returns at the corrected cost, the SPK line at its saved cost. Its migration adds the line that a reversing line reverses, the state of a reversal (pending, returned with a note, posted) and its times; a reversing line stores the saved cost of its original line; a pending reversal counts against the issued quantity and is closed when the SPK is cancelled; the SPK document and the completion request subtract reversed lines.
   - _Acceptance_: AC-STK-005
   - _Rules_: BR-06, TX-05, TX-14
   - _Screens built here (visual target)_: [`StockReversal`](<../Design Artifact/steps/StockReversal.html#StockReversal>)
@@ -728,7 +735,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, postgres-pro, database-optimizer, ecc:postgres-patterns, ecc:database-migrations, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-STK-005"`; `e2e FLW-WHM-02`; `e2e FLW-APR-05`; `qa` StockReversal against their artboards; regression check of StepVerify
 - [ ] **TASK-309** Part Purchase module and screen with shared decimal totals [REQ-PUR-001, REQ-PUR-002, REQ-PUR-003, REQ-PUR-004, REQ-PUR-006, REQ-PUR-007, REQ-PUR-009]
-  - _Scope_: §8.3: line and grand totals use one function from packages/shared with decimal arithmetic. DEC-159: the parts to buy of its creation section in Create SPK, declared through its registry row.
+  - _Scope_: §8.3: line and grand totals use one function from packages/shared with decimal arithmetic. DEC-159: the parts to buy of its creation section in Create SPK, declared through its registry row. DEC-177: pcs and set are bought in whole numbers. Its migration lets a step with nothing bought have no receipt date.
   - _Acceptance_: AC-PUR-001, AC-PUR-002, AC-PUR-003, AC-PUR-005, AC-PUR-006
   - _Rules_: BR-02, NFR-16, NFR-06, BR-06, TX-21, DEC-58, DEC-60, DEC-61, DEC-62, DEC-63, DEC-64
   - _Screens built here (visual target)_: [`PartPurchase`](<../Design Artifact/steps/PartPurchase.html#PartPurchase>), [`NothingBought`](<../Design Artifact/steps/NothingBought.html#NothingBought>)
@@ -736,11 +743,11 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Data_: `assignment_modules` (§9.6), `spk_purchases` (§9.7), `spk_purchase_lines` (§9.7), `spk_attachments` (§9.6), `spks` (§9.6)
   - _Journey_: FLW-FC-05 Buy parts for an SPK
   - _Read_: `docs/prd/areas/4.4a-pur.md` (REQ-PUR-001, REQ-PUR-002, REQ-PUR-003, REQ-PUR-004, REQ-PUR-006, REQ-PUR-007, REQ-PUR-009); `docs/prd/data-model.md` §9.6, §9.7 (assignment_modules, spk_purchases, spk_purchase_lines, spk_attachments, spks) and §9.13 for the TX named in _Rules_; `PRD.md` for BR-02, NFR-16, NFR-06, BR-06, DEC-58, DEC-60, DEC-61, DEC-62, DEC-63, DEC-64 (§2 roles, §3 machines, §5 rules, §8 NFRs, §11 decisions); `docs/prd/ui.md` §7.3 rows and §7.4 key layouts and §7.5–7.6 for CreateSPK, PartPurchase, FCMobilePurchase; `docs/prd/ui-action-map.md`: every row of CreateSPK, PartPurchase and the shared controls they cite; `DESIGN.md` and the artboards below (the visual target, DEC-96); `docs/prd/flows.md` FLW-FC-05 and `specs/tdd-user-journeys.md` for the same IDs
-  - _Depends_: TASK-301, TASK-203, TASK-204, TASK-306
+  - _Depends_: TASK-301, TASK-316, TASK-203, TASK-204, TASK-306
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-PUR-001|AC-PUR-002|AC-PUR-003|AC-PUR-005|AC-PUR-006"`; `e2e FLW-FC-05`; `qa` PartPurchase, NothingBought against their artboards; regression check of CreateSPK
 - [ ] **TASK-310** Stock opname with approval (Warehouse tab) [REQ-INV-010, REQ-INV-011, REQ-APR-003]
-  - _Scope_: The Warehouse tab lists stock opname sheets here and tyre counts from TASK-506. Reject returns the sheet to Draft marked Returned.
+  - _Scope_: The Warehouse tab lists stock opname sheets here and tyre counts from TASK-506. Reject returns the sheet to Draft marked Returned. DEC-177: the variance is applied to the stock at approval; a surplus of a part without a cost is refused. Its migration adds the submit and approval times and lets a draft row have no count or reason yet.
   - _Acceptance_: AC-INV-003, AC-INV-004, AC-IAM-008 (here because it needs stock opname approval)
   - _Rules_: BR-12, BR-03, TX-07
   - _Screens built here (visual target)_: [`StockOpname`](<../Design Artifact/inventory/StockOpname.html#StockOpname>), [`StockOpnameApproval`](<../Design Artifact/approvals/StockOpnameApproval.html#StockOpnameApproval>), [`StockOpnameReturned`](<../Design Artifact/inventory/StockOpnameReturned.html#StockOpnameReturned>), [`ApprovalsWarehouse`](<../Design Artifact/approvals/ApprovalsWarehouse.html#ApprovalsWarehouse>)
@@ -761,7 +768,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-INV-006"`; `e2e FLW-SA-08`; `qa` OpeningBalance against their artboards
 - [ ] **TASK-315** Stock lots: lot per receipt and opening line, oldest first on issue, choose lots, reversal and opname [REQ-PTR-001, REQ-PTR-002]
-  - _Scope_: The lots of a SKU always add up to its stock; the moving average cost is not changed.
+  - _Scope_: The lots of a SKU always add up to its stock; the moving average cost is not changed. DEC-177: a correction takes what its own lot no longer holds from the oldest other lots; a later reversal fills its own lot up to the corrected quantity and returns the rest to those lots. Lots are also created for the stock received before this task.
   - _Acceptance_: AC-PTR-001, AC-PTR-002, AC-PTR-003
   - _Rules_: TX-25, BR-06, TX-03, TX-05, DEC-112
   - _Screens built here (visual target)_: [`StockLotPicker`](<../Design Artifact/steps/StockLotPicker.html#StockLotPicker>)
@@ -772,14 +779,14 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, postgres-pro, database-optimizer, ecc:postgres-patterns, ecc:database-migrations, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "AC-PTR-001|AC-PTR-002|AC-PTR-003"`; `qa` StockLotPicker against their artboards; regression check of GoodsReceiptDetail, Stock
 - [ ] **TASK-312** Job framework (repeatable, idempotent, logged, dry run) and the daily stock reconciliation
-  - _Scope_: §8.3 daily jobs and stock reconciliation.
+  - _Scope_: §8.3 daily jobs and stock reconciliation. The reconciliation checks the whole chain of cards and recomputes the average, not only the last card.
   - _Rules_: NFR-12
   - _Read_: `PRD.md` for NFR-12 (§2 roles, §3 machines, §5 rules, §8 NFRs, §11 decisions)
-  - _Depends_: TASK-301
+  - _Depends_: TASK-301, TASK-316
   - _Skill_: ecc:redis-patterns, nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `int "job idempotency|reconciliation"`
 - [ ] **TASK-313** Goods Receipt "From cancelled SPK" [REQ-SPK-008]
-  - _Scope_: Parts bought for a cancelled SPK enter stock and are never billed. DEC-140: fills the purchased-items port of the TASK-124 cancel.
+  - _Scope_: Parts bought for a cancelled SPK enter stock and are never billed. DEC-140: fills the purchased-items port of the TASK-124 cancel. DEC-177: vendor and receipt number may be empty as on the purchase. Its migration links a receipt line to its purchase line and stores not kept with the reason, user and time.
   - _Rules_: BR-06, DEC-58
   - _Screens touched_: [`CancelSPK`](<../Design Artifact/spk/CancelSPK.html#CancelSPK>) (built in TASK-124; extend and regression-check it), [`SPKDetail`](<../Design Artifact/spk/SPKDetail.html#SPKDetail>) (built in TASK-125; extend and regression-check it)
   - _Data_: `spks` (§9.6), `goods_issues` (§9.8), `tyres` (§9.9; this task's part is extended in TASK-502)

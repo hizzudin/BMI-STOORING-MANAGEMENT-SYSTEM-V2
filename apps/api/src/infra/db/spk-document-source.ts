@@ -3,6 +3,7 @@ import {
   type ApprovalStage,
   type AsgStatus,
   CreationSchemaSchema,
+  formatQuantity,
   type PauseReason,
   parseDecimal,
   type Role,
@@ -132,7 +133,7 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
         })
         .from(spkParts)
         .where(
-          and(eq(spkParts.spkId, spkId), isNotNull(spkParts.assignmentId), gt(spkParts.qty, 0)),
+          and(eq(spkParts.spkId, spkId), isNotNull(spkParts.assignmentId), gt(spkParts.qty, '0')),
         )
         .orderBy(asc(spkParts.id)),
     ]);
@@ -176,7 +177,7 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
       const name = row.name ?? row.tyreSize ?? 'Part';
       partLinesByStep.set(row.assignmentId, [
         ...(partLinesByStep.get(row.assignmentId) ?? []),
-        { name, qty: String(row.qty) },
+        { name, qty: formatQuantity(row.qty) },
       ]);
       partTimesByStep.set(row.assignmentId, [
         ...(partTimesByStep.get(row.assignmentId) ?? []),

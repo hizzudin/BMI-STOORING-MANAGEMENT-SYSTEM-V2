@@ -94,3 +94,21 @@ Loaded: superpowers writing-plans, executing-plans, test-driven-development, req
 ## Workflow audit (WORKFLOW_STANDARDS §1 step 20)
 
 Done: claim by branch, owner questions and DEC before code, design note and plan approved, TDD, gates, independent review, records. Different: the skills named above were not loaded, and the review did not run on the most capable model.
+
+## Independent review of the design note, after the merge (ADR-0002, 2026-12-13)
+
+The design note §5.37 was approved by the owner and built without an independent review: ADR-0002 asks for one only on ENG and REG notes. The owner was not told this at the approval and asked for the review afterwards. One read-only agent (`ecc:architect` on Opus 5.5) reviewed the note, DEC-176 and the merged code on `main`. It ran no tests. Result: **approve with changes; 3 blocking, 6 should-fix, 7 nits**.
+
+| Finding | Checked by the author | Outcome |
+| --- | --- | --- |
+| B1 a correction re-prices units that were already issued | Confirmed by running the merged `applyMovement`: 10 @ 200, issue 9, 10 @ 100, corrected to 100 gives 18.1818; a typing error of 1.000.000 stays at 181.818,1818 | DEC-177 (1), TASK-316 |
+| B2 a reversal has no state for returned or cancelled | Confirmed in 0022 | scope of TASK-308 |
+| B3 parts of a cancelled SPK: no link to the purchase line, no not-kept reason, whole numbers only, vendor and invoice required | Confirmed in 0022 | DEC-177 (6), (7); TASK-316 and the scope of TASK-313 |
+| S1 a reversal after a price correction brings the old price back | Confirmed: 460.000 instead of 100.000 | DEC-177 (2), TASK-316 |
+| S2 a correction larger than what its lot holds | Confirmed against TX-25 | DEC-177 (3), scope of TASK-315 |
+| S3 drafts refused by the database | Confirmed for the opname reason, `physical_qty` and `gr_corrections` | DEC-177 (8), scope of TASK-310 |
+| S4 no submit time of an opname | Confirmed in 0022 | scope of TASK-310 |
+| S5 stock that moves between count and approval | Confirmed in the old TX-07 | DEC-177 (4), TASK-316 |
+| S6 a surplus of a part without a cost enters at 0 | Confirmed by running the code | DEC-177 (5), TASK-316 |
+| N1, N2, N3, N5, N6, N7 | N1, N3 and N7 read in the files; the others taken from the report | scopes of TASK-309, 303, 304, 312 and 308; TX-03 corrected |
+| N4 a unit cost on an opname line switches off the reason check | Read in 0022 | open: the service of TASK-310 refuses it |

@@ -223,6 +223,54 @@ describe('NFR-08 C-33 tables', () => {
       screen.getByText('Brake system check').closest('tr')?.getAttribute('aria-selected'),
     ).toBe('true');
   });
+
+  it('NFR-10 C-07 a row of a master-detail table is selected with Enter or Space', () => {
+    const onSelect = vi.fn();
+    const linked = columns.map((column) =>
+      column.key === 'code' ? { ...column, render: () => <a href="#open">open</a> } : column,
+    );
+    render(
+      <DataTable
+        rows={rows}
+        columns={linked}
+        rowKey={(r) => r.code}
+        onSelect={onSelect}
+        selectedKey="SVC-095"
+      />,
+    );
+    const row = screen.getByText('Engine oil change').closest('tr') as HTMLElement;
+    expect(row.tabIndex).toBe(0);
+    fireEvent.keyDown(row, { key: 'Enter' });
+    fireEvent.keyDown(row, { key: ' ' });
+    expect(onSelect).toHaveBeenCalledTimes(2);
+    expect(onSelect).toHaveBeenLastCalledWith(rows[2]);
+    fireEvent.keyDown(within(row).getByRole('link'), { key: 'Enter' });
+    fireEvent.keyDown(row, { key: 'a' });
+    expect(onSelect).toHaveBeenCalledTimes(2);
+  });
+
+  it('C-07 without a selection a row takes no focus', () => {
+    const onSelect = vi.fn();
+    render(<DataTable rows={rows} columns={columns} rowKey={(r) => r.code} onSelect={onSelect} />);
+    const row = screen.getByText('Engine oil change').closest('tr') as HTMLElement;
+    expect(row.hasAttribute('tabindex')).toBe(false);
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('NFR-08 a column with a filter text is filtered by what is shown and sorted by its value', () => {
+    const shown = columns.map((column) =>
+      column.key === 'price'
+        ? { ...column, filterText: (r: (typeof rows)[number]) => `Rp ${r.price / 1000}.000` }
+        : column,
+    );
+    render(<DataTable rows={rows} columns={shown} rowKey={(r) => r.code} />);
+    fireEvent.change(screen.getByLabelText('Filter Price'), { target: { value: '650.000' } });
+    expect(cells()).toEqual(['SVC-020']);
+    fireEvent.change(screen.getByLabelText('Filter Price'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by Price' }));
+    expect(cells().at(-1)).toBe('SVC-020');
+  });
 });
 
 describe('C-01 C-02 app shell', () => {

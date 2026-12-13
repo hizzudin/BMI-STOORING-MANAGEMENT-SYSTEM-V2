@@ -1,11 +1,13 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 export interface Column<Row> {
   key: string;
   label: string;
   value: (row: Row) => string | number;
+  /** What search and filter look in when the screen shows the value in another form (85.000). */
+  filterText?: (row: Row) => string;
   /** C-33: the search box matches the code and name columns. */
   searchable?: boolean;
   align?: 'start' | 'end';
@@ -38,11 +40,14 @@ export function DataTable<Row>({
 
   const visible = useMemo(() => {
     const searchable = columns.filter((column) => column.searchable);
+    const textOf = (column: Column<Row>, row: Row) =>
+      column.filterText ? column.filterText(row) : column.value(row);
     const filtered = rows.filter(
       (row) =>
-        (search === '' || searchable.some((column) => matches(column.value(row), search))) &&
+        (search === '' || searchable.some((column) => matches(textOf(column, row), search))) &&
         columns.every(
-          (column) => !filters[column.key] || matches(column.value(row), filters[column.key] ?? ''),
+          (column) =>
+            !filters[column.key] || matches(textOf(column, row), filters[column.key] ?? ''),
         ),
     );
     const column = columns.find((c) => c.key === sort?.key);
@@ -113,6 +118,17 @@ export function DataTable<Row>({
                 aria-selected={key === selectedKey}
                 className={key === selectedKey ? 'sel' : undefined}
                 onClick={() => onSelect?.(row)}
+                // C-07, NFR-10: on a master-detail page the row itself is the control.
+                {...(onSelect &&
+                  selectedKey !== undefined && {
+                    tabIndex: 0,
+                    onKeyDown: (event: KeyboardEvent) => {
+                      if (event.target !== event.currentTarget) return;
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      onSelect(row);
+                    },
+                  })}
               >
                 {columns.map((column) => (
                   <td key={column.key} className={column.align === 'end' ? 'num' : undefined}>

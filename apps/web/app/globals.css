@@ -1458,6 +1458,59 @@ textarea:focus-visible {
 .kv-row:last-child {
   border-bottom: 0;
 }
+.facts {
+  margin: 0;
+}
+.facts dt {
+  flex: 1;
+}
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+/* TASK-302: a summary figure, its icon left of the figure and its label under it. */
+.metrics {
+  margin: 16px 0 14px;
+}
+.metric {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+}
+.metric .dot {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--mist);
+  color: var(--petrol);
+}
+.metric .dot.a {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+.metric .dot.r {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+.metric dd {
+  grid-area: 1 / 2;
+  align-self: end;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.metric dt {
+  grid-area: 2 / 2;
+  align-self: start;
+  color: var(--text-subtle);
+  font-size: 12px;
+  font-weight: 600;
+}
 .approval-line {
   display: grid;
   gap: 6px;

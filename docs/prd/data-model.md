@@ -714,7 +714,7 @@ CREATE TABLE spk_services (
 
 ```sql
 CREATE TABLE parts_catalog (                  -- SD, OL; parts only, never tyres
-  sku VARCHAR(40) NOT NULL UNIQUE,            -- never reused: foreign keys refer to it, so deleted rows count (DEC-176, TX-18)
+  sku VARCHAR(40) NOT NULL UNIQUE,            -- never reused: foreign keys refer to it, so deleted rows count (DEC-176, TX-18); capitals, digits and hyphens, locked once a line names it (DEC-178, guard)
   part_name VARCHAR(150) NOT NULL,
   category VARCHAR(60),
   unit VARCHAR(10) NOT NULL DEFAULT 'pcs' CHECK (unit IN ('pcs','set','L','mL','kg','g','m','cm','mm','m2','cm2')),   -- locked after the first movement; pcs and set: whole quantities only (DEC-177, guard)
@@ -726,7 +726,7 @@ CREATE TABLE parts_catalog (                  -- SD, OL; parts only, never tyres
   rack_location VARCHAR(30),
   part_item_type_id BIGINT REFERENCES part_item_types(id),
   last_movement_at TIMESTAMP,                 -- dead stock after 180 days (P1)
-  is_active BOOLEAN NOT NULL DEFAULT true,    -- deactivate only when stock_qty = 0
+  is_active BOOLEAN NOT NULL DEFAULT true,    -- deactivate only when stock_qty = 0 and no open SPK, draft receipt or open opname names it (REQ-INV-003)
   version INT NOT NULL DEFAULT 1
 );
 CREATE TABLE vendors (                        -- SD, REQ-INV-014; every vendor_name column below becomes vendor_id REFERENCES vendors(id)

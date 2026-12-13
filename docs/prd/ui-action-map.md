@@ -413,15 +413,16 @@ Every control drawn in the canvas, with what it does, where it goes and the rule
 | [GRCorrection](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>) | Post correction | Needs a reason; linked to the original receipt | REQ-INV-006 |
 | [GRCorrection](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>) | INV-7781-rev.jpg | C-29 | C-29 |
 | [AddPart](<../../Design Artifact/inventory/AddPart.html#AddPart>) | Cancel | C-12 | C-12 |
-| [AddPart](<../../Design Artifact/inventory/AddPart.html#AddPart>) | Save part | Creates the part; SKU unique | REQ-INV-002 |
+| [AddPart](<../../Design Artifact/inventory/AddPart.html#AddPart>) | Save part | Creates the part with quantity 0; SKU unique; opens PartDetail | REQ-INV-002, DEC-178 |
 | [PartDetail](<../../Design Artifact/inventory/PartDetail.html#PartDetail>) | Back to stock | C-28 | C-28 |
 | [PartDetail](<../../Design Artifact/inventory/PartDetail.html#PartDetail>) | Open stock card | StockCard for this part | REQ-INV-007 |
 | [PartDetail](<../../Design Artifact/inventory/PartDetail.html#PartDetail>) | Edit part | [PartEdit](<../../Design Artifact/inventory/PartEdit.html#PartEdit>) | FLW-WHM-04 |
-| [PartEdit](<../../Design Artifact/inventory/PartEdit.html#PartEdit>) | Deactivate part | PartDeactivate (only at quantity 0) | REQ-INV-003 |
+| [PartEdit](<../../Design Artifact/inventory/PartEdit.html#PartEdit>) | Deactivate part | PartDeactivate; hidden, with the reason in a note, while REQ-INV-003 refuses it | REQ-INV-003 |
+| [PartEdit](<../../Design Artifact/inventory/PartEdit.html#PartEditInactive>) | Activate part | Offers the part again in new documents; no dialog; stays on the page | DEC-178 |
 | [PartEdit](<../../Design Artifact/inventory/PartEdit.html#PartEdit>) | Cancel | C-12 | C-12 |
-| [PartEdit](<../../Design Artifact/inventory/PartEdit.html#PartEdit>) | Save changes | Quantity and average cost are never editable here | REQ-INV-002 |
+| [PartEdit](<../../Design Artifact/inventory/PartEdit.html#PartEdit>) | Save changes | Needs a reason; quantity and average cost are never editable here; opens PartDetail | REQ-INV-002 |
 | [PartDeactivate](<../../Design Artifact/inventory/PartDeactivate.html#PartDeactivate>) | Cancel | C-14 | C-14 |
-| [PartDeactivate](<../../Design Artifact/inventory/PartDeactivate.html#PartDeactivate>) | Deactivate part | Refused when quantity is not 0 or an open SPK uses it | REQ-INV-003 |
+| [PartDeactivate](<../../Design Artifact/inventory/PartDeactivate.html#PartDeactivate>) | Deactivate part | Refused when quantity is not 0, or an open SPK, a Draft Goods Receipt or an open stock opname names it; then back to PartDetail, marked Inactive | REQ-INV-003 |
 | [OpeningBalance](<../../Design Artifact/inventory/OpeningBalance.html#OpeningBalance>) | Add SKU | Adds a row | REQ-INV-013 |
 | [OpeningBalance](<../../Design Artifact/inventory/OpeningBalance.html#OpeningBalance>) | Import from spreadsheet | Uses the SetupImport flow for entity opening\_balance (template, check, import all or nothing) | REQ-IAM-011, \[New\] |
 | [OpeningBalance](<../../Design Artifact/inventory/OpeningBalance.html#OpeningBalance>) | Save draft | C-15 | C-15 |

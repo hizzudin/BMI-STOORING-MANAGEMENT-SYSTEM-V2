@@ -16,6 +16,8 @@ export interface SeedPart {
   isActive?: boolean;
   /** A posted receipt that brings the stock in; none leaves the part at 0. */
   receipt?: { number: string; vendorId: number; userId: number; qty: string; unitPrice: string };
+  /** Units of that receipt that went to an SPK. */
+  issue?: { number: string; spkId: number; stepId: number; vehicleId: number; qty: string };
 }
 
 /**
@@ -42,8 +44,24 @@ export async function seedPart(client: NodePgClient, part: SeedPart): Promise<vo
     sql`INSERT INTO goods_receipt_items (goods_receipt_id, sku, qty, unit_price)
         VALUES (${receipt[0]?.['id']}, ${part.sku}, ${qty}, ${unitPrice}) RETURNING id`,
   );
-  await new StockLedger(new DrizzleStockLedgerGateway(tx)).post(
-    { number, userId, at: new Date(), issuedTo: null },
-    [{ type: 'GR', sku: part.sku, receiptItemId: Number(line[0]?.['id']), qty, unitPrice }],
+  const ledger = new StockLedger(new DrizzleStockLedgerGateway(tx));
+  await ledger.post({ number, userId, at: new Date(), issuedTo: null }, [
+    { type: 'GR', sku: part.sku, receiptItemId: Number(line[0]?.['id']), qty, unitPrice },
+  ]);
+  if (!part.issue) return;
+  const { spkId, stepId, vehicleId } = part.issue;
+  const { rows: issue } = await tx.execute(
+    sql`INSERT INTO goods_issues (gi_number, spk_id, assignment_id, vehicle_id, issued_date, issued_by)
+        VALUES (${part.issue.number}, ${spkId}, ${stepId}, ${vehicleId},
+          (now() AT TIME ZONE 'Asia/Jakarta')::date, ${userId})
+        RETURNING id`,
+  );
+  const { rows: issued } = await tx.execute(
+    sql`INSERT INTO goods_issue_items (goods_issue_id, sku, qty, unit_cost)
+        VALUES (${issue[0]?.['id']}, ${part.sku}, ${part.issue.qty}, ${unitPrice}) RETURNING id`,
+  );
+  await ledger.post(
+    { number: part.issue.number, userId, at: new Date(), issuedTo: { spkId, vehicleId } },
+    [{ type: 'GI', sku: part.sku, issueItemId: Number(issued[0]?.['id']), qty: part.issue.qty }],
   );
 }

@@ -1,6 +1,13 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { ROLES, SPK_STATUSES, parseStoredDocument, type SpkResponse } from '@bmi/shared';
+import {
+  ROLES,
+  SPK_STATUSES,
+  parseStoredDocument,
+  type PartDetailResponse,
+  type PartListResponse,
+  type SpkResponse,
+} from '@bmi/shared';
 import { documentChecksum } from '../../../src/core/spk/spk-document-checksum.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../../src/app.module.js';
@@ -221,6 +228,30 @@ describe('DEC-113 DEC-130 the trial seed', () => {
       body: JSON.stringify({ version: ((await submitted.json()) as SpkResponse).spk.version }),
     });
     expect(approved.status).toBe(200);
+  });
+
+  it('REQ-INV-001 the Warehouse Manager sees five parts: one for each status, one in L, one used on an SPK', async () => {
+    const { token } = await signIn('Warehouse_Manager');
+    const read = async <T>(path: string): Promise<T> => {
+      const answer = await fetch(`${baseUrl}${path}`, {
+        headers: { authorization: `Bearer ${token}` },
+      });
+      expect(answer.status).toBe(200);
+      return (await answer.json()) as T;
+    };
+    const { parts } = await read<PartListResponse>('/parts');
+    expect(parts.map((part) => part.status).sort()).toEqual([
+      'Inactive',
+      'Low',
+      'OK',
+      'OK',
+      'Out of stock',
+    ]);
+    expect(parts.filter((part) => part.unit === 'L')).toHaveLength(1);
+    const details = await Promise.all(
+      parts.map((part) => read<PartDetailResponse>(`/parts/${part.id}`)),
+    );
+    expect(details.flatMap((detail) => detail.usedOn.rows)).toHaveLength(1);
   });
 
   it('DEC-160 the trial holds the dummy row', async () => {

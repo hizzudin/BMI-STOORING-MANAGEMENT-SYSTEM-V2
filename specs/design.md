@@ -1354,7 +1354,7 @@ High tier (§8.4). **Approved by the product owner on 2026-12-13.** The independ
 
 ### 5.39 Parts master: design note (TASK-302, REQ-INV-001 to REQ-INV-003, AC-INV-005, DEC-122, DEC-134, DEC-176 to DEC-178, NFR-01, NFR-03, NFR-08)
 
-High tier (§8.4). **Waits for the independent review (ADR-0002) and the product owner's approval.** It builds the catalog that TASK-301 and TASK-316 left without a screen: the five Parts screens, their routes and the rules of DEC-178. No migration, no new table or column.
+High tier (§8.4). **Approved by the product owner on 2026-12-13 ("Ya, setujui")**, with points (a) and (b) at its end, after the independent review (ADR-0002). It builds the catalog that TASK-301 and TASK-316 left without a screen: the five Parts screens, their routes and the rules of DEC-178. No migration, no new table or column.
 
 - **Who.** Every route needs `inventory.manage` (L1), by default the Warehouse Manager and the System Admin. Buttons come from `allowedActions`: `create` on the list; `edit`, `deactivate` (active and nothing blocks it) and `activate` (inactive) on a part. An inactive part can be edited, as a vendor can (DEC-134).
 - **Routes** (`http/parts`, service `core/inventory/part-service.ts`, port `ports/parts.ts`, adapter `infra/db/part-gateways.ts`). Every write takes an `Idempotency-Key` and runs in one unit of work (`runIdempotent`, as §5.33).

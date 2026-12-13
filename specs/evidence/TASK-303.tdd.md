@@ -101,7 +101,7 @@ Files: `.data/task303-qa/` (not in the repository). The temporary Playwright spe
 
 ## Not verified
 
-- BR-10 and NFR-14 locally; CI is the check for them. The 8 queue tests passed only with the Redis of WSL awake.
+- BR-10 and NFR-14 locally; they pass in CI (run 49170908866: API 1229 passed, 1 skipped; E2E 63 of 63). The 8 queue tests passed here only with the Redis of WSL awake, and pass in CI.
 - Contrast, 200% zoom and a real screen reader on the four screens.
 - The print view after its last style fix.
 - `bmi_trial` was not reset, so it has no trial receipts until the next `trial:reset`. The local trial has no Redis and no worker, so a file there ends at "Needs attention".

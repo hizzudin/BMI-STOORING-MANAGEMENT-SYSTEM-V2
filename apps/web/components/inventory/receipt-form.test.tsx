@@ -246,6 +246,13 @@ describe('REQ-INV-004 Save draft', () => {
     });
   });
 
+  it('a saved price with three decimals is shown with four, so it is not read as thousands', async () => {
+    const api = await showDraft({ lines: [{ ...filterLine, unitPrice: '48000.1250' }] });
+    expect(field('Unit price of FLT-OIL-01').value).toBe('48000,1250');
+    await press('Save draft');
+    expect((body(api.update).lines as { unitPrice: string }[])[0]?.unitPrice).toBe('48000.1250');
+  });
+
   it('what is typed while it saves is still asked for on Cancel', async () => {
     let answer: (value: ReturnType<typeof savedAs>) => void = () => undefined;
     const api = apiWith({

@@ -27,7 +27,7 @@ describe('REQ-INV-004 a unit price as a person types it', () => {
     expect(typedPrice('  ')).toBeNull();
   });
 
-  it.each(['85.000', '85.5', '1.250.000', 'abc'])(
+  it.each(['85.000', '85.5', '1.250.000', '85,000', '1,250,000', ' 85,000 ', 'abc'])(
     '%s is refused: no thousands separator',
     (typed) => {
       expect(priceProblem(typed)).toBe(
@@ -44,6 +44,7 @@ describe('REQ-INV-004 a unit price as a person types it', () => {
     expect(priceProblem('0')).toBeNull();
     expect(priceProblem('1000000000')).toBeNull();
     expect(priceProblem('48500,5555')).toBeNull();
+    expect(priceProblem('48000,1250')).toBeNull();
     expect(priceProblem('')).toBeNull();
   });
 });

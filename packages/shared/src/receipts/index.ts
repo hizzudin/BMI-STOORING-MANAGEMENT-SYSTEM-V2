@@ -49,10 +49,10 @@ export function typedPrice(text: string): string | null {
 
 /**
  * Why a typed unit price is refused, or null. Every point is refused, because 85.000 can mean 85000
- * and 85.
+ * and 85; so are exactly three digits after the comma, as 85,000 can mean the same two.
  */
 export function priceProblem(text: string): string | null {
-  if (text.includes('.')) return PRICE_MESSAGES.format;
+  if (text.includes('.') || /,\d{3}$/.test(text.trim())) return PRICE_MESSAGES.format;
   const plain = typedPrice(text);
   return plain === null ? null : unitPriceProblem(plain);
 }

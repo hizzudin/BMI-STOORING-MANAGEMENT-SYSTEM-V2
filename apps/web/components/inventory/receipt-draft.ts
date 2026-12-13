@@ -41,9 +41,14 @@ export interface ReceiptDraft {
 /** A sentence per field: `vendorId`, `lines`, or `<key of the line>.quantity`. */
 export type Problems = Record<string, string>;
 
-/** A stored figure in a field: the plain number with a decimal comma (specs/design.md 5.39). */
-export const plainFigure = (figure: string | null) =>
-  figure === null ? '' : parseDecimal(figure).toFixed().replace('.', ',');
+/**
+ * A stored figure in a field: the plain number with a decimal comma (specs/design.md 5.39). Three
+ * decimals get a fourth, because 48000,125 reads as a thousands separator (`priceProblem`).
+ */
+export function plainFigure(figure: string | null): string {
+  const plain = figure === null ? '' : parseDecimal(figure).toFixed().replace('.', ',');
+  return /,\d{3}$/.test(plain) ? `${plain}0` : plain;
+}
 
 /** A typed quantity for a request; blank is not known yet. */
 export const quantityOf = (text: string) => (text.trim() === '' ? null : typedQuantity(text));

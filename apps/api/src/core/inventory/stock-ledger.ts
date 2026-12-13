@@ -73,6 +73,7 @@ export class StockLedger {
       return line;
     });
 
+    requireActive(positions);
     if (cards.length === 0) return posted;
     await this.gateway.insertCards(cards);
     for (const [sku, position] of positions) {
@@ -101,6 +102,22 @@ export class StockLedger {
 
 const isZero = (value: string) => parseDecimal(value).eq(0);
 const needsSpk = (movement: StockMovement) => movement.type === 'GI' || movement.type === 'GIR';
+
+/**
+ * DEC-178: an inactive part has no stock, so a document may not leave it with any. The result counts,
+ * not each line: a correction of the price alone is posted.
+ */
+function requireActive(positions: ReadonlyMap<string, StockPosition>): void {
+  for (const [sku, { isActive, qty }] of positions) {
+    if (!isActive && !isZero(qty)) {
+      throw new StockLedgerError(
+        'InactivePart',
+        sku,
+        `${sku} is inactive: activate the part first.`,
+      );
+    }
+  }
+}
 
 function requireDocument(document: StockDocument, movements: readonly StockMovement[]): void {
   const [first] = movements;

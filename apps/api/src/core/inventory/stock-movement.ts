@@ -12,7 +12,13 @@ import { averageWith, correctedLine, replay, type ReplayCard } from './stock-rep
 // NFR-16): what one movement does to the quantity and the moving average cost of a SKU.
 
 export type StockRefusal =
-  'UnknownPart' | 'UnknownLine' | 'NotEnoughStock' | 'LineBelowZero' | 'NoCost' | 'InvalidMovement';
+  | 'UnknownPart'
+  | 'InactivePart'
+  | 'UnknownLine'
+  | 'NotEnoughStock'
+  | 'LineBelowZero'
+  | 'NoCost'
+  | 'InvalidMovement';
 
 /** A movement the ledger refuses; the caller's transaction must roll back (NFR-01). */
 export class StockLedgerError extends Error {
@@ -159,6 +165,7 @@ function applied(
   return {
     position: {
       unit: before.unit,
+      isActive: before.isActive,
       qty: toQuantity(qty),
       averageCost: toAverageCost(averageCost),
     },

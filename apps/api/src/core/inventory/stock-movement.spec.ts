@@ -11,6 +11,7 @@ const SKU = 'SKU-1';
 /** A position in pcs; the quantity has 2 decimals, as stored. */
 const at = (qty: string, averageCost: string): StockPosition => ({
   unit: 'pcs',
+  isActive: true,
   qty: `${qty}.00`,
   averageCost,
 });
@@ -221,6 +222,7 @@ describe('stock ledger: one movement', () => {
   describe('fractions (DEC-177)', () => {
     const litres = (qty: string, averageCost: string): StockPosition => ({
       unit: 'L',
+      isActive: true,
       qty,
       averageCost,
     });

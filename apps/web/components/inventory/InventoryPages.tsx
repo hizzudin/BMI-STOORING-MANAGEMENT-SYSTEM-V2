@@ -8,6 +8,7 @@ import { vendorsApi } from '../../lib/vendors-api';
 import { PartDetail } from './PartDetail';
 import { PartForm } from './PartForm';
 import { PartList } from './PartList';
+import { ReceiptCorrection } from './ReceiptCorrection';
 import { ReceiptDetail } from './ReceiptDetail';
 import { ReceiptForm } from './ReceiptForm';
 import { ReceiptList } from './ReceiptList';
@@ -58,4 +59,9 @@ export function ReceiptFormPage({ id }: { id: number | null }) {
       setAddress={(path) => window.history.replaceState(null, '', path)}
     />
   );
+}
+
+export function ReceiptCorrectionPage({ id }: { id: number }) {
+  const router = useRouter();
+  return <ReceiptCorrection api={useReceipts()} id={id} navigate={(path) => router.push(path)} />;
 }

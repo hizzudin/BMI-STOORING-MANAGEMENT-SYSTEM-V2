@@ -4,6 +4,7 @@ import type {
   StockDocument,
   StockLedgerGateway,
   StockMovement,
+  StockPosition,
 } from '../../ports/stock-ledger.js';
 import { applyMovement, StockLedgerError } from './stock-movement.js';
 
@@ -17,7 +18,7 @@ export interface PostedMovement {
 }
 
 /**
- * TASK-301 (specs/design.md 5.37, BR-06): the only writer of stock, average cost and stock cards.
+ * TASK-301, TASK-316 (specs/design.md 5.37 and 5.38, BR-06): the only writer of stock, average cost and stock cards.
  * A document calls it in its own transaction; a refusal must roll that transaction back (NFR-01).
  */
 export class StockLedger {
@@ -32,6 +33,8 @@ export class StockLedger {
     const positions = await this.gateway.lockPositions([
       ...new Set(movements.map((movement) => movement.sku)),
     ]);
+    // Read after the lock, so a card of a document that was just committed is there.
+    const past = await this.historyOf(movements, positions);
 
     const cards: StockCardEntry[] = [];
     const posted = movements.map((movement): PostedMovement => {
@@ -40,7 +43,10 @@ export class StockLedger {
       if (!before) {
         throw new StockLedgerError('UnknownPart', sku, `${sku} is not in the parts catalog.`);
       }
-      const { position, qtyIn, qtyOut, unitCost, writesCard } = applyMovement(before, movement);
+      const { position, qtyIn, qtyOut, unitCost, writesCard } = applyMovement(before, movement, [
+        ...(past.get(sku) ?? []),
+        ...cards.filter((card) => card.sku === sku),
+      ]);
       positions.set(sku, position);
       const line = {
         sku,
@@ -77,9 +83,23 @@ export class StockLedger {
     }
     return posted;
   }
+
+  /** Only a correction, a reversal and a part whose average is 0 need the cards of before. */
+  private async historyOf(
+    movements: readonly StockMovement[],
+    positions: ReadonlyMap<string, StockPosition>,
+  ): Promise<Map<string, StockCardEntry[]>> {
+    const skus = movements
+      .filter(
+        ({ sku, type }) =>
+          type === 'GRC' || type === 'GIR' || isZero(positions.get(sku)?.averageCost ?? '0'),
+      )
+      .map(({ sku }) => sku);
+    return skus.length === 0 ? new Map() : this.gateway.cardsOf([...new Set(skus)]);
+  }
 }
 
-const isZero = (qty: string) => parseDecimal(qty).eq(0);
+const isZero = (value: string) => parseDecimal(value).eq(0);
 const needsSpk = (movement: StockMovement) => movement.type === 'GI' || movement.type === 'GIR';
 
 function requireDocument(document: StockDocument, movements: readonly StockMovement[]): void {

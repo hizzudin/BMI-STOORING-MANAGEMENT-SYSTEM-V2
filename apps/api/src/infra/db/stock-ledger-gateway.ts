@@ -30,6 +30,17 @@ export class DrizzleStockLedgerGateway implements StockLedgerGateway {
     return new Map(rows.map(({ sku, ...position }) => [sku, position]));
   }
 
+  async cardsOf(skus: readonly string[]): Promise<Map<string, StockCardEntry[]>> {
+    const rows = await this.tx
+      .select()
+      .from(stockCards)
+      .where(inArray(stockCards.sku, [...skus]))
+      .orderBy(asc(stockCards.id));
+    const bySku = new Map<string, StockCardEntry[]>(skus.map((sku) => [sku, []]));
+    for (const row of rows) bySku.get(row.sku)?.push(toEntry(row));
+    return bySku;
+  }
+
   async insertCards(cards: readonly StockCardEntry[]): Promise<void> {
     await this.tx.insert(stockCards).values(
       cards.map((card) => ({
@@ -63,3 +74,20 @@ export class DrizzleStockLedgerGateway implements StockLedgerGateway {
       .where(eq(partsCatalog.sku, sku));
   }
 }
+
+const toEntry = (row: typeof stockCards.$inferSelect): StockCardEntry => ({
+  sku: row.sku,
+  type: row.transactionType,
+  documentNumber: row.referenceDocId,
+  spkId: row.spkId,
+  vehicleId: row.vehicleId,
+  receiptItemId: row.goodsReceiptItemId,
+  issueItemId: row.goodsIssueItemId,
+  qtyIn: row.qtyIn,
+  qtyOut: row.qtyOut,
+  balanceAfter: row.balanceAfter,
+  unitCost: row.unitCost,
+  averageAfter: row.averageAfter,
+  userId: row.userId,
+  at: row.txAt,
+});

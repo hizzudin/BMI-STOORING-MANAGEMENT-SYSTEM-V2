@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg';
 import { testPool } from './database.js';
 
 // TASK-316 (DEC-177): a stock card names its receipt or issue line, so a test needs a real one.
@@ -5,29 +6,39 @@ import { testPool } from './database.js';
 let sequence = 0;
 const nextTag = (prefix: string) => `${prefix}-T${process.pid}-${(sequence += 1)}`;
 
-async function insertedId(sql: string, params: unknown[]): Promise<number> {
-  const { rows } = await testPool().query<{ id: string }>(`${sql} RETURNING id`, params);
+type Queries = Pick<PoolClient, 'query'>;
+
+async function insertedId(
+  sql: string,
+  params: unknown[],
+  db: Queries = testPool(),
+): Promise<number> {
+  const { rows } = await db.query<{ id: string }>(`${sql} RETURNING id`, params);
   return Number(rows[0]?.id);
 }
 
-/** One line on a new Goods Receipt. */
+/** One line on a new Goods Receipt; with a client of its own the line stays uncommitted. */
 export async function insertReceiptLine(
   sku: string,
   userId: number,
   line: { qty?: string; unitPrice?: string } = {},
+  db: Queries = testPool(),
 ): Promise<number> {
   const vendorId = await insertedId(
     `INSERT INTO vendors (code, name, vendor_type) VALUES ($1, $1, 'Supplier')`,
     [nextTag('V').slice(0, 20)],
+    db,
   );
   const receiptId = await insertedId(
     `INSERT INTO goods_receipts (gr_number, vendor_id, invoice_number, received_date, created_by)
      VALUES ($1, $2, 'INV-1', '2026-12-12', $3)`,
     [nextTag('GR'), vendorId, userId],
+    db,
   );
   return insertedId(
     `INSERT INTO goods_receipt_items (goods_receipt_id, sku, qty, unit_price) VALUES ($1, $2, $3, $4)`,
     [receiptId, sku, line.qty ?? '10', line.unitPrice ?? '100'],
+    db,
   );
 }
 

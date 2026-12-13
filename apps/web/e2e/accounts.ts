@@ -12,7 +12,8 @@ export interface E2eAccount {
     | 'accounting'
     | 'supervisor'
     | 'mechanic'
-    | 'secondMechanic';
+    | 'secondMechanic'
+    | 'warehouse';
   name: string;
   /** DEC-172: the cap identity. */
   nip: string;

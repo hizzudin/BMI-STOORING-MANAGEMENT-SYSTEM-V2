@@ -3,7 +3,7 @@ import { ROLES } from '../enums/index.js';
 import { PaginationSchema, SPK_PAGE_SIZES } from './spks.js';
 
 /** DEC-131: the Area filter of the Audit log; a later task adds its area here. */
-export const AUDIT_AREAS = ['SPK', 'Access', 'Vehicles', 'Settings'] as const;
+export const AUDIT_AREAS = ['SPK', 'Access', 'Vehicles', 'Inventory', 'Settings'] as const;
 export type AuditArea = (typeof AUDIT_AREAS)[number];
 
 /** DEC-131: the Audit log pages like SPKList (DEC-127). */

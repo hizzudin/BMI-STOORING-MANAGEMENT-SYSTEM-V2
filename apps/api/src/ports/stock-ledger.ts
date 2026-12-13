@@ -9,6 +9,8 @@ import type { PartUnit, StockTxType } from '@bmi/shared';
 /** The stock of one SKU and its moving average cost, 4 decimals as text. */
 export interface StockPosition {
   unit: PartUnit;
+  /** An inactive part gets no stock (DEC-178). */
+  isActive: boolean;
   qty: string;
   averageCost: string;
 }

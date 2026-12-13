@@ -18,6 +18,11 @@ export const PART_UNITS = [
 ] as const;
 export type PartUnit = (typeof PART_UNITS)[number];
 
+/** The unit for a reader. */
+export function unitLabel(unit: PartUnit): string {
+  return unit.replace('2', '²');
+}
+
 const QUANTITY_DECIMALS = 2;
 /** At most 8 digits before the point: the column is NUMERIC(10,2). */
 const PLAIN_QUANTITY = /^-?\d{1,8}(\.\d{1,2})?$/;

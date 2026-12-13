@@ -20,6 +20,7 @@ export class DrizzleStockLedgerGateway implements StockLedgerGateway {
       .select({
         sku: partsCatalog.sku,
         unit: partsCatalog.unit,
+        isActive: partsCatalog.isActive,
         qty: partsCatalog.stockQty,
         averageCost: partsCatalog.averageCost,
       })

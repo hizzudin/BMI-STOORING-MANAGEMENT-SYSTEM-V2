@@ -5,6 +5,7 @@ import pg from 'pg';
 import { ScryptPasswordHasher } from '../crypto/scrypt-password-hasher.js';
 import { runMigrations } from './migrate.js';
 import { seedCompletedDocument } from './seed-completed-document.js';
+import { seedPart } from './seed-part.js';
 
 /**
  * E2E only: a fresh `bmi_e2e` database with the accounts the browser tests sign in with. The web app's
@@ -71,9 +72,39 @@ try {
     ]);
   }
   await seedApprovalFixtures(client);
+  await seedStockedPart(client);
   console.log(`E2E database ready with ${accounts.length} accounts`);
 } finally {
   await client.end();
+}
+
+/** FLW-WHM-04 (TASK-302, AC-INV-005): a part with 3 pcs in stock, which cannot be deactivated. */
+async function seedStockedPart(db: pg.Client): Promise<void> {
+  const { rows: keeper } = await db.query<{ id: string }>(
+    `SELECT id FROM users WHERE email = 'sari@e2e.test'`,
+  );
+  if (!keeper[0]) return;
+  await db.query('BEGIN');
+  const { rows: vendor } = await db.query<{ id: string }>(
+    `INSERT INTO vendors (code, name, vendor_type) VALUES ('E2E_FILTER', 'E2E Filter', 'Supplier') RETURNING id`,
+  );
+  await seedPart(db, {
+    sku: 'E2E-STK-01',
+    name: 'Oil filter E2E',
+    category: 'Filter',
+    unit: 'pcs',
+    brand: 'Sakura',
+    reorderPoint: '5',
+    rack: 'A-12',
+    receipt: {
+      number: 'GR-E2E-0001',
+      vendorId: Number(vendor[0]?.id),
+      userId: Number(keeper[0].id),
+      qty: '3',
+      unitPrice: '85000',
+    },
+  });
+  await db.query('COMMIT');
 }
 
 /**

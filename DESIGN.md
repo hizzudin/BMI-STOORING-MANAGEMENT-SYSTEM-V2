@@ -248,7 +248,7 @@ Status colors are a separate family from the brand. Each status pairs a soft bac
 ### Hierarchy
 - **Headline** (700, 24px, 1.2): page title, one per page, top left. Mobile header titles use 19 to 20px.
 - **Title** (700, 15px, 1.3): card headings and section headings inside a page.
-- **Metric** (700, 20px, tabular numerals): counts and amounts on dashboard cards and summaries.
+- **Metric** (700, 20px, tabular numerals): counts and amounts on dashboard cards and summaries; 22px on the four summary figures of Inventory (TASK-302).
 - **Body** (400, 13px, 1.45): all desktop text, tables, forms. Values that matter are set in 600 or 700, not in a larger size.
 - **Body Mobile** (400, 15px, 1.45): all phone text; inputs and primary buttons on the phone use 15 to 16px.
 - **Label** (600, 12px): table headers, pills, small buttons, hints under values.

@@ -8,6 +8,7 @@ import type pg from 'pg';
 import type { NodePgClient } from 'drizzle-orm/node-postgres';
 import { ScryptPasswordHasher } from '../../crypto/scrypt-password-hasher.js';
 import { seedCompletedDocument } from '../seed-completed-document.js';
+import { seedPart, type SeedPart } from '../seed-part.js';
 
 /**
  * DEC-113, DEC-130, ADR-0003: dummy data for the local trial, typed by hand (never read from the
@@ -454,10 +455,91 @@ export async function seedTrial(
       }
     }
 
+    await seedTrialParts(db, Number(idOf('Warehouse_Manager')));
+
     await db.query('COMMIT');
     return accounts;
   } catch (error) {
     await db.query('ROLLBACK');
     throw error;
   }
+}
+
+/** TASK-302: one part for each status and one in L; the first one was used on the SPK in progress. */
+async function seedTrialParts(db: Db, userId: number): Promise<void> {
+  const { rows: vendor } = await db.query<{ id: string }>(
+    `SELECT id FROM vendors WHERE code = 'TRIAL_FILTER'`,
+  );
+  const { rows: step } = await db.query<{ spkId: string; stepId: string; vehicleId: string }>(
+    `SELECT spks.id AS "spkId", step.id AS "stepId", spks.vehicle_id AS "vehicleId"
+       FROM spks JOIN spk_assignments step ON step.spk_id = spks.id
+      WHERE spks.status = 'In_Progress' AND step.module = 'Stock'`,
+  );
+  const receipt = (number: string, qty: string, unitPrice: string) => ({
+    number,
+    vendorId: Number(vendor[0]?.id),
+    userId,
+    qty,
+    unitPrice,
+  });
+  const client = db as unknown as NodePgClient;
+  const parts: SeedPart[] = [
+    {
+      sku: 'TRL-FLT-01',
+      name: 'Fuel filter',
+      category: 'Filter',
+      unit: 'pcs',
+      brand: 'Donaldson',
+      reorderPoint: '4',
+      rack: 'C-03',
+      receipt: receipt('GR-TRIAL-0001', '12', '137500'),
+      issue: {
+        number: 'GI-TRIAL-0001',
+        spkId: Number(step[0]?.spkId),
+        stepId: Number(step[0]?.stepId),
+        vehicleId: Number(step[0]?.vehicleId),
+        qty: '2',
+      },
+    },
+    {
+      sku: 'TRL-OIL-90',
+      name: 'Gear oil 90',
+      category: 'Oil',
+      unit: 'L',
+      brand: 'Pertamina',
+      reorderPoint: '60',
+      rack: 'D-01',
+      receipt: receipt('GR-TRIAL-0002', '1250.5', '52300'),
+    },
+    {
+      sku: 'TRL-BRK-07',
+      name: 'Brake lining rear',
+      category: 'Brake',
+      unit: 'set',
+      brand: null,
+      reorderPoint: '3',
+      rack: 'B-05',
+      receipt: receipt('GR-TRIAL-0003', '2', '815000'),
+    },
+    {
+      sku: 'TRL-CLT-02',
+      name: 'Clutch disc 15 inch',
+      category: 'Clutch',
+      unit: 'pcs',
+      brand: 'Exedy',
+      reorderPoint: '1',
+      rack: null,
+    },
+    {
+      sku: 'TRL-BLB-24',
+      name: 'Headlamp bulb 24 V, old type',
+      category: 'Lampu',
+      unit: 'pcs',
+      brand: null,
+      reorderPoint: '0',
+      rack: null,
+      isActive: false,
+    },
+  ];
+  for (const part of parts) await seedPart(client, part);
 }

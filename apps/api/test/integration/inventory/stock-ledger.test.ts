@@ -381,6 +381,34 @@ describe('BR-06 stock ledger', () => {
   });
 });
 
+describe('BR-06 an inactive part gets no stock (DEC-178)', () => {
+  const deactivate = (sku: string) =>
+    testPool().query(`UPDATE parts_catalog SET is_active = false WHERE sku = $1`, [sku]);
+
+  it('BR-06 DEC-178 a return to an inactive part is refused with its whole document', async () => {
+    await post([receipt(a, '4')]);
+    const issued = await issue(a, '4');
+    await post([issued], { number: 'GI-TEST-1', issuedTo });
+    await deactivate(a);
+    const back: StockMovement = { type: 'GIR', sku: a, issueItemId: issued.issueItemId, qty: '1' };
+    await expect(
+      post([receipt(b, '5'), back], { number: 'GI-TEST-2', issuedTo }),
+    ).rejects.toMatchObject({ code: 'InactivePart', sku: a });
+    expect(await partOf(a)).toMatchObject({ stock_qty: '0.00' });
+    expect(await partOf(b)).toMatchObject({ stock_qty: '0.00' });
+    expect(await cardsOf(b)).toEqual([]);
+  });
+
+  it('BR-06 DEC-178 a price correction of an inactive part is posted', async () => {
+    const received = await receipt(a, '4');
+    await post([received]);
+    await post([issue(a, '4')], { number: 'GI-TEST-1', issuedTo });
+    await deactivate(a);
+    await post([correction(received, '0', '120')], { number: 'GRC-TEST-1' });
+    expect(await partOf(a)).toMatchObject({ stock_qty: '0.00', average_cost: '120.0000' });
+  });
+});
+
 describe('BR-06 stock ledger revision', () => {
   const asGi = { number: 'GI-TEST-1' };
   const asGrc = { number: 'GRC-TEST-1' };

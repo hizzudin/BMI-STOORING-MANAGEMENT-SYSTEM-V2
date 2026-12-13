@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatKm, formatMm, formatNumber, formatRupiah } from './index.js';
+import { formatKm, formatMm, formatNumber, formatRupiah, formatShortRupiah } from './index.js';
 
 describe('NFR-09 DEC-30 Indonesian number format', () => {
   it('NFR-09 shows 48.210 km', () => {
@@ -50,6 +50,20 @@ describe('NFR-09 DEC-30 Indonesian number format', () => {
   it('DEC-30 writes huge and tiny numbers without an exponent', () => {
     expect(formatNumber('100000000000000000000000')).toBe('100.000.000.000.000.000.000.000');
     expect(formatNumber('0.00000001')).toBe('0,00000001');
+  });
+
+  it.each([
+    ['0', 'Rp 0'],
+    ['850000', 'Rp 850.000'],
+    ['999999.4', 'Rp 999.999'],
+    ['999999.99', 'Rp 1 jt'],
+    ['9840000', 'Rp 9,8 jt'],
+    ['9960000', 'Rp 10 jt'],
+    ['412000000', 'Rp 412 jt'],
+    ['999950000', 'Rp 1.000 jt'],
+    ['1250000000', 'Rp 1.250 jt'],
+  ])('REQ-INV-001 shows %s in short as %s', (value, expected) => {
+    expect(formatShortRupiah(value)).toBe(expected);
   });
 
   it('DEC-30 refuses a value that is not a number', () => {

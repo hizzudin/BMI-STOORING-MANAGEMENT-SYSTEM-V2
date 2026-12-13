@@ -33,7 +33,10 @@ class Warehouse implements StockLedgerGateway {
   readonly cards: StockCardEntry[] = [];
   historyReads = 0;
   private readonly positions = new Map<string, StockPosition>(
-    [SKU, OTHER].map((sku) => [sku, { unit: 'pcs', qty: '0.00', averageCost: '0.0000' }]),
+    [SKU, OTHER].map((sku) => [
+      sku,
+      { unit: 'pcs', isActive: true, qty: '0.00', averageCost: '0.0000' },
+    ]),
   );
 
   lockPositions(skus: readonly string[]) {
@@ -54,6 +57,10 @@ class Warehouse implements StockLedgerGateway {
     return Promise.resolve();
   }
 
+  deactivate(sku = SKU): void {
+    const position = this.positions.get(sku);
+    if (position) this.positions.set(sku, { ...position, isActive: false });
+  }
   /** One document per movement. */
   async run(movements: readonly StockMovement[]): Promise<void> {
     for (const movement of movements) await this.post([movement]);
@@ -358,6 +365,48 @@ describe('stock ledger: refusals (DEC-177)', () => {
       code: 'InvalidMovement',
       sku: SKU,
     });
+  });
+});
+
+describe('stock ledger: BR-06 an inactive part gets no stock (DEC-178)', () => {
+  /** A part with a history and no stock, deactivated. */
+  const inactive = async () => {
+    const warehouse = await after([gr(A, '10', '100'), gi('10')]);
+    warehouse.deactivate();
+    return warehouse;
+  };
+
+  it.each([
+    ['a receipt', gr(B, '5', '100')],
+    ['a quantity correction', grc(A, '2')],
+    ['a return', gir('4')],
+    ['an opname surplus', sa('1')],
+    ['an opening balance', ob('3', '100')],
+  ])('refuses %s', async (_name, movement) => {
+    const warehouse = await inactive();
+    const error = await refusal(warehouse.post([movement]));
+    expect(error).toMatchObject({ code: 'InactivePart', sku: SKU });
+    expect(error.message).toBe('SKU-1 is inactive: activate the part first.');
+    expect(warehouse.cards).toHaveLength(2);
+  });
+
+  it('posts a correction of the price alone', async () => {
+    const warehouse = await inactive();
+    await warehouse.post([grc(A, '0', '120')]);
+    expect(warehouse.stock()).toEqual(['0.00', '120.0000']);
+  });
+
+  it('looks at the result of the document, not at each line', async () => {
+    const warehouse = await inactive();
+    await warehouse.post([grc(A, '2'), grc(A, '-2')]);
+    expect(warehouse.stock()[0]).toBe('0.00');
+  });
+
+  it('refuses the other SKU of the document with it', async () => {
+    const warehouse = await inactive();
+    const other: StockMovement = { ...gr(B, '5', '1'), sku: OTHER } as StockMovement;
+    expect(await refusal(warehouse.post([other, gir('1')]))).toMatchObject({ sku: SKU });
+    expect(warehouse.stock(OTHER)[0]).toBe('0.00');
   });
 });
 

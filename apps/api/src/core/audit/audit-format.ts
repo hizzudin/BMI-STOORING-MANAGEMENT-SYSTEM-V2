@@ -20,6 +20,8 @@ export const AREA_OF: Readonly<Record<string, AuditArea>> = {
   vehicle_class: 'Vehicles',
   document_type: 'Settings',
   system_mode: 'Settings',
+  /** TASK-302, DEC-178: the parts master. */
+  part: 'Inventory',
   vendor: 'Settings',
   assignment_module: 'Settings',
   assignment_modules: 'Settings',

@@ -1357,7 +1357,7 @@ High tier (§8.4). **Approved by the product owner on 2026-12-13.** The independ
 - The engine is built and tested first with `modules/dummy` (§8.3). It owns step order, freezing the steps at approval by locking their `spk_assignments` rows (TX-02, DEC-145), Locked → Open on the previous submit (BR-05), claim and assignment (REQ-ENG-011), the step time log (`step_time_events`, REQ-ENG-012 to 017, honouring `tracks_work_time`), verify and return attempts, and the completion request.
 - Module contract (`engine/module-contract.ts`, §5.26, DEC-148, DEC-149): `code`, `executeCapability`, `row` (the values of its `assignment_modules` row) and the hooks `validateSubmit` and `onSubmit` on the module's own typed gateways; `onVerify` and the document rows come with TASK-205 and TASK-212. A module is registered by its `assignment_modules` row and wired only through it (REQ-REG-006).
 - One contract test suite (`test/integration/registry/module-contract.suite.ts`, §5.26) runs against every module in `modules/index.ts`, current and future.
-- The ENG/REG design note is reviewed before coding (§8.4), under ADR-0002 until an internal developer joins.
+- The ENG/REG design note is reviewed before coding (§8.4), under ADR-0002 until an internal developer joins. ADR-0002 asks the same for a design note of the high tier (SPK, STK, INV, PLC, MOB) since 2026-12-13.
 
 ## 7. Transactions and jobs
 

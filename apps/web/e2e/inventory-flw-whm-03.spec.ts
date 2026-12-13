@@ -16,8 +16,9 @@ const addItem = async (page: Page) => {
 const openFromList = async (page: Page, text: string) => {
   await page.goto('/inventory/receipts');
   await page.getByPlaceholder('Search GR, vendor, PO, invoice').fill(text);
-  const row = page.getByRole('row').filter({ hasText: text });
-  await row.getByRole('link').first().click();
+  // The head and the one receipt: an invoice number is searched but has no column.
+  await expect(page.getByRole('row')).toHaveCount(2);
+  await page.getByRole('row').nth(1).getByRole('link').click();
 };
 
 test.describe('FLW-WHM-03 Goods Receipt', () => {

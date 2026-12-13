@@ -661,7 +661,7 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Depends_: TASK-301
   - _Skill_: postgres-pro, database-optimizer, ecc:postgres-patterns, ecc:database-migrations, ecc:hexagonal-architecture, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `unit @bmi/api "stock ledger"`; `int "BR-06"`
-- [ ] **TASK-302** Parts master: add, edit, detail, deactivate [REQ-INV-001, REQ-INV-002, REQ-INV-003]
+- [x] **TASK-302** Parts master: add, edit, detail, deactivate [REQ-INV-001, REQ-INV-002, REQ-INV-003]
   - _Scope_: Inventory in Parts mode (REQ-TYR-004 adds Tyres mode). DEC-178: controls of later tasks are hidden; the latest stock card rows and Used on with real data; Activate part; the SKU, category and lock rules. DEC-177: the units to pick from; fractions only for a metric unit.
   - _Acceptance_: AC-INV-005
   - _Rules_: DEC-177, DEC-178

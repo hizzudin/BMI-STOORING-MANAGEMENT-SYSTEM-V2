@@ -7,7 +7,7 @@ import type {
 import { partsCatalog, stockCards } from './schema/index.js';
 import type { DbTransaction } from './unit-of-work.js';
 
-/** TASK-301 (specs/design.md 5.37, BR-06, TX-03): the stock ledger in PostgreSQL. */
+/** TASK-301, TASK-316 (specs/design.md 5.37 and 5.38, BR-06, TX-03): the stock ledger in PostgreSQL. */
 export class DrizzleStockLedgerGateway implements StockLedgerGateway {
   constructor(private readonly tx: DbTransaction) {}
 
@@ -19,6 +19,7 @@ export class DrizzleStockLedgerGateway implements StockLedgerGateway {
     const rows = await this.tx
       .select({
         sku: partsCatalog.sku,
+        unit: partsCatalog.unit,
         qty: partsCatalog.stockQty,
         averageCost: partsCatalog.averageCost,
       })
@@ -37,6 +38,8 @@ export class DrizzleStockLedgerGateway implements StockLedgerGateway {
         referenceDocId: card.documentNumber,
         spkId: card.spkId,
         vehicleId: card.vehicleId,
+        goodsReceiptItemId: card.receiptItemId,
+        goodsIssueItemId: card.issueItemId,
         qtyIn: card.qtyIn,
         qtyOut: card.qtyOut,
         balanceAfter: card.balanceAfter,

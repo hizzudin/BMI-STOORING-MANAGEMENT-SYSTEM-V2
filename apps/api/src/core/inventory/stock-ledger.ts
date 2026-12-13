@@ -1,3 +1,4 @@
+import { parseDecimal } from '@bmi/shared';
 import type {
   StockCardEntry,
   StockDocument,
@@ -8,10 +9,10 @@ import { applyMovement, StockLedgerError } from './stock-movement.js';
 
 export interface PostedMovement {
   sku: string;
-  qtyIn: number;
-  qtyOut: number;
+  qtyIn: string;
+  qtyOut: string;
   unitCost: string;
-  balanceAfter: number;
+  balanceAfter: string;
   averageAfter: string;
 }
 
@@ -57,6 +58,8 @@ export class StockLedger {
           documentNumber: document.number,
           spkId: issuedTo?.spkId ?? null,
           vehicleId: issuedTo?.vehicleId ?? null,
+          receiptItemId: 'receiptItemId' in movement ? movement.receiptItemId : null,
+          issueItemId: 'issueItemId' in movement ? movement.issueItemId : null,
           userId: document.userId,
           at: document.at,
         });
@@ -69,13 +72,14 @@ export class StockLedger {
     for (const [sku, position] of positions) {
       const own = cards.filter((card) => card.sku === sku);
       if (own.length === 0) continue;
-      const moved = own.some((card) => card.qtyIn > 0 || card.qtyOut > 0);
+      const moved = own.some((card) => !isZero(card.qtyIn) || !isZero(card.qtyOut));
       await this.gateway.savePosition(sku, position, moved ? document.at : null);
     }
     return posted;
   }
 }
 
+const isZero = (qty: string) => parseDecimal(qty).eq(0);
 const needsSpk = (movement: StockMovement) => movement.type === 'GI' || movement.type === 'GIR';
 
 function requireDocument(document: StockDocument, movements: readonly StockMovement[]): void {

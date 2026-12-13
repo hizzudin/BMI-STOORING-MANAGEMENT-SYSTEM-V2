@@ -1,13 +1,15 @@
-import type { StockTxType } from '@bmi/shared';
+import type { PartUnit, StockTxType } from '@bmi/shared';
 
 /**
- * TASK-301 (specs/design.md 5.37, BR-06, DEC-176, TX-03, TX-05 to TX-07): the stock ledger. Every
- * change of stock or average cost goes through a movement of a posted document.
+ * TASK-301, TASK-316 (specs/design.md 5.37 and 5.38, BR-06, DEC-176, DEC-177, TX-03, TX-05 to TX-07):
+ * the stock ledger. Every change of stock or average cost goes through a movement of a posted document.
+ * Quantities are text with at most 2 decimals, whole for pcs and set.
  */
 
-/** The stock of one SKU: whole units and their moving average cost, 4 decimals as text. */
+/** The stock of one SKU and its moving average cost, 4 decimals as text. */
 export interface StockPosition {
-  qty: number;
+  unit: PartUnit;
+  qty: string;
   averageCost: string;
 }
 
@@ -16,19 +18,20 @@ export interface StockPosition {
  * quantity and price are the values after earlier corrections; a null new price means unchanged.
  */
 export type StockMovement =
-  | { type: 'GR'; sku: string; qty: number; unitPrice: string }
+  | { type: 'GR'; sku: string; receiptItemId: number; qty: string; unitPrice: string }
   | {
       type: 'GRC';
       sku: string;
-      lineQty: number;
+      receiptItemId: number;
+      lineQty: string;
       linePrice: string;
-      qtyChange: number;
+      qtyChange: string;
       newUnitPrice: string | null;
     }
-  | { type: 'GI'; sku: string; qty: number }
-  | { type: 'GIR'; sku: string; qty: number; unitCost: string }
-  | { type: 'SA'; sku: string; countedQty: number }
-  | { type: 'OB'; sku: string; countedQty: number; unitCost: string };
+  | { type: 'GI'; sku: string; issueItemId: number; qty: string }
+  | { type: 'GIR'; sku: string; issueItemId: number; qty: string; unitCost: string }
+  | { type: 'SA'; sku: string; countedQty: string }
+  | { type: 'OB'; sku: string; countedQty: string; unitCost: string };
 
 /** The posted document whose lines move the stock. */
 export interface StockDocument {
@@ -48,9 +51,13 @@ export interface StockCardEntry {
   documentNumber: string;
   spkId: number | null;
   vehicleId: number | null;
-  qtyIn: number;
-  qtyOut: number;
-  balanceAfter: number;
+  /** GR and GRC: the receipt line. */
+  receiptItemId: number | null;
+  /** GI: its issue line; GIR: the line of the original issue. */
+  issueItemId: number | null;
+  qtyIn: string;
+  qtyOut: string;
+  balanceAfter: string;
   unitCost: string;
   averageAfter: string;
   userId: number;

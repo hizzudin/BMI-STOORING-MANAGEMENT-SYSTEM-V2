@@ -115,6 +115,18 @@ describe('DEC-167 the completion gateways', () => {
     ]);
   });
 
+  it('DEC-177 completionLines prints a fraction with a comma', async () => {
+    const { spkId, stepIds } = await insertSpk();
+    await insertPart('OIL-1');
+    await testPool().query(
+      `INSERT INTO spk_parts (spk_id, assignment_id, sku, part_name, planned_qty, qty, unit_price)
+       VALUES ($1, $2, 'OIL-1', 'Engine oil', 3, 2.5, 40000)`,
+      [spkId, stepIds[0]],
+    );
+    const lines = await uow.run(({ approvals }) => approvals.completionLines(spkId));
+    expect(lines).toMatchObject([{ quantity: '2,5', total: '100000.00' }]);
+  });
+
   it('DEC-167 completionEvidence reads the files of a step by slot', async () => {
     const { spkId, stepIds } = await insertSpk();
     await testPool().query(

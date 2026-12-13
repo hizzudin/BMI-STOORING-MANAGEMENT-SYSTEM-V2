@@ -181,6 +181,22 @@ describe('TASK-212 SPK document read (REQ-SPKD-002, REQ-SPKD-003, DEC-171)', () 
     expect(stepAssignment).not.toContain('Rp');
   });
 
+  it('DEC-177 a fraction prints with a comma, a whole quantity as before', async () => {
+    const { spkId, stepIds } = await insertSpkWithSteps(vehicleId, plannerId, ['Doc_Rows_Module']);
+    await insertPart('OIL-1');
+    await testPool().query(
+      `INSERT INTO spk_parts (spk_id, assignment_id, sku, part_name, qty, unit_price)
+       VALUES ($1, $2, 'OIL-1', 'Engine oil', 2.5, 40000), ($1, $2, 'OIL-1', 'Grease', 1000, 1)`,
+      [spkId, stepIds[0]],
+    );
+    const view = await service.document(planner(), spkId, clock.now());
+    expect((view.model as SpkDocumentV2).steps[0]?.parts).toEqual([
+      { name: 'Engine oil', qty: '2,5' },
+      { name: 'Grease', qty: '1000' },
+    ]);
+    expect(view.model.steps[0]?.costs.parts).toBe('101000.00');
+  });
+
   it('DEC-174 [B3][B4][I7] the source builds work, notes, pauses and the first action from the real rows', async () => {
     const openedAt = new Date('2026-12-09T01:00:00Z');
     const { spkId, stepIds } = await insertSpkWithSteps(

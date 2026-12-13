@@ -6,6 +6,7 @@ import {
   CR_STATUSES,
   LOCATION_CAPTURES,
   PART_SOURCES,
+  type PartUnit,
   REASONS,
   ROLES,
   SPK_CATEGORIES,
@@ -351,6 +352,8 @@ export const approvalActionEnum = pgEnum('approval_action_t', APPROVAL_ACTIONS);
 export const partSourceEnum = pgEnum('part_source_t', PART_SOURCES);
 export const attachmentEnum = pgEnum('attachment_t', ATTACHMENT_TYPES);
 
+/** A part quantity (DEC-177). */
+const quantity = (name: string) => numeric(name, { precision: 10, scale: 2 });
 const money = (name: string) => numeric(name, { precision: 14, scale: 2 }).notNull().default('0');
 
 export const assignmentModules = pgTable('assignment_modules', {
@@ -482,8 +485,8 @@ export const spkParts = pgTable('spk_parts', {
   tyreId: bigint('tyre_id', { mode: 'number' }),
   partName: varchar('part_name', { length: 150 }).notNull(),
   forStep: varchar('for_step', { length: 13 }).notNull().default('Stock'),
-  plannedQty: integer('planned_qty').notNull().default(0),
-  qty: integer('qty').notNull().default(0),
+  plannedQty: quantity('planned_qty').notNull().default('0'),
+  qty: quantity('qty').notNull().default('0'),
   unitPrice: numeric('unit_price', { precision: 14, scale: 4 }).notNull().default('0'),
   source: partSourceEnum('source'),
   goodsIssueItemId: bigint('goods_issue_item_id', { mode: 'number' }),
@@ -684,11 +687,11 @@ export const partsCatalog = pgTable('parts_catalog', {
   sku: varchar('sku', { length: 40 }).notNull().unique(),
   partName: varchar('part_name', { length: 150 }).notNull(),
   category: varchar('category', { length: 60 }),
-  unit: varchar('unit', { length: 10 }).notNull().default('pcs'),
+  unit: varchar('unit', { length: 10 }).$type<PartUnit>().notNull().default('pcs'),
   brand: varchar('brand', { length: 80 }),
   description: text('description'),
-  stockQty: integer('stock_qty').notNull().default(0),
-  reorderPoint: integer('reorder_point').notNull().default(0),
+  stockQty: quantity('stock_qty').notNull().default('0'),
+  reorderPoint: quantity('reorder_point').notNull().default('0'),
   averageCost: numeric('average_cost', { precision: 14, scale: 4 }).notNull().default('0'),
   rackLocation: varchar('rack_location', { length: 30 }),
   partItemTypeId: bigint('part_item_type_id', { mode: 'number' }),
@@ -720,7 +723,7 @@ export const goodsReceiptItems = pgTable('goods_receipt_items', {
   updatedAt: updatedAt(),
   goodsReceiptId: bigint('goods_receipt_id', { mode: 'number' }).notNull(),
   sku: varchar('sku', { length: 40 }).notNull(),
-  qty: integer('qty').notNull(),
+  qty: quantity('qty').notNull(),
   unitPrice: numeric('unit_price', { precision: 14, scale: 4 }).notNull(),
   expiryDate: date('expiry_date'),
   rackLocation: varchar('rack_location', { length: 30 }),
@@ -732,7 +735,7 @@ export const grCorrections = pgTable('gr_corrections', {
   updatedAt: updatedAt(),
   correctionNumber: varchar('correction_number', { length: 30 }).notNull().unique(),
   goodsReceiptItemId: bigint('goods_receipt_item_id', { mode: 'number' }).notNull(),
-  qtyChange: integer('qty_change').notNull().default(0),
+  qtyChange: quantity('qty_change').notNull().default('0'),
   newUnitPrice: numeric('new_unit_price', { precision: 14, scale: 4 }),
   reason: text('reason').notNull(),
   postedBy: bigint('posted_by', { mode: 'number' }).notNull(),
@@ -760,7 +763,7 @@ export const goodsIssueItems = pgTable('goods_issue_items', {
   updatedAt: updatedAt(),
   goodsIssueId: bigint('goods_issue_id', { mode: 'number' }).notNull(),
   sku: varchar('sku', { length: 40 }).notNull(),
-  qty: integer('qty').notNull(),
+  qty: quantity('qty').notNull(),
   unitCost: numeric('unit_cost', { precision: 14, scale: 4 }).notNull(),
 });
 
@@ -787,9 +790,9 @@ export const stockAdjustmentItems = pgTable(
     updatedAt: updatedAt(),
     stockAdjustmentId: bigint('stock_adjustment_id', { mode: 'number' }).notNull(),
     sku: varchar('sku', { length: 40 }).notNull(),
-    systemQty: integer('system_qty').notNull(),
-    physicalQty: integer('physical_qty').notNull(),
-    variance: integer('variance').generatedAlwaysAs(sql`physical_qty - system_qty`),
+    systemQty: quantity('system_qty').notNull(),
+    physicalQty: quantity('physical_qty').notNull(),
+    variance: quantity('variance').generatedAlwaysAs(sql`physical_qty - system_qty`),
     reasonCode: reasonEnum('reason_code'),
     explanation: text('explanation'),
     unitCost: numeric('unit_cost', { precision: 14, scale: 4 }),
@@ -807,13 +810,15 @@ export const stockCards = pgTable('stock_cards', {
   referenceDocId: varchar('reference_doc_id', { length: 30 }).notNull(),
   spkId: bigint('spk_id', { mode: 'number' }),
   vehicleId: bigint('vehicle_id', { mode: 'number' }),
-  qtyIn: integer('qty_in').notNull().default(0),
-  qtyOut: integer('qty_out').notNull().default(0),
-  balanceAfter: integer('balance_after').notNull(),
+  qtyIn: quantity('qty_in').notNull().default('0'),
+  qtyOut: quantity('qty_out').notNull().default('0'),
+  balanceAfter: quantity('balance_after').notNull(),
   unitCost: numeric('unit_cost', { precision: 14, scale: 4 }).notNull(),
   averageAfter: numeric('average_after', { precision: 14, scale: 4 }).notNull(),
   userId: bigint('user_id', { mode: 'number' }).notNull(),
   txAt: timestamp('tx_at').notNull().defaultNow(),
+  goodsReceiptItemId: bigint('goods_receipt_item_id', { mode: 'number' }),
+  goodsIssueItemId: bigint('goods_issue_item_id', { mode: 'number' }),
 });
 
 export const spkPurchases = pgTable('spk_purchases', {

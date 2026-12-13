@@ -1,9 +1,10 @@
-import type {
-  ApprovalDecisionAction,
-  ApprovalStage,
-  AttachmentType,
-  CompletionLine,
-  Role,
+import {
+  type ApprovalDecisionAction,
+  type ApprovalStage,
+  type AttachmentType,
+  type CompletionLine,
+  formatQuantity,
+  type Role,
 } from '@bmi/shared';
 import {
   and,
@@ -167,7 +168,7 @@ export class DrizzleApprovalGateway implements ApprovalGateway {
       .select({
         item: spkParts.partName,
         forStep: spkParts.forStep,
-        quantity: sql<string>`(CASE WHEN ${spkParts.qty} > 0 THEN ${spkParts.qty} ELSE ${spkParts.plannedQty} END)::text`,
+        quantity: spkParts.qty,
         price: sql<string>`${spkParts.unitPrice}::text`,
         total: sql<string>`(${spkParts.qty} * ${spkParts.unitPrice})::numeric(14,2)::text`,
         step: assignmentModules.name,
@@ -175,13 +176,13 @@ export class DrizzleApprovalGateway implements ApprovalGateway {
       .from(spkParts)
       .innerJoin(spkAssignments, eq(spkAssignments.id, spkParts.assignmentId))
       .innerJoin(assignmentModules, eq(assignmentModules.code, spkAssignments.module))
-      .where(and(eq(spkParts.spkId, spkId), gt(spkParts.qty, 0)))
+      .where(and(eq(spkParts.spkId, spkId), gt(spkParts.qty, '0')))
       .orderBy(asc(spkAssignments.sequenceNo), asc(spkParts.id));
     return rows.map((row) => ({
       item: row.item,
       // A label, not the module code (REQ-REG-006): the planned Part Purchase line reads with a space.
       source: row.forStep === 'Stock' ? 'Warehouse' : 'Part Purchase',
-      quantity: row.quantity,
+      quantity: formatQuantity(row.quantity),
       // A part line has no unit; the purchase and service lines bring theirs later.
       unit: null,
       price: row.price,

@@ -1,4 +1,10 @@
-import { parseDecimal, toAverageCost } from '@bmi/shared';
+import {
+  formatQuantity,
+  parseDecimal,
+  parseQuantity,
+  roundHalfUp,
+  toAverageCost,
+} from '@bmi/shared';
 import type { StockMovement, StockPosition } from '../../ports/stock-ledger.js';
 
 // TASK-301 (specs/design.md 5.37, BR-06, DEC-176, TX-03, TX-05 to TX-07, NFR-16): what one
@@ -13,7 +19,7 @@ export class StockLedgerError extends Error {
     readonly sku: string,
     message: string,
     /** The units there are, when there are not enough. */
-    readonly available?: number,
+    readonly available?: string,
   ) {
     super(message);
     this.name = 'StockLedgerError';
@@ -22,8 +28,8 @@ export class StockLedgerError extends Error {
 
 export interface AppliedMovement {
   position: StockPosition;
-  qtyIn: number;
-  qtyOut: number;
+  qtyIn: string;
+  qtyOut: string;
   unitCost: string;
   /** False when the movement changed neither the stock nor the cost. */
   writesCard: boolean;
@@ -34,30 +40,35 @@ type Decimal = ReturnType<typeof parseDecimal>;
 export function applyMovement(position: StockPosition, movement: StockMovement): AppliedMovement {
   const { sku } = movement;
   const average = parseDecimal(position.averageCost);
+  const stock = parseDecimal(position.qty);
 
   switch (movement.type) {
     case 'GR':
     case 'GIR': {
-      requireQuantity(sku, movement.qty, 1);
+      const added = readMoved(position, movement);
       const price = readPrice(sku, movement.type === 'GR' ? movement.unitPrice : movement.unitCost);
-      const value = average.times(position.qty).plus(price.times(movement.qty));
-      const qty = position.qty + movement.qty;
+      const value = average.times(stock).plus(price.times(added));
+      const qty = stock.plus(added);
       return applied(position, qty, value.div(qty), price);
     }
     case 'GRC':
       return correct(position, average, movement);
     case 'GI': {
-      requireQuantity(sku, movement.qty, 1);
-      requireStock(sku, position.qty, movement.qty);
-      return applied(position, position.qty - movement.qty, average, average);
+      const issued = readMoved(position, movement);
+      requireStock(sku, stock, issued);
+      return applied(position, stock.minus(issued), average, average);
     }
     case 'SA':
-      requireQuantity(sku, movement.countedQty, 0);
-      return skipUnchanged(position, applied(position, movement.countedQty, average, average));
+      return skipUnchanged(
+        position,
+        applied(position, readCounted(position, movement), average, average),
+      );
     case 'OB': {
-      requireQuantity(sku, movement.countedQty, 0);
       const cost = readPrice(sku, movement.unitCost);
-      return skipUnchanged(position, applied(position, movement.countedQty, cost, cost));
+      return skipUnchanged(
+        position,
+        applied(position, readCounted(position, movement), cost, cost),
+      );
     }
   }
 }
@@ -71,41 +82,46 @@ function correct(
   average: Decimal,
   movement: Extract<StockMovement, { type: 'GRC' }>,
 ): AppliedMovement {
-  const { sku, lineQty, qtyChange } = movement;
-  requireQuantity(sku, lineQty, 0);
-  if (!Number.isSafeInteger(qtyChange)) {
-    throw invalid(sku, 'A quantity change is a whole number.');
-  }
+  const { sku } = movement;
+  const stock = parseDecimal(position.qty);
+  const lineQty = readQuantity(sku, movement.lineQty, position);
+  const qtyChange = readQuantity(sku, movement.qtyChange, position);
   const linePrice = readPrice(sku, movement.linePrice);
   const price = movement.newUnitPrice === null ? linePrice : readPrice(sku, movement.newUnitPrice);
-  if (lineQty + qtyChange < 0) {
+  if (lineQty.plus(qtyChange).lt(0)) {
     throw new StockLedgerError(
       'LineBelowZero',
       sku,
-      `The receipt line of ${sku} has only ${lineQty}.`,
-      lineQty,
+      `The receipt line of ${sku} has only ${formatQuantity(movement.lineQty)}.`,
+      toQuantity(lineQty),
     );
   }
-  requireStock(sku, position.qty, -qtyChange);
+  requireStock(sku, stock, qtyChange.neg());
 
-  const qty = position.qty + qtyChange;
+  const qty = stock.plus(qtyChange);
   const value = average
-    .times(position.qty)
-    .plus(price.minus(linePrice).times(Math.min(lineQty, position.qty)))
+    .times(stock)
+    .plus(price.minus(linePrice).times(lineQty.lt(stock) ? lineQty : stock))
     .plus(price.times(qtyChange));
-  return applied(position, qty, qty === 0 || value.lt(0) ? average : value.div(qty), price);
+  return applied(position, qty, qty.eq(0) || value.lt(0) ? average : value.div(qty), price);
 }
 
 function applied(
   before: StockPosition,
-  qty: number,
+  qty: Decimal,
   averageCost: Decimal,
   unitCost: Decimal,
 ): AppliedMovement {
+  const change = qty.minus(before.qty);
+  const none = parseDecimal('0');
   return {
-    position: { qty, averageCost: toAverageCost(averageCost.toFixed()) },
-    qtyIn: Math.max(qty - before.qty, 0),
-    qtyOut: Math.max(before.qty - qty, 0),
+    position: {
+      unit: before.unit,
+      qty: toQuantity(qty),
+      averageCost: toAverageCost(averageCost.toFixed()),
+    },
+    qtyIn: toQuantity(change.gt(0) ? change : none),
+    qtyOut: toQuantity(change.lt(0) ? change.neg() : none),
     unitCost: toAverageCost(unitCost.toFixed()),
     writesCard: true,
   };
@@ -113,24 +129,44 @@ function applied(
 
 function skipUnchanged(before: StockPosition, after: AppliedMovement): AppliedMovement {
   const unchanged =
-    after.position.qty === before.qty &&
+    parseDecimal(after.position.qty).eq(before.qty) &&
     after.position.averageCost === toAverageCost(before.averageCost);
   return { ...after, writesCard: !unchanged };
 }
 
-function requireQuantity(sku: string, qty: number, least: number): void {
-  if (!Number.isSafeInteger(qty) || qty < least) {
-    throw invalid(sku, `A quantity is a whole number of at least ${least}.`);
+const toQuantity = (value: Decimal) => roundHalfUp(value.toFixed(), 2);
+
+/** A quantity in the unit of the part: at most 2 decimals, whole for pcs and set (DEC-177). */
+function readQuantity(sku: string, value: string, { unit }: StockPosition): Decimal {
+  try {
+    return parseDecimal(parseQuantity(value, unit));
+  } catch (error) {
+    throw invalid(sku, error instanceof Error ? error.message : 'Not a quantity.');
   }
 }
 
-function requireStock(sku: string, available: number, needed: number): void {
-  if (needed > available) {
+function readMoved(position: StockPosition, movement: { sku: string; qty: string }): Decimal {
+  const qty = readQuantity(movement.sku, movement.qty, position);
+  if (qty.lte(0)) throw invalid(movement.sku, 'A moved quantity is more than zero.');
+  return qty;
+}
+
+function readCounted(
+  position: StockPosition,
+  movement: { sku: string; countedQty: string },
+): Decimal {
+  const qty = readQuantity(movement.sku, movement.countedQty, position);
+  if (qty.lt(0)) throw invalid(movement.sku, 'A counted quantity is zero or more.');
+  return qty;
+}
+
+function requireStock(sku: string, available: Decimal, needed: Decimal): void {
+  if (needed.gt(available)) {
     throw new StockLedgerError(
       'NotEnoughStock',
       sku,
-      `Only ${available} of ${sku} in stock.`,
-      available,
+      `Only ${formatQuantity(available.toFixed())} of ${sku} in stock.`,
+      toQuantity(available),
     );
   }
 }

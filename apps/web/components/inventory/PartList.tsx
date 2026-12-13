@@ -16,7 +16,7 @@ import { DataTable, type Column } from '../kit/DataTable';
 import { Icon } from '../kit/Icon';
 import { Refusal } from '../kit/SidePanel';
 import { StatusPill } from '../kit/StatusPill';
-import { PageHead } from '../shell/AppShell';
+import { InventoryHead } from './InventoryHead';
 import { latestOf, PART_TONES } from './part-format';
 
 /** A number column: sorted by number, filtered by the text on the screen (specs/design.md 5.39). */
@@ -78,8 +78,8 @@ const COLUMNS: Column<PartListItem>[] = [
 
 /**
  * REQ-INV-001: the catalog with the stock card of the selected part beside it; selecting a row never
- * leaves the page (C-07). DEC-178 (1): the Goods Receipt, Tyres, tabs and stock card controls come
- * with their tasks.
+ * leaves the page (C-07). DEC-178 (1): the Tyres switch and the stock card controls come with their
+ * tasks.
  */
 export function PartList({ api }: { api: PartsApi }) {
   const [page, setPage] = useState<PartListResponse | null>(null);
@@ -97,16 +97,10 @@ export function PartList({ api }: { api: PartsApi }) {
 
   return (
     <>
-      <PageHead
-        title="Inventory"
-        actions={
-          page?.allowedActions.includes('create') && (
-            <a className="btn btn-secondary" href="/inventory/new">
-              <Icon name="plus" size={16} />
-              Add part
-            </a>
-          )
-        }
+      <InventoryHead
+        tab="stock"
+        addPart={page?.allowedActions.includes('create') ?? false}
+        receive={page?.allowedActions.includes('receive') ?? false}
       />
       <Refusal message={error} />
       {page && (

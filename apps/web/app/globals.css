@@ -1989,3 +1989,21 @@ textarea:focus-visible {
     display: none;
   }
 }
+
+/* DEC-179: Print gives the page without the menu and the buttons. */
+@media print {
+  .rail,
+  .head .btn,
+  .head .icon-btn,
+  .sheet > .bar {
+    display: none;
+  }
+  .shell[data-collapsed] {
+    padding: 0;
+  }
+  .sheet {
+    max-width: none;
+    padding: 0;
+    box-shadow: none;
+  }
+}

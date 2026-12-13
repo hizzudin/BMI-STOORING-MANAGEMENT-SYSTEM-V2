@@ -2008,14 +2008,15 @@ textarea:focus-visible {
 .receipt-lines tbody tr:hover td {
   background: none;
 }
-.receipt-lines td {
+/* With a sentence under one input the fields of its row still start on one line. */
+.receipt-lines tr:has([aria-invalid='true']) td {
   vertical-align: top;
+}
+.note > svg {
+  flex: none;
 }
 .receipt-lines .input {
   min-width: 96px;
-}
-.receipt-lines .num .input {
-  text-align: right;
 }
 .part-search {
   max-width: 420px;
@@ -2052,6 +2053,7 @@ textarea:focus-visible {
   }
   .shell[data-collapsed] {
     padding: 0;
+    transition: none;
   }
   .sheet {
     max-width: none;

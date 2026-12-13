@@ -43,6 +43,8 @@ export default defineConfig({
         PORT: String(API_PORT),
         DATABASE_URL: e2eDatabaseUrl(),
         WEB_ORIGIN: BASE_URL,
+        // The browser sends a file to the web app's own origin (design.md 5.22: no CORS on the API).
+        STORAGE_PUBLIC_URL: `${BASE_URL}/api`,
         // TASK-212 (DEC-172 [B3]): the E2E API has no worker process, so the PDF renders in-process;
         // the BullMQ path is covered by the Redis-backed API integration test.
         PDF_RENDER_INLINE: '1',

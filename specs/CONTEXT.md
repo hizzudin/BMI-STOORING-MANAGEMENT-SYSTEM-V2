@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| Active task | **TASK-316** (revision of the stock ledger after the independent design review, DEC-177) is **merged into `main`** as PR **#37** (squash **`58b5e13`**, 2026-12-13) after a green CI (run 49077511167, verify 8m18s, API 1078 passed / 1 skipped, E2E 56/56). Evidence `specs/evidence/TASK-316.tdd.md`. **TASK-301** (Phase 3: inventory migrations and the stock ledger function) is **merged into `main`** as PR **#36** (squash **`f524cc7`**, 2026-12-12) after a green CI (run 48943240741, verify 6m52s, 977 passed / 1 skipped, E2E 56/56). Evidence `specs/evidence/TASK-301.tdd.md`. Next task: **TASK-302** (parts master). Step 2 is complete and signed off with the SPK document v2. TASK-127 B, TASK-128, TASK-129 (staging UAT, with the v2 Step 2 document) and TASK-709 to TASK-711 wait for Q-03; OQ-11 before TASK-704 |
+| Active task | **TASK-316** (revision of the stock ledger after the independent design review, DEC-177) is **merged into `main`** as PR **#37** (squash **`58b5e13`**, 2026-12-13) after a green CI (run 49077511167, verify 8m18s, API 1078 passed / 1 skipped, E2E 56/56). Evidence `specs/evidence/TASK-316.tdd.md`. **TASK-301** (Phase 3: inventory migrations and the stock ledger function) is **merged into `main`** as PR **#36** (squash **`f524cc7`**, 2026-12-12) after a green CI (run 48943240741, verify 6m52s, 977 passed / 1 skipped, E2E 56/56). Evidence `specs/evidence/TASK-301.tdd.md`. Next task: **TASK-302** (parts master). A design note of a high-tier area (SPK, STK, INV, PLC, MOB) needs an independent agent review before the owner approves it and before code (ADR-0002, amended 2026-12-13). Step 2 is complete and signed off with the SPK document v2. TASK-127 B, TASK-128, TASK-129 (staging UAT, with the v2 Step 2 document) and TASK-709 to TASK-711 wait for Q-03; OQ-11 before TASK-704 |
 | Phase | 3 (R1 step 3: Stock step, Part Purchase, parts inventory) in progress |
 | Spec status | PRD v2.89 (DEC-177); `main` at `58b5e13`; §9.7, §9.8, TX-03, TX-05 to TX-07 and TX-25 changed by TASK-316; design notes §5.37 and §5.38 approved |
 | Blockers | Q-03 blocks TASK-127 part B, TASK-128, TASK-129 and the staging UAT (Step 1 and the v2 Step 2 document), TASK-709 to TASK-711 |
@@ -114,7 +114,7 @@ The design choices are D-01 to D-14 in design.md §11. Process and product decis
 | --- | --- | --- | --- |
 | OQ-6 | NFR-15 stores the number formats in `app_settings.numbering_formats` (9.12), but no screen edits that setting. Does the owner want one, or is a change by a developer in the database enough? | Nothing yet | No screen until the owner asks; the value is checked with `NumberingConfigSchema` before use |
 | Q-03 | Who owns the Google Cloud, Cloudflare, Firebase and Expo (EAS) accounts, and which domain do web and API use? (PRD §11.3) | TASK-127 B, 128, 709 to 711; R1 step 1 close | — (product owner) |
-| OQ-5 | Is an internal developer available to review the ENG/REG design note and critical merges (§8.4)? | TASK-202, 203 | Until one joins, ADR-0002 applies |
+| OQ-5 | Is an internal developer available to review the ENG/REG design note and critical merges (§8.4)? | TASK-202, 203 | Until one joins, ADR-0002 applies (since 2026-12-13 also to high-tier design notes) |
 | OQ-11 | DEC-142: on the browser path of the mobile app (Chrome on the phone), do field users get push notifications (Web Push) and offline drafts like the APK, or in-app notices and online work only? | TASK-704, TASK-709 | — (product owner; ask before TASK-704) |
 
 ## Divergences

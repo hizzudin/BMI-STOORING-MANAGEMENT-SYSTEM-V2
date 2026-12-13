@@ -10,7 +10,7 @@ import { PART_UNITS, parseQuantity, type PartUnit } from '../quantity/index.js';
  */
 
 /** What may be done on Inventory. */
-export const PARTS_PAGE_ACTIONS = ['create'] as const;
+export const PARTS_PAGE_ACTIONS = ['create', 'receive'] as const;
 export type PartsPageAction = (typeof PARTS_PAGE_ACTIONS)[number];
 
 /** What may be done to one part. */

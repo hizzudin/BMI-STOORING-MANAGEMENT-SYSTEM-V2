@@ -469,26 +469,30 @@ describe('BR-06 stock ledger revision', () => {
     expect(await costOfIssue()).toEqual(before);
   });
 
-  it.each(['correction first', 'issue first'])(
-    'DEC-177 NFR-03 a correction and an issue at the same time, %s',
+  it.each(['correction first', 'correction last'])(
+    'DEC-177 NFR-03 a correction and other movements of the SKU at the same time, %s',
     async (order) => {
       const received = await receipt(a, '10', '100');
-      await post([received, receipt(a, '10', '200')]);
-      const corrects = { movement: correction(received, '-4', '300'), as: asGrc };
-      const issues = { movement: await issue(a, '5'), as: { ...asGi, issuedTo } };
-      const [one, two] = order === 'issue first' ? [issues, corrects] : [corrects, issues];
+      await post([received]);
+      const corrects = { lines: [correction(received, '0', '300')], as: asGrc };
+      // The receipt after the issue makes the average depend on every card: without them it is 300.
+      const moves = {
+        lines: [await issue(a, '5'), await receipt(a, '10', '400')],
+        as: { ...asGi, issuedTo },
+      };
+      const [one, two] = order === 'correction last' ? [moves, corrects] : [corrects, moves];
       let second: Promise<unknown> = Promise.resolve();
       await work().run(async ({ ledger }) => {
-        await ledger.post(documentOf(one.as), [one.movement]);
+        await ledger.post(documentOf(one.as), one.lines);
         // The second one starts while the first one is posted but not yet committed.
-        second = post([two.movement], two.as);
+        second = post(two.lines, two.as);
         second.catch(() => undefined);
         await new Promise((resolve) => setTimeout(resolve, 300));
       });
       await second;
       const part = await partOf(a);
-      // (6 x 300 + 10 x 200) / 16 = 237.5, in either order
-      expect(part).toMatchObject({ stock_qty: '11.00', average_cost: '237.5000' });
+      // (5 x 300 + 10 x 400) / 15, in either order
+      expect(part).toMatchObject({ stock_qty: '15.00', average_cost: '366.6667' });
       expect(await replayed(a)).toBe(part.average_cost);
     },
   );

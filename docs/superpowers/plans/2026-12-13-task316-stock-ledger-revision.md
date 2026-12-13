@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Approved:** not yet.
+**Approved:** the product owner, 2026-12-13, "Ya, setujui (Native)", with the rule for units without a cost.
 
 **Goal:** A receipt correction, a reversal and a stock opname give the stock and the average cost that DEC-177 describes, with part quantities of two decimals.
 

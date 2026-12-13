@@ -125,6 +125,9 @@ import {
   SystemModeErrorFilter,
 } from './http/system-mode/system-mode.controller.js';
 import { systemModeGateways } from './infra/db/system-mode-gateways.js';
+import { PartService } from './core/inventory/part-service.js';
+import { PartErrorFilter, PartsController } from './http/parts/parts.controller.js';
+import { partGateways } from './infra/db/part-gateways.js';
 import { VendorService } from './core/inventory/vendor-service.js';
 import { FileCleanup, FileProcessor } from './core/files/file-jobs.js';
 import { FileService } from './core/files/file-service.js';
@@ -220,6 +223,7 @@ const authHttpConfig = (): AuthHttpConfig => ({
     AssignmentModulesController,
     SpkPresetsController,
     PmPackagesController,
+    PartsController,
     ApprovalsController,
     AuditLogController,
     AccessHistoryController,
@@ -245,6 +249,7 @@ const authHttpConfig = (): AuthHttpConfig => ({
     { provide: APP_FILTER, useClass: RegistryErrorFilter },
     { provide: APP_FILTER, useClass: SpkPresetErrorFilter },
     { provide: APP_FILTER, useClass: PmPackageErrorFilter },
+    { provide: APP_FILTER, useClass: PartErrorFilter },
     { provide: APP_FILTER, useClass: AuditLogErrorFilter },
     { provide: APP_FILTER, useClass: SystemModeErrorFilter },
     { provide: APP_FILTER, useClass: VendorErrorFilter },
@@ -462,6 +467,11 @@ const authHttpConfig = (): AuthHttpConfig => ({
       inject: [PG_POOL, MODULE_CATALOG],
       useFactory: (pool: pg.Pool, catalog: ModuleCatalog) =>
         new SpkPresetService(new DrizzleUnitOfWork(pool, spkPresetGateways), catalog),
+    },
+    {
+      provide: PartService,
+      inject: [PG_POOL],
+      useFactory: (pool: pg.Pool) => new PartService(new DrizzleUnitOfWork(pool, partGateways)),
     },
     {
       provide: PmPackageService,

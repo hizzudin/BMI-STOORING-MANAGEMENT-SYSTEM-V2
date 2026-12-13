@@ -136,8 +136,16 @@ export const PartSchema = z.object({
 });
 export type Part = z.infer<typeof PartSchema>;
 
+/** The answer of every write. */
+export const PartResponseSchema = z.object({ part: PartSchema });
+export type PartResponse = z.infer<typeof PartResponseSchema>;
+
+/** A row of the list has no actions: what blocks a deactivation is read for one part at a time. */
+export const PartListItemSchema = PartSchema.omit({ allowedActions: true });
+export type PartListItem = z.infer<typeof PartListItemSchema>;
+
 export const PartListResponseSchema = z.object({
-  parts: z.array(PartSchema),
+  parts: z.array(PartListItemSchema),
   /** Active parts only (specs/design.md 5.39 (b)). */
   summary: z.object({
     active: z.number().int(),

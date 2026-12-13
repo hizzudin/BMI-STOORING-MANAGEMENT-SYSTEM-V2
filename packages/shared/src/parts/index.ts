@@ -1,4 +1,6 @@
+import { formatNumber } from '../format/index.js';
 import { parseDecimal } from '../money/index.js';
+import { unitLabel, type PartUnit } from '../quantity/index.js';
 
 // TASK-302 (specs/design.md 5.39, REQ-INV-001, DEC-178): what the catalog, its form and the API share.
 
@@ -39,6 +41,12 @@ export function categoryList(inUse: readonly string[]): string[] {
       list.some((one) => one.toLowerCase() === category.toLowerCase()) ? list : [...list, category],
     [...DEFAULT_CATEGORIES],
   );
+}
+
+/** A quantity on a screen: with a thousands dot (NFR-09), and without its unit for pcs. */
+export function quantityText(quantity: string, unit: PartUnit): string {
+  const number = formatNumber(quantity);
+  return unit === 'pcs' ? number : `${number} ${unitLabel(unit)}`;
 }
 
 /** A quantity as a person types it: a decimal comma becomes a point and a blank is 0. */

@@ -13,6 +13,7 @@ import {
   auditLogs,
   documentTypes,
   exportLogs,
+  partsCatalog,
   pmPackages,
   spkPresets,
   spks,
@@ -46,7 +47,7 @@ function selectRows(tx: DbTransaction, condition: SQL | undefined) {
         userRole: auditLogs.userRole,
         recordName: sql<
           string | null
-        >`coalesce(${spks.spkNumber}, ${vehicles.licensePlate}, ${subject.name}, ${vehicleClasses.code}, ${documentTypes.code}, ${vendors.code}, ${spkPresets.name} || ' v' || ${spkPresets.version}, ${pmPackages.code})`,
+        >`coalesce(${spks.spkNumber}, ${vehicles.licensePlate}, ${subject.name}, ${vehicleClasses.code}, ${documentTypes.code}, ${vendors.code}, ${spkPresets.name} || ' v' || ${spkPresets.version}, ${pmPackages.code}, ${partsCatalog.sku})`,
       })
       .from(auditLogs)
       .leftJoin(users, eq(users.id, auditLogs.userId))
@@ -60,6 +61,7 @@ function selectRows(tx: DbTransaction, condition: SQL | undefined) {
       .leftJoin(spkPresets, and(of('spk_preset'), eq(spkPresets.id, auditLogs.entityId)))
       // TASK-209: a PM package is named by its code.
       .leftJoin(pmPackages, and(of('pm_package'), eq(pmPackages.id, auditLogs.entityId)))
+      .leftJoin(partsCatalog, and(of('part'), eq(partsCatalog.id, auditLogs.entityId)))
       .where(condition)
   );
 }

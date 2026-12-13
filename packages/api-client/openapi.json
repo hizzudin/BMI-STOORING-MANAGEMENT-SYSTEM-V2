@@ -2438,6 +2438,218 @@
         }
       }
     },
+    "/parts": {
+      "get": {
+        "operationId": "listParts",
+        "summary": "Every part with the summary, the categories and the allowed actions",
+        "responses": {
+          "200": {
+            "description": "Every part with the summary, the categories and the allowed actions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createPart",
+        "summary": "Add a part, without stock or cost (C-05); needs an Idempotency-Key",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Add a part, without stock or cost (C-05); needs an Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parts/{id}": {
+      "get": {
+        "operationId": "getPart",
+        "summary": "A part, what locks it, what blocks its deactivation, and the SPKs that used it",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A part, what locks it, what blocks its deactivation, and the SPKs that used it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartDetailResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updatePart",
+        "summary": "Edit a part with a reason (C-17); needs an Idempotency-Key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Edit a part with a reason (C-17); needs an Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parts/{id}/stock-cards": {
+      "get": {
+        "operationId": "getPartStockCards",
+        "summary": "The latest stock movements of a part, newest first",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest stock movements of a part, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartStockCardsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parts/{id}/deactivate": {
+      "post": {
+        "operationId": "deactivatePart",
+        "summary": "Deactivate a part (C-32); needs an Idempotency-Key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Deactivate a part (C-32); needs an Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parts/{id}/activate": {
+      "post": {
+        "operationId": "activatePart",
+        "summary": "Activate a part again; needs an Idempotency-Key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Activate a part again; needs an Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/approvals/count": {
       "get": {
         "operationId": "countApprovals",
@@ -2762,6 +2974,7 @@
                 "SPK",
                 "Access",
                 "Vehicles",
+                "Inventory",
                 "Settings"
               ]
             }
@@ -2846,6 +3059,7 @@
                 "SPK",
                 "Access",
                 "Vehicles",
+                "Inventory",
                 "Settings"
               ]
             }
@@ -11872,6 +12086,694 @@
         "additionalProperties": false
       },
       "PmPackageStatusRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "PartListResponse": {
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "sku": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "pcs",
+                    "set",
+                    "L",
+                    "mL",
+                    "kg",
+                    "g",
+                    "m",
+                    "cm",
+                    "mm",
+                    "m2",
+                    "cm2"
+                  ]
+                },
+                "brand": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "quantity": {
+                  "type": "string"
+                },
+                "reorderPoint": {
+                  "type": "string"
+                },
+                "averageCost": {
+                  "type": "string"
+                },
+                "rack": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "OK",
+                    "Low",
+                    "Out of stock",
+                    "Inactive"
+                  ]
+                },
+                "isActive": {
+                  "type": "boolean"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "id",
+                "sku",
+                "name",
+                "category",
+                "unit",
+                "brand",
+                "quantity",
+                "reorderPoint",
+                "averageCost",
+                "rack",
+                "status",
+                "isActive",
+                "version"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "active": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "belowReorder": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "outOfStock": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "stockValue": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "active",
+              "belowReorder",
+              "outOfStock",
+              "stockValue"
+            ],
+            "additionalProperties": false
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allowedActions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "create"
+              ]
+            }
+          }
+        },
+        "required": [
+          "parts",
+          "summary",
+          "categories",
+          "allowedActions"
+        ],
+        "additionalProperties": false
+      },
+      "PartDetailResponse": {
+        "type": "object",
+        "properties": {
+          "part": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "sku": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "category": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "pcs",
+                  "set",
+                  "L",
+                  "mL",
+                  "kg",
+                  "g",
+                  "m",
+                  "cm",
+                  "mm",
+                  "m2",
+                  "cm2"
+                ]
+              },
+              "brand": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "quantity": {
+                "type": "string"
+              },
+              "reorderPoint": {
+                "type": "string"
+              },
+              "averageCost": {
+                "type": "string"
+              },
+              "rack": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "OK",
+                  "Low",
+                  "Out of stock",
+                  "Inactive"
+                ]
+              },
+              "isActive": {
+                "type": "boolean"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "allowedActions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "edit",
+                    "deactivate",
+                    "activate"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "sku",
+              "name",
+              "category",
+              "unit",
+              "brand",
+              "quantity",
+              "reorderPoint",
+              "averageCost",
+              "rack",
+              "status",
+              "isActive",
+              "version",
+              "allowedActions"
+            ],
+            "additionalProperties": false
+          },
+          "lock": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deactivateBlock": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "usedOn": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "spkId": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "spkNumber": {
+                      "type": "string"
+                    },
+                    "vehicleId": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "licensePlate": {
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "type": "string"
+                    },
+                    "date": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "spkId",
+                    "spkNumber",
+                    "vehicleId",
+                    "licensePlate",
+                    "quantity",
+                    "date"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "total",
+              "rows"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "part",
+          "lock",
+          "deactivateBlock",
+          "categories",
+          "usedOn"
+        ],
+        "additionalProperties": false
+      },
+      "PartStockCardsResponse": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "date": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "OB",
+                    "GR",
+                    "GRC",
+                    "GI",
+                    "GIR",
+                    "SA"
+                  ]
+                },
+                "documentNumber": {
+                  "type": "string"
+                },
+                "qtyIn": {
+                  "type": "string"
+                },
+                "qtyOut": {
+                  "type": "string"
+                },
+                "balanceAfter": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "date",
+                "type",
+                "documentNumber",
+                "qtyIn",
+                "qtyOut",
+                "balanceAfter"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "total",
+          "cards"
+        ],
+        "additionalProperties": false
+      },
+      "PartResponse": {
+        "type": "object",
+        "properties": {
+          "part": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "sku": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "category": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "pcs",
+                  "set",
+                  "L",
+                  "mL",
+                  "kg",
+                  "g",
+                  "m",
+                  "cm",
+                  "mm",
+                  "m2",
+                  "cm2"
+                ]
+              },
+              "brand": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "quantity": {
+                "type": "string"
+              },
+              "reorderPoint": {
+                "type": "string"
+              },
+              "averageCost": {
+                "type": "string"
+              },
+              "rack": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "OK",
+                  "Low",
+                  "Out of stock",
+                  "Inactive"
+                ]
+              },
+              "isActive": {
+                "type": "boolean"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "allowedActions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "edit",
+                    "deactivate",
+                    "activate"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "sku",
+              "name",
+              "category",
+              "unit",
+              "brand",
+              "quantity",
+              "reorderPoint",
+              "averageCost",
+              "rack",
+              "status",
+              "isActive",
+              "version",
+              "allowedActions"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "part"
+        ],
+        "additionalProperties": false
+      },
+      "PartRequest": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "pcs",
+              "set",
+              "L",
+              "mL",
+              "kg",
+              "g",
+              "m",
+              "cm",
+              "mm",
+              "m2",
+              "cm2"
+            ]
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reorderPoint": {
+            "type": "string"
+          },
+          "rack": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "sku",
+          "name",
+          "category",
+          "unit",
+          "brand",
+          "reorderPoint",
+          "rack"
+        ],
+        "additionalProperties": false
+      },
+      "PartUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "pcs",
+              "set",
+              "L",
+              "mL",
+              "kg",
+              "g",
+              "m",
+              "cm",
+              "mm",
+              "m2",
+              "cm2"
+            ]
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reorderPoint": {
+            "type": "string"
+          },
+          "rack": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "sku",
+          "name",
+          "category",
+          "unit",
+          "brand",
+          "reorderPoint",
+          "rack",
+          "version",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "PartStatusRequest": {
         "type": "object",
         "properties": {
           "version": {

@@ -33,7 +33,7 @@ describe('Audit log query (REQ-IAM-007, DEC-131)', () => {
   });
 
   it('offers the areas of phase 1', () => {
-    expect(AUDIT_AREAS).toEqual(['SPK', 'Access', 'Vehicles', 'Settings']);
+    expect(AUDIT_AREAS).toEqual(['SPK', 'Access', 'Vehicles', 'Inventory', 'Settings']);
   });
 
   it('refuses a page size outside 10, 20, 50 or 100, and a date that is not YYYY-MM-DD', () => {

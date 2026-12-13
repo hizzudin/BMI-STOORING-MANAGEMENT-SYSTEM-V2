@@ -93,10 +93,34 @@ export interface PartGateways {
   idempotency: IdempotencyGateway;
 }
 
+export const PART_MESSAGES = {
+  notFound: 'This part does not exist.',
+  skuTaken: 'Another part already uses this SKU.',
+  locked: 'SKU and unit are locked: an SPK or a document names this part.',
+  alreadyInactive: 'This part is already inactive.',
+  alreadyActive: 'This part is already active.',
+} as const;
+
+/** HTTP 404. */
+export class PartNotFoundError extends Error {
+  constructor() {
+    super(PART_MESSAGES.notFound);
+    this.name = 'PartNotFoundError';
+  }
+}
+
+/** HTTP 409: a lock or an open document stops the write; the sentence names it. */
+export class PartHeldError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PartHeldError';
+  }
+}
+
 /** HTTP 409: another part has this SKU. */
 export class PartSkuTakenError extends Error {
   constructor() {
-    super('Another part already uses this SKU.');
+    super(PART_MESSAGES.skuTaken);
     this.name = 'PartSkuTakenError';
   }
 }

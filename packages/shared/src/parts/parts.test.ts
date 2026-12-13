@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { categoryFrom, categoryList, isBelowReorder, partStatus, typedQuantity } from './index.js';
+import {
+  categoryFrom,
+  categoryList,
+  isBelowReorder,
+  partStatus,
+  quantityText,
+  typedQuantity,
+} from './index.js';
 
 const part = (quantity: string, reorderPoint: string, isActive = true) => ({
   quantity,
@@ -55,6 +62,19 @@ describe('REQ-INV-001 parts: the category (DEC-178 (5))', () => {
       'Other',
       'Rem',
     ]);
+  });
+});
+
+describe('REQ-INV-001 NFR-09 parts: a quantity for a reader', () => {
+  it.each([
+    ['14.00', 'pcs', '14'],
+    ['1250.00', 'pcs', '1.250'],
+    ['12500.00', 'mL', '12.500 mL'],
+    ['2.50', 'm2', '2,5 m²'],
+    ['0.00', 'L', '0 L'],
+    ['3.00', 'set', '3 set'],
+  ] as const)('%s in %s reads %s', (quantity, unit, text) => {
+    expect(quantityText(quantity, unit)).toBe(text);
   });
 });
 

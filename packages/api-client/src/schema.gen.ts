@@ -1137,6 +1137,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every part with the summary, the categories and the allowed actions */
+        get: operations["listParts"];
+        put?: never;
+        /** Add a part, without stock or cost (C-05); needs an Idempotency-Key */
+        post: operations["createPart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A part, what locks it, what blocks its deactivation, and the SPKs that used it */
+        get: operations["getPart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a part with a reason (C-17); needs an Idempotency-Key */
+        patch: operations["updatePart"];
+        trace?: never;
+    };
+    "/parts/{id}/stock-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The latest stock movements of a part, newest first */
+        get: operations["getPartStockCards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parts/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a part (C-32); needs an Idempotency-Key */
+        post: operations["deactivatePart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parts/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate a part again; needs an Idempotency-Key */
+        post: operations["activatePart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/approvals/count": {
         parameters: {
             query?: never;
@@ -2941,6 +3028,125 @@ export interface components {
             version: number;
         };
         PmPackageStatusRequest: {
+            version: number;
+        };
+        PartListResponse: {
+            parts: {
+                id: number;
+                sku: string;
+                name: string;
+                category: string | null;
+                /** @enum {string} */
+                unit: "pcs" | "set" | "L" | "mL" | "kg" | "g" | "m" | "cm" | "mm" | "m2" | "cm2";
+                brand: string | null;
+                quantity: string;
+                reorderPoint: string;
+                averageCost: string;
+                rack: string | null;
+                /** @enum {string} */
+                status: "OK" | "Low" | "Out of stock" | "Inactive";
+                isActive: boolean;
+                version: number;
+            }[];
+            summary: {
+                active: number;
+                belowReorder: number;
+                outOfStock: number;
+                stockValue: string;
+            };
+            categories: string[];
+            allowedActions: "create"[];
+        };
+        PartDetailResponse: {
+            part: {
+                id: number;
+                sku: string;
+                name: string;
+                category: string | null;
+                /** @enum {string} */
+                unit: "pcs" | "set" | "L" | "mL" | "kg" | "g" | "m" | "cm" | "mm" | "m2" | "cm2";
+                brand: string | null;
+                quantity: string;
+                reorderPoint: string;
+                averageCost: string;
+                rack: string | null;
+                /** @enum {string} */
+                status: "OK" | "Low" | "Out of stock" | "Inactive";
+                isActive: boolean;
+                version: number;
+                allowedActions: ("edit" | "deactivate" | "activate")[];
+            };
+            lock: string | null;
+            deactivateBlock: string | null;
+            categories: string[];
+            usedOn: {
+                total: number;
+                rows: {
+                    spkId: number;
+                    spkNumber: string;
+                    vehicleId: number;
+                    licensePlate: string;
+                    quantity: string;
+                    date: string;
+                }[];
+            };
+        };
+        PartStockCardsResponse: {
+            total: number;
+            cards: {
+                id: number;
+                date: string;
+                /** @enum {string} */
+                type: "OB" | "GR" | "GRC" | "GI" | "GIR" | "SA";
+                documentNumber: string;
+                qtyIn: string;
+                qtyOut: string;
+                balanceAfter: string;
+            }[];
+        };
+        PartResponse: {
+            part: {
+                id: number;
+                sku: string;
+                name: string;
+                category: string | null;
+                /** @enum {string} */
+                unit: "pcs" | "set" | "L" | "mL" | "kg" | "g" | "m" | "cm" | "mm" | "m2" | "cm2";
+                brand: string | null;
+                quantity: string;
+                reorderPoint: string;
+                averageCost: string;
+                rack: string | null;
+                /** @enum {string} */
+                status: "OK" | "Low" | "Out of stock" | "Inactive";
+                isActive: boolean;
+                version: number;
+                allowedActions: ("edit" | "deactivate" | "activate")[];
+            };
+        };
+        PartRequest: {
+            sku: string;
+            name: string;
+            category: string;
+            /** @enum {string} */
+            unit: "pcs" | "set" | "L" | "mL" | "kg" | "g" | "m" | "cm" | "mm" | "m2" | "cm2";
+            brand: string | null;
+            reorderPoint: string;
+            rack: string | null;
+        };
+        PartUpdateRequest: {
+            sku: string;
+            name: string;
+            category: string;
+            /** @enum {string} */
+            unit: "pcs" | "set" | "L" | "mL" | "kg" | "g" | "m" | "cm" | "mm" | "m2" | "cm2";
+            brand: string | null;
+            reorderPoint: string;
+            rack: string | null;
+            version: number;
+            reason: string;
+        };
+        PartStatusRequest: {
             version: number;
         };
         ApprovalCountResponse: {
@@ -5200,6 +5406,172 @@ export interface operations {
             };
         };
     };
+    listParts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every part with the summary, the categories and the allowed actions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartListResponse"];
+                };
+            };
+        };
+    };
+    createPart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartRequest"];
+            };
+        };
+        responses: {
+            /** @description Add a part, without stock or cost (C-05); needs an Idempotency-Key */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartResponse"];
+                };
+            };
+        };
+    };
+    getPart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A part, what locks it, what blocks its deactivation, and the SPKs that used it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartDetailResponse"];
+                };
+            };
+        };
+    };
+    updatePart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Edit a part with a reason (C-17); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartResponse"];
+                };
+            };
+        };
+    };
+    getPartStockCards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The latest stock movements of a part, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartStockCardsResponse"];
+                };
+            };
+        };
+    };
+    deactivatePart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Deactivate a part (C-32); needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartResponse"];
+                };
+            };
+        };
+    };
+    activatePart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Activate a part again; needs an Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartResponse"];
+                };
+            };
+        };
+    };
     countApprovals: {
         parameters: {
             query?: never;
@@ -5417,7 +5789,7 @@ export interface operations {
         parameters: {
             query?: {
                 userId?: number;
-                area?: "SPK" | "Access" | "Vehicles" | "Settings";
+                area?: "SPK" | "Access" | "Vehicles" | "Inventory" | "Settings";
                 from?: string;
                 to?: string;
                 page?: number;
@@ -5444,7 +5816,7 @@ export interface operations {
         parameters: {
             query?: {
                 userId?: number;
-                area?: "SPK" | "Access" | "Vehicles" | "Settings";
+                area?: "SPK" | "Access" | "Vehicles" | "Inventory" | "Settings";
                 from?: string;
                 to?: string;
                 format?: "csv" | "xlsx";

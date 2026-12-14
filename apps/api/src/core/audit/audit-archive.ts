@@ -4,7 +4,7 @@ import type { AuditArchiveGateways, AuditArchiveRow } from '../../ports/audit-ar
 import type { ClockPort } from '../../ports/clock.js';
 import { StorageOverwriteError, type StoragePort } from '../../ports/storage.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
-import { toCsv } from './audit-format.js';
+import { toCsv } from '../exports/csv.js';
 
 const ARCHIVE_MONTHS = 12;
 /** DEC-138: every column of the row, so nothing is lost when the rows are deleted. */

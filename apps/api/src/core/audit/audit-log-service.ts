@@ -2,12 +2,13 @@ import {
   AUDIT_DEFAULT_DAYS,
   AUDIT_EXPORT_MAX_ROWS,
   AUDIT_MESSAGES,
+  addWibDays,
   formatDateTimeWib,
   selfLabel,
   wibCalendarDay,
+  wibDayStart,
   type AccessHistoryQuery,
   type AccessHistoryResponse,
-  type AuditExportFormat,
   type AuditLogDetail,
   type AuditLogExportQuery,
   type AuditLogFilter,
@@ -16,14 +17,15 @@ import {
   type AuditLogResponse,
   type Pagination,
 } from '@bmi/shared';
-import type {
-  AuditLogGateways,
-  AuditLogRow,
-  AuditLogRowFilter,
-  SpreadsheetWriter,
-} from '../../ports/audit-log.js';
+import type { AuditLogGateways, AuditLogRow, AuditLogRowFilter } from '../../ports/audit-log.js';
 import type { ClockPort } from '../../ports/clock.js';
+import {
+  EXPORT_CONTENT_TYPES,
+  type ExportFile,
+  type SpreadsheetWriter,
+} from '../../ports/exports.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
+import { toCsv } from '../exports/csv.js';
 import { ActionRefusedError, NOT_ALLOWED, type Actor } from '../iam/actions.js';
 import {
   AREA_OF,
@@ -32,7 +34,6 @@ import {
   mentionedUserIds,
   recordOf,
   summarise,
-  toCsv,
 } from './audit-format.js';
 
 export class AuditLogNotFoundError extends Error {
@@ -50,24 +51,8 @@ export class AuditExportTooLargeError extends Error {
   }
 }
 
-export interface AuditExportFile {
-  fileName: string;
-  contentType: string;
-  body: Uint8Array;
-}
-
-const MS_PER_DAY = 86_400_000;
-const CONTENT_TYPES: Readonly<Record<AuditExportFormat, string>> = {
-  csv: 'text/csv; charset=utf-8',
-  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-};
 const EXPORT_HEADER = ['Time', 'User', 'Role', 'Area', 'Record', 'Before', 'After', 'Self'];
 
-/** The WIB day `days` after `day` (both YYYY-MM-DD). */
-const addDays = (day: string, days: number) =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + days * MS_PER_DAY).toISOString().slice(0, 10);
-/** The instant a WIB day starts (NFR-14). */
-const wibStart = (day: string) => new Date(`${day}T00:00:00+07:00`);
 const roleText = (role: string | null | undefined) => (role ? role.replace(/_/g, ' ') : '');
 
 function paginationOf(page: number, pageSize: number, total: number): Pagination {
@@ -111,7 +96,7 @@ export class AuditLogService {
   }
 
   /** DEC-74, DEC-131: the filtered rows as a file, at most 10,000, logged in export_logs. */
-  export(actor: Actor, query: AuditLogExportQuery): Promise<AuditExportFile> {
+  export(actor: Actor, query: AuditLogExportQuery): Promise<ExportFile> {
     this.require(actor, 'audit.view');
     const range = this.range(query);
     return this.unitOfWork.run(async ({ auditLog, exportLogs }) => {
@@ -125,7 +110,7 @@ export class AuditLogService {
       const body =
         query.format === 'csv'
           ? new TextEncoder().encode(toCsv(EXPORT_HEADER, rows))
-          : await this.spreadsheet.xlsx('Audit log', EXPORT_HEADER, rows);
+          : await this.spreadsheet.xlsx([{ name: 'Audit log', header: EXPORT_HEADER, rows }]);
       await exportLogs.write({
         userId: actor.user.id,
         exportType: 'audit_log',
@@ -138,7 +123,7 @@ export class AuditLogService {
       });
       return {
         fileName: `audit-log-${wibCalendarDay(this.clock.now())}.${query.format}`,
-        contentType: CONTENT_TYPES[query.format],
+        contentType: EXPORT_CONTENT_TYPES[query.format],
         body,
       };
     });
@@ -171,7 +156,7 @@ export class AuditLogService {
   private range(filter: AuditLogFilter): { from: string; to: string } {
     const today = wibCalendarDay(this.clock.now());
     const to = filter.to ?? (filter.from && filter.from > today ? filter.from : today);
-    const from = filter.from ?? addDays(to, 1 - AUDIT_DEFAULT_DAYS);
+    const from = filter.from ?? addWibDays(to, 1 - AUDIT_DEFAULT_DAYS);
     return { from, to };
   }
 
@@ -182,8 +167,8 @@ export class AuditLogService {
     return {
       ...(filter.userId !== undefined ? { userId: filter.userId } : {}),
       ...(filter.area ? { entities: entitiesOf(filter.area) } : {}),
-      from: wibStart(range.from),
-      to: wibStart(addDays(range.to, 1)),
+      from: wibDayStart(range.from),
+      to: wibDayStart(addWibDays(range.to, 1)),
     };
   }
 

@@ -6,9 +6,8 @@ import type {
   AuditLogGateways,
   AuditLogRow,
   AuditLogRowFilter,
-  ExportLogEntry,
-  ExportLogGateway,
 } from '../../ports/audit-log.js';
+import type { ExportLogEntry, ExportLogGateway } from '../../ports/exports.js';
 import {
   auditLogs,
   documentTypes,

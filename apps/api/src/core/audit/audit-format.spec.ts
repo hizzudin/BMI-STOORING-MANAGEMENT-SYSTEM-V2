@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AREA_OF, accessChange, entitiesOf, recordOf, summarise, toCsv } from './audit-format.js';
+import { toCsv } from '../exports/csv.js';
+import { AREA_OF, accessChange, entitiesOf, recordOf, summarise } from './audit-format.js';
 
 /** Every `entity: '...'` the services of src/ write through AuditGateway.write. */
 function writtenEntities(dir: string): string[] {

@@ -193,6 +193,9 @@ describe('REQ-INV-001 Inventory', () => {
       ['2026-11-01', 'GR', 'GR-2611010118', '1.000', '', '1.015'],
     ]);
     expect(card.textContent).toContain('Latest 10 of 12');
+    expect(within(card).getByRole('link', { name: 'Open stock card' }).getAttribute('href')).toBe(
+      '/inventory/stock-card?part=1',
+    );
   });
 
   it('C-07 a click on a row shows its card and stays on the page', async () => {
@@ -290,6 +293,9 @@ describe('REQ-INV-001 PartDetail', () => {
     );
     expect(screen.getByRole('link', { name: 'Edit part' }).getAttribute('href')).toBe(
       '/inventory/1/edit',
+    );
+    expect(screen.getByRole('link', { name: 'Open stock card' }).getAttribute('href')).toBe(
+      '/inventory/stock-card?part=1',
     );
   });
 

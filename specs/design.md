@@ -1475,6 +1475,64 @@ Locks always go document → files → parts in SKU order → nothing else, as i
 
 **Review changes.** All nine findings are accepted. Important: a rack is sent only when a person typed it; a draft opening balance does not block a correction; the replaced lines of a draft are not a pattern for an opname (also in the scope of TASK-310). Minor: files are locked before parts; a line that stores a cost is written after `lockPositions`; the CHECK on `posted_at`; the status of each ledger refusal and the moment the unit is read; deleted drafts answer 404; the clock rule also for a correction. The review read the code and did not repeat the PostgreSQL trials, so the lock tests above prove them. The time order needs one clock: there is one API server in Release 1; with more, the clocks must be synchronised.
 
+### 5.41 Stock card and its export: design note (TASK-304, REQ-INV-006 to REQ-INV-008, DEC-74, DEC-131, DEC-177, DEC-178, DEC-180, BR-06, NFR-02, NFR-08, NFR-09, NFR-14)
+
+High tier (§8.4). **Draft: the independent review (ADR-0002) and the approval of the product owner follow.** It reads the ledger of §5.37 and §5.38 and writes nothing but `export_logs`. No migration, no new table or column, no §3 change.
+
+- **Who.** Every route needs `inventory.manage` (L1). `allowedActions` of `GET /parts` gains `export` for the button. The SPK number and the plate are links only for a user who may open them (`spk.view`, `vehicle.view`), as in Used on (§5.39).
+- **REQ-INV-006 is built already** and is proved here, not built again: `stock_cards.reference_doc_id` is NOT NULL, only `StockLedger.post` writes stock, and the commit trigger refuses a quantity or average that is not the one of the last card (§5.38). New are tests with the ID: a scan of `apps/api/src` that only `stock-ledger-gateway.ts` writes `stock_cards`, `stock_qty` or `average_cost`; a part request with a quantity is refused; a direct UPDATE of the stock fails at commit; a card without a document fails.
+- **Routes** (`core/inventory/stock-card-service.ts`, port `ports/stock-cards.ts`, adapter `infra/db/stock-card-gateways.ts`; `http/parts` and `http/stock-cards`).
+
+  | Route | Answer |
+  | ----- | ------ |
+  | `GET /parts/:id/stock-cards?from&to&page&pageSize` | one page, newest first by card `id`, with `pagination`; each card has date, type, document, SPK, vehicle, in, out, balance and user |
+  | `GET /stock-cards/export?scope&partId&category&from&to&types&columns&format` | the file; 400 for the form, 404 for an unknown part or a category that no part has, 400 with its sentence above 10.000 movements, as the Audit log |
+
+  The first route exists (§5.39) and grows: the small card on Inventory asks for a page of 10, so "Latest 10 of n" stays. `types` and `columns` are comma lists of known codes; at least one type; `columns` may be empty. `from` after `to` is a 400 with the sentence of the Audit log.
+
+- **Order and period.** The order is the card `id`, which is the order in which the stock changed (§5.40, step 4); `tx_at` only decides the day. A day is a WIB day (NFR-14): `from` 00:00 WIB up to the day after `to` 00:00 WIB, exclusive. It is the day of **posting**, not the date typed on the receipt: a receipt dated 2026-12-10 and posted 2026-12-14 is on the card of the 14th, because the balance changed then. The bounds are compared through the Drizzle column, so that they are sent as UTC whatever the time zone of the database session.
+- **Opening and closing balance** of a part and a period: opening = the sum of `qty_in − qty_out` before `from` (0 without a `from`); in and out = the sums inside the period; closing = opening + in − out. Without a `to` the closing balance is the stock on hand. All movement types count, also when the export leaves some out: the two balances are the true stock, and so is the balance of every row. A file with fewer types therefore does not add up row by row, and the panel says so while a type is off.
+- **One moment.** Balances and rows come from two queries; a receipt that is posted between them would be in one and not in the other. The export runs in its own unit of work with REPEATABLE READ (an option of `DrizzleUnitOfWork`; the port does not change), so both read one state. It locks nothing and no document waits for it. It only inserts into `export_logs`, so it cannot fail on a serialisation conflict.
+- **Steps of an export**, all in that transaction: (1) the parts of the scope in SKU order, also inactive ones, because their history is stock history; (2) one query with opening, in, out and the number of movements of the chosen types per part; (3) more than 10.000 movements → refused with the sentence, before a row is read; (4) the rows, by SKU and `id`; (5) the file; (6) the `export_logs` row: type `stock_card`, the format, and the scope with the SKU or the category, period, types and columns as asked. A refused export is not logged, as for the Audit log (DEC-131).
+- **The table in the file**, the same for a sheet and for CSV, oldest first: SKU, Part, Unit, Date, Type, [Document, SPK, Vehicle, In, Out], Balance, [Unit cost, Average cost, User]; the ones in brackets can be chosen. The first row of a part is "Opening balance" with the date `from` (empty without one), the last is "Closing balance" with the date `to` (empty without one); both hold only the fixed columns. In and Out are empty when 0, as on the screen. Type holds the code (`GR`), as the artboard.
+- **xlsx.** For one part: one sheet, also without a movement. For a category or all parts: first the sheet Summary (SKU, Part, Category, Unit, Opening, In, Out, Closing) with **every** part of the scope, then one sheet for each part that has at least one row of the chosen types. Quantities and costs are number cells, so that Excel can add them; everything else is a text cell, so a name that starts with `=` is never a formula. The sheet is named after the SKU, cut to 31 characters; a name that is taken without regard to capitals, or that Excel keeps for itself (`History`) or this file uses (`Summary`), gets `-2`, `-3`, … within the 31.
+- **CSV.** One table for all parts, as RFC 4180 with the formula guard of the Audit log. No Summary; a part without a row of the chosen types is left out in a category or all-parts export. Numbers are plain: decimal point, no thousands separator, because a CSV is read by programs and the comma separates its columns.
+- **File name** `stock-card-<SKU>`, `stock-card-category` or `stock-card-all`, then `-<WIB day>.<format>`. The category is not in the name, because it may hold any character.
+- **Shared code.** `toCsv` and `csvCell` move from `core/audit` to `core/exports/csv.ts`; `ExportLogGateway` and `SpreadsheetWriter` from `ports/audit-log.ts` to `ports/exports.ts`; the writer takes a list of sheets with cells `string | number | null`, and the Audit log passes one sheet of text. The WIB day helpers of `AuditLogService` move to `@bmi/shared` `time/wib.ts`. The file of the Audit log does not change, which its present tests show.
+- **Page `/inventory/stock-card`** (tab Stock card). `?part=<id>` chooses the part; without it the first part of the list; an unknown id shows "This part does not exist." and the select. The select offers every part, name and SKU, inactive ones marked. From and To are empty at first (DEC-180 (4)). Five cards (On hand, Reorder point, Average cost, Rack, Status) from `GET /parts`; the table of the artboard; the pager of the receipts list. On hand is the stock of today, also with a period in the past. "Open stock card" on the small card of Inventory and on PartDetail opens it for that part.
+- **Panel Export stock card.** Starts with the part and the period of the page, xlsx, every type, every column but the two costs. The scope shows Part or Category (the categories that a part has) or neither. Export is off without a type. While the file is made the button waits; a refusal is shown in the panel and what was chosen stays (NFR-03). After the download the panel closes. The shell of it (title, format, message, Close and Export, download) becomes `components/kit/ExportDialog.tsx`, which the Audit log uses too; Reports and every other export stay Release 2 (DEC-74).
+- **Left to later tasks:** Low Stock (305), lots (315), the tyre history (Phase 5), PDF (none).
+
+**Worked examples, to attack.** Part P, unit pcs; days in WIB.
+
+| Card | Posted | Type | In | Out | Balance |
+| ---- | ------ | ---- | -- | --- | ------- |
+| 1 | 2026-11-30 23:30 | GR | 10 | | 10 |
+| 2 | 2026-12-01 00:10 | GI | | 2 | 8 |
+| 3 | 2026-12-05 | GRC | | 1 | 7 |
+| 4 | 2026-12-05 | GRC, price only | | | 7 |
+| 5 | 2026-12-10 | GIR | 1 | | 8 |
+
+| # | Asked | Answer |
+| - | ----- | ------ |
+| 1 | no period | opening 0, rows 1 to 5, in 11, out 3, closing 8 = on hand |
+| 2 | from 2026-12-01 | opening 10, rows 2 to 5, in 1, out 3, closing 8; card 2 is 2026-11-30 17:10 UTC, so a filter on the UTC day would leave it out |
+| 3 | 2026-12-01 to 2026-12-05 | opening 10, rows 2, 3, 4, closing 7 |
+| 4 | 2026-12-06 to 2026-12-09, P alone | opening 7, no rows, closing 7; the sheet is there |
+| 5 | the same period, all parts | no sheet for P; Summary has P with 7, 0, 0, 7 |
+| 6 | no period, only GI | opening 0, row 2 with balance 8, closing 8 |
+| 7 | no period, only OB, all parts | no sheet for P; Summary has P with 0, 11, 3, 8 |
+| 8 | 10.000 and 10.001 movements | the file; 400 and no row in `export_logs` |
+| 9 | 10.001 movements, 4 of type OB, only OB | the file: only the chosen types count |
+| 10 | a receipt is posted between the two queries | not in the file at all; the next export has it |
+| 11 | SKUs `SUMMARY` and two of 40 characters with the same first 31 | sheets `SUMMARY-2`, the 31 characters, and 29 characters with `-2` |
+| 12 | part name `=1+1` | text in xlsx; `'=1+1` in CSV |
+| 13 | category that no part has | 404; nothing is logged |
+
+- **Tests.** Shared unit: the query schemas, the WIB day bounds. Unit: the table, the sheet names, the CSV. Integration "REQ-INV-006", "REQ-INV-007", "REQ-INV-008": the thirteen examples (example 10 with a second connection), read back with ExcelJS; the log row; a role without the capability; the pages; 2,5 L; the same file with the database session in WIB and in UTC. Web component tests for the page, the panel and the Audit log panel. E2E `FLW-WHM-04`: from Inventory to the stock card, a period, an export as xlsx and as CSV.
+
+**Points that go beyond the answers of DEC-180, for the owner's approval with this note:** (a) the period uses the day of posting, not the date on the receipt; (b) with some types off, the opening and closing balance stay the true stock, and a part without a chosen type gets no sheet; (c) inactive parts are in the select and in an all-parts export; (d) the CSV has one table, no summary, leaves out parts without a movement, and writes numbers with a decimal point; (e) the movements on the page cannot be sorted or filtered by column, only by part and period, because the balance reads only in ledger order (NFR-08, as the Audit log).
+
 ## 6. Assignment engine and module registry (critical tier)
 
 - The engine is built and tested first with `modules/dummy` (§8.3). It owns step order, freezing the steps at approval by locking their `spk_assignments` rows (TX-02, DEC-145), Locked → Open on the previous submit (BR-05), claim and assignment (REQ-ENG-011), the step time log (`step_time_events`, REQ-ENG-012 to 017, honouring `tracks_work_time`), verify and return attempts, and the completion request.

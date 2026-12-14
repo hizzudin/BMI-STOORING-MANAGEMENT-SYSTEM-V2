@@ -144,27 +144,32 @@ describe('AuditLog (REQ-IAM-007, DEC-131)', () => {
     });
   });
 
-  it('TASK-317 a date that does not exist is named: no request, no export, the other end stays', async () => {
-    const api = apiWith();
-    await show(api);
-    const to = screen.getByLabelText('To');
-    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Export' });
-    await typeImpossible(to);
-    expect(screen.getByRole('alert').textContent).toBe('Enter a date from 2000 to 2100.');
-    expect(api.list).toHaveBeenCalledOnce();
-    expect(button.disabled).toBe(true);
-    expect(screen.getByLabelText<HTMLInputElement>('From').value).toBe('2026-11-10');
+  it.each([
+    ['To', 'From', '2026-11-10', { from: '2026-11-10', to: '2026-11-12' }],
+    ['From', 'To', '2026-11-16', { from: '2026-11-12', to: '2026-11-16' }],
+  ])(
+    'TASK-317 an impossible %s is named: no request, no export, %s stays',
+    async (end, other, kept, sent) => {
+      const api = apiWith();
+      await show(api);
+      const input = screen.getByLabelText(end);
+      const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Export' });
+      await typeImpossible(input);
+      expect(screen.getByRole('alert').textContent).toBe('Enter a date from 2000 to 2100.');
+      expect(api.list).toHaveBeenCalledOnce();
+      expect(button.disabled).toBe(true);
+      expect(screen.getByLabelText<HTMLInputElement>(other).value).toBe(kept);
 
-    await act(async () => fireEvent.change(to, { target: { value: '2026-11-30' } }));
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(button.disabled).toBe(false);
-    expect(api.list).toHaveBeenLastCalledWith({
-      page: 1,
-      pageSize: 20,
-      from: '2026-11-10',
-      to: '2026-11-30',
-    });
-  });
+      await act(async () => fireEvent.change(input, { target: { value: '2026-11-12' } }));
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(button.disabled).toBe(false);
+      expect(api.list).toHaveBeenLastCalledWith({
+        page: 1,
+        pageSize: 20,
+        ...sent,
+      });
+    },
+  );
 
   it('DEC-131 opens with the area of the link that led here', async () => {
     const api = apiWith();

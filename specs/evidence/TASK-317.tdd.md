@@ -40,7 +40,7 @@ The steps in the three journeys were written after the code. They type 31 Novemb
 | Gate | Result |
 | --- | --- |
 | typecheck, lint, format, layers, secrets, client, coverage | OK |
-| unit and component | shared 609, API 400, web 584, all passed |
+| unit and component | shared 609, API 400, web 585, all passed |
 | API integration | 857 passed, 2 failed, 1 skipped. BR-10 `identity-schema` and NFR-14 `real-transactions` are known local-only failures |
 | E2E, full | 64 passed (database session in UTC) |
 
@@ -56,9 +56,16 @@ Production build, 1440 x 900: Planner approval, New Goods Receipt and Audit log,
 
 ## Not verified
 
+- Older gaps outside this task, found by the review: Correct step time takes `2026-11-31` as text and the API refuses it with "Invalid ISO datetime"; the expiry date of a receipt line has no limit on the year, so `0202-11-30` is accepted.
 - Other browsers than Chromium. Firefox and Safari set `badInput` by the same standard, but were not run.
 - BR-10 and NFR-14 locally; they pass in CI.
 
 ## Independent review (ADR-0002)
 
-Pending.
+**Whole branch** (`aed3442..ec13e2b`), in its own session, 2026-12-15: ready; 0 critical, 0 important, 4 minor. All five points of the review focus hold, checked with real keys in Chromium.
+
+- **M-1, closed.** The unit test for Enter passed without the Enter handler. It now checks before the field is left.
+- **M-2, closed.** No test covered From on the Audit log. The test now runs for both ends.
+- Both tests were seen to fail with the handler, or the reading of From, taken out; the code was then put back. Only tests changed after the review.
+- **M-3, deferred.** In Planner approval the sentence stays after the end time is corrected, until the next send, as every sentence of that panel does. The right time is sent.
+- **M-4, deferred.** While a date on the Audit log is refused, the other filters and the pager move but the rows do not; one right request goes out after the correction.

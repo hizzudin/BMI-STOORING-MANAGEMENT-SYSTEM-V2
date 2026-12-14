@@ -56,6 +56,7 @@ describe('dateField', () => {
     fireEvent.keyDown(input, { key: '3' });
     expect(given).not.toHaveBeenCalled();
     fireEvent.keyDown(input, { key: 'Enter' });
+    expect(given.mock.calls).toEqual([[IMPOSSIBLE_DATE]]);
     fireEvent.blur(input);
     expect(given.mock.calls).toEqual([[IMPOSSIBLE_DATE]]);
   });

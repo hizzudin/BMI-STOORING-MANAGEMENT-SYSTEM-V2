@@ -74,7 +74,7 @@ export const STOCK_CARD_EXPORT_MAX = 10_000;
 export const STOCK_CARD_MESSAGES = { date: 'Enter a date from 2000 to 2100.', dateOrder: AUDIT_MESSAGES.dateOrder,
   tooLarge: 'Choose a shorter period, fewer types or one part: an export holds at most 10.000 movements.',
   noType: 'Choose at least one transaction type.', noCategory: 'No part has this category.' };
-StockCardQuerySchema        // { from?, to?, page = 1, pageSize = 20 }; pageSize of the SPK list, or PART_LATEST_ROWS
+StockCardQuerySchema        // { from?, to?, page = 1, pageSize = 20 }; pageSize one of SPK_PAGE_SIZES, which has the 10 of the small card
 StockCardExportQuerySchema  // { scope: 'part'|'category'|'all', partId?, category?, from?, to?, types, columns, format: 'xlsx'|'csv' }
 //   types and columns arrive as 'GI,GIR' and leave as arrays in the order of their constants; partId only and always with part, category the same
 StockCardSchema             // { id, date, type, documentNumber, spk: {id, number}|null, vehicle: {id, plate}|null, qtyIn, qtyOut, balanceAfter, userName }
@@ -109,7 +109,7 @@ constructor(pool, buildGateways, isolationLevel?: 'repeatable read')
 ```
 
 - [ ] **Step 1:** Write the failing test of the writer: two sheets read back with ExcelJS have their names in order, a bold header, `2.5` as a number cell, `null` as an empty cell, and `=1+1` as text (no formula).
-- [ ] **Step 2:** `pnpm --filter @bmi/api test:unit -t "spreadsheet"` fails.
+- [ ] **Step 2:** `pnpm --filter @bmi/api test -t "spreadsheet"` fails.
 - [ ] **Step 3:** Move the code and extend the writer; `AuditLogService` uses `wibDayStart`, `addWibDays` and one sheet.
 - [ ] **Step 4:** The new test passes, and `audit-format.spec.ts`, `audit-archive.test.ts` and `audit-log.test.ts` pass with only their imports changed. Commit.
 
@@ -165,7 +165,7 @@ export(actor: Actor, query: StockCardExportQuery): Promise<ExportFile>;
 Header order: SKU, Part, Unit, Date, Type, Document, SPK, Vehicle, In, Out, Balance, Unit cost, Average cost, User. Balance rows: "Opening balance of the period", "Closing balance of the period"; with fewer types the first one ends with " (only GI, GIR below)". Summary: SKU, Part, Category, Unit, Opening, In, Out, Closing. In a category or all-parts export a part without a row of the chosen types is in Summary only.
 
 - [ ] **Step 1:** Write the failing unit tests: `plainNumber` on the four examples of §5.41 and `0.00`; `sheetNames` on example 11, on `HISTORY`, and on ten SKUs that share 31 characters; the table of example 2 cell by cell; the two costs on; every column off; example 6 with its label; example 5 and 7 as sheets.
-- [ ] **Step 2:** `pnpm --filter @bmi/api test:unit -t "REQ-INV-008"` fails; implement the pure file; it passes; commit.
+- [ ] **Step 2:** `pnpm --filter @bmi/api test -t "REQ-INV-008"` fails; implement the pure file; it passes; commit.
 - [ ] **Step 3:** Write the failing integration tests `REQ-INV-008`: examples 1 to 13 over HTTP (8 and 9 with 10.001 cards inserted in one statement, through `generate_series`); with all types the closing balance equals the balance of the last row; the name and type of the file; the `export_logs` row with its parameters, and none after a refusal; an inactive part in `all`; example 10: a gateway wrapper posts a receipt on a second connection between `totals` and `rows`; in the same place an UPDATE of the sign-in state of the user, and the export still succeeds; 403 for `planner`.
 - [ ] **Step 4:** Implement service and route; the order of the steps is that of §5.41 (parts, totals, limit, rows, file, log). 404 for an unknown part or category, 400 for the limit.
 - [ ] **Step 5:** Tests pass; run example 10 once in READ COMMITTED and record that it fails; `pnpm gen:client`; commit.

@@ -4,7 +4,6 @@ import {
   formatRupiah,
   quantityText,
   roundHalfUp,
-  StockCardQuerySchema,
   type PartListItem,
   type PartListResponse,
   type StockCardsResponse,
@@ -20,7 +19,7 @@ import { useCapabilities } from '../shell/capabilities';
 import { Figures } from './Figures';
 import { InventoryHead } from './InventoryHead';
 import { movedText, partOption, stockCardPath } from './part-format';
-import { PeriodFields, periodQuery, type Period } from './PeriodFields';
+import { PeriodFields, periodQuery, periodRefusal, type Period } from './PeriodFields';
 import { RecordLink } from './RecordLink';
 import { StockCardExport } from './StockCardExport';
 
@@ -55,7 +54,7 @@ export function StockCardPage({
   const may = (action: PartListResponse['allowedActions'][number]) =>
     page?.allowedActions.includes(action) ?? false;
   const part = partId === null ? page?.parts[0] : page?.parts.find(({ id }) => id === partId);
-  const checked = StockCardQuerySchema.safeParse(periodQuery(period));
+  const refusal = periodRefusal(period);
   return (
     <>
       <InventoryHead tab="card" addPart={may('create')} receive={may('receive')} />
@@ -83,7 +82,7 @@ export function StockCardPage({
           <PeriodFields period={period} onChange={setPeriod} />
           <span className="grow" />
           {part && may('export') && (
-            <Button onClick={() => setExporting(true)}>
+            <Button disabled={refusal !== null} onClick={() => setExporting(true)}>
               <Icon name="download" size={16} />
               Export
             </Button>
@@ -94,7 +93,9 @@ export function StockCardPage({
       {part && (
         <>
           <PartFigures part={part} />
-          {checked.success ? (
+          {refusal ? (
+            <Refusal message={refusal} />
+          ) : (
             <Movements
               // Another part, period or page size starts again at page 1, without the old answer.
               key={[part.id, period.from, period.to, pageSize].join()}
@@ -104,8 +105,6 @@ export function StockCardPage({
               pageSize={pageSize}
               onPageSize={setPageSize}
             />
-          ) : (
-            <Refusal message={checked.error.issues[0]?.message ?? null} />
           )}
         </>
       )}

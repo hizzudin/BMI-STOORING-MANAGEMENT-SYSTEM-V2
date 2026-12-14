@@ -18,7 +18,7 @@ import { Icon } from '../kit/Icon';
 import { Field, Panel, Refusal } from '../kit/SidePanel';
 import { useExport } from '../kit/use-export';
 import { partOption } from './part-format';
-import { PeriodFields, periodQuery, type Period } from './PeriodFields';
+import { PeriodFields, periodQuery, periodRefusal, type Period } from './PeriodFields';
 
 const TITLE = 'Export stock card';
 const SCOPES: readonly (readonly [StockCardScope, string])[] = [
@@ -51,7 +51,8 @@ export function StockCardExport({
   const [columns, setColumns] = useState<ReadonlySet<string>>(new Set(STOCK_CARD_FIRST_COLUMNS));
   const { busy, refusal, run } = useExport(onClose);
 
-  const ready = types.size > 0 && (scope !== 'category' || category !== '');
+  const wrongPeriod = periodRefusal(period);
+  const ready = !wrongPeriod && types.size > 0 && (scope !== 'category' || category !== '');
   const submit = () => {
     if (!ready) return;
     void run(() =>
@@ -164,7 +165,7 @@ export function StockCardExport({
         SKU, part, unit, date, type and balance are always in the file, with the opening and the
         closing balance. The export is logged.
       </p>
-      <Refusal message={refusal} />
+      <Refusal message={wrongPeriod ?? refusal} />
       <div className="bar">
         <Button onClick={onClose}>Close</Button>
         <Button type="submit" variant="primary" disabled={busy || !ready}>

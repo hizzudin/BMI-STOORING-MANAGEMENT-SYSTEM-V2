@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { signIn } from './spk-helpers';
 
 // FLW-WHM-04 (TASK-302, DEC-178): the Warehouse Manager keeps the parts master.
@@ -9,6 +9,27 @@ const inList = async (page: Page, sku: string) => {
   await page.getByPlaceholder('Search code or name').fill(sku);
   return page.getByRole('row').filter({ hasText: sku });
 };
+
+/**
+ * 31 November with real keys: the browser keeps the text but gives the field no value. The order of day
+ * and month follows the computer, so the day is found first. True when the day comes first.
+ */
+const overTyped = async (field: Locator) => {
+  await field.fill('2026-11-30');
+  await field.press('ArrowUp');
+  const dayFirst = (await field.inputValue()) === '';
+  if (!dayFirst) {
+    await field.fill('2026-11-30');
+    await field.press('ArrowRight');
+    await field.press('ArrowUp');
+  }
+  await expectImpossible(field);
+  return dayFirst;
+};
+const expectImpossible = async (field: Locator) =>
+  expect(
+    await field.evaluate((input: HTMLInputElement) => [input.value, input.validity.badInput]),
+  ).toEqual(['', true]);
 
 test.describe('FLW-WHM-04 Parts master', () => {
   test('REQ-INV-001 REQ-INV-002 REQ-INV-003 add, find, edit, deactivate and activate a part', async ({
@@ -118,6 +139,31 @@ test.describe('FLW-WHM-04 Stock card', () => {
     await expect(main).toContainText('No stock movements in this period.');
     await page.getByLabel('From').fill('');
     await expect(balance).toBeVisible();
+
+    const dateMessage = page.getByRole('alert').filter({ hasText: 'Enter a date from 2000' });
+    const to = main.getByLabel('To', { exact: true });
+    const dayFirst = await overTyped(to);
+    await expect(dateMessage).toBeVisible();
+    // Emptied, or typed into an empty field: the browser sends no change, so leaving or Enter tells.
+    await to.fill('');
+    await to.blur();
+    await expect(balance).toBeVisible();
+    await to.pressSequentially(dayFirst ? '31112026' : '11312026');
+    await expectImpossible(to);
+    await to.press('Enter');
+    await expect(dateMessage).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Export' })).toBeDisabled();
+    await to.fill('');
+    await to.blur();
+    await expect(balance).toBeVisible();
+
+    await page.getByRole('button', { name: 'Export' }).click();
+    const dates = page.getByRole('dialog', { name: 'Export stock card' });
+    const until = dates.getByLabel('To', { exact: true });
+    await overTyped(until);
+    await expect(dateMessage).toBeVisible();
+    await expect(dates.getByRole('button', { name: 'Export' })).toBeDisabled();
+    await dates.getByRole('button', { name: 'Close' }).click();
 
     for (const format of ['xlsx', 'csv']) {
       await page.getByRole('button', { name: 'Export' }).click();

@@ -109,6 +109,17 @@ async function show(api = apiWith(), partId: number | null = null, codes: Permis
 }
 const change = (control: HTMLElement, value: string) =>
   act(async () => fireEvent.change(control, { target: { value } }));
+/** As Chromium does for 31/11: the field has no value, `badInput` is set and the text stays. */
+const impossible = (control: HTMLElement) =>
+  act(async () => {
+    Object.defineProperty(control, 'validity', {
+      configurable: true,
+      value: { badInput: true },
+    });
+    // Without a value before, the browser sends no change: only leaving the field tells.
+    if ((control as HTMLInputElement).value) fireEvent.change(control, { target: { value: '' } });
+    else fireEvent.blur(control);
+  });
 const click = (control: HTMLElement) => act(async () => fireEvent.click(control));
 const texts = (cells: HTMLElement[]) => cells.map((cell) => cell.textContent);
 const tableRows = () =>
@@ -234,6 +245,26 @@ describe('REQ-INV-007 StockCard', () => {
     expect(api.stockCards).toHaveBeenLastCalledWith(1, { page: 1, pageSize: 20 });
   });
 
+  it.each(['2026-11-30', ''])(
+    'REQ-INV-007 a date that does not exist (over "%s") is named, not read as no date',
+    async (before) => {
+      const { api } = await show();
+      const to = screen.getByLabelText('To');
+      if (before) await change(to, before);
+      const asked = vi.mocked(api.stockCards).mock.calls.length;
+      await impossible(to);
+      expect(screen.getByRole('alert').textContent).toBe('Enter a date from 2000 to 2100.');
+      expect(api.stockCards).toHaveBeenCalledTimes(asked);
+      expect(screen.queryByText('GI-2611030231')).toBeNull();
+      const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Export' });
+      expect(button.disabled).toBe(true);
+
+      await change(to, '2026-11-30');
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(button.disabled).toBe(false);
+    },
+  );
+
   it.each([Number.NaN, 999])(
     'C-34 an unknown part (%s) says so and another can be chosen',
     async (id) => {
@@ -347,6 +378,28 @@ describe('REQ-INV-008 StockCardExport', () => {
     expect(panel.queryByLabelText('Category')).toBeNull();
     await click(panel.getByRole('button', { name: 'Export' }));
     expect(api.exportStockCards).toHaveBeenLastCalledWith({ scope: 'all', ...chosen });
+  });
+
+  it('REQ-INV-008 does not export a date that does not exist or a From after the To', async () => {
+    const api = apiWith();
+    const panel = await openPanel(api);
+    const button = panel.getByRole<HTMLButtonElement>('button', { name: 'Export' });
+    await impossible(panel.getByLabelText('To'));
+    expect(panel.getByRole('alert').textContent).toBe('Enter a date from 2000 to 2100.');
+    expect(button.disabled).toBe(true);
+
+    await change(panel.getByLabelText('To'), '2026-09-30');
+    expect(panel.getByRole('alert').textContent).toBe(
+      'The From date must be on or before the To date.',
+    );
+    expect(panel.getByLabelText<HTMLInputElement>('From').value).toBe('2026-10-01');
+    expect(panel.getByLabelText<HTMLInputElement>('To').value).toBe('2026-09-30');
+    fireEvent.submit(screen.getByRole('dialog'));
+    expect(api.exportStockCards).not.toHaveBeenCalled();
+
+    await change(panel.getByLabelText('To'), '2026-10-31');
+    expect(panel.queryByRole('alert')).toBeNull();
+    expect(button.disabled).toBe(false);
   });
 
   it('REQ-INV-008 needs at least one type, and closes without an export', async () => {

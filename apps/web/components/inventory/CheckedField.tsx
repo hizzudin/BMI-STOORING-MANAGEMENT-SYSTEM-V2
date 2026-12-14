@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import { dateField } from '../kit/date-field';
 import { Field } from '../kit/SidePanel';
 
 /** What ties a control to the sentence that refuses it. */
@@ -49,11 +50,13 @@ export function CheckedField({
 export function CellInput({
   label,
   problem,
+  value,
   onValue,
   ...input
-}: Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> & {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> & {
   label: string;
   problem?: string;
+  value: string;
   onValue: (value: string) => void;
 }) {
   const problemId = useId();
@@ -64,7 +67,9 @@ export function CellInput({
         className="input"
         aria-label={label}
         {...refusedBy(problem, problemId)}
-        onChange={(event) => onValue(event.target.value)}
+        {...(input.type === 'date'
+          ? dateField(value, onValue)
+          : { value, onChange: (event) => onValue(event.target.value) })}
       />
       <Problem id={problemId}>{problem}</Problem>
     </>

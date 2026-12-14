@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { expectImpossible, overTyped } from './date-helpers';
 import { signIn } from './spk-helpers';
 
 // FLW-WHM-04 (TASK-302, DEC-178): the Warehouse Manager keeps the parts master.
@@ -9,27 +10,6 @@ const inList = async (page: Page, sku: string) => {
   await page.getByPlaceholder('Search code or name').fill(sku);
   return page.getByRole('row').filter({ hasText: sku });
 };
-
-/**
- * 31 November with real keys: the browser keeps the text but gives the field no value. The order of day
- * and month follows the computer, so the day is found first. True when the day comes first.
- */
-const overTyped = async (field: Locator) => {
-  await field.fill('2026-11-30');
-  await field.press('ArrowUp');
-  const dayFirst = (await field.inputValue()) === '';
-  if (!dayFirst) {
-    await field.fill('2026-11-30');
-    await field.press('ArrowRight');
-    await field.press('ArrowUp');
-  }
-  await expectImpossible(field);
-  return dayFirst;
-};
-const expectImpossible = async (field: Locator) =>
-  expect(
-    await field.evaluate((input: HTMLInputElement) => [input.value, input.validity.badInput]),
-  ).toEqual(['', true]);
 
 test.describe('FLW-WHM-04 Parts master', () => {
   test('REQ-INV-001 REQ-INV-002 REQ-INV-003 add, find, edit, deactivate and activate a part', async ({

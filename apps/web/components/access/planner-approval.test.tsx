@@ -2,6 +2,7 @@ import type { PlannerApprovalResponse } from '@bmi/shared';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PlannerApprovalApi } from '../../lib/planner-approval-api';
+import { clearImpossible, typeImpossible } from '../kit/impossible-date';
 import { PlannerApprovalCard } from './PlannerApprovalCard';
 
 afterEach(cleanup);
@@ -92,6 +93,32 @@ describe('Planner approval card (REQ-IAM-008, DEC-118)', () => {
       reason: 'Longer',
     });
   });
+
+  it.each([
+    ['Change', on, 'Save'],
+    ['Switch on', off, 'Switch on'],
+  ])(
+    'REQ-IAM-008 RSK-08 %s: an end time that does not exist is refused, not read as no end time',
+    async (open_, state, submit) => {
+      const api = apiWith(state);
+      await open(api);
+      fireEvent.click(screen.getByRole('button', { name: open_ }));
+      if (!state.on) fireEvent.click(within(panel()).getByLabelText('SPK creation'));
+      fireEvent.change(within(panel()).getByLabelText('Reason'), { target: { value: 'x' } });
+      const end = within(panel()).getByLabelText('End time (WIB, optional)');
+      await typeImpossible(end);
+      const send = () =>
+        act(async () => {
+          fireEvent.click(within(panel()).getByRole('button', { name: submit }));
+        });
+      await send();
+      expect(within(panel()).getByText('Give the end time as a date and time.')).toBeTruthy();
+      expect(api.set).not.toHaveBeenCalled();
+      await clearImpossible(end);
+      await send();
+      expect(api.set).toHaveBeenCalledWith(expect.objectContaining({ until: null }));
+    },
+  );
 
   it('DEC-118 Switch off asks for a reason', async () => {
     const api = apiWith(on);

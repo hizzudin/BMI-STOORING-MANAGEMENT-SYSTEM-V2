@@ -2,6 +2,7 @@
 
 import {
   AUDIT_AREAS,
+  AuditLogQuerySchema,
   formatDateTimeWib,
   type AuditArea,
   type AuditExportFormat,
@@ -13,6 +14,7 @@ import {
 import { useEffect, useId, useRef, useState } from 'react';
 import type { AuditApi } from '../../lib/audit-api';
 import { Button } from '../kit/Button';
+import { dateField } from '../kit/date-field';
 import { Icon } from '../kit/Icon';
 import { Pager } from '../kit/Pager';
 import { Panel, Refusal } from '../kit/SidePanel';
@@ -50,8 +52,10 @@ export function AuditLog({ api, initialArea }: { api: AuditApi; initialArea?: Au
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
+  const refusal = AuditLogQuerySchema.safeParse(filtersOf(query)).error?.issues[0]?.message ?? null;
 
   useEffect(() => {
+    if (refusal) return;
     let current = true;
     void api
       .list({ page: query.page, pageSize: query.pageSize, ...filtersOf(query) })
@@ -65,7 +69,7 @@ export function AuditLog({ api, initialArea }: { api: AuditApi; initialArea?: Au
     return () => {
       current = false;
     };
-  }, [api, query]);
+  }, [api, query, refusal]);
 
   const change = (next: Filters) => setQuery((q) => ({ ...q, page: 1, ...next }));
   // A date filter keeps the other end the page shows, so the range stays what the user sees.
@@ -81,7 +85,7 @@ export function AuditLog({ api, initialArea }: { api: AuditApi; initialArea?: Au
       <PageHead
         title="Audit log"
         actions={
-          <Button onClick={() => setExporting(true)}>
+          <Button disabled={refusal !== null} onClick={() => setExporting(true)}>
             <Icon name="download" size={16} />
             Export
           </Button>
@@ -124,8 +128,7 @@ export function AuditLog({ api, initialArea }: { api: AuditApi; initialArea?: Au
             type="date"
             className="input auto"
             aria-label="From"
-            value={query.from ?? data?.range.from ?? ''}
-            onChange={(event) => changeDate('from', event.target.value)}
+            {...dateField(query.from ?? data?.range.from ?? '', (day) => changeDate('from', day))}
           />
         </label>
         <label className="date-filter">
@@ -134,14 +137,13 @@ export function AuditLog({ api, initialArea }: { api: AuditApi; initialArea?: Au
             type="date"
             className="input auto"
             aria-label="To"
-            value={query.to ?? data?.range.to ?? ''}
-            onChange={(event) => changeDate('to', event.target.value)}
+            {...dateField(query.to ?? data?.range.to ?? '', (day) => changeDate('to', day))}
           />
         </label>
       </div>
-      {error && (
+      {(refusal ?? error) && (
         <p className="refusal" role="alert">
-          {error}
+          {refusal ?? error}
         </p>
       )}
       {!data && !error && <p className="muted">Loading…</p>}

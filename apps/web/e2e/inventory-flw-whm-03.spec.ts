@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { overTyped } from './date-helpers';
 import { signIn } from './spk-helpers';
 
 // FLW-WHM-03 (TASK-303, DEC-179): the Warehouse Manager receives goods and corrects a receipt.
@@ -54,7 +55,12 @@ test.describe('FLW-WHM-03 Goods Receipt', () => {
     await page.getByLabel('Invoice or delivery note number').fill(`INV-${run}`);
     await page.getByLabel(`Quantity of ${SKU}`).fill('3');
     await page.getByLabel(`Unit price of ${SKU}`).fill('85.000');
+    const expiry = page.getByLabel(`Expiry date of ${SKU}`);
+    await overTyped(expiry);
     await page.getByRole('button', { name: 'Post receipt' }).click();
+    await expect(page.getByText('Enter the expiry date as a date.')).toBeVisible();
+    await expiry.fill('2028-11-30');
+    await expect(page.getByText('Enter the expiry date as a date.')).toHaveCount(0);
     await expect(
       page.getByText('Enter the price without a thousands separator, such as 85000 or 85000,50.'),
     ).toBeVisible();
@@ -67,6 +73,7 @@ test.describe('FLW-WHM-03 Goods Receipt', () => {
     const main = page.getByRole('main');
     await expect(main).toContainText('Posted');
     await expect(main).toContainText('Rp 255.000');
+    await expect(main).toContainText('2028-11-30');
 
     await page.goto('/inventory');
     await page.getByPlaceholder('Search code or name').fill(SKU);

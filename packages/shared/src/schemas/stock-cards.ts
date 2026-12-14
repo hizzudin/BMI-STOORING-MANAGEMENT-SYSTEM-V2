@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { STOCK_TX_TYPES, type StockTxType } from '../enums/index.js';
 import { PaginationSchema, SPK_PAGE_SIZES } from './spks.js';
+import { WIB_DAY_MESSAGE, WibDaySchema } from './wib-day.js';
 
 /**
  * TASK-304 (specs/design.md 5.41, REQ-INV-007, REQ-INV-008, DEC-180): the stock card of a part and its
@@ -54,7 +55,7 @@ export const STOCK_CARD_SCOPES = ['part', 'category', 'all'] as const;
 export type StockCardScope = (typeof STOCK_CARD_SCOPES)[number];
 
 export const STOCK_CARD_MESSAGES = {
-  date: 'Enter a date from 2000 to 2100.',
+  date: WIB_DAY_MESSAGE,
   dateOrder: 'The From date must be on or before the To date.',
   pageSize: 'Choose 10, 20, 50 or 100 per page.',
   scope: 'Choose one part, one category or all parts.',
@@ -64,14 +65,8 @@ export const STOCK_CARD_MESSAGES = {
     'Choose a shorter period, fewer types or one part: an export holds at most 10.000 movements.',
 } as const;
 
-const day = z.iso
-  .date({ error: STOCK_CARD_MESSAGES.date, abort: true })
-  .refine((value) => value >= '2000-01-01' && value <= '2100-12-31', {
-    error: STOCK_CARD_MESSAGES.date,
-  });
-
 /** WIB calendar days of the posting (NFR-14); without one the period is open on that side. */
-const period = { from: day.optional(), to: day.optional() };
+const period = { from: WibDaySchema.optional(), to: WibDaySchema.optional() };
 const datesInOrder = (query: { from?: string | undefined; to?: string | undefined }) =>
   !query.from || !query.to || query.from <= query.to;
 const dateOrder = { error: STOCK_CARD_MESSAGES.dateOrder, path: ['to'] };

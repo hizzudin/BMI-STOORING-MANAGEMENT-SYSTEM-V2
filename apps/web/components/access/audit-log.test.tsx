@@ -2,6 +2,7 @@ import type { AccessHistoryResponse, AuditLogItem, AuditLogResponse } from '@bmi
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AuditApi } from '../../lib/audit-api';
+import { typeImpossible } from '../kit/impossible-date';
 import { AccessHistory } from './AccessHistory';
 import { AuditLog } from './AuditLog';
 
@@ -140,6 +141,28 @@ describe('AuditLog (REQ-IAM-007, DEC-131)', () => {
       area: 'Access',
       from: '2026-11-01',
       to: '2026-11-16',
+    });
+  });
+
+  it('TASK-317 a date that does not exist is named: no request, no export, the other end stays', async () => {
+    const api = apiWith();
+    await show(api);
+    const to = screen.getByLabelText('To');
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Export' });
+    await typeImpossible(to);
+    expect(screen.getByRole('alert').textContent).toBe('Enter a date from 2000 to 2100.');
+    expect(api.list).toHaveBeenCalledOnce();
+    expect(button.disabled).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>('From').value).toBe('2026-11-10');
+
+    await act(async () => fireEvent.change(to, { target: { value: '2026-11-30' } }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(button.disabled).toBe(false);
+    expect(api.list).toHaveBeenLastCalledWith({
+      page: 1,
+      pageSize: 20,
+      from: '2026-11-10',
+      to: '2026-11-30',
     });
   });
 

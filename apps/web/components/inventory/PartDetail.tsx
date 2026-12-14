@@ -1,20 +1,21 @@
 'use client';
 
 import { formatNumber, quantityText, unitLabel, type PartDetailResponse } from '@bmi/shared';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import type { PartsApi } from '../../lib/parts-api';
 import { Icon } from '../kit/Icon';
 import { Refusal } from '../kit/SidePanel';
 import { StatusPill } from '../kit/StatusPill';
 import { PageHead } from '../shell/AppShell';
 import { useCapabilities } from '../shell/capabilities';
-import { latestOf, PART_TONES } from './part-format';
+import { latestOf, PART_TONES, stockCardPath } from './part-format';
+import { RecordLink } from './RecordLink';
 
 const COST_DECIMALS = 4;
 
 /**
- * REQ-INV-001: one part with the SPKs that took it from stock. DEC-178 (1): the part item type and
- * Open stock card come with their tasks.
+ * REQ-INV-001: one part with the SPKs that took it from stock. DEC-178 (1): the part item type
+ * comes with its task.
  */
 export function PartDetail({ api, id }: { api: PartsApi; id: number }) {
   const [page, setPage] = useState<PartDetailResponse | null>(null);
@@ -54,6 +55,9 @@ export function PartDetail({ api, id }: { api: PartsApi; id: number }) {
           <>
             <a className="btn btn-secondary" href="/inventory">
               Back to stock
+            </a>
+            <a className="btn btn-secondary" href={stockCardPath(part.id)}>
+              Open stock card
             </a>
             {part.allowedActions.includes('edit') && (
               <a className="btn btn-primary" href={`/inventory/${part.id}/edit`}>
@@ -97,7 +101,6 @@ export function PartDetail({ api, id }: { api: PartsApi; id: number }) {
   );
 }
 
-/** DEC-93: a link only where the user may open the page. */
 function UsedOn({
   usedOn,
   unit,
@@ -106,14 +109,6 @@ function UsedOn({
   unit: PartDetailResponse['part']['unit'];
 }) {
   const capabilities = useCapabilities();
-  const linked = (may: boolean, href: string, text: string): ReactNode =>
-    may ? (
-      <a className="b nowrap" href={href}>
-        {text}
-      </a>
-    ) : (
-      <span className="b nowrap">{text}</span>
-    );
   if (usedOn.rows.length === 0) return <p className="small muted">Not used yet.</p>;
   return (
     <>
@@ -130,13 +125,19 @@ function UsedOn({
           <tbody>
             {usedOn.rows.map((row) => (
               <tr key={row.spkId}>
-                <td>{linked(capabilities.has('spk.view'), `/spk/${row.spkId}`, row.spkNumber)}</td>
                 <td>
-                  {linked(
-                    capabilities.has('vehicle.view'),
-                    `/vehicles/${row.vehicleId}`,
-                    row.licensePlate,
-                  )}
+                  <RecordLink
+                    may={capabilities.has('spk.view')}
+                    href={`/spk/${row.spkId}`}
+                    text={row.spkNumber}
+                  />
+                </td>
+                <td>
+                  <RecordLink
+                    may={capabilities.has('vehicle.view')}
+                    href={`/vehicles/${row.vehicleId}`}
+                    text={row.licensePlate}
+                  />
                 </td>
                 <td className="num">{quantityText(row.quantity, unit)}</td>
                 <td>{row.date}</td>

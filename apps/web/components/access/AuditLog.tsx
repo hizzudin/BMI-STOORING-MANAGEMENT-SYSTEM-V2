@@ -17,6 +17,7 @@ import { Icon } from '../kit/Icon';
 import { Pager } from '../kit/Pager';
 import { Panel, Refusal } from '../kit/SidePanel';
 import { StatusPill } from '../kit/StatusPill';
+import { useExport } from '../kit/use-export';
 import { PageHead } from '../shell/AppShell';
 
 type Filters = Omit<Partial<AuditLogQuery>, 'page' | 'pageSize'>;
@@ -291,27 +292,9 @@ function ExportDialog({
 }) {
   const titleId = useId();
   const [format, setFormat] = useState<AuditExportFormat>('xlsx');
-  const [busy, setBusy] = useState(false);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const { busy, refusal, run } = useExport(onClose);
   const cancelRef = useRef<HTMLButtonElement>(null);
   useEffect(() => cancelRef.current?.focus(), []);
-
-  const run = async () => {
-    setBusy(true);
-    const outcome = await api.exportFile({ format, ...filters });
-    setBusy(false);
-    if (!outcome.ok) {
-      setRefusal(outcome.message);
-      return;
-    }
-    const url = URL.createObjectURL(outcome.data.blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = outcome.data.fileName;
-    link.click();
-    URL.revokeObjectURL(url);
-    onClose();
-  };
 
   return (
     <div className="overlay" onClick={(event) => event.target === event.currentTarget && onClose()}>
@@ -346,7 +329,11 @@ function ExportDialog({
           <Button ref={cancelRef} onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="primary" disabled={busy} onClick={() => void run()}>
+          <Button
+            variant="primary"
+            disabled={busy}
+            onClick={() => void run(() => api.exportFile({ format, ...filters }))}
+          >
             Export
           </Button>
         </div>

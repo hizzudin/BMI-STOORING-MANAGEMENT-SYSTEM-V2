@@ -241,7 +241,7 @@ describe('REQ-INV-001 Inventory', () => {
     expect(screen.getByRole('link', { name: 'Add part' }).getAttribute('href')).toBe(
       '/inventory/new',
     );
-    expect(screen.queryByRole('link', { name: /Tyres|tock card|opname/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Tyres|opname/ })).toBeNull();
     expect(screen.queryByRole('tab')).toBeNull();
     cleanup();
     await show(

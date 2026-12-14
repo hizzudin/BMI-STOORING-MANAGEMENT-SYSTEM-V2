@@ -7,11 +7,12 @@ import { PageHead } from '../shell/AppShell';
 const TABS = [
   { key: 'stock', label: 'Stock', href: '/inventory' },
   { key: 'receipts', label: 'Goods Receipts', href: '/inventory/receipts' },
+  { key: 'card', label: 'Stock card', href: '/inventory/stock-card' },
 ] as const;
 
 /**
  * The head and the tabs of Inventory; each tab opens its own page (C-06). DEC-178 (1): the Tyres
- * switch and the tabs Stock card and Stock opname come with their tasks.
+ * switch and the tab Stock opname come with their tasks.
  */
 export function InventoryHead({
   tab,

@@ -17,8 +17,9 @@ import { DataTable, type Column } from '../kit/DataTable';
 import { Icon } from '../kit/Icon';
 import { Refusal } from '../kit/SidePanel';
 import { StatusPill } from '../kit/StatusPill';
+import { Figures } from './Figures';
 import { InventoryHead } from './InventoryHead';
-import { latestOf, PART_TONES } from './part-format';
+import { latestOf, movedText, PART_TONES, stockCardPath } from './part-format';
 
 /** A number column: sorted by number, filtered by the text on the screen (specs/design.md 5.39). */
 const numeric = (
@@ -79,8 +80,7 @@ const COLUMNS: Column<PartListItem>[] = [
 
 /**
  * REQ-INV-001: the catalog with the stock card of the selected part beside it; selecting a row never
- * leaves the page (C-07). DEC-178 (1): the Tyres switch and the stock card controls come with their
- * tasks.
+ * leaves the page (C-07). DEC-178 (1): the Tyres switch comes with its task.
  */
 export function PartList({ api }: { api: PartsApi }) {
   const [page, setPage] = useState<PartListResponse | null>(null);
@@ -128,24 +128,16 @@ export function PartList({ api }: { api: PartsApi }) {
 }
 
 function Summary({ active, belowReorder, outOfStock, stockValue }: PartListResponse['summary']) {
-  const figures = [
-    { icon: 'box', tone: '', label: 'Parts in the catalog', value: active },
-    { icon: 'alert', tone: 'a', label: 'Below reorder point', value: belowReorder },
-    { icon: 'close', tone: 'r', label: 'Out of stock', value: outOfStock },
-    { icon: 'reports', tone: '', label: 'Stock value', value: formatShortRupiah(stockValue) },
-  ] as const;
   return (
-    <dl className="grid g4 metrics">
-      {figures.map(({ icon, tone, label, value }) => (
-        <div key={label} className="card metric">
-          <span className={`dot ${tone}`}>
-            <Icon name={icon} size={20} />
-          </span>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <Figures
+      columns={4}
+      figures={[
+        { icon: 'box', label: 'Parts in the catalog', value: active },
+        { icon: 'alert', tone: 'a', label: 'Below reorder point', value: belowReorder },
+        { icon: 'close', tone: 'r', label: 'Out of stock', value: outOfStock },
+        { icon: 'reports', label: 'Stock value', value: formatShortRupiah(stockValue) },
+      ]}
+    />
   );
 }
 
@@ -168,8 +160,6 @@ function StockCard({ api, part }: { api: PartsApi; part: PartListItem }) {
 
   const title = `Stock card · ${part.name}`;
   const outcome = answer?.id === part.id ? answer.outcome : null;
-  const moved = (quantity: string) =>
-    Number(quantity) === 0 ? '' : quantityText(quantity, part.unit);
   return (
     <section className="card white" aria-label={title}>
       <h2>
@@ -201,8 +191,8 @@ function StockCard({ api, part }: { api: PartsApi; part: PartListItem }) {
                   <td>{card.date}</td>
                   <td>{card.type}</td>
                   <td>{card.documentNumber}</td>
-                  <td className="num">{moved(card.qtyIn)}</td>
-                  <td className="num">{moved(card.qtyOut)}</td>
+                  <td className="num">{movedText(card.qtyIn, part.unit)}</td>
+                  <td className="num">{movedText(card.qtyOut, part.unit)}</td>
                   <td className="num">{quantityText(card.balanceAfter, part.unit)}</td>
                 </tr>
               ))}
@@ -213,6 +203,11 @@ function StockCard({ api, part }: { api: PartsApi; part: PartListItem }) {
       {outcome?.ok && latestOf(outcome.data.pagination.total) && (
         <p className="small muted">{latestOf(outcome.data.pagination.total)}</p>
       )}
+      <div className="bar">
+        <a className="btn btn-secondary" href={stockCardPath(part.id)}>
+          Open stock card
+        </a>
+      </div>
     </section>
   );
 }

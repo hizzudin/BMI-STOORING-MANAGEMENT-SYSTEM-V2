@@ -12,6 +12,7 @@ import { ReceiptCorrection } from './ReceiptCorrection';
 import { ReceiptDetail } from './ReceiptDetail';
 import { ReceiptForm } from './ReceiptForm';
 import { ReceiptList } from './ReceiptList';
+import { StockCardPage } from './StockCardPage';
 
 const useApi = () => useMemo(() => partsApi(), []);
 const useReceipts = () => useMemo(() => receiptsApi(), []);
@@ -35,6 +36,18 @@ export function EditPartPage({ id }: { id: number }) {
   const router = useRouter();
   return (
     <PartForm api={useApi()} mode={{ kind: 'edit', id }} navigate={(path) => router.push(path)} />
+  );
+}
+
+/** Another part replaces the address, so Back leaves the stock card. */
+export function StockCardRoutePage({ partId }: { partId: number | null }) {
+  const router = useRouter();
+  return (
+    <StockCardPage
+      api={useApi()}
+      partId={partId}
+      navigate={(path) => router.replace(path, { scroll: false })}
+    />
   );
 }
 

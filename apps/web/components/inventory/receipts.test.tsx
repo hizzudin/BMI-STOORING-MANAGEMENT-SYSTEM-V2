@@ -120,7 +120,8 @@ describe('REQ-INV-004 GoodsReceipts, the list', () => {
     );
     expect(href('Goods Receipt')).toBe('/inventory/receipts/new');
     expect(href('Add part')).toBe('/inventory/new');
-    for (const later of ['Tyres', 'Stock card', 'Stock opname']) {
+    expect(href('Stock card')).toBe('/inventory/stock-card');
+    for (const later of ['Tyres', 'Stock opname']) {
       expect(screen.queryByText(later)).toBeNull();
     }
   });

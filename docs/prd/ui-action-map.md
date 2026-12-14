@@ -396,9 +396,11 @@ Every control drawn in the canvas, with what it does, where it goes and the rule
 | [Inventory](<../../Design Artifact/inventory/Inventory.html#Inventory>) | Stock row | Selects the part; the stock card on the right follows; the part name opens PartDetail | NAV-3, \[New\] |
 | [GoodsReceipts](<../../Design Artifact/inventory/GoodsReceipts.html#GoodsReceipts>) | Receipt row | Posted: [GoodsReceiptDetail](<../../Design Artifact/inventory/GoodsReceiptDetail.html#GoodsReceiptDetail>); Draft: [GoodsReceiptForm](<../../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptDraft>) | FLW-WHM-03 |
 | [GoodsReceipts](<../../Design Artifact/inventory/GoodsReceipts.html#GoodsReceipts>) | Search | Finds receipts by number, vendor, PO number or invoice number | DEC-179 |
+| [StockCard](<../../Design Artifact/inventory/StockCard.html#StockCard>) | Part, From, To | Show the card of another part or of one period; empty dates show every movement | REQ-INV-007, DEC-180 |
+| [Inventory](<../../Design Artifact/inventory/Inventory.html#Inventory>) | Open stock card | StockCard for the selected part | REQ-INV-007 |
 | [StockCard](<../../Design Artifact/inventory/StockCard.html#StockCard>) | Export | [StockCardExport](<../../Design Artifact/inventory/StockCardExport.html#StockCardExport>) | FLW-WHM-04 |
 | [StockCardExport](<../../Design Artifact/inventory/StockCardExport.html#StockCardExport>) | Close / Cancel | C-14 | C-14 |
-| [StockCardExport](<../../Design Artifact/inventory/StockCardExport.html#StockCardExport>) | Export | Exports the stock card for the chosen part, period and format; logged | REQ-INV-008 |
+| [StockCardExport](<../../Design Artifact/inventory/StockCardExport.html#StockCardExport>) | Export | Exports the stock card for the chosen part, category or all parts, with the period, types, columns and format; refused with a sentence above 10.000 movements; logged | REQ-INV-008, DEC-180 |
 | [StockOpname](<../../Design Artifact/inventory/StockOpname.html#StockOpname>) | Save draft | C-15 | C-15 |
 | [StockOpname](<../../Design Artifact/inventory/StockOpname.html#StockOpname>) | Submit for approval | Refused while a row has a variance or Missing without a reason | REQ-INV-010 |
 | [StockOpnameReturned](<../../Design Artifact/inventory/StockOpnameReturned.html#StockOpnameReturned>) | Save draft | C-15 | C-15 |

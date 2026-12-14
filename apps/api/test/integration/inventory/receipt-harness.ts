@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import type {
   GoodsReceipt,
   GoodsReceiptSaved,
-  PartStockCardsResponse,
   PartUnit,
+  StockCardsResponse,
   VendorKind,
 } from '@bmi/shared';
 import { expect } from 'vitest';
@@ -152,7 +152,7 @@ export async function startReceipts(now = '2026-12-13 10:00') {
   };
   const cardsOf = async (sku: string) =>
     (
-      await read<PartStockCardsResponse>(
+      await read<StockCardsResponse>(
         await call('warehouse', 'GET', `/parts/${(await stockOf(sku)).id}/stock-cards`),
       )
     ).cards;

@@ -5,7 +5,6 @@ import {
   PartNotOfferedError,
   PartSkuTakenError,
   type PartBlockers,
-  type PartCardRow,
   type PartFields,
   type PartGateway,
   type PartGateways,
@@ -202,25 +201,6 @@ export class DrizzlePartGateway implements PartGateway {
       draftReceipts: numbers(draftReceipts),
       openOpnames: numbers(openOpnames),
     };
-  }
-
-  async latestCards(sku: string, limit: number): Promise<{ total: number; cards: PartCardRow[] }> {
-    const rows = await this.tx
-      .select({
-        id: stockCards.id,
-        at: stockCards.txAt,
-        type: stockCards.transactionType,
-        documentNumber: stockCards.referenceDocId,
-        qtyIn: stockCards.qtyIn,
-        qtyOut: stockCards.qtyOut,
-        balanceAfter: stockCards.balanceAfter,
-        total: sql<number>`(count(*) OVER ())::int`,
-      })
-      .from(stockCards)
-      .where(eq(stockCards.sku, sku))
-      .orderBy(desc(stockCards.id))
-      .limit(limit);
-    return { total: rows[0]?.total ?? 0, cards: rows.map(({ total: _total, ...card }) => card) };
   }
 
   async usedOn(sku: string, limit: number): Promise<{ total: number; rows: UsedOnRow[] }> {

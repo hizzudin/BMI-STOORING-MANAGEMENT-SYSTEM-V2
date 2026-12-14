@@ -10,11 +10,16 @@ export class DrizzleUnitOfWork<Gateways> implements UnitOfWork<Gateways> {
   constructor(
     pool: Pool,
     private readonly buildGateways: (tx: DbTransaction) => Gateways,
+    /** Without one, READ COMMITTED; an export reads one state in all its queries (specs/design.md 5.41). */
+    private readonly isolationLevel?: 'repeatable read',
   ) {
     this.db = drizzle(pool);
   }
 
   run<T>(work: (gateways: Gateways) => Promise<T>): Promise<T> {
-    return this.db.transaction((tx) => work(this.buildGateways(tx)));
+    return this.db.transaction(
+      (tx) => work(this.buildGateways(tx)),
+      this.isolationLevel && { isolationLevel: this.isolationLevel },
+    );
   }
 }

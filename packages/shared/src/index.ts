@@ -32,6 +32,7 @@ export * from './schemas/pm-packages.js';
 export * from './schemas/spks.js';
 export * from './schemas/spk-presets.js';
 export * from './schemas/step-time.js';
+export * from './schemas/stock-cards.js';
 export * from './schemas/planner-approval.js';
 export * from './schemas/approvals.js';
 export * from './schemas/completion.js';

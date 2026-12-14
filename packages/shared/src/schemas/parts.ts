@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { STOCK_TX_TYPES } from '../enums/index.js';
 import { parseDecimal } from '../money/index.js';
 import { PART_STATUSES } from '../parts/index.js';
 import { PART_UNITS, parseQuantity, type PartUnit } from '../quantity/index.js';
@@ -10,7 +9,7 @@ import { PART_UNITS, parseQuantity, type PartUnit } from '../quantity/index.js';
  */
 
 /** What may be done on Inventory. */
-export const PARTS_PAGE_ACTIONS = ['create', 'receive'] as const;
+export const PARTS_PAGE_ACTIONS = ['create', 'receive', 'export'] as const;
 export type PartsPageAction = (typeof PARTS_PAGE_ACTIONS)[number];
 
 /** What may be done to one part. */
@@ -180,21 +179,3 @@ export const PartDetailResponseSchema = z.object({
   usedOn: z.object({ total: z.number().int(), rows: z.array(PartUsedOnSchema) }),
 });
 export type PartDetailResponse = z.infer<typeof PartDetailResponseSchema>;
-
-export const PartCardSchema = z.object({
-  id: z.number().int(),
-  /** The WIB day. */
-  date: z.string(),
-  type: z.enum(STOCK_TX_TYPES),
-  documentNumber: z.string(),
-  qtyIn: z.string(),
-  qtyOut: z.string(),
-  balanceAfter: z.string(),
-});
-export type PartCard = z.infer<typeof PartCardSchema>;
-
-export const PartStockCardsResponseSchema = z.object({
-  total: z.number().int(),
-  cards: z.array(PartCardSchema),
-});
-export type PartStockCardsResponse = z.infer<typeof PartStockCardsResponseSchema>;

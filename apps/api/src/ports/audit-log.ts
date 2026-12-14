@@ -1,4 +1,5 @@
 import type { Role } from '@bmi/shared';
+import type { ExportLogGateway } from './exports.js';
 
 /** §9.2 audit_logs as the Audit log reads it, with the name of the record it is about. */
 export interface AuditLogRow {
@@ -38,28 +39,7 @@ export interface AuditLogGateway {
   userNames(ids: readonly number[]): Promise<Map<number, string>>;
 }
 
-/** §9.12 export_logs: append only. */
-export interface ExportLogEntry {
-  userId: number;
-  exportType: 'audit_log';
-  parameters: Record<string, unknown>;
-  fileFormat: 'csv' | 'xlsx';
-}
-
-export interface ExportLogGateway {
-  write(entry: ExportLogEntry): Promise<void>;
-}
-
 export interface AuditLogGateways {
   auditLog: AuditLogGateway;
   exportLogs: ExportLogGateway;
-}
-
-/** DEC-131: the xlsx file of an export; the core never imports the spreadsheet library. */
-export interface SpreadsheetWriter {
-  xlsx(
-    sheet: string,
-    header: readonly string[],
-    rows: readonly (readonly string[])[],
-  ): Promise<Uint8Array>;
 }

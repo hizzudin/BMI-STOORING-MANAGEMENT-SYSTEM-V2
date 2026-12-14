@@ -5,7 +5,7 @@ import {
   type PartAction,
   type PartDetailResponse,
   type PartListResponse,
-  type PartStockCardsResponse,
+  type StockCardsResponse,
 } from '@bmi/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MODULES } from '../../../src/app.modules.js';
@@ -471,7 +471,7 @@ describe('REQ-INV-001 read the parts', () => {
     const skus = list.parts.map((part) => part.sku);
     expect(skus).toContain(off.sku);
     expect(list.parts.find((part) => part.sku === off.sku)?.status).toBe('Inactive');
-    expect(list.allowedActions).toEqual(['create', 'receive']);
+    expect(list.allowedActions).toEqual(['create', 'receive', 'export']);
     expect(list.categories.slice(0, 5)).toEqual(['Filter', 'Oil', 'Brake', 'Clutch', 'Other']);
     expect(list.categories).toContain('Zz last');
     expect(list.summary.active).toBe(list.parts.filter((part) => part.isActive).length);
@@ -503,10 +503,10 @@ describe('REQ-INV-001 read the parts', () => {
         },
       ],
     });
-    const { total, cards } = await read<PartStockCardsResponse>(
+    const { pagination, cards } = await read<StockCardsResponse>(
       await call('warehouse', 'GET', `/parts/${part.id}/stock-cards`),
     );
-    expect(total).toBe(2);
+    expect(pagination.total).toBe(2);
     expect(cards).toMatchObject([
       { type: 'GI', date: '2026-12-14', qtyOut: '4.00', balanceAfter: '6.00' },
       { type: 'GR', date: '2026-12-13', qtyIn: '10.00', documentNumber: 'DOC-1' },

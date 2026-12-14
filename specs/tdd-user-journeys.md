@@ -332,7 +332,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | Test | Layer | Ref |
 | --- | --- | --- |
 | deactivating a part with quantity 3 is refused; quantity 0 is allowed | I | AC-INV-005 |
-| stock card export produces xlsx and CSV | I | REQ-INV-008, DEC-74 |
+| stock card export produces xlsx and CSV | I+E | REQ-INV-008, DEC-74, DEC-180 |
 
 ### FLW-WHM-05 Stock opname
 | Test | Layer | Ref |

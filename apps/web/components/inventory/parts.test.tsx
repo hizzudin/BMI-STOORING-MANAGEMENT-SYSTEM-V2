@@ -3,7 +3,7 @@ import type {
   PartDetailResponse,
   PartListItem,
   PartListResponse,
-  PartStockCardsResponse,
+  StockCardsResponse,
   PermissionCode,
 } from '@bmi/shared';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -58,14 +58,17 @@ const page: PartListResponse = {
   categories: ['Filter', 'Oil'],
   allowedActions: ['create'],
 };
-const cards: PartStockCardsResponse = {
-  total: 12,
+const cards: StockCardsResponse = {
+  pagination: { page: 1, pageSize: 10, total: 12, totalPages: 2 },
   cards: [
     {
       id: 9,
       date: '2026-11-03',
       type: 'GI',
       documentNumber: 'GI-2611030231',
+      spk: { id: 139, number: 'SPK-2611040139' },
+      vehicle: { id: 7, plate: 'B 9012 KX' },
+      userName: 'Andi',
       qtyIn: '0.00',
       qtyOut: '1.00',
       balanceAfter: '14.00',
@@ -75,11 +78,18 @@ const cards: PartStockCardsResponse = {
       date: '2026-11-01',
       type: 'GR',
       documentNumber: 'GR-2611010118',
+      spk: null,
+      vehicle: null,
+      userName: 'Andi',
       qtyIn: '1000.00',
       qtyOut: '0.00',
       balanceAfter: '1015.00',
     },
   ],
+};
+const noCards: StockCardsResponse = {
+  pagination: { page: 1, pageSize: 10, total: 0, totalPages: 1 },
+  cards: [],
 };
 const detail: PartDetailResponse = {
   part: { ...filter, allowedActions: ['edit', 'deactivate'] } satisfies Part,
@@ -175,7 +185,7 @@ describe('REQ-INV-001 Inventory', () => {
   it('REQ-INV-001 the first part is selected and its latest movements are shown', async () => {
     const api = apiWith();
     await show(<PartList api={api} />);
-    expect(api.stockCards).toHaveBeenCalledWith(1);
+    expect(api.stockCards).toHaveBeenCalledWith(1, { pageSize: 10 });
     const card = cardOf('Oil filter');
     const rows = within(card).getAllByRole('row').slice(1);
     expect(rows.map((row) => textsOf(within(row).getAllByRole('cell')))).toEqual([
@@ -183,11 +193,14 @@ describe('REQ-INV-001 Inventory', () => {
       ['2026-11-01', 'GR', 'GR-2611010118', '1.000', '', '1.015'],
     ]);
     expect(card.textContent).toContain('Latest 10 of 12');
+    expect(within(card).getByRole('link', { name: 'Open stock card' }).getAttribute('href')).toBe(
+      '/inventory/stock-card?part=1',
+    );
   });
 
   it('C-07 a click on a row shows its card and stays on the page', async () => {
     const api = apiWith({
-      stockCards: vi.fn((id: number) => ok(id === 3 ? { total: 0, cards: [] } : cards)),
+      stockCards: vi.fn((id: number) => ok(id === 3 ? noCards : cards)),
     });
     await show(<PartList api={api} />);
     await act(async () => fireEvent.click(screen.getByText('FLT-AIR-03')));
@@ -202,7 +215,7 @@ describe('REQ-INV-001 Inventory', () => {
     });
     await show(<PartList api={api} />);
     await act(async () => fireEvent.click(screen.getByText('FLT-AIR-03')));
-    await act(async () => answer.get(3)?.({ ok: true, data: { total: 0, cards: [] } }));
+    await act(async () => answer.get(3)?.({ ok: true, data: noCards }));
     await act(async () => answer.get(1)?.({ ok: true, data: cards }));
     expect(cardOf('Air filter').textContent).toContain('No stock movements yet.');
     expect(cardOf('Air filter').textContent).not.toContain('GI-2611030231');
@@ -228,7 +241,7 @@ describe('REQ-INV-001 Inventory', () => {
     expect(screen.getByRole('link', { name: 'Add part' }).getAttribute('href')).toBe(
       '/inventory/new',
     );
-    expect(screen.queryByRole('link', { name: /Tyres|tock card|opname/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Tyres|opname/ })).toBeNull();
     expect(screen.queryByRole('tab')).toBeNull();
     cleanup();
     await show(
@@ -280,6 +293,9 @@ describe('REQ-INV-001 PartDetail', () => {
     );
     expect(screen.getByRole('link', { name: 'Edit part' }).getAttribute('href')).toBe(
       '/inventory/1/edit',
+    );
+    expect(screen.getByRole('link', { name: 'Open stock card' }).getAttribute('href')).toBe(
+      '/inventory/stock-card?part=1',
     );
   });
 

@@ -459,8 +459,12 @@ textarea:focus-visible {
 .g4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+.g5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
 @media (max-width: 1100px) {
-  .g4 {
+  .g4,
+  .g5 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -519,6 +523,27 @@ textarea:focus-visible {
   padding: 9px 0;
   border-bottom: 1px solid var(--divider);
   font-size: 13px;
+}
+/* StockCardExport (REQ-INV-008): the checkboxes in two columns, and From beside To. */
+.check-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12px;
+}
+.check-pair .check {
+  padding: 4px 0;
+  border-bottom: 0;
+}
+.checks.tight legend {
+  padding: 0;
+}
+.checks.tight + .small {
+  margin-top: 0;
+}
+.period-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 .field .check {
   color: var(--text);
@@ -732,6 +757,10 @@ textarea:focus-visible {
   border-radius: var(--radius-panel);
   background: #fff;
   box-shadow: var(--panel-lift);
+}
+/* A panel that is longer than the screen scrolls, so its buttons can be reached. */
+.overlay.right > .panel {
+  overflow-y: auto;
 }
 /* In a panel the last field keeps its 12 px margin, so the bar adds 6 px: 18 px in all, as on the artboards. */
 .panel .field + .bar,

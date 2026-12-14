@@ -58,7 +58,7 @@ Production build, 1440 x 900: Planner approval, New Goods Receipt and Audit log,
 
 - Older gaps outside this task, found by the review: Correct step time takes `2026-11-31` as text and the API refuses it with "Invalid ISO datetime"; the expiry date of a receipt line has no limit on the year, so `0202-11-30` is accepted.
 - Other browsers than Chromium. Firefox and Safari set `badInput` by the same standard, but were not run.
-- BR-10 and NFR-14 locally; they pass in CI.
+- BR-10 and NFR-14 locally; they pass in CI (run 49374092027: API 1265 passed, 1 skipped; E2E 64 of 64).
 
 ## Independent review (ADR-0002)
 

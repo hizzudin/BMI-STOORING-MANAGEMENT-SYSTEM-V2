@@ -121,6 +121,10 @@ import {
 import { auditLogGateways } from './infra/db/audit-log-gateways.js';
 import { SystemModeService } from './core/iam/system-mode-service.js';
 import {
+  StockCardErrorFilter,
+  StockCardsController,
+} from './http/stock-cards/stock-cards.controller.js';
+import {
   SystemModeController,
   SystemModeErrorFilter,
 } from './http/system-mode/system-mode.controller.js';
@@ -235,6 +239,7 @@ const authHttpConfig = (): AuthHttpConfig => ({
     PmPackagesController,
     PartsController,
     GoodsReceiptsController,
+    StockCardsController,
     ApprovalsController,
     AuditLogController,
     AccessHistoryController,
@@ -263,6 +268,7 @@ const authHttpConfig = (): AuthHttpConfig => ({
     { provide: APP_FILTER, useClass: PartErrorFilter },
     { provide: APP_FILTER, useClass: ReceiptErrorFilter },
     { provide: APP_FILTER, useClass: StockErrorFilter },
+    { provide: APP_FILTER, useClass: StockCardErrorFilter },
     { provide: APP_FILTER, useClass: AuditLogErrorFilter },
     { provide: APP_FILTER, useClass: SystemModeErrorFilter },
     { provide: APP_FILTER, useClass: VendorErrorFilter },
@@ -488,9 +494,14 @@ const authHttpConfig = (): AuthHttpConfig => ({
     },
     {
       provide: StockCardService,
-      inject: [PG_POOL],
-      useFactory: (pool: pg.Pool) =>
-        new StockCardService(new DrizzleUnitOfWork(pool, stockCardGateways)),
+      inject: [PG_POOL, CLOCK],
+      useFactory: (pool: pg.Pool, clock: ClockPort) =>
+        new StockCardService(
+          new DrizzleUnitOfWork(pool, stockCardGateways),
+          new DrizzleUnitOfWork(pool, stockCardGateways, 'repeatable read'),
+          clock,
+          new ExcelJsSpreadsheetWriter(),
+        ),
     },
     {
       provide: ReceiptService,

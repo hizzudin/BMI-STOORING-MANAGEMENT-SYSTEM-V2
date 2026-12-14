@@ -1,4 +1,4 @@
-import type { PartUnit, StockTxType } from '@bmi/shared';
+import { STOCK_CARD_MESSAGES, type PartUnit, type StockTxType } from '@bmi/shared';
 import type { ExportLogGateway } from './exports.js';
 import type { PartGateway } from './parts.js';
 
@@ -65,6 +65,22 @@ export interface StockCardGateway {
     period: StockPeriod,
     types: readonly StockTxType[],
   ): Promise<StockCardRow[]>;
+}
+
+/** No part has the category that was asked for. */
+export class StockCategoryNotFoundError extends Error {
+  constructor() {
+    super(STOCK_CARD_MESSAGES.noCategory);
+    this.name = 'StockCategoryNotFoundError';
+  }
+}
+
+/** DEC-180 (5): more movements than one export holds. */
+export class StockExportTooLargeError extends Error {
+  constructor() {
+    super(STOCK_CARD_MESSAGES.tooLarge);
+    this.name = 'StockExportTooLargeError';
+  }
 }
 
 export interface StockCardGateways {

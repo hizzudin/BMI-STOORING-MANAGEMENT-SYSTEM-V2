@@ -1311,6 +1311,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stock-cards/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The stock card of a part, a category or all parts as xlsx or CSV; logged */
+        get: operations["exportStockCards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/approvals/count": {
         parameters: {
             query?: never;
@@ -6006,6 +6023,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoodsReceiptSavedResponse"];
+                };
+            };
+        };
+    };
+    exportStockCards: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                scope?: "part" | "category" | "all";
+                partId?: number;
+                category?: string;
+                types?: string;
+                columns?: string;
+                format?: "xlsx" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stock card of a part, a category or all parts as xlsx or CSV; logged */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
         };

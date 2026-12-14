@@ -323,6 +323,7 @@ packages/
 | **Stock card API** | `apps/api/src/ports/stock-cards.ts` → `apps/api/src/core/inventory/{stock-card-service,stock-card-file}.ts` → `apps/api/src/infra/db/stock-card-gateways.ts` → `apps/api/src/http/{parts,stock-cards}/` → `packages/shared/src/schemas/stock-cards.ts` |
 | **Stock card Web UI** | `Design Artifact/inventory/` → `apps/web/components/inventory/{StockCardPage,StockCardExport}.tsx` → `apps/web/app/(app)/inventory/stock-card/` → `apps/web/lib/parts-api.ts` |
 | **Exports (shared)** | `apps/api/src/ports/exports.ts` → `apps/api/src/core/exports/csv.ts` → `apps/api/src/infra/files/exceljs-spreadsheet-writer.ts`; web: `apps/web/components/kit/use-export.ts` → `apps/web/lib/export-file.ts` |
+| **Date fields (shared)** | `apps/web/components/kit/date-field.ts` (a date that does not exist is not an empty field) → `packages/shared/src/schemas/wib-day.ts` (a day in a query); E2E: `apps/web/e2e/date-helpers.ts` |
 | **Vehicle API** | `apps/api/src/ports/vehicles.ts` → `apps/api/src/core/fleet/` → `apps/api/src/http/vehicles/` |
 | **Vehicle Web UI** | `Design Artifact/fleet/` → `apps/web/components/fleet/` → `apps/web/app/(app)/vehicles/` |
 | **Permissions** | `PRD.md §2.4` → `packages/shared/src/enums/permissions.ts` → `apps/api/src/core/iam/` → `apps/api/src/ports/iam.ts` |

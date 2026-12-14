@@ -693,6 +693,13 @@ Verify shorthands: `unit <pkg> "<ids>"` = `pnpm --filter <pkg> test -t "<ids>"`;
   - _Depends_: TASK-303, TASK-110
   - _Skill_: nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
   - _Verify_: `e2e FLW-WHM-04`; `qa` StockCard, StockCardExport, ExportDialog against their artboards
+- [x] **TASK-317** Refuse dates that do not exist: Planner approval, receipt expiry, Audit log
+  - _Scope_: Finding I-1 of the TASK-304 review in three older screens: a date such as 31/11 has no value in the browser and was read as no date. One shared way to read a date field, and the day rule of the stock card for the Audit log query. No rule changes.
+  - _Rules_: REQ-INV-004, REQ-IAM-007, REQ-IAM-008, DEC-118, DEC-131, NFR-14
+  - _Read_: `PRD.md` for DEC-118, DEC-131, NFR-14 (§2 roles, §3 machines, §5 rules, §8 NFRs, §11 decisions)
+  - _Depends_: TASK-304
+  - _Skill_: nextjs-developer, impeccable, frontend-design-direction, ecc:frontend-patterns, ecc:react-patterns, ecc:react-performance, ecc:design-system, ecc:make-interfaces-feel-better, ecc:motion-foundations, ecc:frontend-a11y, nestjs-expert, api-designer, fullstack-guardian, ecc:nestjs-patterns, ecc:backend-patterns, ecc:api-design, ecc:error-handling, test-master, ecc:tdd-workflow, ecc:react-testing, ecc:e2e-testing, ecc:browser-qa
+  - _Verify_: `int "REQ-IAM-007"`; `e2e FLW-WHM-03`; `e2e FLW-SA-06`; `e2e FLW-AM-06`
 - [ ] **TASK-305** Reorder point and low stock alert [REQ-INV-009]
   - _Scope_: Shown on the Warehouse dashboard (TASK-615). DEC-178: no alert while the reorder point is 0.
   - _Screens touched_: [`DashboardWarehouse`](<../Design Artifact/dashboard/DashboardWarehouse.html#DashboardWarehouse>) (built later in TASK-615, which shows what this task provides)

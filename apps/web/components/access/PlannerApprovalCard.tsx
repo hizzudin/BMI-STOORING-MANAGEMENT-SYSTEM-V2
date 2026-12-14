@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Outcome } from '../../lib/auth-api';
 import type { PlannerApprovalApi } from '../../lib/planner-approval-api';
 import { Button } from '../kit/Button';
+import { dateField } from '../kit/date-field';
 import { Icon } from '../kit/Icon';
 import { Field, Panel, Refusal } from '../kit/SidePanel';
 
@@ -166,8 +167,7 @@ function SwitchPanel({
                   id={id}
                   className="input"
                   type="datetime-local"
-                  value={end}
-                  onChange={(event) => setEnd(event.target.value)}
+                  {...dateField(end, setEnd)}
                 />
                 <div className="small muted">Empty keeps it on until it is switched off.</div>
               </>

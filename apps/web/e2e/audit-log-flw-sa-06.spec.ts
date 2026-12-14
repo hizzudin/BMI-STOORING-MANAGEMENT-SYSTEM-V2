@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { overTyped } from './date-helpers';
 import { signIn } from './spk-helpers';
 
 // FLW-SA-06 (TASK-110, DEC-133): while Live the System Admin may not approve an SPK it submitted
@@ -76,6 +77,16 @@ test.describe('FLW-SA-06 Oversight', () => {
     await page.goto('/audit-log');
     await page.getByLabel('Area').selectOption('SPK');
     await expect(page.getByText(/^Page 1 of \d+ \(\d+ total\)$/)).toBeVisible();
+
+    // A day that does not exist is named; it does not fall back to the last 7 days without a word.
+    const to = page.getByLabel('To', { exact: true });
+    const today = await to.inputValue();
+    const refused = page.getByRole('alert').filter({ hasText: 'Enter a date from 2000 to 2100.' });
+    await overTyped(to);
+    await expect(refused).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Export' })).toBeDisabled();
+    await to.fill(today);
+    await expect(refused).toHaveCount(0);
 
     for (const format of ['csv', 'xlsx'] as const) {
       await page.getByRole('button', { name: 'Export' }).click();

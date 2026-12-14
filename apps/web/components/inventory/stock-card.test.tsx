@@ -7,6 +7,7 @@ import type {
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PartsApi } from '../../lib/parts-api';
+import { typeImpossible } from '../kit/impossible-date';
 import { CapabilitiesProvider } from '../shell/capabilities';
 import { StockCardPage } from './StockCardPage';
 
@@ -109,17 +110,6 @@ async function show(api = apiWith(), partId: number | null = null, codes: Permis
 }
 const change = (control: HTMLElement, value: string) =>
   act(async () => fireEvent.change(control, { target: { value } }));
-/** As Chromium does for 31/11: the field has no value, `badInput` is set and the text stays. */
-const impossible = (control: HTMLElement) =>
-  act(async () => {
-    Object.defineProperty(control, 'validity', {
-      configurable: true,
-      value: { badInput: true },
-    });
-    // Without a value before, the browser sends no change: only leaving the field tells.
-    if ((control as HTMLInputElement).value) fireEvent.change(control, { target: { value: '' } });
-    else fireEvent.blur(control);
-  });
 const click = (control: HTMLElement) => act(async () => fireEvent.click(control));
 const texts = (cells: HTMLElement[]) => cells.map((cell) => cell.textContent);
 const tableRows = () =>
@@ -252,7 +242,7 @@ describe('REQ-INV-007 StockCard', () => {
       const to = screen.getByLabelText('To');
       if (before) await change(to, before);
       const asked = vi.mocked(api.stockCards).mock.calls.length;
-      await impossible(to);
+      await typeImpossible(to);
       expect(screen.getByRole('alert').textContent).toBe('Enter a date from 2000 to 2100.');
       expect(api.stockCards).toHaveBeenCalledTimes(asked);
       expect(screen.queryByText('GI-2611030231')).toBeNull();
@@ -384,7 +374,7 @@ describe('REQ-INV-008 StockCardExport', () => {
     const api = apiWith();
     const panel = await openPanel(api);
     const button = panel.getByRole<HTMLButtonElement>('button', { name: 'Export' });
-    await impossible(panel.getByLabelText('To'));
+    await typeImpossible(panel.getByLabelText('To'));
     expect(panel.getByRole('alert').textContent).toBe('Enter a date from 2000 to 2100.');
     expect(button.disabled).toBe(true);
 

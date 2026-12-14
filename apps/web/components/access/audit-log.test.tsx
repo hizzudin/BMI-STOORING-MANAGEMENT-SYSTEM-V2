@@ -2,6 +2,7 @@ import type { AccessHistoryResponse, AuditLogItem, AuditLogResponse } from '@bmi
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AuditApi } from '../../lib/audit-api';
+import { typeImpossible } from '../kit/impossible-date';
 import { AccessHistory } from './AccessHistory';
 import { AuditLog } from './AuditLog';
 
@@ -142,6 +143,33 @@ describe('AuditLog (REQ-IAM-007, DEC-131)', () => {
       to: '2026-11-16',
     });
   });
+
+  it.each([
+    ['To', 'From', '2026-11-10', { from: '2026-11-10', to: '2026-11-12' }],
+    ['From', 'To', '2026-11-16', { from: '2026-11-12', to: '2026-11-16' }],
+  ])(
+    'TASK-317 an impossible %s is named: no request, no export, %s stays',
+    async (end, other, kept, sent) => {
+      const api = apiWith();
+      await show(api);
+      const input = screen.getByLabelText(end);
+      const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Export' });
+      await typeImpossible(input);
+      expect(screen.getByRole('alert').textContent).toBe('Enter a date from 2000 to 2100.');
+      expect(api.list).toHaveBeenCalledOnce();
+      expect(button.disabled).toBe(true);
+      expect(screen.getByLabelText<HTMLInputElement>(other).value).toBe(kept);
+
+      await act(async () => fireEvent.change(input, { target: { value: '2026-11-12' } }));
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(button.disabled).toBe(false);
+      expect(api.list).toHaveBeenLastCalledWith({
+        page: 1,
+        pageSize: 20,
+        ...sent,
+      });
+    },
+  );
 
   it('DEC-131 opens with the area of the link that led here', async () => {
     const api = apiWith();

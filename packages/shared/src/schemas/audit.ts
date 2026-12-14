@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ROLES } from '../enums/index.js';
 import { PaginationSchema, SPK_PAGE_SIZES } from './spks.js';
+import { WIB_DAY_MESSAGE, WibDaySchema } from './wib-day.js';
 
 /** DEC-131: the Area filter of the Audit log; a later task adds its area here. */
 export const AUDIT_AREAS = ['SPK', 'Access', 'Vehicles', 'Inventory', 'Settings'] as const;
@@ -20,14 +21,12 @@ export const AUDIT_EXPORT_FORMATS = ['csv', 'xlsx'] as const;
 export type AuditExportFormat = (typeof AUDIT_EXPORT_FORMATS)[number];
 
 export const AUDIT_MESSAGES = {
-  dateFormat: 'Enter a date as YYYY-MM-DD.',
+  dateFormat: WIB_DAY_MESSAGE,
   dateOrder: 'The From date must be on or before the To date.',
   pageSize: 'Choose 10, 20, 50 or 100 per page.',
   exportTooLarge: 'Narrow the filters to export at most 10,000 rows.',
   notFound: 'This audit record does not exist.',
 } as const;
-
-const wibDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: AUDIT_MESSAGES.dateFormat });
 
 const page = z.coerce.number().int().positive().default(1);
 const pageSize = z.coerce
@@ -42,8 +41,8 @@ const pageSize = z.coerce
 const filterShape = {
   userId: z.coerce.number().int().positive().optional(),
   area: z.enum(AUDIT_AREAS).optional(),
-  from: wibDate.optional(),
-  to: wibDate.optional(),
+  from: WibDaySchema.optional(),
+  to: WibDaySchema.optional(),
 };
 
 const datesInOrder = (filter: { from?: string | undefined; to?: string | undefined }) =>

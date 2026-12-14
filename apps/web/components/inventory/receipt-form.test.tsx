@@ -2,6 +2,7 @@ import type { GoodsReceipt } from '@bmi/shared';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { receiptsApi, type ReceiptsApi } from '../../lib/receipts-api';
+import { clearImpossible, typeImpossible } from '../kit/impossible-date';
 import { ReceiptForm } from './ReceiptForm';
 import { draft, filterLine, ok, parts, posted, refused, savedAs } from './receipts-fixtures';
 
@@ -245,6 +246,25 @@ describe('REQ-INV-004 Save draft', () => {
       lines: [{ quantity: '3.00', unitPrice: '85000.5000', expiryDate: '2028-06-30' }],
     });
   });
+
+  it.each(['Save draft', 'Post receipt'])(
+    'TASK-317 %s refuses an expiry date that does not exist, and an emptied one is none',
+    async (button) => {
+      const api = apiWith();
+      await show(api);
+      fill();
+      const label = 'Expiry date of FLT-OIL-01';
+      await typeImpossible(field(label));
+      await press(button);
+      expect(problemOf(label)).toBe('Enter the expiry date as a date.');
+      expect(api.create).not.toHaveBeenCalled();
+
+      await clearImpossible(field(label));
+      expect(field(label).getAttribute('aria-invalid')).toBeNull();
+      await press('Save draft');
+      expect(body(api.create)).toMatchObject({ lines: [{ expiryDate: null }] });
+    },
+  );
 
   it('a saved price with three decimals is shown with four, so it is not read as thousands', async () => {
     const api = await showDraft({ lines: [{ ...filterLine, unitPrice: '48000.1250' }] });

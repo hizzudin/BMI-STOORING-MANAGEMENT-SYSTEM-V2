@@ -362,6 +362,19 @@ describe('Audit log (REQ-IAM-007, NFR-02, DEC-131)', () => {
     expect(response.status).toBe(400);
   });
 
+  it.each(['/audit-logs', '/audit-logs/export'])(
+    'REQ-IAM-007 %s refuses a day that does not exist with 400 (TASK-317)',
+    async (path) => {
+      const bad = { from: '2026-13-01' };
+      const response = await get('admin', path, {
+        ...bad,
+        ...(path.endsWith('export') ? { format: 'csv' } : {}),
+      });
+      expect(response.status).toBe(400);
+      expect(await response.text()).toContain('Enter a date from 2000 to 2100.');
+    },
+  );
+
   it('DEC-131 one row opens with the full before, after and reason', async () => {
     const response = await get('admin', `/audit-logs/${rows.get('move')}`);
     expect(response.status).toBe(200);

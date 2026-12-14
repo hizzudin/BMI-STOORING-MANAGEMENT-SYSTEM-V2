@@ -41,9 +41,24 @@ describe('Audit log query (REQ-IAM-007, DEC-131)', () => {
       'Choose 10, 20, 50 or 100 per page.',
     );
     expect(AuditLogQuerySchema.safeParse({ from: '16-11-2026' }).error?.issues[0]?.message).toBe(
-      'Enter a date as YYYY-MM-DD.',
+      'Enter a date from 2000 to 2100.',
     );
   });
+
+  it.each(['2026-13-01', '2026-11-31', '0001-01-01', '2101-01-01'])(
+    'TASK-317 refuses %s, a day that does not exist or is out of range, on the page and in the export',
+    (day) => {
+      for (const result of [
+        AuditLogQuerySchema.safeParse({ from: day }),
+        AuditLogQuerySchema.safeParse({ to: day }),
+        AuditLogExportQuerySchema.safeParse({ format: 'csv', to: day }),
+      ]) {
+        expect(result.error?.issues.map(({ message }) => message)).toEqual([
+          'Enter a date from 2000 to 2100.',
+        ]);
+      }
+    },
+  );
 
   it('refuses a From date after the To date', () => {
     const result = AuditLogQuerySchema.safeParse({ from: '2026-11-10', to: '2026-11-01' });

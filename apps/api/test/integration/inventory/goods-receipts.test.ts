@@ -307,7 +307,7 @@ describe('REQ-IAM-013 REQ-IAM-014 who may use Goods Receipts', () => {
     const { allowedActions } = await app.read<PartListResponse>(
       await app.call('warehouse', 'GET', '/parts'),
     );
-    expect(allowedActions).toEqual(['create', 'receive']);
+    expect(allowedActions).toEqual(['create', 'receive', 'export']);
   });
 
   it('REQ-IAM-007 the audit log names the receipt by its number, in the area Inventory', async () => {

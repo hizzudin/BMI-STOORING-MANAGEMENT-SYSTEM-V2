@@ -81,7 +81,7 @@ Screenshots: `.data/task304-qa/` (not in the repository). The temporary script w
 
 ## Not verified
 
-- BR-10 and NFR-14 locally; they must pass in CI.
+- BR-10 and NFR-14 locally; they pass in CI (run 49340747757: API 1263 passed, 1 skipped; E2E 64 of 64).
 - Contrast, 200% zoom and a real screen reader.
 - The files in Excel itself: they were read with ExcelJS and as text.
 - Follow-ups outside this task: the date check of the Audit log accepts `2026-13-01` and answers 500; its two dates and the expiry date of a Goods Receipt line may read a date that does not exist as no date, as in I-1 (not checked).

@@ -30,6 +30,8 @@ Branch `feat/phase3-task304-stock-card` from `main` 7d2ed0a. Design note `specs/
 | Table, sheet names, CSV | Module missing | 8 passed |
 | Export | 10 of 10 failed | 10 passed |
 | Page, panel, shared hook | Modules missing; 2 links Open stock card missing | 145 passed, with the untouched test of the Audit log |
+| Branch review I-1: a date that does not exist | 3 of 3 new tests failed: no sentence, every movement asked for | 14 passed |
+| Panel longer than the screen (720 px) | E2E: the button Close is outside the viewport | The panel scrolls; 64 passed |
 
 **Two proofs by mutation.** With a raw `sql` bound only the test that runs under `TZ=Asia/Jakarta` failed: an issue of 00:10 WIB went missing. With READ COMMITTED only the test of a receipt posted during the export failed. The code was restored both times.
 
@@ -38,9 +40,9 @@ Branch `feat/phase3-task304-stock-card` from `main` 7d2ed0a. Design note `specs/
 | Gate | Result |
 | --- | --- |
 | build, typecheck, lint, format, layers, secrets, client | OK |
-| unit and component | shared 605, API 400, web 572, all passed |
+| unit and component | shared 605, API 400, web 575, all passed |
 | API integration | 846 passed, 11 failed, 1 skipped (S3). BR-10 `identity-schema` and NFR-14 `real-transactions` are known local-only failures. The 8 queue tests passed in a second run with the Redis of WSL awake. One old test expected the actions of Inventory without `export`; it was adapted (§5.41) and passed |
-| E2E, full | 64 passed (database session in UTC, because of the known time zone defect of the Audit log) |
+| E2E, full | 64 passed after the fixes of the branch review (database session in UTC, because of the known time zone defect of the Audit log). The journey of this task was then made stricter and passed again alone |
 
 ## Artboard comparison (production build, 1440 x 900)
 
@@ -59,6 +61,13 @@ Screenshots: `.data/task304-qa/` (not in the repository). The temporary script w
 
 **Design note §5.41**, in its own session, 2026-12-14: approve with changes; 0 critical, 2 important, 10 minor. All were worked in before the approval.
 
+**Whole branch** (`7d2ed0a..c6843c9`), in its own session, 2026-12-14: ready with fixes; 0 critical, 1 important, 6 minor.
+
+- **I-1, fixed test-first.** A date that does not exist, such as 31/11/2026, has no value in the browser and was read as "no date": the page listed every movement, and the file closed with the stock of today. Now the sentence shows, no request is sent and Export is off, on the page and in the panel. A date typed into an empty field sends no change, so the field is also read when it is left and on Enter. The journey proves it with real keys, in either order of day and month.
+- **Found while proving I-1, fixed.** A side panel that is longer than the screen did not scroll, so its buttons could not be reached at 720 px. `.overlay.right > .panel` scrolls now, for every side panel.
+- **M-6, fixed with I-1.** The panel refuses a From after the To before the request; tested.
+- **Deferred:** M-1, the test "bounds as UTC" cannot fail for the fault that §5.41 names, only the tests under `TZ=Asia/Jakarta` do. M-2, the test of a direct UPDATE accepts any error. M-3, the scan for writers of stock misses a raw INSERT into `parts_catalog`; the trigger catches it. M-4, changing the rows per page loses the keyboard focus. M-5, on a slow line the select shows the old part until the server answers.
+
 ## Rulings made while building
 
 - The test "latest 10 of 12" moved from the gateway to the page of the route, because the old reader is gone.
@@ -68,13 +77,14 @@ Screenshots: `.data/task304-qa/` (not in the repository). The temporary script w
 - Another part, period or page size shows "Loading…" shortly, so that no late answer appears under another part.
 - Another part replaces the browser address; Back leaves the page.
 - Two old web tests expected no tab Stock card; now they expect it, and still no Tyres or Stock opname.
+- Export of the page is off while its period is refused; the sentence beside it says why.
 
 ## Not verified
 
 - BR-10 and NFR-14 locally; they must pass in CI.
 - Contrast, 200% zoom and a real screen reader.
 - The files in Excel itself: they were read with ExcelJS and as text.
-- Follow-up outside this task: the date check of the Audit log accepts `2026-13-01` and answers 500.
+- Follow-ups outside this task: the date check of the Audit log accepts `2026-13-01` and answers 500; its two dates and the expiry date of a Goods Receipt line may read a date that does not exist as no date, as in I-1 (not checked).
 
 ## Workflow audit (WORKFLOW_STANDARDS §1 step 20)
 

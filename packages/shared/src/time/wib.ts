@@ -40,3 +40,15 @@ export function fromWibInput(value: string): Date | null {
   const instant = new Date(`${value}:00+07:00`);
   return Number.isNaN(instant.getTime()) ? null : instant;
 }
+
+/** The instant a WIB day (YYYY-MM-DD) starts (NFR-14). */
+export function wibDayStart(day: string): Date {
+  return new Date(`${day}T00:00:00+07:00`);
+}
+
+/** The calendar day `days` after `day`, both YYYY-MM-DD. */
+export function addWibDays(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}

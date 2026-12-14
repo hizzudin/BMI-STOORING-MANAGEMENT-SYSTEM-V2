@@ -98,3 +98,40 @@ test.describe('FLW-WHM-04 Parts master', () => {
     await expect(page.getByPlaceholder('Search code or name')).toHaveCount(0);
   });
 });
+
+test.describe('FLW-WHM-04 Stock card', () => {
+  test('REQ-INV-007 REQ-INV-008 the stock card of a part and its export', async ({ page }) => {
+    await signIn(page, 'warehouse');
+    const row = await inList(page, 'E2E-STK-01');
+    await row.getByRole('cell', { name: 'E2E-STK-01' }).click();
+    await page.getByRole('link', { name: 'Open stock card' }).click();
+    await expect(page).toHaveURL(/\/inventory\/stock-card\?part=\d+$/);
+    await expect(page.getByRole('link', { name: 'Stock card', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    const main = page.getByRole('main');
+    const balance = main.getByRole('cell', { name: '3', exact: true }).first();
+    await expect(balance).toBeVisible();
+
+    await page.getByLabel('From').fill('2100-01-01');
+    await expect(main).toContainText('No stock movements in this period.');
+    await page.getByLabel('From').fill('');
+    await expect(balance).toBeVisible();
+
+    for (const format of ['xlsx', 'csv']) {
+      await page.getByRole('button', { name: 'Export' }).click();
+      const panel = page.getByRole('dialog', { name: 'Export stock card' });
+      await expect(panel.getByLabel('Part', { exact: true })).toHaveValue(/^\d+$/);
+      await expect(panel.getByLabel('From')).toHaveValue('');
+      await expect(panel.getByLabel('Unit cost')).not.toBeChecked();
+      await panel.getByLabel('Format').selectOption(format);
+      const download = page.waitForEvent('download');
+      await panel.getByRole('button', { name: 'Export' }).click();
+      expect((await download).suggestedFilename()).toMatch(
+        new RegExp(`^stock-card-E2E-STK-01-\\d{4}-\\d{2}-\\d{2}\\.${format}$`),
+      );
+      await expect(panel).toHaveCount(0);
+    }
+  });
+});

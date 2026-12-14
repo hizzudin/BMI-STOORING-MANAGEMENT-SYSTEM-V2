@@ -139,7 +139,7 @@ export function StockCardExport({
           </select>
         )}
       </Field>
-      <fieldset className="checks">
+      <fieldset className="checks tight">
         <legend>Period</legend>
         <div className="period-pair">
           <PeriodFields period={period} onChange={setPeriod} />
@@ -194,7 +194,7 @@ function Checks({
     onChange(next);
   };
   return (
-    <fieldset className="checks">
+    <fieldset className="checks tight">
       <legend>{legend}</legend>
       <div className="check-pair">
         {options.map(([code, label]) => (

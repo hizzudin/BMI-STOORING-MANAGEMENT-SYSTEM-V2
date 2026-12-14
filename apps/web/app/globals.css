@@ -534,6 +534,12 @@ textarea:focus-visible {
   padding: 4px 0;
   border-bottom: 0;
 }
+.checks.tight legend {
+  padding: 0;
+}
+.checks.tight + .small {
+  margin-top: 0;
+}
 .period-pair {
   display: flex;
   flex-wrap: wrap;

@@ -266,27 +266,6 @@ describe('REQ-INV-003 part gateway', () => {
           .map((job) => job.spkId),
       );
     });
-
-    it('REQ-INV-001 the latest 10 stock cards of 12, by id', async () => {
-      const lines: StockMovement[] = [];
-      for (let qty = 1; qty <= 12; qty += 1) {
-        const receiptItemId = await insertReceiptLine(sku, userId, { qty: String(qty) });
-        lines.push({ type: 'GR', sku, receiptItemId, qty: String(qty), unitPrice: '100' });
-      }
-      await post(lines, { number: 'GR-12' });
-      const { total, cards } = await parts((gateway) => gateway.latestCards(sku, 10));
-      expect(total).toBe(12);
-      expect(cards.map((card) => card.qtyIn)).toEqual(
-        [12, 11, 10, 9, 8, 7, 6, 5, 4, 3].map((qty) => `${qty}.00`),
-      );
-      expect(cards[0]).toMatchObject({
-        type: 'GR',
-        documentNumber: 'GR-12',
-        qtyOut: '0.00',
-        balanceAfter: '78.00',
-        at: AT,
-      });
-    });
   });
 
   describe('REQ-INV-001 the catalog', () => {

@@ -1,4 +1,4 @@
-import type { PartUnit, StockTxType } from '@bmi/shared';
+import type { PartUnit } from '@bmi/shared';
 import type { AuditGateway } from './accounts.js';
 import type { IdempotencyGateway } from './idempotency.js';
 
@@ -23,16 +23,6 @@ export type PartFields = Pick<
   PartRow,
   'sku' | 'name' | 'category' | 'unit' | 'brand' | 'reorderPoint' | 'rack'
 >;
-
-export interface PartCardRow {
-  id: number;
-  at: Date;
-  type: StockTxType;
-  documentNumber: string;
-  qtyIn: string;
-  qtyOut: string;
-  balanceAfter: string;
-}
 
 /** One SPK that took the part from stock: issued less returned. */
 export interface UsedOnRow {
@@ -74,8 +64,6 @@ export interface PartGateway {
   /** Whether any line of any document names the SKU (DEC-178 (6)). */
   isNamed(sku: string): Promise<boolean>;
   blockers(sku: string): Promise<PartBlockers>;
-  /** Newest first. */
-  latestCards(sku: string, limit: number): Promise<{ total: number; cards: PartCardRow[] }>;
   usedOn(sku: string, limit: number): Promise<{ total: number; rows: UsedOnRow[] }>;
   /** Throws `PartSkuTakenError` when another save took the SKU first. */
   insert(fields: PartFields): Promise<number>;

@@ -4,6 +4,7 @@ import type {
   PartRequest,
   PartStatusRequest,
   PartUpdateRequest,
+  StockCardQuery,
 } from '@bmi/shared';
 import { browserApi, settle, type Outcome } from './auth-api';
 
@@ -27,7 +28,9 @@ export function partsApi(given?: ApiClient) {
     /** An address such as /inventory/abc has no number to ask for. */
     get: async (id: number): Promise<Outcome<PartDetailResponse>> =>
       Number.isInteger(id) ? settle(client().GET('/parts/{id}', path(id))) : NOT_FOUND,
-    stockCards: (id: number) => settle(client().GET('/parts/{id}/stock-cards', path(id))),
+    /** One page of the stock card, newest first (REQ-INV-007). */
+    stockCards: (id: number, query: Partial<StockCardQuery>) =>
+      settle(client().GET('/parts/{id}/stock-cards', { params: { ...path(id).params, query } })),
     create: (body: PartRequest, key: string) =>
       settle(client().POST('/parts', { body, ...headers(key) })),
     update: (id: number, body: PartUpdateRequest, key: string) =>

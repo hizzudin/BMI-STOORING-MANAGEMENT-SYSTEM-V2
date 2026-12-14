@@ -1180,8 +1180,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The latest stock movements of a part, newest first */
-        get: operations["getPartStockCards"];
+        /** One page of the stock card of a part, newest first (REQ-INV-007) */
+        get: operations["listPartStockCards"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3142,7 +3142,7 @@ export interface components {
                 stockValue: string;
             };
             categories: string[];
-            allowedActions: ("create" | "receive")[];
+            allowedActions: ("create" | "receive" | "export")[];
         };
         PartDetailResponse: {
             part: {
@@ -3178,18 +3178,32 @@ export interface components {
                 }[];
             };
         };
-        PartStockCardsResponse: {
-            total: number;
+        StockCardsResponse: {
             cards: {
                 id: number;
                 date: string;
                 /** @enum {string} */
                 type: "OB" | "GR" | "GRC" | "GI" | "GIR" | "SA";
                 documentNumber: string;
+                spk: {
+                    id: number;
+                    number: string;
+                } | null;
+                vehicle: {
+                    id: number;
+                    plate: string;
+                } | null;
                 qtyIn: string;
                 qtyOut: string;
                 balanceAfter: string;
+                userName: string;
             }[];
+            pagination: {
+                page: number;
+                pageSize: number;
+                total: number;
+                totalPages: number;
+            };
         };
         PartResponse: {
             part: {
@@ -5743,9 +5757,14 @@ export interface operations {
             };
         };
     };
-    getPartStockCards: {
+    listPartStockCards: {
         parameters: {
-            query?: never;
+            query?: {
+                from?: string;
+                to?: string;
+                page?: number;
+                pageSize?: number;
+            };
             header?: never;
             path: {
                 id: string;
@@ -5754,13 +5773,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The latest stock movements of a part, newest first */
+            /** @description One page of the stock card of a part, newest first (REQ-INV-007) */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PartStockCardsResponse"];
+                    "application/json": components["schemas"]["StockCardsResponse"];
                 };
             };
         };

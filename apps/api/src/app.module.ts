@@ -126,6 +126,7 @@ import {
 } from './http/system-mode/system-mode.controller.js';
 import { systemModeGateways } from './infra/db/system-mode-gateways.js';
 import { PartService } from './core/inventory/part-service.js';
+import { StockCardService } from './core/inventory/stock-card-service.js';
 import { PartErrorFilter, PartsController } from './http/parts/parts.controller.js';
 import { CorrectionService } from './core/inventory/correction-service.js';
 import { ReceiptService } from './core/inventory/receipt-service.js';
@@ -136,6 +137,7 @@ import {
 import { StockErrorFilter } from './http/stock-error.filter.js';
 import { receiptGateways } from './infra/db/receipt-gateways.js';
 import { partGateways } from './infra/db/part-gateways.js';
+import { stockCardGateways } from './infra/db/stock-card-gateways.js';
 import { VendorService } from './core/inventory/vendor-service.js';
 import { FileCleanup, FileProcessor } from './core/files/file-jobs.js';
 import { FileService } from './core/files/file-service.js';
@@ -483,6 +485,12 @@ const authHttpConfig = (): AuthHttpConfig => ({
       provide: PartService,
       inject: [PG_POOL],
       useFactory: (pool: pg.Pool) => new PartService(new DrizzleUnitOfWork(pool, partGateways)),
+    },
+    {
+      provide: StockCardService,
+      inject: [PG_POOL],
+      useFactory: (pool: pg.Pool) =>
+        new StockCardService(new DrizzleUnitOfWork(pool, stockCardGateways)),
     },
     {
       provide: ReceiptService,

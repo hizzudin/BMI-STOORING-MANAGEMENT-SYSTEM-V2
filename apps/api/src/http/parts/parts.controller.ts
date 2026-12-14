@@ -4,15 +4,17 @@ import {
   PartRequestSchema,
   PartResponseSchema,
   PartStatusRequestSchema,
-  PartStockCardsResponseSchema,
   PartUpdateRequestSchema,
+  StockCardQuerySchema,
+  StockCardsResponseSchema,
   type PartDetailResponse,
   type PartListResponse,
   type PartRequest,
   type PartResponse,
   type PartStatusRequest,
-  type PartStockCardsResponse,
   type PartUpdateRequest,
+  type StockCardQuery,
+  type StockCardsResponse,
 } from '@bmi/shared';
 import {
   Catch,
@@ -32,6 +34,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { PartService } from '../../core/inventory/part-service.js';
+import { StockCardService } from '../../core/inventory/stock-card-service.js';
 import { PartHeldError, PartNotFoundError, PartSkuTakenError } from '../../ports/parts.js';
 import {
   actorOf,
@@ -40,7 +43,7 @@ import {
   SessionGuard,
   type SignedIn,
 } from '../auth/auth-http.js';
-import { ApiContract, ValidBody } from '../contract.js';
+import { ApiContract, ValidBody, ValidQuery } from '../contract.js';
 import { hashRequest, IdempotencyKey } from '../idempotency-key.decorator.js';
 
 const One = { name: 'PartResponse', schema: PartResponseSchema };
@@ -54,7 +57,10 @@ const Status = { name: 'PartStatusRequest', schema: PartStatusRequestSchema };
 @UseGuards(SessionGuard)
 @RequireCapability('inventory.manage')
 export class PartsController {
-  constructor(@Inject(PartService) private readonly parts: PartService) {}
+  constructor(
+    @Inject(PartService) private readonly parts: PartService,
+    @Inject(StockCardService) private readonly cards: StockCardService,
+  ) {}
 
   @Get()
   @ApiContract({
@@ -81,15 +87,17 @@ export class PartsController {
 
   @Get(':id/stock-cards')
   @ApiContract({
-    operationId: 'getPartStockCards',
-    summary: 'The latest stock movements of a part, newest first',
-    response: { name: 'PartStockCardsResponse', schema: PartStockCardsResponseSchema },
+    operationId: 'listPartStockCards',
+    summary: 'One page of the stock card of a part, newest first (REQ-INV-007)',
+    query: { name: 'StockCardQuery', schema: StockCardQuerySchema },
+    response: { name: 'StockCardsResponse', schema: StockCardsResponseSchema },
   })
   stockCards(
     @CurrentSession() session: SignedIn,
     @Param('id', ParseIntPipe) id: number,
-  ): Promise<PartStockCardsResponse> {
-    return this.parts.stockCards(actorOf(session), id);
+    @ValidQuery() query: StockCardQuery,
+  ): Promise<StockCardsResponse> {
+    return this.cards.list(actorOf(session), id, query);
   }
 
   @Post()

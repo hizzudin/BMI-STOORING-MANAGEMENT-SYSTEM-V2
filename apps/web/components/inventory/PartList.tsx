@@ -3,11 +3,12 @@
 import {
   formatRupiah,
   formatShortRupiah,
+  PART_LATEST_ROWS,
   quantityText,
   roundHalfUp,
   type PartListItem,
   type PartListResponse,
-  type PartStockCardsResponse,
+  type StockCardsResponse,
 } from '@bmi/shared';
 import { useEffect, useState } from 'react';
 import type { Outcome } from '../../lib/auth-api';
@@ -152,12 +153,12 @@ function Summary({ active, belowReorder, outOfStock, stockValue }: PartListRespo
 function StockCard({ api, part }: { api: PartsApi; part: PartListItem }) {
   const [answer, setAnswer] = useState<{
     id: number;
-    outcome: Outcome<PartStockCardsResponse>;
+    outcome: Outcome<StockCardsResponse>;
   } | null>(null);
 
   useEffect(() => {
     let current = true;
-    void api.stockCards(part.id).then((outcome) => {
+    void api.stockCards(part.id, { pageSize: PART_LATEST_ROWS }).then((outcome) => {
       if (current) setAnswer({ id: part.id, outcome });
     });
     return () => {
@@ -209,8 +210,8 @@ function StockCard({ api, part }: { api: PartsApi; part: PartListItem }) {
           </table>
         </div>
       )}
-      {outcome?.ok && latestOf(outcome.data.total) && (
-        <p className="small muted">{latestOf(outcome.data.total)}</p>
+      {outcome?.ok && latestOf(outcome.data.pagination.total) && (
+        <p className="small muted">{latestOf(outcome.data.pagination.total)}</p>
       )}
     </section>
   );

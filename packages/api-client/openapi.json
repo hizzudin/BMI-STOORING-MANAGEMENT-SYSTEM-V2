@@ -2548,8 +2548,8 @@
     },
     "/parts/{id}/stock-cards": {
       "get": {
-        "operationId": "getPartStockCards",
-        "summary": "The latest stock movements of a part, newest first",
+        "operationId": "listPartStockCards",
+        "summary": "One page of the stock card of a part, newest first (REQ-INV-007)",
         "parameters": [
           {
             "name": "id",
@@ -2558,15 +2558,57 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "The latest stock movements of a part, newest first",
+            "description": "One page of the stock card of a part, newest first (REQ-INV-007)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PartStockCardsResponse"
+                  "$ref": "#/components/schemas/StockCardsResponse"
                 }
               }
             }
@@ -12494,7 +12536,8 @@
               "type": "string",
               "enum": [
                 "create",
-                "receive"
+                "receive",
+                "export"
               ]
             }
           }
@@ -12696,14 +12739,9 @@
         ],
         "additionalProperties": false
       },
-      "PartStockCardsResponse": {
+      "StockCardsResponse": {
         "type": "object",
         "properties": {
-          "total": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
           "cards": {
             "type": "array",
             "items": {
@@ -12731,6 +12769,56 @@
                 "documentNumber": {
                   "type": "string"
                 },
+                "spk": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "number": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "vehicle": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "plate": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "plate"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "qtyIn": {
                   "type": "string"
                 },
@@ -12739,6 +12827,9 @@
                 },
                 "balanceAfter": {
                   "type": "string"
+                },
+                "userName": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -12746,17 +12837,52 @@
                 "date",
                 "type",
                 "documentNumber",
+                "spk",
+                "vehicle",
                 "qtyIn",
                 "qtyOut",
-                "balanceAfter"
+                "balanceAfter",
+                "userName"
               ],
               "additionalProperties": false
             }
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "totalPages": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total",
+              "totalPages"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
-          "total",
-          "cards"
+          "cards",
+          "pagination"
         ],
         "additionalProperties": false
       },

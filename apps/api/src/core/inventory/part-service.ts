@@ -15,7 +15,6 @@ import {
   type PartRequest,
   type PartsPageAction,
   type PartStatusRequest,
-  type PartStockCardsResponse,
   type PartUpdateRequest,
 } from '@bmi/shared';
 import { ConcurrentUpdateError } from '../../ports/errors.js';
@@ -50,6 +49,8 @@ const PAGE_POLICIES: Policies<null, PartsPageAction> = {
   create: { anyOf: MANAGE },
   /** TASK-303: Goods Receipt. */
   receive: { anyOf: MANAGE },
+  /** TASK-304: Export on the stock card. */
+  export: { anyOf: MANAGE },
 };
 
 /** What the part itself allows; an open document that names it is a 409 with its number. */
@@ -152,18 +153,6 @@ export class PartService {
             date: wibCalendarDay(lastIssuedAt),
           })),
         },
-      };
-    });
-  }
-
-  async stockCards(actor: Actor, id: number): Promise<PartStockCardsResponse> {
-    this.assertReader(actor);
-    return this.unitOfWork.run(async ({ parts }) => {
-      const { sku } = await this.found(parts, id);
-      const { total, cards } = await parts.latestCards(sku, PART_LATEST_ROWS);
-      return {
-        total,
-        cards: cards.map(({ at, ...card }) => ({ ...card, date: wibCalendarDay(at) })),
       };
     });
   }

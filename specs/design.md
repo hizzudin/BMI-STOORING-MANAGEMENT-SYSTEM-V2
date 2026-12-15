@@ -1537,6 +1537,88 @@ High tier (§8.4). **The independent review (ADR-0002, a session of its own, 202
 
 **Review changes.** All twelve findings are accepted. Important: the time zone of the API process, not of the session, is the danger, and the tests now catch it; only the behaviour of the export is shared, so the Audit log screen stays as it is. Minor: real dates only; why the log insert cannot fail, with a test; the audit archive; what the tests of REQ-INV-006 prove; sums against row balances; the types named in the file; the labels of the balance rows; the form of a number; the sentence of the limit; one reader of the cards; the fixed columns as point (f). The owner decided the number form of the CSV (DEC-180 (6)). The review found the worked examples right. It ran nothing, so its PostgreSQL and ExcelJS points are proved by the tests.
 
+### 5.42 Reorder point and low stock alert: design note (TASK-305, REQ-INV-009, REQ-NTF-005, DEC-125, DEC-177, DEC-178, DEC-181, NFR-01, NFR-09)
+
+High tier (§8.4). **Awaiting the independent review of ADR-0002 and the owner's approval; no code before both.** It builds the alert that §5.39 left to TASK-305 and is shown in the existing NotificationCenter (TASK-130); the Warehouse dashboard stays in TASK-615. No migration, no new table, column, route, screen or permission; no §3 or §9 change.
+
+- **The rule.** `isBelowReorder` and `partStatus` in `@bmi/shared` stay the only definition of Low (§5.39): active, reorder point above 0, and quantity at or below the reorder point. The alert uses `isBelowReorder`, not `partStatus === 'Low'`: a part at 0 with a reorder point above 0 is Out of stock in the list and still at or below the limit, so it alerts. A reorder point of 0 raises nothing (DEC-178). Quantities and reorder points are compared with the decimal helpers of `@bmi/shared`, never as JavaScript numbers (DEC-177).
+
+- **When an alert is raised.**
+
+  | Event | Alerts when | Does not alert |
+  | --- | --- | --- |
+  | A stock movement of a document | the quantity after the movement is lower than before it, and `isBelowReorder` holds after it | the quantity rises or stays; the reorder point is 0; the part is inactive; the system is in Setup; a price-only correction (no change of quantity) |
+  | Edit part | the reorder point is higher than before (decimal compare), and the part is low after the edit | the reorder point is lowered or unchanged; the part is inactive; the system is in Setup |
+  | Activate part | the part was inactive and is low after activation | the part is already active; reorder point 0; Setup |
+  | Go live (Setup → Live) | each active part is low at that moment, once per part | Back to Setup; no low part |
+  | New part (Add part) | never, also with a reorder point above 0 at 0 | — |
+  | Deactivate part | never | — |
+
+- **Movements.** Each movement of one `StockLedger.post` call is judged on its own: the quantity before it and the quantity after it, in the order the document gives. So a movement that takes the stock to 0 still alerts; a part already low that falls again alerts again on each reducing movement; a rise above the limit sends nothing, and the next fall alerts again (DEC-181 (1) to (3)). Two reducing movements of the same SKU in one document raise two notices (DEC-181 (7); the owner's answer replaces the earlier "compare before the first with after the last" idea); a document that brings five parts to the limit raises five notices, one per part. The rule is by the effect on the quantity, not a list of types: a Goods Issue, a GR correction with a negative change, and a stock opname variance that reduces stock all alert; a GR, a GIR (issue reversal), an OB in Setup, and a GRC that changes only the price (its card is 0 in and 0 out) send none. The stock ledger has no receipt-reversal type today (§9.8: GR, GRC, GI, GIR, SA, OB); because the rule is by effect, a later document that reverses a receipt and lowers the quantity would alert without a second rule. When one transaction posts several documents, each document is judged on its own, with its own number in its key; if any later write fails, the whole transaction rolls back and every notice written in it goes with it (NFR-01).
+
+- **Text and link.** One pure function `lowStockNotice({ name, sku, quantity, unit, reorderPoint })` in `@bmi/shared` (`parts/index.ts`, beside `isBelowReorder`) returns:
+  - title: `Low stock: <part name>`
+  - body: `SKU: <sku> · Quantity: <quantity> <unit> · Reorder point: <reorder point> <unit>`
+
+  `<quantity>` and `<reorder point>` use `formatNumber` (thousands dot, decimal comma, NFR-09), and the unit is always printed, `pcs` included, as DEC-181 (8) asks ("the quantity with its unit"). Example: `Low stock: Oil filter`, body `SKU: FLT-OIL-01 · Quantity: 3 pcs · Reorder point: 5 pcs`. The link is `/inventory/<id>`, the numeric part id, so a renamed SKU keeps the link true (DEC-181 (8)). The title holds 11 + 150 = 161 characters at most (column 200); the link is 11 + a numeric id (column 60); the text is English like the rest of the notice.
+
+- **Who gets it, and its key.** One `NotificationGateway.send` per event to `activeUsersWithRoles(['Warehouse_Manager'])`: active, not deleted accounts holding that role, whatever else they hold. The System Admin is not a recipient (REQ-NTF-005 matrix: "Low stock, overdue retread — Warehouse Manager — In-app"). Kind `Alert`; only the InApp delivery, written `Sent` with the notice by the gateway (DEC-125); no Push row (the matrix names In-app only). The notice is written in the transaction of the event. The dedupe key names the event, never only the part:
+
+  | Event | Dedupe key |
+  | --- | --- |
+  | a movement | `low-stock:<document number>:<sku>:<n>`, `n` the 1-based ordinal of that SKU's movement in the post |
+  | reorder point raised or part activated | `low-stock:part:<part id>:<new version>` |
+  | Go live | `low-stock:go-live:<audit record id>:<sku>` |
+
+  The document number is unique per document, so two movements of one SKU differ by `n`; a reorder point edit and an activation each raise `parts_catalog.version` (NFR-03), so each has its own key; each go-live writes one `system_mode` audit record, so returning to Setup and going Live again has a new id and alerts the parts still low again (DEC-181 (6)). A retried request gives its stored answer and adds nothing (NFR-01), and the key would refuse a second notice of the same event for the same user anyway. Longest key: `low-stock:` + document number 30 + a 40-character SKU + ordinal, or `low-stock:go-live:` + a 19-digit id + a 40-character SKU: below the 120-character column.
+
+- **Where it is raised.** The class `LowStockAlert` in `core/inventory/low-stock.ts` takes the `NotificationGateway` and a reader of the system mode, both from the same unit of work; it reads the mode itself, so no caller can forget the Setup rule. Its methods check the mode (`Live` only, one read per operation) and send the notices of the events above. It reads no part itself, except that the go-live sweep asks the `LowStockGateway` for the low parts.
+
+  - **Movements: in the ledger.** `StockPosition` (`ports/stock-ledger.ts`) gains `id`, `name` and `reorderPoint`; `DrizzleStockLedgerGateway.lockPositions` reads them from `parts_catalog` under the same `FOR NO KEY UPDATE` lock as the quantity, so the reorder point and the name are the ones of the moment the stock changes. `StockLedger.post` raises the movement notices after it has inserted the cards and saved the positions, one per reducing movement that leaves the part low, with the balance before and after it has in hand. It takes a second constructor argument, the `LowStockAlert`; every caller builds it from its own gateway group (`receipt-service.ts` and `correction-service.ts` now; TASK-306, 308, 310 and 311 later; the seeds and the test harnesses pass one built the same way, or a no-op where they mean to raise none). A ledger call in Setup raises none, and the trial and E2E seeds run in Setup. `ReceiptGateways` and `PartGateways` gain `notifications` and `systemMode`.
+  - **Reorder point raised and activation: in `PartService`.** After `PATCH /parts/:id` (a raise) or `POST /parts/:id/activate` writes the part, in the same unit of work, `PartService` raises the notice with key `low-stock:part:<id>:<new version>`; `Add part`, `Deactivate part`, a lowered or unchanged reorder point and an edit of other fields raise none.
+  - **Go live: in `SystemModeService`.** After the `go_live` switch writes `Live`, it writes its `audit_logs` record and gets its id, then asks the `LowStockGateway` (`ports/low-stock.ts`, `DrizzleLowStockGateway` in `infra/db/low-stock-gateways.ts`) for the active, not deleted parts with `reorder_point > 0 AND stock_qty <= reorder_point`, in SKU order, and raises one notice each with key `low-stock:go-live:<audit id>:<sku>`. The `back_to_setup` switch raises none. `SystemModeGateways` gains `notifications` and `lowStock`. Nothing is sent while the mode is Setup (DEC-181 (6)), also not by a part edit or a stock movement then.
+
+  No migration, no new table or column, no new route, no permission and no `allowedActions` change: `notifications` already holds kind `Alert`, `link_record` 60 and `dedupe_key` 120 (§9.12), and the gateway of TASK-130 writes the notice and its InApp delivery in the caller's transaction.
+
+- **Locks.** No new lock order: the ledger keeps document → files → parts in SKU order, and the notices come after the cards and the part rows, as other events already write them. The reorder point is read under the part lock; the mode read takes no lock; inserting notices takes the key-share lock that every notice takes on the recipient's user row. A `PartService` write already holds its part `FOR UPDATE`; the `go_live` switch holds `app_settings` and writes its audit record before the notices. Any refusal before them — a stale version, a refused correction, an inactive part, an unknown line — leaves no notice; a failure after a notice rolls it back with the transaction (NFR-01).
+
+- **NotificationCenter.** No screen is built or changed. The existing panel of TASK-130 lists the `Alert` notice under All and Alerts, shows its title and body with the time, marks it read on click and navigates to its link (`/inventory/<id>`) — the existing behaviour of C-03 and the action map. The Warehouse Manager opens the part page with `inventory.manage`, as for any part. The DashboardWarehouse screen stays in TASK-615; only its Low example is corrected to Stock 5 · reorder point 5 (DEC-181 (10)).
+
+- **The E2E step in FLW-WHM-03** (`apps/web/e2e/inventory-flw-whm-03.spec.ts`): the E2E seed part `E2E-GR-01` gets reorder point 2 (today 0); the existing journey posts it at 3 and corrects it to 2, which is now at its limit. After the correction the Warehouse Manager opens the bell, sees `Low stock: Air filter E2E` with `SKU: E2E-GR-01 · Quantity: 2 pcs · Reorder point: 2 pcs`, clicks it, and lands on `/inventory/<id>` showing that part. The steps before the correction raise no notice: the receipt raises the stock, and E2E-GR-01 has no reorder point until the seed change.
+
+- **Out of scope.** The Warehouse dashboard itself and its list (TASK-615); push or email for this alert (the matrix names In-app; push comes with the mobile app); overdue retread (tyre tasks); any alert settings or a daily digest; a low-stock list endpoint; changes to Inventory, PartDetail or the stock card; alerts in Setup.
+
+- **Worked examples, to attack.** Part P, unit pcs, reorder point 5 unless said; the system is Live.
+
+  | # | Before | Event | After | Notices |
+  | - | ------ | ----- | ----- | ------- |
+  | 1 | 10 | GRC −3 | 7 | none |
+  | 2 | 7 | GI 2 | 5 | one (`low-stock:GI-…:P:1`) |
+  | 3 | 5 | GI 5 | 0 | one more; P is Out of stock |
+  | 4 | 0 | GR +4 | 4 | none (the quantity rose) |
+  | 5 | 4 | GRC price only | 4 | none; the 0/0 card writes no notice |
+  | 6 | 4 | GRC −1, reorder point 3 | 3 | one (at the limit) |
+  | 7 | 2, reorder point 2 | Edit part reorder point 5 | 2 | one, `low-stock:part:<id>:v<new>` |
+  | 8 | 2, reorder point 5 | Edit part reorder point 3 | 2 | none (lowered) |
+  | 9 | 0, inactive, reorder point 2 | Activate | 0 | one (0 ≤ 2) |
+  | 10 | new part, stock 0, reorder point 5 | Add part | 0 | none |
+  | 11 | reorder point 0 at any fall | any movement | — | none |
+  | 12 | 2,5 L, reorder point 2,5 | GI 0,5 | 2,0 | one; `2,0` prints as `2 L` |
+  | 13 | 2,5 L, reorder point 2,5 | GR +1 | 3,5 | none (rose above) |
+  | 14 | a GI with two lines of P, P low | each line reduces | — | two, `:1` and `:2` |
+  | 15 | a GI with five parts reaching their limit | — | — | five, one per part |
+  | 16 | a GIR (return or reversal of an issue) | — | — | none; the stock rose |
+  | 17 | Setup, GRC −3 leaves P at 2 | — | — | none; nothing in Setup |
+  | 18 | Go live, P at 2 and Q at 0, reorder point of Q 1 | Go live | — | one for P and one for Q; back to Setup and Go live again: one each again |
+  | 19 | a refused correction (leaves −1) | — | — | none; nothing is written |
+  | 20 | the same correction with the same Idempotency-Key again | — | — | none; the stored answer comes back |
+
+  In one transaction that posts several documents (TASK-308's cancel posts GIRs), each document is its own event and each notice has its document number; no document that reduces stock in such a transaction is batched into one notice, and a rollback takes every notice with it.
+
+- **Tests.** Shared unit: `lowStockNotice` (title, body with pcs and with a metric unit, NFR-09 decimals and thousands dot, the 150-character name, the id in the link) and `isBelowReorder` (existing). Unit "low stock": the events of the table with fake gateways — a reducing movement raises one, a rise and a price-only movement none, reorder point 0 and inactive none, two movements of one SKU two notices with two keys, a raise and a lower, activation, a new part none, Setup none, the go-live sweep, the keys; the rule with fractions (2,5 against 2,5), above to equal, above to below, low to lower, low to above and down again, to exactly 0. Integration "REQ-INV-009" through the real routes: a GR correction that brings a part to its limit sends one InApp notice (with its `notification_deliveries` row `Sent`) to every active Warehouse Manager and to nobody else, also not the System Admin; the same request with the same Idempotency-Key adds none; a refused correction leaves no notice (NFR-01); a second fall sends a second notice; Edit part raising the reorder point and Activate; a lowered or unchanged reorder point, a price-only correction and a new part send none; a GR from the ledger raises none; a GI and a negative SA variance through the ledger harness (the document rows inserted by the test, as §5.40 does for an opname) send; two parts in one document send two; two movements of one SKU in one document send two; a go-live sweep with the real route sends one per low part, none in Setup, and again after a return to Setup and a second go-live; a retried go-live adds none. Regression: `stock-ledger.test.ts`, `gr-correction.test.ts`, `goods-receipt-post.test.ts`, `parts.test.ts`, `notifications.test.ts`, the parts and stock-ledger unit suites; E2E `inventory-flw-whm-03` (with the new step) and `inventory-flw-whm-04`. No web source changes; the existing NotificationCenter tests cover the click and the link.
+
+**Points that go beyond the answers of DEC-181, for the owner's approval with this note:** (a) the body wording is exactly `SKU: … · Quantity: … · Reorder point: …`, always with its unit, including pcs; (b) a reorder point counts as raised only when it is higher than before, not when lowered or unchanged, and a movement alerts by its effect on the quantity, so a future receipt reversal alerts without another rule; (c) the dedupe keys are the document number with the SKU's movement ordinal, the part id with its new version, and the go-live audit record id with the SKU; (d) the E2E seed part `E2E-GR-01` gets reorder point 2; (e) an inactive part activated with a reorder point above 0 is low at 0 and alerts (0 ≤ reorder point); (f) the go-live sweep keys its notices to that go-live's audit record, so each later Go live raises them again for the parts still low.
+
 ## 6. Assignment engine and module registry (critical tier)
 
 - The engine is built and tested first with `modules/dummy` (§8.3). It owns step order, freezing the steps at approval by locking their `spk_assignments` rows (TX-02, DEC-145), Locked → Open on the previous submit (BR-05), claim and assignment (REQ-ENG-011), the step time log (`step_time_events`, REQ-ENG-012 to 017, honouring `tracks_work_time`), verify and return attempts, and the completion request.

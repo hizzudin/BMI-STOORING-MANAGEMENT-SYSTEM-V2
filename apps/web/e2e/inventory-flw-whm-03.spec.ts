@@ -105,13 +105,15 @@ test.describe('FLW-WHM-03 Goods Receipt', () => {
     await expect(main).toContainText('One filter was broken');
 
     // TASK-305 (DEC-181, DEC-182): the correction brings E2E-GR-01 (reorder point 2) to its limit.
+    // Go live sweeps may have left older notices with the same title, so pick this correction's notice.
     await page.getByRole('button', { name: /^Notifications/ }).click();
     const panel = page.getByRole('dialog', { name: 'Notifications' });
-    await expect(panel.getByText('Low stock: Air filter E2E')).toBeVisible();
-    await expect(
-      panel.getByText('SKU: E2E-GR-01 · Quantity: 2 pcs · Reorder point: 2 pcs'),
-    ).toBeVisible();
-    await panel.getByRole('button', { name: /Low stock: Air filter E2E/ }).click();
+    const notice = panel
+      .getByRole('button')
+      .filter({ hasText: 'Low stock: Air filter E2E' })
+      .filter({ hasText: 'SKU: E2E-GR-01 · Quantity: 2 pcs · Reorder point: 2 pcs' });
+    await expect(notice).toBeVisible();
+    await notice.click();
     await expect(page).toHaveURL(/\/inventory\/\d+$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Air filter E2E' })).toBeVisible();
   });

@@ -43,6 +43,13 @@ const setMode = async (mode: 'Live' | 'Setup') => {
   );
 };
 
+/** A fresh database has no system_mode row at all (TASK-305 review I-1). */
+const clearMode = async () => {
+  await testPool().query(
+    `DELETE FROM app_settings WHERE setting_key IN ('system_mode', 'went_live_at')`,
+  );
+};
+
 /** The ledger with the real alert, in one transaction of its own (TASK-305). */
 const postLedger = (document: StockDocument, movements: readonly StockMovement[]) =>
   new DrizzleUnitOfWork(testPool(), (tx) => ({
@@ -393,6 +400,84 @@ describe('REQ-INV-009 the alert and Go live share the system_mode row', () => {
     await hold.end('COMMIT');
     await work;
     await waiting.end('COMMIT');
+  });
+
+  it('REQ-INV-009 a Go live in a new database holds the row so the alert waits and then sends', async () => {
+    const sku = await newPart('5');
+    const part = {
+      id: await partIdOf(sku),
+      sku,
+      name: `Part ${sku}`,
+      unit: 'pcs' as const,
+      quantity: '0.00',
+      reorderPoint: '5.00',
+      isActive: true,
+    };
+    await clearMode();
+    const go = await openTransaction();
+    const alertTx = await openTransaction();
+    await new DrizzleSystemModeGateway(go.tx).read({ lock: 'update' });
+    await new DrizzleSystemModeGateway(go.tx).write('Live', new Date());
+    let settled = false;
+    const work = new LowStockAlert({
+      notifications: new DrizzleNotificationGateway(alertTx.tx),
+      systemMode: new DrizzleSystemModeGateway(alertTx.tx),
+      lowStock: new DrizzleLowStockGateway(alertTx.tx),
+    })
+      .movements([{ cardId: 424243, before: '6.00', part }])
+      .then(() => {
+        settled = true;
+      });
+    await untilBlocked(alertTx.pid);
+    expect(settled).toBe(false);
+    await go.end('COMMIT');
+    await work;
+    await alertTx.end('COMMIT');
+    const notices = await app.notificationsOf(app.warehouseId);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]?.dedupeKey).toBe('low-stock:card:424243');
+  });
+
+  it('REQ-INV-009 a movement in a new database holds the row so Go live waits and then sweeps it', async () => {
+    await resetLimits();
+    const sku = await newPart('5');
+    await receive(sku, '6');
+    const issue = await insertIssueDocument([sku], issuedTo, ['2']);
+    await clearMode();
+    const move = await openTransaction();
+    const go = await openTransaction();
+    const ledger = new StockLedger(
+      new DrizzleStockLedgerGateway(move.tx),
+      new LowStockAlert({
+        notifications: new DrizzleNotificationGateway(move.tx),
+        systemMode: new DrizzleSystemModeGateway(move.tx),
+        lowStock: new DrizzleLowStockGateway(move.tx),
+      }),
+    );
+    await ledger.post(docOf(issue.number, true), [
+      { type: 'GI', sku, issueItemId: issue.itemIds[0] ?? 0, qty: '2' },
+    ]);
+    let settled = false;
+    const work = (async () => {
+      const mode = new DrizzleSystemModeGateway(go.tx);
+      await mode.read({ lock: 'update' });
+      await mode.write('Live');
+      await new LowStockAlert({
+        notifications: new DrizzleNotificationGateway(go.tx),
+        systemMode: mode,
+        lowStock: new DrizzleLowStockGateway(go.tx),
+      }).goLive(777);
+    })().then(() => {
+      settled = true;
+    });
+    await untilBlocked(go.pid);
+    expect(settled).toBe(false);
+    await move.end('COMMIT');
+    await work;
+    await go.end('COMMIT');
+    const notices = await app.notificationsOf(app.warehouseId);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]?.dedupeKey).toBe(`low-stock:go-live:777:${sku}`);
   });
 });
 

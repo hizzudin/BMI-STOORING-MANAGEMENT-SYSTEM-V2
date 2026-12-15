@@ -29,8 +29,9 @@ export class DrizzleSystemModeGateway implements SystemModeGateway {
     wentLiveAt: Date | null;
   }> {
     const lock = options?.lock;
-    if (lock === 'update') {
-      // A fresh database has no row yet; the switch creates it as Setup before it locks it.
+    if (lock === 'update' || lock === 'share') {
+      // TASK-305 final review I-1: both sides create the row as Setup before they lock it, so the
+      // absent-row case serializes through the unique key and no side reads an uncommitted absence.
       await this.tx
         .insert(appSettings)
         .values({ settingKey: SYSTEM_MODE, settingValue: 'Setup' })

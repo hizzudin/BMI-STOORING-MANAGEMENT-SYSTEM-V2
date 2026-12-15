@@ -140,6 +140,17 @@ describe('REQ-INV-009 LowStockAlert of a movement (DEC-181, DEC-182)', () => {
     expect(fake.sends).toEqual([]);
   });
 
+  it('REQ-INV-009 low, then above the limit, then low again sends a new notice with a new card key', async () => {
+    const fake = alert();
+    await fake.service.movements([event(1, '6.00', part({ quantity: '4.00' }))]);
+    await fake.service.movements([event(2, '4.00', part({ quantity: '8.00' }))]);
+    await fake.service.movements([event(3, '8.00', part({ quantity: '3.00' }))]);
+    expect(fake.sends.map(({ notice }) => notice.dedupeKey)).toEqual([
+      'low-stock:card:1',
+      'low-stock:card:3',
+    ]);
+  });
+
   it('REQ-INV-009 the fractions use the decimal rule (2,5 L against 2,5 L)', async () => {
     const fake = alert();
     await fake.service.movements([

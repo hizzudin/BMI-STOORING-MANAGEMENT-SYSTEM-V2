@@ -221,7 +221,7 @@ export class PartService {
   }
 
   private async saved(
-    { parts, audit }: PartGateways,
+    gateways: PartGateways,
     actor: Actor,
     status: number,
     action: string,
@@ -229,6 +229,7 @@ export class PartService {
     before: PartRow | null,
     reason?: string,
   ): Promise<StoredResponse> {
+    const { parts, audit } = gateways;
     const after = await this.found(parts, id);
     await audit.write({
       entity: 'part',
@@ -240,6 +241,27 @@ export class PartService {
       userId: actor.user.id,
       userRole: actor.user.role,
     });
+    // TASK-305 (specs/design.md 5.42, DEC-181): a raised reorder point or an activation alerts when the
+    // part is then at or below its reorder point; a new part, a deactivation and other edits do not.
+    const raised =
+      action === 'update' &&
+      before !== null &&
+      parseDecimal(after.reorderPoint).gt(parseDecimal(before.reorderPoint));
+    const activated = action === 'activate' && before !== null && after.isActive;
+    if (raised || activated) {
+      await gateways.lowStockAlerts.part(
+        {
+          id: after.id,
+          sku: after.sku,
+          name: after.name,
+          unit: after.unit,
+          quantity: after.quantity,
+          reorderPoint: after.reorderPoint,
+          isActive: after.isActive,
+        },
+        after.version,
+      );
+    }
     const block = deactivateBlockOf(after, await parts.blockers(after.sku));
     return { status, body: { part: this.view(actor, after, block) } };
   }

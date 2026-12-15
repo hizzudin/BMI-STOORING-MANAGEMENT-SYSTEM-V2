@@ -1,6 +1,5 @@
-import type { PartUnit } from '@bmi/shared';
+import type { PartUnit, SystemMode } from '@bmi/shared';
 import type { NotificationGateway } from './notifications.js';
-import type { SystemModeGateway } from './system-mode.js';
 
 /**
  * TASK-305 (specs/design.md 5.42, REQ-INV-009, DEC-181, DEC-182): the Low Stock alert.
@@ -37,9 +36,16 @@ export interface LowStockAlerts {
   goLive(auditId: number): Promise<void>;
 }
 
+/** The mode read the alert needs: shared with a switch, no row lock for a plain read. */
+export interface LowStockModeReader {
+  read(options?: {
+    lock?: 'share' | 'update';
+  }): Promise<{ mode: SystemMode; wentLiveAt: Date | null }>;
+}
+
 /** The three gateways the real alert takes from the same unit of work. */
 export interface LowStockGateways {
   notifications: NotificationGateway;
-  systemMode: Pick<SystemModeGateway, 'read'>;
+  systemMode: LowStockModeReader;
   lowStock: LowStockGateway;
 }

@@ -85,7 +85,8 @@ export class SystemModeService {
     if (!reason) throw new SystemModeError(SYSTEM_MODE_MESSAGES.reasonRequired);
     if (request.confirmation.trim() !== rule.phrase) throw new SystemModeError(rule.wrongPhrase);
     return runIdempotent(this.unitOfWork, { ...key, userId: actor.user.id }, async (gateways) => {
-      const { mode } = await gateways.systemMode.read();
+      // TASK-305 (DEC-182): the switch holds the system_mode row exclusively; the alert takes it shared.
+      const { mode } = await gateways.systemMode.read({ lock: 'update' });
       if (mode !== rule.from) throw new SystemModeError(rule.already);
       const now = this.clock.now();
       if (rule.to === 'Live') await gateways.systemMode.write('Live', now);
@@ -93,7 +94,7 @@ export class SystemModeService {
         await gateways.systemMode.write('Setup');
         await gateways.systemMode.revokeSessionsExceptRoles(SETUP_SIGN_IN_ROLES, now);
       }
-      await gateways.audit.write({
+      const auditId = await gateways.audit.write({
         entity: 'system_mode',
         entityId: 0,
         action,
@@ -103,6 +104,8 @@ export class SystemModeService {
         userId: actor.user.id,
         userRole: actor.user.role,
       });
+      // TASK-305 (DEC-181, DEC-182): each Go live alerts the parts already low, keyed by this audit record.
+      if (rule.to === 'Live') await gateways.lowStockAlerts.goLive(auditId);
       return { status: 200, body: await this.view(gateways.systemMode) };
     });
   }

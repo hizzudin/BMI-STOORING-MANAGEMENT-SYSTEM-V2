@@ -1,4 +1,4 @@
-import type { GoodsReceipt, PartUnit } from '@bmi/shared';
+import type { GoodsReceipt, Part, PartUnit } from '@bmi/shared';
 import type { NodePgClient } from 'drizzle-orm/node-postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { LowStockAlert } from '../../../src/core/inventory/low-stock.js';
@@ -11,6 +11,7 @@ import { DrizzleSystemModeGateway } from '../../../src/infra/db/system-mode-gate
 import { DrizzleUnitOfWork } from '../../../src/infra/db/unit-of-work.js';
 import type { StockDocument, StockMovement } from '../../../src/ports/stock-ledger.js';
 import { testPool } from '../harness/database.js';
+import { openTransaction, untilBlocked } from '../harness/locks.js';
 import {
   codelessRow,
   insertModuleRow,
@@ -66,6 +67,30 @@ const newPart = async (reorderPoint: string, unit: PartUnit = 'pcs'): Promise<st
   const sku = tag('LS').toUpperCase();
   await insertPart(sku, `Part ${sku}`, unit, reorderPoint);
   return sku;
+};
+
+const resetLimits = async (): Promise<void> => {
+  await testPool().query(`UPDATE parts_catalog SET reorder_point = '0'`);
+};
+
+const goLive = (key = tag('golive')) =>
+  app.call('admin', 'POST', '/system-mode/go-live', {
+    reason: 'Ready for go live',
+    confirmation: 'GO LIVE',
+  }, key);
+
+const backToSetup = () =>
+  app.call('admin', 'POST', '/system-mode/back-to-setup', {
+    reason: 'Check the setup again',
+    confirmation: 'BACK TO SETUP',
+  });
+
+const goLiveAuditId = async (): Promise<number> => {
+  const { rows } = await testPool().query<{ id: number }>(
+    `SELECT id::int AS id FROM audit_logs WHERE entity = 'system_mode' AND action = 'go_live'
+     ORDER BY id DESC LIMIT 1`,
+  );
+  return Number(rows[0]?.id);
 };
 
 /** Stock through a Goods Receipt (which raises stock, so it raises no alert). */
@@ -130,6 +155,237 @@ const corrected = async (
   await app.saved(await correct(receipt, quantity, change, key), 201);
   return app.detail(receipt.id);
 };
+
+const createPart = async (
+  overrides: Record<string, unknown> = {},
+  who = 'warehouse',
+): Promise<Part> => {
+  const sku = tag('LSAPI').toUpperCase();
+  const body = {
+    sku,
+    name: `API ${sku}`,
+    category: 'Other',
+    unit: 'pcs',
+    brand: null,
+    rack: null,
+    reorderPoint: '0',
+    ...overrides,
+  };
+  const answer = await app.read<{ part: Part }>(await app.call(who, 'POST', '/parts', body), 201);
+  return answer.part;
+};
+
+const editPart = (part: Part, change: Record<string, unknown>, who = 'warehouse') =>
+  app.call(who, 'PATCH', `/parts/${part.id}`, {
+    sku: part.sku,
+    name: part.name,
+    category: part.category ?? 'Other',
+    unit: part.unit,
+    brand: part.brand,
+    rack: part.rack,
+    reorderPoint: part.reorderPoint,
+    version: part.version,
+    reason: 'Set the limit',
+    ...change,
+  });
+
+const activatePart = (part: Part, who = 'warehouse') =>
+  app.call(who, 'POST', `/parts/${part.id}/activate`, { version: part.version });
+
+const deactivatePart = (part: Part, who = 'warehouse') =>
+  app.call(who, 'POST', `/parts/${part.id}/deactivate`, { version: part.version });
+
+describe('REQ-INV-009 a part write raises the alert', () => {
+  it('REQ-INV-009 a new part with a reorder point at 0 sends no notice', async () => {
+    const part = await createPart({ reorderPoint: '5' });
+    expect(part.reorderPoint).toBe('5.00');
+    expect(await app.allNotifications()).toEqual([]);
+  });
+
+  it('REQ-INV-009 raising the reorder point to a value at or above the stock sends one notice with the part key', async () => {
+    const part = await createPart({ reorderPoint: '2', name: 'Brake pad alert' });
+    expect(await app.allNotifications()).toEqual([]);
+    const response = await editPart(part, { reorderPoint: '5' });
+    const raised = await app.read<{ part: Part }>(response, 200).then(({ part: one }) => one);
+    expect(raised.version).toBe(part.version + 1);
+    const notices = await app.notificationsOf(app.warehouseId);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toMatchObject({
+      kind: 'Alert',
+      title: 'Low stock: Brake pad alert',
+      body: `SKU: ${part.sku} · Quantity: 0 pcs · Reorder point: 5 pcs`,
+      linkRecord: `/inventory/${part.id}`,
+      dedupeKey: `low-stock:part:${part.id}:${raised.version}`,
+    });
+    expect(await app.notificationsOf(app.secondId)).toHaveLength(1);
+    expect((await app.allNotifications()).map(({ userId }) => userId)).not.toContain(app.adminId);
+    expect((await app.allNotifications()).map(({ userId }) => userId)).not.toContain(app.plannerId);
+  });
+
+  it('REQ-INV-009 lowering or keeping the reorder point, or editing another field, sends no notice', async () => {
+    const part = await createPart({ reorderPoint: '2' });
+    await app.read(await editPart(part, { rack: 'B-01' }), 200);
+    const again = await app.read<{ part: Part }>(
+      await editPart((await app.read<{ part: Part }>(await app.call('warehouse', 'GET', `/parts/${part.id}`), 200)).part, { reorderPoint: '2' }),
+      200,
+    );
+    expect(await app.allNotifications()).toEqual([]);
+    await app.read(
+      await editPart(again.part, { reorderPoint: '1', version: again.part.version }),
+      200,
+    );
+    expect(await app.allNotifications()).toEqual([]);
+  });
+
+  it('REQ-INV-009 activating an inactive part at 0 with a reorder point sends one notice; deactivation sends none', async () => {
+    const part = await createPart({ reorderPoint: '2' });
+    const inactive = await app.read<{ part: Part }>(await deactivatePart(part), 200);
+    expect(await app.allNotifications()).toEqual([]);
+    await app.read(await activatePart(inactive.part), 200);
+    const notices = await app.notificationsOf(app.warehouseId);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]?.dedupeKey).toBe(
+      `low-stock:part:${part.id}:${inactive.part.version + 1}`,
+    );
+    expect(notices[0]?.body).toBe(
+      `SKU: ${part.sku} · Quantity: 0 pcs · Reorder point: 2 pcs`,
+    );
+  });
+
+  it('REQ-INV-009 raising the reorder point in Setup sends no notice', async () => {
+    const part = await createPart({ reorderPoint: '2' });
+    await setMode('Setup');
+    try {
+      await app.read(await editPart(part, { reorderPoint: '5' }, 'admin'), 200);
+      expect(await app.allNotifications()).toEqual([]);
+    } finally {
+      await setMode('Live');
+    }
+  });
+
+  it('REQ-INV-009 the recipients are the active Warehouse Managers; a System Admin-only account gets none (one role per account, BR-14)', async () => {
+    const part = await createPart({ reorderPoint: '2' });
+    await app.read(await editPart(part, { reorderPoint: '5' }), 200);
+    expect(await app.notificationsOf(app.warehouseId)).toHaveLength(1);
+    expect(await app.notificationsOf(app.secondId)).toHaveLength(1);
+    expect(await app.notificationsOf(app.adminId)).toEqual([]);
+    expect(await app.notificationsOf(app.plannerId)).toEqual([]);
+  });
+});
+
+describe('REQ-INV-009 a Go live raises the alert', () => {
+  it('REQ-INV-009 a Go live sends one notice per active low part to each active Warehouse Manager', async () => {
+    await resetLimits();
+    const lowZero = await createPart({ reorderPoint: '5' });
+    const lowExact = await createPart({ reorderPoint: '5' });
+    await receive(lowExact.sku, '5');
+    const above = await createPart({ reorderPoint: '5' });
+    await receive(above.sku, '6');
+    const none = await createPart({ reorderPoint: '0' });
+    const inactive = await createPart({ reorderPoint: '5' });
+    await app.read(await deactivatePart(inactive), 200);
+    const deleted = await createPart({ reorderPoint: '5' });
+    await testPool().query('UPDATE parts_catalog SET deleted_at = now() WHERE id = $1', [deleted.id]);
+    await setMode('Setup');
+    expect(await app.allNotifications()).toEqual([]);
+    expect((await goLive()).status).toBe(200);
+    const auditId = await goLiveAuditId();
+    const notices = await app.allNotifications();
+    expect(notices).toHaveLength(4);
+    expect(new Set(notices.map(({ userId }) => userId))).toEqual(
+      new Set([app.warehouseId, app.secondId]),
+    );
+    expect(notices.map(({ dedupeKey }) => dedupeKey).sort()).toEqual(
+      [
+        `low-stock:go-live:${auditId}:${lowZero.sku}`,
+        `low-stock:go-live:${auditId}:${lowZero.sku}`,
+        `low-stock:go-live:${auditId}:${lowExact.sku}`,
+        `low-stock:go-live:${auditId}:${lowExact.sku}`,
+      ].sort(),
+    );
+    for (const notice of notices) {
+      expect(notice.linkRecord).toMatch(/^\/inventory\/\d+$/);
+      expect(notice.body).toMatch(/^SKU: .+ · Quantity: 0 pcs · Reorder point: 5 pcs$|^SKU: .+ · Quantity: 5 pcs · Reorder point: 5 pcs$/);
+      expect(await app.deliveriesOf(notice.id)).toEqual([{ channel: 'InApp', status: 'Sent' }]);
+    }
+    expect(notices.map(({ linkRecord }) => linkRecord)).not.toContain(`/inventory/${above.id}`);
+    expect(notices.map(({ linkRecord }) => linkRecord)).not.toContain(`/inventory/${none.id}`);
+  });
+
+  it('REQ-INV-009 a Go live retried with the same Idempotency-Key adds no notice', async () => {
+    await resetLimits();
+    await createPart({ reorderPoint: '5' });
+    await setMode('Setup');
+    const key = tag('golive');
+    expect((await goLive(key)).status).toBe(200);
+    const auditId = await goLiveAuditId();
+    expect(await app.allNotifications()).toHaveLength(2);
+    expect((await goLive(key)).status).toBe(200);
+    expect(await app.allNotifications()).toHaveLength(2);
+    expect(await goLiveAuditId()).toBe(auditId);
+  });
+
+  it('REQ-INV-009 a Go live with no system_mode row creates it as Setup first and still sweeps', async () => {
+    await resetLimits();
+    await createPart({ reorderPoint: '5' });
+    await testPool().query(`DELETE FROM app_settings WHERE setting_key = 'system_mode'`);
+    expect((await goLive()).status).toBe(200);
+    expect(await app.allNotifications()).toHaveLength(2);
+    expect((await app.notificationsOf(app.adminId))).toEqual([]);
+  });
+
+});
+
+describe('REQ-INV-009 the alert and Go live share the system_mode row', () => {
+  it('REQ-INV-009 the alert waits for the Go live exclusive lock', async () => {
+    const sku = await newPart('5');
+    const part = {
+      id: await partIdOf(sku),
+      sku,
+      name: `Part ${sku}`,
+      unit: 'pcs' as const,
+      quantity: '0.00',
+      reorderPoint: '5.00',
+      isActive: true,
+    };
+    const hold = await openTransaction();
+    const moving = await openTransaction();
+    await new DrizzleSystemModeGateway(hold.tx).read({ lock: 'update' });
+    let settled = false;
+    const work = new LowStockAlert({
+      notifications: new DrizzleNotificationGateway(moving.tx),
+      systemMode: new DrizzleSystemModeGateway(moving.tx),
+      lowStock: new DrizzleLowStockGateway(moving.tx),
+    })
+      .movements([{ cardId: 424242, before: '6.00', part }])
+      .then(() => {
+        settled = true;
+      });
+    await untilBlocked(moving.pid);
+    expect(settled).toBe(false);
+    await hold.end('COMMIT');
+    await work;
+    await moving.end('COMMIT');
+    expect(await app.notificationsOf(app.warehouseId)).toHaveLength(1);
+  });
+
+  it('REQ-INV-009 Go live waits for the shared mode lock of an alert', async () => {
+    const hold = await openTransaction();
+    const waiting = await openTransaction();
+    await new DrizzleSystemModeGateway(hold.tx).read({ lock: 'share' });
+    let settled = false;
+    const work = new DrizzleSystemModeGateway(waiting.tx)
+      .read({ lock: 'update' })
+      .then(() => {
+        settled = true;
+      });
+    await untilBlocked(waiting.pid);
+    expect(settled).toBe(false);
+    await hold.end('COMMIT');
+    await work;
+    await waiting.end('COMMIT');
+  });
+});
 
 describe('REQ-INV-009 a movement raises the alert through the real routes', () => {
   it('REQ-INV-009 a GR correction that brings a part to its limit alerts each active Warehouse Manager once', async () => {
@@ -313,5 +569,30 @@ describe('REQ-INV-009 a movement raises the alert through the stock ledger', () 
     }
     expect((await app.stockOf(sku)).qty).toBe('1.00');
     expect(await app.allNotifications()).toEqual([]);
+  });
+});
+
+// Last in the file: back to Setup revokes every role's sessions except the System Admin's.
+describe('REQ-INV-009 back to Setup and another Go live', () => {
+  it('REQ-INV-009 a back-to-setup sends no notice and a second Go live sends again for the parts still low', async () => {
+    await resetLimits();
+    const low = await createPart({ reorderPoint: '5' });
+    await setMode('Setup');
+    expect((await goLive()).status).toBe(200);
+    const firstAudit = await goLiveAuditId();
+    expect(await app.allNotifications()).toHaveLength(2);
+    expect((await backToSetup()).status).toBe(200);
+    expect(await app.allNotifications()).toHaveLength(2);
+    expect((await goLive()).status).toBe(200);
+    const secondAudit = await goLiveAuditId();
+    expect(secondAudit).not.toBe(firstAudit);
+    const notices = await app.notificationsOf(app.warehouseId);
+    expect(notices).toHaveLength(2);
+    expect(notices.map(({ dedupeKey }) => dedupeKey)).toContain(
+      `low-stock:go-live:${firstAudit}:${low.sku}`,
+    );
+    expect(notices.map(({ dedupeKey }) => dedupeKey)).toContain(
+      `low-stock:go-live:${secondAudit}:${low.sku}`,
+    );
   });
 });

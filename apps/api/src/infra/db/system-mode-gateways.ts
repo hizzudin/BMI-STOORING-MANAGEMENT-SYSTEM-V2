@@ -1,8 +1,11 @@
 import type { Role, SystemMode } from '@bmi/shared';
 import { and, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import type { SystemModeGateway, SystemModeGateways } from '../../ports/system-mode.js';
+import { LowStockAlert } from '../../core/inventory/low-stock.js';
 import { DrizzleAuditGateway } from './account-gateways.js';
 import { DrizzleIdempotencyGateway } from './idempotency-gateway.js';
+import { DrizzleLowStockGateway } from './low-stock-gateways.js';
+import { DrizzleNotificationGateway } from './notification-gateways.js';
 import {
   appSettings,
   authSessions,
@@ -21,11 +24,25 @@ const WENT_LIVE_AT = 'went_live_at';
 export class DrizzleSystemModeGateway implements SystemModeGateway {
   constructor(private readonly tx: DbTransaction) {}
 
-  async read(): Promise<{ mode: SystemMode; wentLiveAt: Date | null }> {
-    const rows = await this.tx
+  async read(options?: { lock?: 'share' | 'update' }): Promise<{
+    mode: SystemMode;
+    wentLiveAt: Date | null;
+  }> {
+    const lock = options?.lock;
+    if (lock === 'update') {
+      // A fresh database has no row yet; the switch creates it as Setup before it locks it.
+      await this.tx
+        .insert(appSettings)
+        .values({ settingKey: SYSTEM_MODE, settingValue: 'Setup' })
+        .onConflictDoNothing({ target: appSettings.settingKey });
+    }
+    const query = this.tx
       .select({ key: appSettings.settingKey, value: appSettings.settingValue })
       .from(appSettings)
       .where(inArray(appSettings.settingKey, [SYSTEM_MODE, WENT_LIVE_AT]));
+    const rows = lock
+      ? await query.for(lock === 'share' ? 'share' : 'update')
+      : await query;
     const settings = new Map(rows.map((row) => [row.key, row.value]));
     const wentLiveAt = settings.get(WENT_LIVE_AT);
     return {
@@ -91,4 +108,9 @@ export const systemModeGateways = (tx: DbTransaction): SystemModeGateways => ({
   systemMode: new DrizzleSystemModeGateway(tx),
   audit: new DrizzleAuditGateway(tx),
   idempotency: new DrizzleIdempotencyGateway(tx),
+  lowStockAlerts: new LowStockAlert({
+    notifications: new DrizzleNotificationGateway(tx),
+    systemMode: new DrizzleSystemModeGateway(tx),
+    lowStock: new DrizzleLowStockGateway(tx),
+  }),
 });

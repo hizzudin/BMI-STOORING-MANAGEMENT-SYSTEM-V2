@@ -1,6 +1,7 @@
 import type { Role, SystemMode } from '@bmi/shared';
 import type { AuditGateway } from './accounts.js';
 import type { IdempotencyGateway } from './idempotency.js';
+import type { LowStockAlerts } from './low-stock.js';
 
 /** app_settings system_mode and went_live_at (REQ-IAM-010, DEC-132). */
 export interface SystemModeGateway {
@@ -21,4 +22,6 @@ export interface SystemModeGateways {
   systemMode: SystemModeGateway;
   audit: AuditGateway;
   idempotency: IdempotencyGateway;
+  /** TASK-305 (specs/design.md 5.42): the sweep of the Parts already low at Go live. */
+  lowStockAlerts: LowStockAlerts;
 }

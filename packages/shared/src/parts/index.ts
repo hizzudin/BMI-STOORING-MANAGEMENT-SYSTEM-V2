@@ -55,3 +55,30 @@ export function typedQuantity(text: string): string {
   if (typed === '') return '0';
   return /^-?\d+,\d+$/.test(typed) ? typed.replace(',', '.') : typed;
 }
+
+export interface LowStockNoticePart {
+  id: number;
+  name: string;
+  sku: string;
+  quantity: string;
+  unit: PartUnit;
+  reorderPoint: string;
+}
+
+/**
+ * TASK-305 (specs/design.md 5.42, REQ-INV-009, DEC-181): the Low Stock notice and the part page it opens.
+ * The quantity is the one after the movement (or the current one on a part write or Go live); the unit is
+ * always printed, pcs included, and the numbers follow NFR-09.
+ */
+export function lowStockNotice(part: LowStockNoticePart): {
+  title: string;
+  body: string;
+  link: string;
+} {
+  const withUnit = (value: string) => `${formatNumber(value)} ${unitLabel(part.unit)}`;
+  return {
+    title: `Low stock: ${part.name}`,
+    body: `SKU: ${part.sku} · Quantity: ${withUnit(part.quantity)} · Reorder point: ${withUnit(part.reorderPoint)}`,
+    link: `/inventory/${part.id}`,
+  };
+}

@@ -8,10 +8,13 @@ import type { PartUnit, StockTxType } from '@bmi/shared';
 
 /** The stock of one SKU and its moving average cost, 4 decimals as text. */
 export interface StockPosition {
+  id: number;
+  name: string;
   unit: PartUnit;
   /** An inactive part gets no stock (DEC-178). */
   isActive: boolean;
   qty: string;
+  reorderPoint: string;
   averageCost: string;
 }
 
@@ -74,8 +77,8 @@ export interface StockLedgerGateway {
   lockPositions(skus: readonly string[]): Promise<Map<string, StockPosition>>;
   /** Every card of the locked `skus`, oldest first. */
   cardsOf(skus: readonly string[]): Promise<Map<string, StockCardEntry[]>>;
-  /** Saves the cards in the order given. */
-  insertCards(cards: readonly StockCardEntry[]): Promise<void>;
+  /** Saves the cards in the order given and returns their ids in that same order (DEC-182). */
+  insertCards(cards: readonly StockCardEntry[]): Promise<number[]>;
   /** A null `movedAt` means only the cost changed: `last_movement_at` stays (REQ-INV-012). */
   savePosition(sku: string, position: StockPosition, movedAt: Date | null): Promise<void>;
 }

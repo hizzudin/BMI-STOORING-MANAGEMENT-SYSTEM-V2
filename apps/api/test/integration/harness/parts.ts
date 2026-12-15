@@ -7,11 +7,12 @@ export async function insertPart(
   sku: string,
   name = `Part ${sku}`,
   unit: PartUnit = 'pcs',
+  reorderPoint = '0',
 ): Promise<string> {
   await testPool().query(
-    `INSERT INTO parts_catalog (sku, part_name, unit) VALUES ($1, $2, $3)
+    `INSERT INTO parts_catalog (sku, part_name, unit, reorder_point) VALUES ($1, $2, $3, $4)
      ON CONFLICT (sku) DO NOTHING`,
-    [sku, name, unit],
+    [sku, name, unit, reorderPoint],
   );
   return sku;
 }

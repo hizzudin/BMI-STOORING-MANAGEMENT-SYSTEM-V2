@@ -3,6 +3,7 @@ import {
   categoryFrom,
   categoryList,
   isBelowReorder,
+  lowStockNotice,
   partStatus,
   quantityText,
   typedQuantity,
@@ -75,6 +76,50 @@ describe('REQ-INV-001 NFR-09 parts: a quantity for a reader', () => {
     ['3.00', 'set', '3 set'],
   ] as const)('%s in %s reads %s', (quantity, unit, text) => {
     expect(quantityText(quantity, unit)).toBe(text);
+  });
+});
+
+describe('REQ-INV-009 lowStockNotice: the title, body and link (DEC-181, DEC-182)', () => {
+  const notice = (overrides: Partial<Parameters<typeof lowStockNotice>[0]> = {}) =>
+    lowStockNotice({
+      id: 12,
+      name: 'Oil filter',
+      sku: 'FLT-OIL-01',
+      quantity: '3.00',
+      unit: 'pcs',
+      reorderPoint: '5.00',
+      ...overrides,
+    });
+
+  it('REQ-INV-009 names the part, its SKU, the quantity with its unit, the reorder point and the part page', () => {
+    expect(notice()).toEqual({
+      title: 'Low stock: Oil filter',
+      body: 'SKU: FLT-OIL-01 · Quantity: 3 pcs · Reorder point: 5 pcs',
+      link: '/inventory/12',
+    });
+  });
+
+  it('REQ-INV-009 prints pcs with its unit, a decimal comma and a thousands dot, and the stored reorder point', () => {
+    expect(notice({ quantity: '2.50', unit: 'L', reorderPoint: '1250.00' })).toMatchObject({
+      body: 'SKU: FLT-OIL-01 · Quantity: 2,5 L · Reorder point: 1.250 L',
+    });
+    expect(notice({ reorderPoint: '5.00' }).body).toContain('Reorder point: 5 pcs');
+  });
+
+  it('REQ-INV-009 prints m² and cm² through unitLabel', () => {
+    expect(notice({ quantity: '2.00', unit: 'm2', reorderPoint: '3.00' }).body).toContain(
+      'Quantity: 2 m² · Reorder point: 3 m²',
+    );
+    expect(notice({ quantity: '2.00', unit: 'cm2', reorderPoint: '3.00' }).body).toContain(
+      'Quantity: 2 cm² · Reorder point: 3 cm²',
+    );
+  });
+
+  it('REQ-INV-009 keeps a 150-character name and a numeric id link', () => {
+    const name = 'N'.repeat(150);
+    const result = notice({ name, id: 987654 });
+    expect(result.title).toBe(`Low stock: ${name}`);
+    expect(result.link).toBe('/inventory/987654');
   });
 });
 

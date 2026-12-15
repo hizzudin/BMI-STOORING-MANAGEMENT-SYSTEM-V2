@@ -1,5 +1,6 @@
 import type { GoodsReceipt } from '@bmi/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { NoLowStockAlert } from '../../../src/core/inventory/low-stock.js';
 import { StockLedger } from '../../../src/core/inventory/stock-ledger.js';
 import { DrizzlePartGateway } from '../../../src/infra/db/part-gateways.js';
 import { DrizzleStockLedgerGateway } from '../../../src/infra/db/stock-ledger-gateway.js';
@@ -70,7 +71,7 @@ const example = async (): Promise<{ sku: string; receipt: GoodsReceipt }> => {
 
 async function issue(sku: string, qty: string, tx: DbTransaction): Promise<void> {
   const issueItemId = await insertIssueLine(sku, to, { qty });
-  await new StockLedger(new DrizzleStockLedgerGateway(tx)).post(
+  await new StockLedger(new DrizzleStockLedgerGateway(tx), new NoLowStockAlert()).post(
     { number: tag('GI'), userId: to.userId, at: app.clock.now(), issuedTo: to },
     [{ type: 'GI', sku, issueItemId, qty }],
   );
@@ -390,7 +391,7 @@ describe('REQ-INV-005 locks of a correction', () => {
     await untilBlocking(holder.pid);
     // The issue line of the test refers to the part, so it is written by the waiting connection.
     const issuing = await openTransaction();
-    const issued = new StockLedger(new DrizzleStockLedgerGateway(issuing.tx))
+    const issued = new StockLedger(new DrizzleStockLedgerGateway(issuing.tx), new NoLowStockAlert())
       .post({ number: tag('GI'), userId: to.userId, at: app.clock.now(), issuedTo: to }, [
         { type: 'GI', sku, issueItemId: 1, qty: '15' },
       ])

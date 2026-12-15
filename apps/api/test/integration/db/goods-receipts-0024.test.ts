@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { NoLowStockAlert } from '../../../src/core/inventory/low-stock.js';
 import { StockLedger } from '../../../src/core/inventory/stock-ledger.js';
 import { DrizzleStockLedgerGateway } from '../../../src/infra/db/stock-ledger-gateway.js';
 import { testPool } from '../harness/database.js';
@@ -92,7 +93,7 @@ describe('BR-06 a card names a line of its own part (DEC-179)', () => {
     const { tx, end } = await openTransaction();
     try {
       await expect(
-        new StockLedger(new DrizzleStockLedgerGateway(tx)).post(
+        new StockLedger(new DrizzleStockLedgerGateway(tx), new NoLowStockAlert()).post(
           { number: 'GR-M24-X', userId, at: new Date(), issuedTo: null },
           [{ type: 'GR', sku: other, receiptItemId: lineOfA, qty: '1', unitPrice: '100' }],
         ),

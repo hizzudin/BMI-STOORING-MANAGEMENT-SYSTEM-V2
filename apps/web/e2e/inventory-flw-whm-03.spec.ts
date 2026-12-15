@@ -103,6 +103,19 @@ test.describe('FLW-WHM-03 Goods Receipt', () => {
     await expect(main).toContainText('3 → 2');
     await expect(main).toContainText('Rp 170.000');
     await expect(main).toContainText('One filter was broken');
+
+    // TASK-305 (DEC-181, DEC-182): the correction brings E2E-GR-01 (reorder point 2) to its limit.
+    // Go live sweeps may have left older notices with the same title, so pick this correction's notice.
+    await page.getByRole('button', { name: /^Notifications/ }).click();
+    const panel = page.getByRole('dialog', { name: 'Notifications' });
+    const notice = panel
+      .getByRole('button')
+      .filter({ hasText: 'Low stock: Air filter E2E' })
+      .filter({ hasText: 'SKU: E2E-GR-01 · Quantity: 2 pcs · Reorder point: 2 pcs' });
+    await expect(notice).toBeVisible();
+    await notice.click();
+    await expect(page).toHaveURL(/\/inventory\/\d+$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Air filter E2E' })).toBeVisible();
   });
 
   test('REQ-INV-004 a draft is deleted', async ({ page }) => {

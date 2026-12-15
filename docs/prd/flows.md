@@ -104,11 +104,12 @@ Each flow lists the screens of the design canvas in the order the user meets the
 1. [`SPKDetail`](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) → step 1 Stock → "Reverse issue" → [`StockReversal`](<../../Design Artifact/steps/StockReversal.html#StockReversal>): lines, quantities, reason.
 2. Submit → a Planner or System Admin verifies (FLW-PLN-05) → stock and cost return.
 
-**FLW-WHM-03 Goods Receipt, no approval** (REQ-INV-004, REQ-INV-005).
+**FLW-WHM-03 Goods Receipt, no approval** (REQ-INV-004, REQ-INV-005, REQ-INV-009).
 
 1. Inventory → [`GoodsReceipts`](<../../Design Artifact/inventory/GoodsReceipts.html#GoodsReceipts>) → "+ Goods Receipt" → [`GoodsReceiptForm`](<../../Design Artifact/inventory/GoodsReceiptForm.html#GoodsReceiptForm>): supplier, invoice, lines → Post receipt. Stock and average cost update at once. "Save draft" keeps an incomplete receipt, which every holder of `inventory.manage` can open, finish or delete (DEC-179).
 2. Open a posted receipt → [`GoodsReceiptDetail`](<../../Design Artifact/inventory/GoodsReceiptDetail.html#GoodsReceiptDetail>).
 3. A mistake → "GR correction" → [`GRCorrection`](<../../Design Artifact/inventory/GRCorrection.html#GRCorrection>): pick the line, correct its quantity, its unit price or both, give a reason and, if there is one, the corrected invoice → Post. The receipt shows the corrected figures and lists the correction (DEC-179).
+4. A GR correction that brings a part to or below its reorder point raises a Low Stock alert for the Warehouse Manager: the bell shows it, the Alerts tab lists it and a click opens the part page (DEC-181, DEC-182).
 
 **FLW-WHM-04 Parts master and stock card** (REQ-INV-002, REQ-INV-003, REQ-INV-007, REQ-INV-008).
 

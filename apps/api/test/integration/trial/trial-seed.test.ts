@@ -192,6 +192,26 @@ describe('DEC-113 DEC-130 the trial seed', () => {
     expect(documentChecksum(snapshot)).toBe(stored.checksum.trim());
   });
 
+  it('REQ-INV-009 the trial seed leaves no notification, with TRL-BRK-07 and TRL-CLT-02 below their reorder points', async () => {
+    const { rows: parts } = await testPool().query<{
+      sku: string;
+      qty: string;
+      reorder: string;
+      is_active: boolean;
+    }>(
+      `SELECT sku, stock_qty AS qty, reorder_point AS reorder, is_active
+       FROM parts_catalog WHERE sku IN ('TRL-BRK-07', 'TRL-CLT-02') ORDER BY sku`,
+    );
+    expect(parts).toEqual([
+      { sku: 'TRL-BRK-07', qty: '2.00', reorder: '3.00', is_active: true },
+      { sku: 'TRL-CLT-02', qty: '0.00', reorder: '1.00', is_active: true },
+    ]);
+    const { rows } = await testPool().query<{ count: number }>(
+      'SELECT count(*)::int AS count FROM notifications',
+    );
+    expect(rows[0]?.count).toBe(0);
+  });
+
   it('DEC-130 Verify: the Planner submits the seeded draft, a Supervisor approves it', async () => {
     const planner = await signIn('Planner');
     const { rows } = await testPool().query<{ id: string }>(

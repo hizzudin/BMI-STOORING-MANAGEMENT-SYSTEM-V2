@@ -326,6 +326,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | posting updates stock and moving average at once (10 @ 80.000 + 10 @ 100.000 → 20 @ 90.000) | U+I | AC-INV-001 |
 | editing a posted receipt is refused and GR correction offered | I+E | AC-INV-002 |
 | a GR correction posts directly and links to the original | I | REQ-INV-005, SM-GR |
+| a GR correction that brings the part to or below its reorder point raises a Low Stock alert; the bell shows it, the Alerts tab lists it and a click opens the part page | E | REQ-INV-009, DEC-181, DEC-182 |
 | the GR form offers no tyre | E | AC-TYR-007, DEC-12 |
 
 ### FLW-WHM-04 Parts master and stock card

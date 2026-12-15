@@ -1,4 +1,5 @@
 import type { StockCardsResponse } from '@bmi/shared';
+import { NoLowStockAlert } from '../../../src/core/inventory/low-stock.js';
 import { StockLedger } from '../../../src/core/inventory/stock-ledger.js';
 import { DrizzleStockLedgerGateway } from '../../../src/infra/db/stock-ledger-gateway.js';
 import { DrizzleUnitOfWork } from '../../../src/infra/db/unit-of-work.js';
@@ -36,7 +37,7 @@ export async function startStockCards() {
   const post = (number: string, at: Date, movement: StockMovement, sold = false) =>
     new DrizzleUnitOfWork(
       testPool(),
-      (tx) => new StockLedger(new DrizzleStockLedgerGateway(tx)),
+      (tx) => new StockLedger(new DrizzleStockLedgerGateway(tx), new NoLowStockAlert()),
     ).run((ledger) =>
       ledger.post(
         { number, userId: warehouseId, at, issuedTo: sold ? { spkId, vehicleId } : null },

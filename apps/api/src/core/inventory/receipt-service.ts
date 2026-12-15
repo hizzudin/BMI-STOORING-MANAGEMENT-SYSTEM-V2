@@ -335,7 +335,7 @@ export class ReceiptService {
   /** Post receipt: saves the whole receipt and raises stock and average cost at once (AC-INV-001). */
   post(actor: Actor, id: number, request: GoodsReceiptPostRequest, key: Key) {
     return this.write(actor, id, 'post', request.version, key, async (gateways, draft) => {
-      const { receipts, ledger } = gateways;
+      const { receipts, ledger, lowStockAlerts } = gateways;
       const before = recordOf(draft, await receipts.linesOf([id]));
       const head = await this.headOf(gateways, request, draft.vendorId);
       const lines = await this.linesToSave(gateways, request.lines);
@@ -346,7 +346,7 @@ export class ReceiptService {
       // Only now: the times of two documents of one part follow the order of their changes.
       const at = this.clock.now();
       await receipts.update(id, head, draft.version, { by: actor.user.id, at });
-      await new StockLedger(ledger).post(
+      await new StockLedger(ledger, lowStockAlerts).post(
         { number: draft.number, userId: actor.user.id, at, issuedTo: null },
         (await receipts.linesOf([id])).map(({ id: receiptItemId, sku, quantity, unitPrice }) => {
           if (quantity === null || unitPrice === null) throw new Error(`${sku} has no figures`);

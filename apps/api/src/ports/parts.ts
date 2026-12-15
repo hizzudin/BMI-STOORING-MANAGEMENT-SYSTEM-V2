@@ -1,6 +1,7 @@
 import type { PartUnit } from '@bmi/shared';
 import type { AuditGateway } from './accounts.js';
 import type { IdempotencyGateway } from './idempotency.js';
+import type { LowStockAlerts } from './low-stock.js';
 
 /** TASK-302 (specs/design.md 5.39, REQ-INV-001, DEC-178): one part of the catalog. */
 export interface PartRow {
@@ -83,6 +84,8 @@ export interface PartGateways {
   parts: PartGateway;
   audit: AuditGateway;
   idempotency: IdempotencyGateway;
+  /** TASK-305 (specs/design.md 5.42): the Low Stock alert of a raised reorder point or activation. */
+  lowStockAlerts: LowStockAlerts;
 }
 
 export const PART_MESSAGES = {

@@ -11,9 +11,12 @@ import type {
   ReceiptRow,
   SheetRow,
 } from '../../ports/goods-receipts.js';
+import { LowStockAlert } from '../../core/inventory/low-stock.js';
 import { DrizzleAuditGateway } from './account-gateways.js';
 import { DrizzleFileGateway } from './file-gateways.js';
 import { DrizzleIdempotencyGateway } from './idempotency-gateway.js';
+import { DrizzleLowStockGateway } from './low-stock-gateways.js';
+import { DrizzleNotificationGateway } from './notification-gateways.js';
 import { updateWithVersion } from './optimistic-lock.js';
 import { DrizzlePartGateway } from './part-gateways.js';
 import {
@@ -29,6 +32,7 @@ import {
 } from './schema/index.js';
 import { DrizzleDocumentNumbers } from './spk-gateways.js';
 import { DrizzleStockLedgerGateway } from './stock-ledger-gateway.js';
+import { DrizzleSystemModeGateway } from './system-mode-gateways.js';
 import type { DbTransaction } from './unit-of-work.js';
 import { DrizzleVendorGateway } from './vendor-gateways.js';
 
@@ -260,4 +264,9 @@ export const receiptGateways = (tx: DbTransaction): ReceiptGateways => ({
   files: new DrizzleFileGateway(tx),
   audit: new DrizzleAuditGateway(tx),
   idempotency: new DrizzleIdempotencyGateway(tx),
+  lowStockAlerts: new LowStockAlert({
+    notifications: new DrizzleNotificationGateway(tx),
+    systemMode: new DrizzleSystemModeGateway(tx),
+    lowStock: new DrizzleLowStockGateway(tx),
+  }),
 });

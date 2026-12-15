@@ -12,8 +12,11 @@ import {
   type PartSummary,
   type UsedOnRow,
 } from '../../ports/parts.js';
+import { LowStockAlert } from '../../core/inventory/low-stock.js';
 import { DrizzleAuditGateway } from './account-gateways.js';
 import { DrizzleIdempotencyGateway } from './idempotency-gateway.js';
+import { DrizzleLowStockGateway } from './low-stock-gateways.js';
+import { DrizzleNotificationGateway } from './notification-gateways.js';
 import { updateWithVersion } from './optimistic-lock.js';
 import {
   goodsIssueItems,
@@ -29,6 +32,7 @@ import {
   stockCards,
   vehicles,
 } from './schema/index.js';
+import { DrizzleSystemModeGateway } from './system-mode-gateways.js';
 import type { DbTransaction } from './unit-of-work.js';
 
 const SKU_INDEX = 'parts_catalog_sku_key';
@@ -273,4 +277,9 @@ export const partGateways = (tx: DbTransaction): PartGateways => ({
   parts: new DrizzlePartGateway(tx),
   audit: new DrizzleAuditGateway(tx),
   idempotency: new DrizzleIdempotencyGateway(tx),
+  lowStockAlerts: new LowStockAlert({
+    notifications: new DrizzleNotificationGateway(tx),
+    systemMode: new DrizzleSystemModeGateway(tx),
+    lowStock: new DrizzleLowStockGateway(tx),
+  }),
 });

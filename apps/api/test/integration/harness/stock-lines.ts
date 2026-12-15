@@ -49,6 +49,30 @@ export interface IssuedTo {
   userId: number;
 }
 
+/** One Goods Issue with several lines (TASK-305: one document, five parts). */
+export async function insertIssueDocument(
+  skus: readonly string[],
+  to: IssuedTo,
+  qtys: readonly string[] = [],
+): Promise<{ number: string; itemIds: number[] }> {
+  const number = nextTag('GI');
+  const issueId = await insertedId(
+    `INSERT INTO goods_issues (gi_number, spk_id, assignment_id, vehicle_id, issued_date, issued_by)
+     VALUES ($1, $2, $3, $4, '2026-12-12', $5)`,
+    [number, to.spkId, to.stepId, to.vehicleId, to.userId],
+  );
+  const itemIds: number[] = [];
+  for (const [index, sku] of skus.entries()) {
+    itemIds.push(
+      await insertedId(
+        `INSERT INTO goods_issue_items (goods_issue_id, sku, qty, unit_cost) VALUES ($1, $2, $3, $4)`,
+        [issueId, sku, qtys[index] ?? '1', '100'],
+      ),
+    );
+  }
+  return { number, itemIds };
+}
+
 /** One line on a new Goods Issue. */
 export async function insertIssueLine(
   sku: string,

@@ -1,4 +1,5 @@
 import { parseDecimal } from '@bmi/shared';
+import type { LowStockAlerts, LowStockMovement } from '../../ports/low-stock.js';
 import type {
   StockCardEntry,
   StockDocument,
@@ -22,7 +23,11 @@ export interface PostedMovement {
  * A document calls it in its own transaction; a refusal must roll that transaction back (NFR-01).
  */
 export class StockLedger {
-  constructor(private readonly gateway: StockLedgerGateway) {}
+  constructor(
+    private readonly gateway: StockLedgerGateway,
+    /** TASK-305 (DEC-181, DEC-182): raises the Low Stock alert after the cards are written. */
+    private readonly alerts: LowStockAlerts,
+  ) {}
 
   /** Applies the movements in the order given and returns one result per movement. */
   async post(
@@ -37,6 +42,7 @@ export class StockLedger {
     const past = await this.historyOf(movements, positions);
 
     const cards: StockCardEntry[] = [];
+    const pending: { cardIndex: number; before: string; part: LowStockMovement['part'] }[] = [];
     const posted = movements.map((movement): PostedMovement => {
       const { sku, type } = movement;
       const before = positions.get(sku);
@@ -58,6 +64,7 @@ export class StockLedger {
       };
       if (writesCard) {
         const issuedTo = needsSpk(movement) ? document.issuedTo : null;
+        const cardIndex = cards.length;
         cards.push({
           ...line,
           type,
@@ -69,19 +76,40 @@ export class StockLedger {
           userId: document.userId,
           at: document.at,
         });
+        pending.push({
+          cardIndex,
+          before: before.qty,
+          part: {
+            id: before.id,
+            sku,
+            name: before.name,
+            unit: before.unit,
+            quantity: position.qty,
+            reorderPoint: before.reorderPoint,
+            isActive: before.isActive,
+          },
+        });
       }
       return line;
     });
 
     requireActive(positions);
     if (cards.length === 0) return posted;
-    await this.gateway.insertCards(cards);
+    const cardIds = await this.gateway.insertCards(cards);
     for (const [sku, position] of positions) {
       const own = cards.filter((card) => card.sku === sku);
       if (own.length === 0) continue;
       const moved = own.some((card) => !isZero(card.qtyIn) || !isZero(card.qtyOut));
       await this.gateway.savePosition(sku, position, moved ? document.at : null);
     }
+    // TASK-305 (DEC-181, DEC-182): after the cards and part rows, one event per card.
+    await this.alerts.movements(
+      pending.map(({ cardIndex, before: beforeQty, part }): LowStockMovement => {
+        const cardId = cardIds[cardIndex];
+        if (cardId === undefined) throw new Error('The stock ledger wrote no id for a card.');
+        return { cardId, before: beforeQty, part };
+      }),
+    );
     return posted;
   }
 

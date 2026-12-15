@@ -2,6 +2,7 @@ import type { PartUnit } from '@bmi/shared';
 import { sql } from 'drizzle-orm';
 import { drizzle, type NodePgClient } from 'drizzle-orm/node-postgres';
 import { StockLedger } from '../../core/inventory/stock-ledger.js';
+import { NoLowStockAlert } from '../../core/inventory/low-stock.js';
 import { DrizzleStockLedgerGateway } from './stock-ledger-gateway.js';
 import type { DbTransaction } from './unit-of-work.js';
 
@@ -44,7 +45,8 @@ export async function seedPart(client: NodePgClient, part: SeedPart): Promise<vo
     sql`INSERT INTO goods_receipt_items (goods_receipt_id, sku, qty, unit_price)
         VALUES (${receipt[0]?.['id']}, ${part.sku}, ${qty}, ${unitPrice}) RETURNING id`,
   );
-  const ledger = new StockLedger(new DrizzleStockLedgerGateway(tx));
+  // TASK-305 (DEC-182): both seeds write Live; the seed never raises a Low Stock alert.
+  const ledger = new StockLedger(new DrizzleStockLedgerGateway(tx), new NoLowStockAlert());
   await ledger.post({ number, userId, at: new Date(), issuedTo: null }, [
     { type: 'GR', sku: part.sku, receiptItemId: Number(line[0]?.['id']), qty, unitPrice },
   ]);

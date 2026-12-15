@@ -18,10 +18,13 @@ export class DrizzleStockLedgerGateway implements StockLedgerGateway {
   async lockPositions(skus: readonly string[]): Promise<Map<string, StockPosition>> {
     const rows = await this.tx
       .select({
+        id: partsCatalog.id,
         sku: partsCatalog.sku,
+        name: partsCatalog.partName,
         unit: partsCatalog.unit,
         isActive: partsCatalog.isActive,
         qty: partsCatalog.stockQty,
+        reorderPoint: partsCatalog.reorderPoint,
         averageCost: partsCatalog.averageCost,
       })
       .from(partsCatalog)
@@ -42,25 +45,33 @@ export class DrizzleStockLedgerGateway implements StockLedgerGateway {
     return bySku;
   }
 
-  async insertCards(cards: readonly StockCardEntry[]): Promise<void> {
-    await this.tx.insert(stockCards).values(
-      cards.map((card) => ({
-        sku: card.sku,
-        transactionType: card.type,
-        referenceDocId: card.documentNumber,
-        spkId: card.spkId,
-        vehicleId: card.vehicleId,
-        goodsReceiptItemId: card.receiptItemId,
-        goodsIssueItemId: card.issueItemId,
-        qtyIn: card.qtyIn,
-        qtyOut: card.qtyOut,
-        balanceAfter: card.balanceAfter,
-        unitCost: card.unitCost,
-        averageAfter: card.averageAfter,
-        userId: card.userId,
-        txAt: card.at,
-      })),
-    );
+  async insertCards(cards: readonly StockCardEntry[]): Promise<number[]> {
+    const ids: number[] = [];
+    // One by one, so each id belongs to the card of the movement that wrote it (DEC-182).
+    for (const card of cards) {
+      const [row] = await this.tx
+        .insert(stockCards)
+        .values({
+          sku: card.sku,
+          transactionType: card.type,
+          referenceDocId: card.documentNumber,
+          spkId: card.spkId,
+          vehicleId: card.vehicleId,
+          goodsReceiptItemId: card.receiptItemId,
+          goodsIssueItemId: card.issueItemId,
+          qtyIn: card.qtyIn,
+          qtyOut: card.qtyOut,
+          balanceAfter: card.balanceAfter,
+          unitCost: card.unitCost,
+          averageAfter: card.averageAfter,
+          userId: card.userId,
+          txAt: card.at,
+        })
+        .returning({ id: stockCards.id });
+      if (!row) throw new Error('stock_cards insert returned no row');
+      ids.push(Number(row.id));
+    }
+    return ids;
   }
 
   async savePosition(sku: string, position: StockPosition, movedAt: Date | null): Promise<void> {

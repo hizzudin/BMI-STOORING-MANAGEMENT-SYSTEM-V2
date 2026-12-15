@@ -164,9 +164,12 @@ function applied(
   const none = parseDecimal('0');
   return {
     position: {
+      id: before.id,
+      name: before.name,
       unit: before.unit,
       isActive: before.isActive,
       qty: toQuantity(qty),
+      reorderPoint: before.reorderPoint,
       averageCost: toAverageCost(averageCost),
     },
     qtyIn: toQuantity(change.gt(0) ? change : none),

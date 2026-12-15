@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { NoLowStockAlert } from '../../../src/core/inventory/low-stock.js';
 import { StockLedger } from '../../../src/core/inventory/stock-ledger.js';
 import { replay } from '../../../src/core/inventory/stock-replay.js';
 import { DrizzleStockLedgerGateway } from '../../../src/infra/db/stock-ledger-gateway.js';
@@ -31,7 +32,7 @@ let b = '';
 const work = () =>
   new DrizzleUnitOfWork(testPool(), (tx) => ({
     tx,
-    ledger: new StockLedger(new DrizzleStockLedgerGateway(tx)),
+    ledger: new StockLedger(new DrizzleStockLedgerGateway(tx), new NoLowStockAlert()),
   }));
 
 /** A correction of a received line. */

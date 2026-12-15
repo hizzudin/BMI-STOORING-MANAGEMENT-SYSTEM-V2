@@ -2,6 +2,7 @@ import type { GoodsReceiptStatus, PartUnit } from '@bmi/shared';
 import type { AuditGateway } from './accounts.js';
 import type { FileGateway } from './files.js';
 import type { IdempotencyGateway } from './idempotency.js';
+import type { LowStockAlerts } from './low-stock.js';
 import type { DocumentNumberGateway } from './numbering.js';
 import type { PartGateway } from './parts.js';
 import type { StockLedgerGateway } from './stock-ledger.js';
@@ -126,6 +127,8 @@ export interface ReceiptGateways {
   files: FileGateway;
   audit: AuditGateway;
   idempotency: IdempotencyGateway;
+  /** TASK-305 (specs/design.md 5.42): the Low Stock alert of the ledger. */
+  lowStockAlerts: LowStockAlerts;
 }
 
 /** HTTP 404. */

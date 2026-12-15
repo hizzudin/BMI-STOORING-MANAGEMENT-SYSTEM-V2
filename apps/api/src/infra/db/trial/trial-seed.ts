@@ -10,6 +10,7 @@ import type pg from 'pg';
 import { drizzle, type NodePgClient } from 'drizzle-orm/node-postgres';
 import type { Actor } from '../../../core/iam/actions.js';
 import { CorrectionService } from '../../../core/inventory/correction-service.js';
+import { NoLowStockAlert } from '../../../core/inventory/low-stock.js';
 import { ReceiptService } from '../../../core/inventory/receipt-service.js';
 import type { ClockPort } from '../../../ports/clock.js';
 import type { ReceiptGateways } from '../../../ports/goods-receipts.js';
@@ -566,9 +567,11 @@ async function seedTrialReceipts(
   user: { id: number; name: string },
   now: Date,
 ): Promise<void> {
-  const gateways = receiptGateways(
-    drizzle(db as unknown as NodePgClient) as unknown as DbTransaction,
-  );
+  const gateways: ReceiptGateways = {
+    ...receiptGateways(drizzle(db as unknown as NodePgClient) as unknown as DbTransaction),
+    // TASK-305 (DEC-182): the trial seed writes Live directly and must never raise a Low Stock alert.
+    lowStockAlerts: new NoLowStockAlert(),
+  };
   const inSeed: UnitOfWork<ReceiptGateways> = { run: (work) => work(gateways) };
   const clock: ClockPort = { now: () => now, wibToday: () => wibCalendarDay(now) };
   const service = new ReceiptService(inSeed, clock, { views: () => Promise.resolve([]) });

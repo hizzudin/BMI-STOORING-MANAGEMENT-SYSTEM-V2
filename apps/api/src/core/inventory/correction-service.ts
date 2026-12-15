@@ -61,7 +61,7 @@ export class CorrectionService {
   ): Promise<IdempotentResponse> {
     const userId = actor.user.id;
     return runIdempotent(this.unitOfWork, { ...key, userId }, async (gateways) => {
-      const { receipts, parts, files, ledger, numbers, audit } = gateways;
+      const { receipts, parts, files, ledger, numbers, audit, lowStockAlerts } = gateways;
       const receipt = await lockReceipt(gateways, actor, id, 'correct', request.version);
       const line = (await receipts.linesOf([id])).find(({ id: own }) => own === request.lineId);
       if (!line) throw new ReceiptNotFoundError('This line is not in the Goods Receipt.');
@@ -110,7 +110,7 @@ export class CorrectionService {
         postedAt: at,
         invoiceFile: file?.storageKey ?? null,
       });
-      await new StockLedger(ledger).post({ number, userId, at, issuedTo: null }, [
+      await new StockLedger(ledger, lowStockAlerts).post({ number, userId, at, issuedTo: null }, [
         { type: 'GRC', sku, receiptItemId: line.id, qtyChange, newUnitPrice },
       ]);
       if (file) await files.attach(file.id, at);

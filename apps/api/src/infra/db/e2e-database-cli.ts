@@ -73,6 +73,11 @@ try {
   }
   await seedApprovalFixtures(client);
   await seedStockedPart(client);
+  // TASK-305 (DEC-181, DEC-182): both seeds write Live, so the ledger's alert must stay a no-op in them.
+  const { rows: notices } = await client.query<{ count: number }>(
+    'SELECT count(*)::int AS count FROM notifications',
+  );
+  if (notices[0]?.count) throw new Error('The E2E seed wrote a notification.');
   console.log(`E2E database ready with ${accounts.length} accounts`);
 } finally {
   await client.end();

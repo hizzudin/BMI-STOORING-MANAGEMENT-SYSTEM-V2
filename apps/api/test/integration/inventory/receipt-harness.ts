@@ -59,9 +59,9 @@ export async function startReceipts(now = '2026-12-13 10:00') {
   const engine: EngineApp = await startEngineApp(MODULES, clock);
   await testPool().query(SEED_FORMATS);
   const warehouseId = await engine.account('warehouse', 'Warehouse_Manager');
-  await engine.account('second', 'Warehouse_Manager');
-  await engine.account('admin', 'System_Admin');
-  await engine.account('planner', 'Planner');
+  const secondId = await engine.account('second', 'Warehouse_Manager');
+  const adminId = await engine.account('admin', 'System_Admin');
+  const plannerId = await engine.account('planner', 'Planner');
 
   const call = (
     who: string,
@@ -96,12 +96,26 @@ export async function startReceipts(now = '2026-12-13 10:00') {
   const supplierId = await vendor();
 
   const part = async (
-    options: { unit?: PartUnit; rack?: string | null; isActive?: boolean } = {},
+    options: {
+      unit?: PartUnit;
+      rack?: string | null;
+      isActive?: boolean;
+      reorderPoint?: string;
+      name?: string;
+    } = {},
   ): Promise<string> => {
     const sku = tag('GRP').toUpperCase();
     await testPool().query(
-      `INSERT INTO parts_catalog (sku, part_name, unit, rack_location, is_active) VALUES ($1, $1, $2, $3, $4)`,
-      [sku, options.unit ?? 'pcs', options.rack ?? null, options.isActive ?? true],
+      `INSERT INTO parts_catalog (sku, part_name, unit, rack_location, is_active, reorder_point)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        sku,
+        options.name ?? sku,
+        options.unit ?? 'pcs',
+        options.rack ?? null,
+        options.isActive ?? true,
+        options.reorderPoint ?? '0',
+      ],
     );
     return sku;
   };
@@ -133,6 +147,52 @@ export async function startReceipts(now = '2026-12-13 10:00') {
   const posted = async (lines: LineInput[], change: Record<string, unknown> = {}) => {
     const { id } = await saved(await post(await draft(lines, change), lines, change));
     return detail(id);
+  };
+
+  /** The notices of one user, oldest first (TASK-305). */
+  const notificationsOf = async (userId: number) => {
+    const { rows } = await testPool().query<{
+      id: number;
+      kind: string;
+      title: string;
+      body: string | null;
+      linkRecord: string | null;
+      dedupeKey: string | null;
+    }>(
+      `SELECT id::int AS id, kind, title, body, link_record AS "linkRecord",
+              dedupe_key AS "dedupeKey"
+       FROM notifications WHERE user_id = $1 ORDER BY id`,
+      [userId],
+    );
+    return rows;
+  };
+  /** Every notice, with its user, oldest first (TASK-305). */
+  const allNotifications = async () => {
+    const { rows } = await testPool().query<{
+      id: number;
+      userId: number;
+      title: string;
+      body: string | null;
+      linkRecord: string | null;
+      dedupeKey: string | null;
+    }>(
+      `SELECT id::int AS id, user_id::int AS "userId", title, body, link_record AS "linkRecord",
+              dedupe_key AS "dedupeKey"
+       FROM notifications ORDER BY id`,
+    );
+    return rows;
+  };
+  const deliveriesOf = async (notificationId: number) => {
+    const { rows } = await testPool().query<{ channel: string; status: string }>(
+      `SELECT channel, status FROM notification_deliveries
+       WHERE notification_id = $1 ORDER BY channel`,
+      [notificationId],
+    );
+    return rows;
+  };
+  const clearNotifications = async () => {
+    await testPool().query('DELETE FROM notification_deliveries');
+    await testPool().query('DELETE FROM notifications');
   };
 
   const stockOf = async (sku: string) => {
@@ -168,6 +228,9 @@ export async function startReceipts(now = '2026-12-13 10:00') {
     clock,
     engine,
     warehouseId,
+    secondId,
+    adminId,
+    plannerId,
     supplierId,
     call,
     read,
@@ -179,6 +242,10 @@ export async function startReceipts(now = '2026-12-13 10:00') {
     detail,
     post,
     posted,
+    notificationsOf,
+    allNotifications,
+    deliveriesOf,
+    clearNotifications,
     stockOf,
     cardsOf,
     auditOf,

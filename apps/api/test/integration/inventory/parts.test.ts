@@ -9,6 +9,7 @@ import {
 } from '@bmi/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MODULES } from '../../../src/app.modules.js';
+import { NoLowStockAlert } from '../../../src/core/inventory/low-stock.js';
 import { StockLedger } from '../../../src/core/inventory/stock-ledger.js';
 import { DrizzleStockLedgerGateway } from '../../../src/infra/db/stock-ledger-gateway.js';
 import { DrizzleUnitOfWork } from '../../../src/infra/db/unit-of-work.js';
@@ -112,7 +113,7 @@ const detail = async (id: number) =>
 async function post(movement: StockMovement, spkId?: number, at = clock.now()): Promise<void> {
   const ledgerOf = new DrizzleUnitOfWork(
     testPool(),
-    (tx) => new StockLedger(new DrizzleStockLedgerGateway(tx)),
+    (tx) => new StockLedger(new DrizzleStockLedgerGateway(tx), new NoLowStockAlert()),
   );
   const issuedTo = spkId === undefined ? null : { spkId, vehicleId };
   await ledgerOf.run((ledger) =>

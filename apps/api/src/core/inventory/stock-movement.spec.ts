@@ -10,9 +10,12 @@ import type { ReplayCard } from './stock-replay.js';
 const SKU = 'SKU-1';
 /** A position in pcs; the quantity has 2 decimals, as stored. */
 const at = (qty: string, averageCost: string): StockPosition => ({
+  id: 1,
+  name: 'Part',
   unit: 'pcs',
   isActive: true,
   qty: `${qty}.00`,
+  reorderPoint: '0.00',
   averageCost,
 });
 
@@ -221,9 +224,12 @@ describe('stock ledger: one movement', () => {
 
   describe('fractions (DEC-177)', () => {
     const litres = (qty: string, averageCost: string): StockPosition => ({
+      id: 1,
+      name: 'Part',
       unit: 'L',
       isActive: true,
       qty,
+      reorderPoint: '0.00',
       averageCost,
     });
 

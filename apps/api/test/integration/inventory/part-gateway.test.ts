@@ -1,5 +1,6 @@
 import { OPEN_SPK_STATUSES, parseDecimal, type SpkStatus } from '@bmi/shared';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { NoLowStockAlert } from '../../../src/core/inventory/low-stock.js';
 import { StockLedger } from '../../../src/core/inventory/stock-ledger.js';
 import { DrizzlePartGateway } from '../../../src/infra/db/part-gateways.js';
 import { DrizzleStockLedgerGateway } from '../../../src/infra/db/stock-ledger-gateway.js';
@@ -34,7 +35,7 @@ const parts = <T>(work: (gateway: DrizzlePartGateway) => Promise<T>) =>
   new DrizzleUnitOfWork(testPool(), (tx) => new DrizzlePartGateway(tx)).run(work);
 
 const post = (movements: StockMovement[], document: Partial<StockDocument> = {}) =>
-  new DrizzleUnitOfWork(testPool(), (tx) => new StockLedger(new DrizzleStockLedgerGateway(tx))).run(
+  new DrizzleUnitOfWork(testPool(), (tx) => new StockLedger(new DrizzleStockLedgerGateway(tx), new NoLowStockAlert())).run(
     (ledger) =>
       ledger.post({ number: 'DOC-1', userId, at: AT, issuedTo: null, ...document }, movements),
   );
@@ -442,7 +443,7 @@ describe('REQ-INV-003 part gateway', () => {
       await untilBlocked(write.pid);
       await Promise.all(
         receipts.map(async (receipt, index) => {
-          const ledger = new StockLedger(new DrizzleStockLedgerGateway(receipt.tx));
+          const ledger = new StockLedger(new DrizzleStockLedgerGateway(receipt.tx), new NoLowStockAlert());
           await ledger.post({ number: `GR-${index}`, userId, at: AT, issuedTo: null }, [
             lines[index] as StockMovement,
           ]);

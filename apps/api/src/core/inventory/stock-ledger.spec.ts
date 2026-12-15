@@ -7,6 +7,7 @@ import type {
   StockMovement,
   StockPosition,
 } from '../../ports/stock-ledger.js';
+import { NoLowStockAlert } from './low-stock.js';
 import { StockLedger } from './stock-ledger.js';
 import { StockLedgerError } from './stock-movement.js';
 import { replay } from './stock-replay.js';
@@ -32,10 +33,19 @@ const document: StockDocument = {
 class Warehouse implements StockLedgerGateway {
   readonly cards: StockCardEntry[] = [];
   historyReads = 0;
+  private nextCardId = 1;
   private readonly positions = new Map<string, StockPosition>(
-    [SKU, OTHER].map((sku) => [
+    [SKU, OTHER].map((sku, index) => [
       sku,
-      { unit: 'pcs', isActive: true, qty: '0.00', averageCost: '0.0000' },
+      {
+        id: index + 1,
+        name: sku,
+        unit: 'pcs',
+        isActive: true,
+        qty: '0.00',
+        reorderPoint: '0.00',
+        averageCost: '0.0000',
+      },
     ]),
   );
 
@@ -50,7 +60,7 @@ class Warehouse implements StockLedgerGateway {
   }
   insertCards(cards: readonly StockCardEntry[]) {
     this.cards.push(...cards);
-    return Promise.resolve();
+    return Promise.resolve(cards.map(() => this.nextCardId++));
   }
   savePosition(sku: string, position: StockPosition) {
     this.positions.set(sku, position);
@@ -66,7 +76,7 @@ class Warehouse implements StockLedgerGateway {
     for (const movement of movements) await this.post([movement]);
   }
   post(movements: readonly StockMovement[]) {
-    return new StockLedger(this).post(document, movements);
+    return new StockLedger(this, new NoLowStockAlert()).post(document, movements);
   }
   stock(sku = SKU): [string, string] {
     const { qty, averageCost } = this.positions.get(sku) ?? { qty: '', averageCost: '' };

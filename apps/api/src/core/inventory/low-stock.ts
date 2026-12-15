@@ -53,7 +53,11 @@ export class LowStockAlert implements LowStockAlerts {
     return this.gateways.notifications.activeUsersWithRoles(RECIPIENTS);
   }
 
-  private send(recipients: readonly number[], part: LowStockPart, dedupeKey: string): Promise<void> {
+  private send(
+    recipients: readonly number[],
+    part: LowStockPart,
+    dedupeKey: string,
+  ): Promise<void> {
     const { title, body, link } = lowStockNotice(part);
     return this.gateways.notifications.send(recipients, {
       kind: 'Alert',
@@ -67,7 +71,7 @@ export class LowStockAlert implements LowStockAlerts {
 
 /** The no-op of the seeds and of tests that do not test the alert. */
 export class NoLowStockAlert implements LowStockAlerts {
-  async movements(): Promise<void> {}
-  async part(): Promise<void> {}
-  async goLive(): Promise<void> {}
+  async movements(_events: readonly LowStockMovement[]): Promise<void> {}
+  async part(_part: LowStockPart, _version: number): Promise<void> {}
+  async goLive(_auditId: number): Promise<void> {}
 }

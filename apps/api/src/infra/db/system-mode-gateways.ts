@@ -40,9 +40,7 @@ export class DrizzleSystemModeGateway implements SystemModeGateway {
       .select({ key: appSettings.settingKey, value: appSettings.settingValue })
       .from(appSettings)
       .where(inArray(appSettings.settingKey, [SYSTEM_MODE, WENT_LIVE_AT]));
-    const rows = lock
-      ? await query.for(lock === 'share' ? 'share' : 'update')
-      : await query;
+    const rows = lock ? await query.for(lock === 'share' ? 'share' : 'update') : await query;
     const settings = new Map(rows.map((row) => [row.key, row.value]));
     const wentLiveAt = settings.get(WENT_LIVE_AT);
     return {

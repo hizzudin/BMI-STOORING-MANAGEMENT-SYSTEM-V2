@@ -35,9 +35,11 @@ const parts = <T>(work: (gateway: DrizzlePartGateway) => Promise<T>) =>
   new DrizzleUnitOfWork(testPool(), (tx) => new DrizzlePartGateway(tx)).run(work);
 
 const post = (movements: StockMovement[], document: Partial<StockDocument> = {}) =>
-  new DrizzleUnitOfWork(testPool(), (tx) => new StockLedger(new DrizzleStockLedgerGateway(tx), new NoLowStockAlert())).run(
-    (ledger) =>
-      ledger.post({ number: 'DOC-1', userId, at: AT, issuedTo: null, ...document }, movements),
+  new DrizzleUnitOfWork(
+    testPool(),
+    (tx) => new StockLedger(new DrizzleStockLedgerGateway(tx), new NoLowStockAlert()),
+  ).run((ledger) =>
+    ledger.post({ number: 'DOC-1', userId, at: AT, issuedTo: null, ...document }, movements),
   );
 
 async function idOf(one: string): Promise<number> {
@@ -443,7 +445,10 @@ describe('REQ-INV-003 part gateway', () => {
       await untilBlocked(write.pid);
       await Promise.all(
         receipts.map(async (receipt, index) => {
-          const ledger = new StockLedger(new DrizzleStockLedgerGateway(receipt.tx), new NoLowStockAlert());
+          const ledger = new StockLedger(
+            new DrizzleStockLedgerGateway(receipt.tx),
+            new NoLowStockAlert(),
+          );
           await ledger.post({ number: `GR-${index}`, userId, at: AT, issuedTo: null }, [
             lines[index] as StockMovement,
           ]);

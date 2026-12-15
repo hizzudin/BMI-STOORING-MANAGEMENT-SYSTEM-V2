@@ -74,10 +74,16 @@ const resetLimits = async (): Promise<void> => {
 };
 
 const goLive = (key = tag('golive')) =>
-  app.call('admin', 'POST', '/system-mode/go-live', {
-    reason: 'Ready for go live',
-    confirmation: 'GO LIVE',
-  }, key);
+  app.call(
+    'admin',
+    'POST',
+    '/system-mode/go-live',
+    {
+      reason: 'Ready for go live',
+      confirmation: 'GO LIVE',
+    },
+    key,
+  );
 
 const backToSetup = () =>
   app.call('admin', 'POST', '/system-mode/back-to-setup', {
@@ -96,9 +102,7 @@ const goLiveAuditId = async (): Promise<number> => {
 /** Stock through a Goods Receipt (which raises stock, so it raises no alert). */
 const receive = async (sku: string, qty: string, unitPrice = '100'): Promise<void> => {
   const receiptItemId = await insertReceiptLine(sku, app.warehouseId, { qty, unitPrice });
-  await postLedger(docOf(tag('GR')), [
-    { type: 'GR', sku, receiptItemId, qty, unitPrice },
-  ]);
+  await postLedger(docOf(tag('GR')), [{ type: 'GR', sku, receiptItemId, qty, unitPrice }]);
 };
 
 const cardIds = async (sku: string, type: string): Promise<number[]> => {
@@ -226,7 +230,15 @@ describe('REQ-INV-009 a part write raises the alert', () => {
     const part = await createPart({ reorderPoint: '2' });
     await app.read(await editPart(part, { rack: 'B-01' }), 200);
     const again = await app.read<{ part: Part }>(
-      await editPart((await app.read<{ part: Part }>(await app.call('warehouse', 'GET', `/parts/${part.id}`), 200)).part, { reorderPoint: '2' }),
+      await editPart(
+        (
+          await app.read<{ part: Part }>(
+            await app.call('warehouse', 'GET', `/parts/${part.id}`),
+            200,
+          )
+        ).part,
+        { reorderPoint: '2' },
+      ),
       200,
     );
     expect(await app.allNotifications()).toEqual([]);
@@ -244,12 +256,8 @@ describe('REQ-INV-009 a part write raises the alert', () => {
     await app.read(await activatePart(inactive.part), 200);
     const notices = await app.notificationsOf(app.warehouseId);
     expect(notices).toHaveLength(1);
-    expect(notices[0]?.dedupeKey).toBe(
-      `low-stock:part:${part.id}:${inactive.part.version + 1}`,
-    );
-    expect(notices[0]?.body).toBe(
-      `SKU: ${part.sku} · Quantity: 0 pcs · Reorder point: 2 pcs`,
-    );
+    expect(notices[0]?.dedupeKey).toBe(`low-stock:part:${part.id}:${inactive.part.version + 1}`);
+    expect(notices[0]?.body).toBe(`SKU: ${part.sku} · Quantity: 0 pcs · Reorder point: 2 pcs`);
   });
 
   it('REQ-INV-009 raising the reorder point in Setup sends no notice', async () => {
@@ -285,7 +293,9 @@ describe('REQ-INV-009 a Go live raises the alert', () => {
     const inactive = await createPart({ reorderPoint: '5' });
     await app.read(await deactivatePart(inactive), 200);
     const deleted = await createPart({ reorderPoint: '5' });
-    await testPool().query('UPDATE parts_catalog SET deleted_at = now() WHERE id = $1', [deleted.id]);
+    await testPool().query('UPDATE parts_catalog SET deleted_at = now() WHERE id = $1', [
+      deleted.id,
+    ]);
     await setMode('Setup');
     expect(await app.allNotifications()).toEqual([]);
     expect((await goLive()).status).toBe(200);
@@ -305,7 +315,9 @@ describe('REQ-INV-009 a Go live raises the alert', () => {
     );
     for (const notice of notices) {
       expect(notice.linkRecord).toMatch(/^\/inventory\/\d+$/);
-      expect(notice.body).toMatch(/^SKU: .+ · Quantity: 0 pcs · Reorder point: 5 pcs$|^SKU: .+ · Quantity: 5 pcs · Reorder point: 5 pcs$/);
+      expect(notice.body).toMatch(
+        /^SKU: .+ · Quantity: 0 pcs · Reorder point: 5 pcs$|^SKU: .+ · Quantity: 5 pcs · Reorder point: 5 pcs$/,
+      );
       expect(await app.deliveriesOf(notice.id)).toEqual([{ channel: 'InApp', status: 'Sent' }]);
     }
     expect(notices.map(({ linkRecord }) => linkRecord)).not.toContain(`/inventory/${above.id}`);
@@ -331,9 +343,8 @@ describe('REQ-INV-009 a Go live raises the alert', () => {
     await testPool().query(`DELETE FROM app_settings WHERE setting_key = 'system_mode'`);
     expect((await goLive()).status).toBe(200);
     expect(await app.allNotifications()).toHaveLength(2);
-    expect((await app.notificationsOf(app.adminId))).toEqual([]);
+    expect(await app.notificationsOf(app.adminId)).toEqual([]);
   });
-
 });
 
 describe('REQ-INV-009 the alert and Go live share the system_mode row', () => {
@@ -374,11 +385,9 @@ describe('REQ-INV-009 the alert and Go live share the system_mode row', () => {
     const waiting = await openTransaction();
     await new DrizzleSystemModeGateway(hold.tx).read({ lock: 'share' });
     let settled = false;
-    const work = new DrizzleSystemModeGateway(waiting.tx)
-      .read({ lock: 'update' })
-      .then(() => {
-        settled = true;
-      });
+    const work = new DrizzleSystemModeGateway(waiting.tx).read({ lock: 'update' }).then(() => {
+      settled = true;
+    });
     await untilBlocked(waiting.pid);
     expect(settled).toBe(false);
     await hold.end('COMMIT');

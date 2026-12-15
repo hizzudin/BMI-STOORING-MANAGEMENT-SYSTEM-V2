@@ -114,7 +114,7 @@ async function seedStockedPart(db: pg.Client): Promise<void> {
     category: 'Filter',
     unit: 'pcs',
     brand: null,
-    reorderPoint: '0',
+    reorderPoint: '2',
     rack: 'A-14',
   });
   await db.query('COMMIT');

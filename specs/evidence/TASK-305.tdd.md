@@ -56,8 +56,9 @@ Branch `feat/phase3-task305-low-stock-alert` from `main` fbd9932. Design note `s
 | API integration, full | **Not completed locally.** The full `test:int` was stopped after about two hours because the migration test `step-time-0017` ran about 6,987 s and timed out on this slow disk; 22 files had completed. BR-10 `identity-schema` failed (known local-only). It remains for CI. |
 | E2E | Full 64/64 passed (7.5 m) with `TZ=UTC` and the UTC database session, with the local `--timeout=120000`; the first cold sign-in of a spec can exceed the default 30 s on this disk. After the final review, FLW-WHM-03, FLW-WHM-04 and FLW-SA-08 (`setup-golive`) passed 9/9 with the same UTC session |
 | Coverage | `node specs/tools/check-coverage.mjs --tests` after TASK-305 was marked done: Coverage OK (262 test files, 76 finished tasks) |
+| CI (run 49655338556) | verify **SUCCESS** in 9m16s: shared 613, web 585, API integration 1304 passed / 1 skipped, E2E 64/64; PR #43 |
 
-Known local-only: the full integration run and its migration timeout; BR-10 `identity-schema`; NFR-14 `real-transactions`; the 8 Redis queue tests (WSL/Redis was not reachable; E2E does not need it); the S3 contract skip; the web unit worker-start flake (the same suite passed with `--maxWorkers=2`); the first cold sign-in E2E timeout at the default 30 s. The full integration run must pass in CI; it did not pass locally.
+Known local-only: the full integration run and its migration timeout; BR-10 `identity-schema`; NFR-14 `real-transactions`; the 8 Redis queue tests (WSL/Redis was not reachable; E2E does not need it); the S3 contract skip; the web unit worker-start flake (the same suite passed with `--maxWorkers=2`); the first cold sign-in E2E timeout at the default 30 s. CI run 49655338556 ran the full suite green: API integration 1304 passed / 1 skipped (BR-10, NFR-14 and the 8 queue tests included; the S3 contract is the one skipped) and E2E 64/64; the local-only list above is what did not run or flaked on this machine.
 
 ## Artboard comparison (trial app, 1440 × 900)
 
@@ -96,10 +97,16 @@ No console error was reported by the browser. Screenshots: `D:/project/BMI Stoor
 - **Setup read creates the row.** The shared read also creates the `system_mode` row as Setup (final review I-1); this is an implementation detail of the approved note and is recorded in §5.42.
 - **The final review's fixes are spec corrections, not a new owner decision.** No new DEC was needed; DEC-182 was corrected for the BR-14 and E2E wording and §5.42 carries a "Final review changes" paragraph.
 
+## PR and merge
+
+- PR **#43** ([https://github.com/hizzudin/BMI-STOORING-MANAGEMENT-SYSTEM-V2/pull/43](https://github.com/hizzudin/BMI-STOORING-MANAGEMENT-SYSTEM-V2/pull/43)) was opened on the owner's "Ya, buat PR", with the body modelled on PR #41.
+- CI run **49655338556** (pull_request, head 2aae96f): verify **SUCCESS** in 9m16s; API integration 1304 passed / 1 skipped; E2E 64/64. The CI log shows the REQ-INV-009 test lines (for example "REQ-INV-009 a Go live raises the alert" and "REQ-INV-009 a GR correction that brings a part to its limit alerts each active Warehouse Manager once"). The E2E `github` reporter prints only dots and the summary on success, so the literal FLW-WHM-03 name does not appear there; the full 64-test suite includes its four tests, and the same spec passed 4/4 locally with the UTC database session.
+- The owner answered "Ya, merge setelah hijau + record merge"; the PR was merged by **squash as `294f690`** on 2026-12-16, the remote feature branch was deleted, and this docs commit records the merge on `main`.
+
 ## Not verified
 
-- The full API integration suite locally: the `step-time-0017` migration test timed out after about two hours; BR-10 `identity-schema` failed (known local-only); 22 files had completed. CI must run the full suite.
-- NFR-14 `real-transactions`; the 8 Redis queue tests (WSL/Redis was not reachable); the S3 contract skip; the web unit default worker-start flake (passed with `--maxWorkers=2`); the first cold sign-in E2E timeout at the default 30 s (passed with `--timeout=120000`).
+- The full API integration suite **locally**: the `step-time-0017` migration test timed out after about two hours; BR-10 `identity-schema` failed (known local-only); 22 files had completed. CI run 49655338556 ran the full suite green (API 1304 passed / 1 skipped).
+- Locally: NFR-14 `real-transactions`; the 8 Redis queue tests (WSL/Redis was not reachable); the S3 contract skip; the web unit default worker-start flake (passed with `--maxWorkers=2`); the first cold sign-in E2E timeout at the default 30 s (passed with `--timeout=120000`). CI passed the first four of these (the S3 contract is the one skipped).
 - A new pixel comparison of Inventory, PartDetail and Stock card against their artboards (no source change; QA screenshots show them normally).
 - A production-build QA of the trial (the QA ran on the trial dev server); the E2E ran the production build.
 - Contrast, 200% zoom and a real screen reader.
@@ -108,4 +115,4 @@ No console error was reported by the browser. Screenshots: `D:/project/BMI Stoor
 
 Done: owner answers asked one at a time; DEC-181/182; artboard correction; design note independently reviewed before approval; plan approved (Native); TDD with RED/GREEN for the shared notice, the E2E step, the alert core, the ledger, the final-review race tests and the E2E selector; gates; QA at 1440 × 900 on `bmi_trial`; evidence; records. Skills: test-driven-development, tdd-workflow, nestjs-expert, api-designer, fullstack-guardian, nestjs-patterns, backend-patterns, api-design, error-handling, test-master, react-testing, e2e-testing, browser-qa.
 
-Different: the Part and Go-live tests were written before the code but their separate RED run was not captured (they passed in the combined run after implementation; the failures were test-setup errors); the full local integration run was not completed due to the local migration timeout; the QA ran on the trial dev server, not a production build; §5.42 and DEC-182 were corrected after the ADR-0002 acceptance for BR-14 and again at the final review (the owner had accepted the ADR-0002 findings; the final review was the lead's process). The task is marked done in `tasks.source.mjs`; the PR and merge wait for the owner's words.
+Different: the Part and Go-live tests were written before the code but their separate RED run was not captured (they passed in the combined run after implementation; the failures were test-setup errors); the full local integration run was not completed due to the local migration timeout; the QA ran on the trial dev server, not a production build; §5.42 and DEC-182 were corrected after the ADR-0002 acceptance for BR-14 and again at the final review (the owner had accepted the ADR-0002 findings; the final review was the lead's process). The task is marked done in `tasks.source.mjs`; PR #43 was merged by squash as `294f690` on 2026-12-16 after the green CI run 49655338556, and this docs commit records the merge on `main`. Next task: TASK-306 (not started).

@@ -1418,7 +1418,7 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
   | `4.21-rpt.md` | REQ-RPT-001, REQ-RPT-002, REQ-RPT-005 | — | — |
   | `4.22-ai.md` | REQ-AI-003 | — | — |
   | `4.23-bil.md` | REQ-BIL-001, REQ-BIL-002, REQ-BIL-003, REQ-BIL-006, REQ-BIL-007, REQ-BIL-008, REQ-BIL-009, AC-BIL-004 | — | — |
-  | `4.3-reg.md` | REQ-REG-007 | REQ-REG-003, REQ-REG-009, AC-REG-006, AC-REG-007, AC-REG-008, AC-REG-009 | — |
+  | `4.3-reg.md` | REQ-REG-007 | REQ-REG-003, REQ-REG-009, AC-REG-007, AC-REG-008, AC-REG-009, AC-REG-010 | — |
   | `4.4-stk.md` | REQ-STK-006 | — | REQ-STK-003 |
   | `4.4a-pur.md` | — | AC-PUR-004 | — |
   | `4.5-mec.md` | REQ-CHK-003, REQ-CHK-005 | — | — |

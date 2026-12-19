@@ -95,6 +95,11 @@ for (const block of tasks.split(/\n(?=- \[[ x]\] \*\*TASK-)/).slice(1)) {
   if (/\b(REQ|AC)-[A-Z]+-\d+ to \d+/.test(block.split('\n')[0])) gap('Task with an ID range on its line', id);
 }
 
+// The declared phase in tasks.source.mjs is authoritative (a task's number can be outside
+// its phase's hundreds, e.g. TASK-329 is phase 6); the ID-hundred heuristic is only a fallback.
+const source = await import(new URL('./tasks.source.mjs', import.meta.url).href);
+const declaredPhase = new Map(source.TASKS.map((t) => [t.id, t.phase]));
+
 // Task graph: every dependency exists and there is no cycle (a cycle means tasks wait forever).
 const graph = new Map(tasks.split(/\n(?=- \[[ x]\] \*\*TASK-)/).slice(1).map((b) => [
   b.match(/\*\*(TASK-\d+)\*\*/)[1],
@@ -108,7 +113,7 @@ const visit = (id, path) => {
   for (const d of graph.get(id) ?? []) {
     if (!graph.has(d)) gap('Unknown dependency', `${id} → ${d}`);
     else {
-      const phase = (x) => Math.floor(Number(x.slice(5)) / 100);
+      const phase = (x) => declaredPhase.get(x) ?? Math.floor(Number(x.slice(5)) / 100);
       if (phase(d) > phase(id)) gap('Dependency on a later phase', `${id} → ${d}`);
       visit(d, [...path, id]);
     }
@@ -119,7 +124,6 @@ for (const id of graph.keys()) visit(id, []);
 
 // Dependency safety: a table exists before it is used, an AC waits for the tasks that build
 // its requirements, an extension waits for the task it extends, every touched screen is ordered.
-const source = await import(new URL('./tasks.source.mjs', import.meta.url).href);
 const closure = new Map();
 const before = (id) => {
   if (closure.has(id)) return closure.get(id);

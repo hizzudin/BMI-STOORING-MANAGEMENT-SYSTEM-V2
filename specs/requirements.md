@@ -40,14 +40,14 @@ Legend: **P0** = Release 1, built here. **Deferred** = P1/P2 IDs in the same are
 | Area | P0 requirements | Deferred | Acceptance criteria | Rules and machines | Data (§9) | Flows | Tasks |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | ENG assignment engine (critical) | REQ-ENG-001 to 008, 010 to 025 | REQ-ENG-009 (P1) | AC-ENG-001 to 031 | BR-03, BR-05, BR-17, DEC-183, SM-STEP, SM-SPK T3, T7, T11 to T14, TX-02, TX-13 | 9.6 | FLW-PLN-05, 07, 09, 12 to 14, FLW-MEC-04, 07, 12, FLW-APR-03 | TASK-201 to TASK-206, TASK-210, TASK-211, TASK-318 |
-| REG registry, composer, presets (critical) | REQ-REG-001 to 007, 009, REQ-SPK-004, 017 to 023 | — | AC-REG-001 to 009; AC-SPK-002, 003, 007 to 019 | PR-6, DEC-85, DEC-184, DEC-185, BR-17, BR-18 | 9.6 | FLW-PLN-01, 08, 12 to 14, FLW-MEC-12, FLW-PLN-15 | TASK-203, TASK-207 to TASK-209, TASK-319, TASK-320 |
+| REG registry, composer, presets (critical) | REQ-REG-001 to 007, 009, REQ-SPK-004, 017 to 023 | — | AC-REG-001 to 010; AC-SPK-002, 003, 007 to 019 | PR-6, DEC-85, DEC-184, DEC-185, BR-17, BR-18 | 9.6 | FLW-PLN-01, 08, 12 to 14, FLW-MEC-12, FLW-PLN-15 | TASK-203, TASK-207 to TASK-209, TASK-319, TASK-320, TASK-329 |
 | SPKD SPK document | REQ-SPKD-001 to 005, 007, 008 | REQ-SPKD-006 (P1) | AC-SPKD-008, AC-MOB-001 (step 7) | BR-10, DEC-33 | 9.6, 9.10 (placement_map_snapshots) | FLW-PLN-07 | TASK-212 |
 
 ## 3. R1 step 3 — Stock step, Part Purchase, parts inventory
 
 | Area | P0 requirements | Deferred | Acceptance criteria | Rules and machines | Data (§9) | Flows | Tasks |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| SPK targets and target master (high) | REQ-SPK-024 to 029, REQ-REG-009 | — | AC-SPK-020 to 030; AC-REG-006 to 009 | BR-01, BR-02, BR-10, BR-18, SM-VEH (Vehicle target only), DEC-93, DEC-185, ADR-0005 | 9.6, 9.8 (spk_targets, spks, assignment_modules, goods_issues, spk_attachments, spk_assignments, spk_preset_steps) | FLW-PLN-15, FLW-SA-11, FLW-PLN-01, FLW-PLN-12 | TASK-320 |
+| SPK targets and target master (high) | REQ-SPK-024 to 029, REQ-REG-009 | — | AC-SPK-020 to 030; AC-REG-006 to 010 | BR-01, BR-02, BR-10, BR-18, SM-VEH (Vehicle target only), DEC-93, DEC-185, ADR-0005 | 9.6, 9.8 (spk_targets, spks, assignment_modules, goods_issues, spk_attachments, spk_assignments, spk_preset_steps) | FLW-PLN-15, FLW-SA-11, FLW-PLN-01, FLW-PLN-12 | TASK-320, TASK-329 |
 | INV parts inventory (high) | REQ-INV-001 to 011, 013 | REQ-INV-012 (P1) | AC-INV-001 to 006 | BR-06, BR-12, SM-GR, SM-SA, TX-06, TX-07 | 9.8 | FLW-WHM-03 to 05, FLW-APR-04, FLW-SA-08 | TASK-301 to TASK-305, TASK-310 to TASK-312 |
 | STK Stock step (high) | REQ-STK-001 to 004, 008, 009, 011 (STK-006 in step 5) | — | AC-STK-001, 003, 005, 006 (AC-STK-004 in step 5) | BR-01, BR-02, BR-06, BR-07, TX-03, TX-05 | 9.7, 9.8 | FLW-WHM-01, 02 | TASK-306 to TASK-308 |
 | PUR Part Purchase | REQ-PUR-001 to 004, 006 to 009 (PUR-005 in step 5) | — | AC-PUR-001 to 003, 005, 006 (AC-PUR-004 in step 5) | BR-06, TX-21, DEC-60 to 64 | 9.7 | FLW-FC-05 | TASK-307, TASK-309 |

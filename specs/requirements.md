@@ -40,7 +40,7 @@ Legend: **P0** = Release 1, built here. **Deferred** = P1/P2 IDs in the same are
 | Area | P0 requirements | Deferred | Acceptance criteria | Rules and machines | Data (§9) | Flows | Tasks |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | ENG assignment engine (critical) | REQ-ENG-001 to 008, 010 to 025 | REQ-ENG-009 (P1) | AC-ENG-001 to 031 | BR-03, BR-05, BR-17, DEC-183, SM-STEP, SM-SPK T3, T7, T11 to T14, TX-02, TX-13 | 9.6 | FLW-PLN-05, 07, 09, 12 to 14, FLW-MEC-04, 07, 12, FLW-APR-03 | TASK-201 to TASK-206, TASK-210, TASK-211, TASK-318 |
-| REG registry, composer, presets (critical) | REQ-REG-001 to 007, REQ-SPK-004, 017 to 023 | — | AC-REG-001 to 005; AC-SPK-002, 003, 007 to 017 | PR-6, DEC-85, DEC-184, BR-17 | 9.6 | FLW-PLN-01, 08, 12 to 14, FLW-MEC-12 | TASK-203, TASK-207 to TASK-209, TASK-319 |
+| REG registry, composer, presets (critical) | REQ-REG-001 to 007, REQ-SPK-004, 017 to 023 | — | AC-REG-001 to 006; AC-SPK-002, 003, 007 to 019 | PR-6, DEC-85, DEC-184, BR-17 | 9.6 | FLW-PLN-01, 08, 12 to 14, FLW-MEC-12 | TASK-203, TASK-207 to TASK-209, TASK-319 |
 | SPKD SPK document | REQ-SPKD-001 to 005, 007, 008 | REQ-SPKD-006 (P1) | AC-SPKD-008, AC-MOB-001 (step 7) | BR-10, DEC-33 | 9.6, 9.10 (placement_map_snapshots) | FLW-PLN-07 | TASK-212 |
 
 ## 3. R1 step 3 — Stock step, Part Purchase, parts inventory

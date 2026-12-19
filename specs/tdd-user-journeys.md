@@ -353,7 +353,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | a Skipped optional step satisfies either unlock mode and any join | I | REQ-ENG-022, REQ-ENG-024 |
 | an `OR`/`XOR` join ignores an inactive branch; an `XOR` join proceeds on the first satisfied active branch while another active incoming branch stays required work for T11 and T13 | I | AC-ENG-021, AC-ENG-022 |
 | a held split keeps the SPK's existing status, shows `Needs_Decision` and opens nothing until the configured decider chooses | I+E | AC-ENG-017, AC-ENG-018, REQ-ENG-024 |
-| the timeline and step card show the gateway status and the selected branch; the SPK document and audit include the junction decisions | I | AC-ENG-027, REQ-ENG-024 |
+| the timeline and each gateway's diamond/row show the gateway's status and the selected branch(es); the SPK document and audit include the junction decisions | I | AC-ENG-027, REQ-ENG-024 |
 
 ---
 

@@ -21,7 +21,7 @@
 - The composer must never rely on hover only (R-13); no layout shift; keyboard alternative for every drag action (R-12); no free-form code in conditions (R-05).
 - Stage specific files only, commit after each task, stop before PR/merge (owner gates). Update `specs/CONTEXT.md` Resume and `AGENT_LOG.md` in Task 7 only.
 
-> **Approval-label correction (Plan A Task 7 audit, session 2026-12-20).** Where this plan and the decision register first wrote that approval is **T5**, the SM-SPK transition is **T3** (Pending_Approval → Active, PRD §3.2); **T5** is Rejected → Edit and resubmit. The rule is unchanged — at approval every start step opens and is notified — and Task 2 wrote the PRD, REQ-SPK-005, REQ-ENG-023, AC-ENG-028 and ADR-0004 with T3. The two Task 2 lines below are corrected to T3; no other decision changes.
+> **Approval-label correction (Plan A Task 7 audit, session 2026-12-20).** Where this plan and the decision register first wrote that approval is **T5**, the SM-SPK transition is **T3** (Pending_Approval → Active, PRD §3.2); **T5** is Rejected → Edit and resubmit. The rule is unchanged — at approval every start step opens and is notified. Task 1 created ADR-0004, whose start-step text carried T5 (corrected by the Task 7 audit); Task 2 wrote the PRD, REQ-SPK-005, REQ-ENG-023 and AC-ENG-028 with T3. All three T5 mentions in the Task 2 entry below — the Interfaces line `SM-SPK/T5/T11/T13`, the REQ-ENG-023 bullet `all open at T5`, and Step 3 `T5 opens all start steps` — are corrected to T3; no other decision changes.
 
 ## Review Focus
 
@@ -76,7 +76,7 @@
 
 **Files:** Modify `docs/prd/areas/4.2-eng.md`, `docs/prd/areas/4.8-cr.md`, `PRD.md` §3/§5/§7; Modify `docs/prd/traceability.md`, `specs/design.md` §5.43.
 
-**Interfaces:** Consumes R-01..R-09, R-70; produces the normative REQ-ENG/AC-ENG IDs, SM-SPK/T5/T11/T13 updates, the validation matrix for per-node join/split modes, and the shared-step use (Plan D references REQ-ENG-022/024).
+**Interfaces:** Consumes R-01..R-09, R-70; produces the normative REQ-ENG/AC-ENG IDs, SM-SPK/T3/T11/T13 updates, the validation matrix for per-node join/split modes, and the shared-step use (Plan D references REQ-ENG-022/024).
 
 - [ ] **Step 1: Write the failing content check.**
   Run: `node -e "const fs=require('fs');const s=fs.readFileSync('docs/prd/areas/4.2-eng.md','utf8');if(s.includes('REQ-ENG-018')){console.log('present');process.exit(0)}console.error('absent');process.exit(1)"`. Expected: `absent`, exit 1.

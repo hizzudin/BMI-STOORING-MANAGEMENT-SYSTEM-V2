@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gateway and conditions · BMI Stooring System</title>
+<link rel="stylesheet" href="../_kit/bmi.css">
+<script src="../_kit/kit.js"></script>
+<style>/* TASK-319, DEC-184: GatewayCondition editor (REQ-SPK-022, R-16, R-72). Existing kit tokens only; no new DESIGN.md token. */
+.stage{max-width:1320px}
+.gwlead{margin:6px 0 12px;font-size:12px;color:var(--muted)}
+.scrim{margin-top:0}
+.gwdialog{width:min(920px,100%);box-sizing:border-box;background:#fff;border-radius:26px;padding:18px 22px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);color:var(--text)}
+.gwdialog.narrow{width:min(820px,100%)}
+.gwhead{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.gwhead h3{margin:0;font-size:17px;line-height:1.3}
+.gwhead p{margin:2px 0 0;font-size:11px;color:var(--subtle)}
+.gwhead .grow{flex:1}
+.xbtn{appearance:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--muted);display:grid;place-items:center;cursor:pointer;flex:none}
+.xbtn svg{width:13px;height:13px}
+.toprow{display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:end;padding:10px 12px;background:var(--frost);border-radius:18px;margin-bottom:10px}
+.toprow .lbl,.lbl{display:block;font-size:10.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.segctl{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+.segctl button{appearance:none;border:0;background:transparent;font:600 12px var(--font);color:var(--muted);padding:5px 14px;border-radius:999px;cursor:pointer;line-height:1.3}
+.segctl button.on{background:var(--ink);color:#fff}
+.segctl.sm button{padding:3px 10px;font-size:11px}
+.stored{font-size:10px;color:var(--subtle);text-align:right;line-height:1.5;padding-bottom:4px}
+.stored b{display:block;color:var(--muted);font-weight:600;font-size:9.5px;letter-spacing:.02em}
+.row2{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;align-items:start;margin-bottom:8px}
+.field{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
+.field label{font-size:10.5px;font-weight:600;color:var(--muted)}
+.input{border:1px solid var(--line-strong);border-radius:12px;padding:6px 11px;font:12px var(--font);background:#fff;color:var(--text);width:100%;box-sizing:border-box}
+.help{font-size:9.5px;line-height:1.4;color:var(--subtle)}
+.help b{font-weight:600;color:var(--muted)}
+.bheadline{display:flex;align-items:baseline;gap:8px;margin:8px 0 6px}
+.bheadline h4{margin:0;font-size:12.5px;font-weight:700;color:var(--ink)}
+.bheadline .small{font-size:10px}
+.branch{border:1px solid var(--line);border-radius:18px;background:var(--frost);padding:9px 11px 8px;margin-bottom:8px}
+.branch.simple{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.branch.bad{border:1.5px dashed var(--bad);background:var(--bad-tint)}
+.branch .bhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.branch.simple .bhead{margin-bottom:0;flex:1}
+.bnum{display:inline-flex;align-items:center;height:20px;padding:0 9px;border-radius:999px;background:var(--ink);color:#fff;font-size:9.5px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.bto{font-size:11.5px;color:var(--muted)}
+.bto b{color:var(--text);font-weight:700}
+.branch .grow{flex:1}
+.defradio{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap;cursor:pointer}
+.defradio input{accent-color:var(--red);margin:0}
+.defradio.on{color:var(--ink)}
+.bcomb{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+.bcomb .word{font-size:10px;color:var(--subtle);font-weight:600}
+.crow{display:grid;grid-template-columns:1.35fr 1fr 1fr 28px;gap:7px;align-items:end;margin-bottom:5px}
+.crow .field{margin-bottom:0;gap:2px}
+.crow .field label{font-size:9px;color:var(--subtle)}
+.crow .input{padding:5px 9px;border-radius:10px;font-size:11.5px}
+.crow .xbtn{width:26px;height:26px;margin-bottom:2px;background:var(--frost)}
+.crow .xbtn svg{width:11px;height:11px}
+.bfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:3px}
+.btn.sm{padding:5px 11px;font-size:11px;line-height:1.3}
+.btn.sm svg{width:13px;height:13px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.plusbtn{border-style:dashed}
+.preview{font-size:10px;color:var(--muted);line-height:1.4;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px 9px}
+.preview b{font-weight:700;color:var(--ink)}
+.always{display:inline-flex;align-items:center;height:20px;padding:0 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok-t);font-size:10px;font-weight:700;white-space:nowrap}
+.always.dim{background:var(--mist);color:var(--petrol)}
+.note{border-radius:14px;padding:8px 11px;background:var(--mist);color:var(--info-t);display:flex;gap:8px;align-items:flex-start;font-size:11px;line-height:1.45}
+.note svg{width:15px;height:15px;flex:none;margin-top:1px}
+.note.warn{background:var(--warn-bg);color:var(--warn-t)}
+.note.bad{background:var(--bad-tint);color:var(--bad-t)}
+.note.ok{background:var(--ok-bg);color:var(--ok-t)}
+.note b{font-weight:700}
+.gsection{margin-top:8px}
+.gfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px solid var(--rule)}
+.gfoot .small{font-size:10px;color:var(--subtle);flex:1;min-width:220px;line-height:1.45}
+.gfoot .bar{display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);background:#fff;color:var(--text);padding:8px 16px;border-radius:999px;font:600 12px var(--font);cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn:hover{background:var(--mist)}.btn.pri:hover{background:var(--red-deep)}
+.inc{border:1px solid var(--line);border-radius:16px;background:var(--frost);padding:8px 11px;margin-bottom:6px}
+.inc.bad{border:1.5px dashed var(--bad);background:var(--bad-tint)}
+.inc .l1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.inc .l1 b{font-size:11.5px;font-weight:700;color:var(--text)}
+.inc .l1 .from{font-size:10px;color:var(--subtle)}
+.inc .l2{font-size:10px;color:var(--subtle);margin-top:2px;line-height:1.4}
+.inc .err{display:flex;align-items:flex-start;gap:6px;margin-top:6px;font-size:11px;font-weight:600;color:var(--bad-t);line-height:1.4}
+.inc .err svg{width:14px;height:14px;flex:none;margin-top:1px}
+.summary{display:flex;align-items:flex-start;gap:8px;margin-top:8px}
+.summary .note{flex:1}
+.screen + .screen{margin-top:22px}
+</style>
+</head>
+<body data-nav="spk" data-roles="Planner:submit,compose|System Admin:submit,compose" data-root="../">
+<main class="stage">
+<div class="screen"><section class="variant" id="GatewayCondition" data-label="Gateway editor — XOR split (REQ-SPK-022, R-16, §5.44): Junction kind AND / XOR / OR with Direction Split / Join; XOR and Split are pressed (stored kind Xor_Split). For an XOR/OR split: decider role whose default is explicitly “Planner or System Admin” (configurable by the Planner, role rules may restrict, existing spk.* capabilities only), one optional default branch (Branch 2 Handover only is marked; it is only pre-selected for the decider and never automatic), and one branch row per outgoing edge with a structured condition builder: Branch 1 → 6 Road test, match all — SPK priority is Urgent AND Vehicle odometer is at least 20,000 km, preview “SPK priority is Urgent and Vehicle odometer is at least 20,000 km”; Branch 2 → 5 Handover note, match any — SPK category is Document, preview “SPK category is Document”. Builder rows are field, operator and value only; all/any/not combiner; Add condition; no script editor and no free-text expression. Save gateway runs the same validation as the plan save; Cancel closes with nothing changed.">
+  <div class="head"><div class="crumb">Surat Perintah Kerja / New · Workflow composer</div><h1>Gateway editor</h1><span class="grow"></span><span class="pill info">Over the composer</span></div>
+  <p class="gwlead">Add gateway (or Edit gateway on a diamond or row) opens this dialog over Create SPK. Save gateway closes it and draws the gateway as a diamond in Flow and a gateway row in List.</p>
+  <div class="scrim"><div class="gwdialog" role="dialog" aria-label="Gateway editor"><div class="gwhead"><div><h3>Edit gateway</h3><p>XOR split · over the composer</p></div><span class="grow"></span><button class="xbtn" type="button" aria-label="Close gateway editor"><i data-i="x"></i></button></div><div class="toprow">
+    <div><span class="lbl">Junction kind</span><div class="segctl" role="group" aria-label="Junction kind"><button type="button" aria-pressed="false">AND</button><button type="button" class="on" aria-pressed="true">XOR</button><button type="button" aria-pressed="false">OR</button></div></div>
+    <div><span class="lbl">Direction</span><div class="segctl" role="group" aria-label="Direction"><button type="button" class="on" aria-pressed="true">Split</button><button type="button" aria-pressed="false">Join</button></div></div>
+    <div class="stored"><b>STORED KIND</b>Xor_Split</div>
+  </div><div class="row2">
+      <div class="field"><label for="decider">Decider role</label><select class="input" id="decider"><option selected>Planner or System Admin</option><option>Planner</option><option>System Admin</option></select>
+        <div class="help">Default <b>Planner or System Admin</b>. The Planner may configure it; role rules may restrict who may decide. Only existing <b>spk.*</b> capabilities are used — no new role, capability or permission.</div></div>
+      <div class="note"><i data-i="lock"></i><div><b>Decisions are final.</b> A default branch is only pre-selected on the decider’s form; it is never activated automatically. Conditions can be edited only while the split is undecided and the plan is editable.</div></div>
+    </div>
+    <div class="bheadline"><h4>Branches (2)</h4><span class="small muted">One branch row per outgoing edge. A branch with no condition is always true. One optional default branch: at most one branch is marked.</span></div>
+    <div class="branch">
+      <div class="bhead"><span class="bnum">BRANCH 1</span><span class="bto">→ <b>6 Road test</b></span><span class="grow"></span><label class="defradio"><input type="radio" name="default-branch" value="road_test"> Default branch</label></div>
+      <div class="bcomb"><span class="word">Match</span><div class="segctl sm" role="group" aria-label="Combine rows with"><button type="button" class="on" aria-pressed="true">all</button><button type="button" aria-pressed="false">any</button><button type="button" aria-pressed="false">not</button></div><span class="help">rows combined with <b>all</b></span></div>
+      <div class="crow"><div class="field"><label>Field</label><select class="input" aria-label="Field"><option selected>SPK priority (spk.priority)</option><option>SPK category (spk.category)</option><option>SPK status (spk.status)</option><option>Vehicle odometer (vehicle.odometer)</option><option>Vehicle status (vehicle.status)</option><option>History early failures (history.early_failure_count)</option><option>Cost total (cost.total)</option></select></div><div class="field"><label>Operator</label><select class="input" aria-label="Operator"><option selected>is</option><option>is not</option><option>in</option><option>not in</option></select></div><div class="field"><label>Value</label><select class="input" aria-label="Value"><option>Low</option><option>Normal</option><option>High</option><option selected>Urgent</option></select></div><button class="xbtn" type="button" aria-label="Remove condition row"><i data-i="x"></i></button></div>
+      <div class="crow"><div class="field"><label>Field</label><select class="input" aria-label="Field"><option selected>Vehicle odometer (vehicle.odometer)</option><option>SPK priority (spk.priority)</option><option>SPK category (spk.category)</option><option>Vehicle year (vehicle.year)</option><option>History part repairs (history.part_repair_count)</option><option>Stock BRK-001 on hand (stock.BRK-001.qty_on_hand)</option></select></div><div class="field"><label>Operator</label><select class="input" aria-label="Operator"><option selected>at least</option><option>greater than</option><option>less than</option><option>at most</option><option>is</option><option>is not</option><option>in</option><option>not in</option></select></div><div class="field"><label>Value (km)</label><input class="input" type="number" aria-label="Value" value="20000"></div><button class="xbtn" type="button" aria-label="Remove condition row"><i data-i="x"></i></button></div>
+      <div class="bfoot"><button class="btn sm plusbtn" type="button"><i data-i="plus"></i>Add condition</button><span class="preview"><b>Preview:</b> “SPK priority is Urgent and Vehicle odometer is at least 20,000 km”</span></div>
+    </div>
+    <div class="branch">
+      <div class="bhead"><span class="bnum">BRANCH 2</span><span class="bto">→ <b>5 Handover note</b></span><span class="grow"></span><label class="defradio on"><input type="radio" name="default-branch" value="handover" checked> Default branch</label></div>
+      <div class="bcomb"><span class="word">Match</span><div class="segctl sm" role="group" aria-label="Combine rows with"><button type="button" aria-pressed="false">all</button><button type="button" class="on" aria-pressed="true">any</button><button type="button" aria-pressed="false">not</button></div><span class="help">rows combined with <b>any</b></span></div>
+      <div class="crow"><div class="field"><label>Field</label><select class="input" aria-label="Field"><option selected>SPK category (spk.category)</option><option>SPK priority (spk.priority)</option><option>SPK status (spk.status)</option><option>Vehicle status (vehicle.status)</option><option>Vehicle unit kind (vehicle.unit_kind)</option></select></div><div class="field"><label>Operator</label><select class="input" aria-label="Operator"><option selected>is</option><option>is not</option><option>in</option><option>not in</option></select></div><div class="field"><label>Value</label><select class="input" aria-label="Value"><option>PM</option><option>Corrective</option><option>Tyre</option><option selected>Document</option><option>Other</option></select></div><button class="xbtn" type="button" aria-label="Remove condition row"><i data-i="x"></i></button></div>
+      <div class="bfoot"><button class="btn sm plusbtn" type="button"><i data-i="plus"></i>Add condition</button><span class="preview"><b>Preview:</b> “SPK category is Document”</span></div>
+    </div>
+    <div class="note" style="margin-top:4px"><i data-i="lock"></i><div>Conditions are built from structured field, operator and value rows only — there is no script editor, no free-text expression field and no free-form code. Only operators allowed for the selected field’s type are offered: <b>in</b>/<b>not_in</b> take a list of literals. A condition can be edited only while the split is undecided and the plan is editable.</div></div><div class="gfoot"><span class="small">Save gateway runs validateDag and validateCondition. A violation keeps this dialog open, shows the message at the field or branch and in the summary beside Save gateway, focuses the first invalid control and applies nothing.</span><div class="bar"><button class="btn" type="button">Cancel</button><button class="btn pri" type="button">Save gateway</button></div></div></div></div>
+  </section></div>
+<div class="screen"><section class="variant" id="GatewayConditionAndSplit" data-label="Gateway editor — AND split (REQ-SPK-022, AC-SPK-014, R-72): kind AND, direction Split (stored kind And_Split). An AND split shows every branch always active with no condition fields, no decider role and no default branch: Branch 1 → 4 Brake pads front, Branch 2 → 6 Road test. The AND-split rule message: “AND split always runs every branch. Conditions are only for XOR or OR splits.”">
+  <div class="head"><div class="crumb">Surat Perintah Kerja / New · Workflow composer</div><h1>Gateway editor</h1><span class="grow"></span><span class="pill info">Over the composer</span></div>
+  <p class="gwlead">Add gateway (or Edit gateway on a diamond or row) opens this dialog over Create SPK. Save gateway closes it and draws the gateway as a diamond in Flow and a gateway row in List.</p>
+  <div class="scrim"><div class="gwdialog" role="dialog" aria-label="Gateway editor"><div class="gwhead"><div><h3>Edit gateway</h3><p>AND split · over the composer</p></div><span class="grow"></span><button class="xbtn" type="button" aria-label="Close gateway editor"><i data-i="x"></i></button></div><div class="toprow">
+    <div><span class="lbl">Junction kind</span><div class="segctl" role="group" aria-label="Junction kind"><button type="button" class="on" aria-pressed="true">AND</button><button type="button" aria-pressed="false">XOR</button><button type="button" aria-pressed="false">OR</button></div></div>
+    <div><span class="lbl">Direction</span><div class="segctl" role="group" aria-label="Direction"><button type="button" class="on" aria-pressed="true">Split</button><button type="button" aria-pressed="false">Join</button></div></div>
+    <div class="stored"><b>STORED KIND</b>And_Split</div>
+  </div><div class="note warn" style="margin-bottom:8px"><i data-i="alert"></i><div><b>AND split always runs every branch.</b> Conditions are only for XOR or OR splits. An AND split has no decider role and no default branch.</div></div>
+    <div class="bheadline"><h4>Branches (2)</h4><span class="small muted">Every branch of an AND split is always active. No condition fields are shown here.</span></div>
+    <div class="branch simple"><div class="bhead"><span class="bnum">BRANCH 1</span><span class="bto">→ <b>4 Brake pads front</b></span></div><span class="always">Always active</span></div>
+    <div class="branch simple"><div class="bhead"><span class="bnum">BRANCH 2</span><span class="bto">→ <b>6 Road test</b></span></div><span class="always">Always active</span></div>
+    <p class="help" style="margin:6px 0 0">There are no field, operator or value rows, no decider role selector and no Default branch choice on an AND split.</p><div class="gfoot"><span class="small">Save gateway runs validateDag and validateCondition. Every branch of an AND split stays always active, so a condition, decider or default on this gateway is refused.</span><div class="bar"><button class="btn" type="button">Cancel</button><button class="btn pri" type="button">Save gateway</button></div></div></div></div>
+  </section></div>
+<div class="screen"><section class="variant" id="GatewayConditionOrSplit" data-label="Gateway editor — OR split (REQ-SPK-022, R-16): kind OR, direction Split (stored kind Or_Split). The same structured condition builder is offered for OR splits: Branch 1 → 6 Road test, match all — Vehicle odometer is at least 20,000 km; Branch 2 → 5 Handover note, match any — SPK category is Document. Decider role default “Planner or System Admin”; default branch is optional and none is chosen (a branch with no condition is always true). No script editor or free-form expression.">
+  <div class="head"><div class="crumb">Surat Perintah Kerja / New · Workflow composer</div><h1>Gateway editor</h1><span class="grow"></span><span class="pill info">Over the composer</span></div>
+  <p class="gwlead">Add gateway (or Edit gateway on a diamond or row) opens this dialog over Create SPK. Save gateway closes it and draws the gateway as a diamond in Flow and a gateway row in List.</p>
+  <div class="scrim"><div class="gwdialog" role="dialog" aria-label="Gateway editor"><div class="gwhead"><div><h3>Edit gateway</h3><p>OR split · over the composer</p></div><span class="grow"></span><button class="xbtn" type="button" aria-label="Close gateway editor"><i data-i="x"></i></button></div><div class="toprow">
+    <div><span class="lbl">Junction kind</span><div class="segctl" role="group" aria-label="Junction kind"><button type="button" aria-pressed="false">AND</button><button type="button" aria-pressed="false">XOR</button><button type="button" class="on" aria-pressed="true">OR</button></div></div>
+    <div><span class="lbl">Direction</span><div class="segctl" role="group" aria-label="Direction"><button type="button" class="on" aria-pressed="true">Split</button><button type="button" aria-pressed="false">Join</button></div></div>
+    <div class="stored"><b>STORED KIND</b>Or_Split</div>
+  </div><div class="row2">
+      <div class="field"><label for="decider-or">Decider role</label><select class="input" id="decider-or"><option selected>Planner or System Admin</option><option>Planner</option><option>System Admin</option></select>
+        <div class="help">Default <b>Planner or System Admin</b>. An OR split may activate more than one branch; the decider chooses at least one. Default branch is optional — none is chosen here.</div></div>
+      <div class="note"><i data-i="lock"></i><div>No default branch: a branch without a condition is <b>Always true</b>; a default is only pre-selected for the decider and is never automatic.</div></div>
+    </div>
+    <div class="bheadline"><h4>Branches (2)</h4><span class="small muted">Condition builder — XOR or OR splits only. One branch row per outgoing edge.</span></div>
+    <div class="branch">
+      <div class="bhead"><span class="bnum">BRANCH 1</span><span class="bto">→ <b>6 Road test</b></span><span class="grow"></span><label class="defradio"><input type="radio" name="default-branch-or" value="road"> Default branch</label></div>
+      <div class="bcomb"><span class="word">Match</span><div class="segctl sm" role="group" aria-label="Combine rows with"><button type="button" class="on" aria-pressed="true">all</button><button type="button" aria-pressed="false">any</button><button type="button" aria-pressed="false">not</button></div><span class="help">rows combined with <b>all</b></span></div>
+      <div class="crow"><div class="field"><label>Field</label><select class="input" aria-label="Field"><option selected>Vehicle odometer (vehicle.odometer)</option><option>SPK priority (spk.priority)</option><option>SPK category (spk.category)</option><option>Vehicle year (vehicle.year)</option><option>History part repairs (history.part_repair_count)</option><option>Stock BRK-001 on hand (stock.BRK-001.qty_on_hand)</option></select></div><div class="field"><label>Operator</label><select class="input" aria-label="Operator"><option selected>at least</option><option>greater than</option><option>less than</option><option>at most</option><option>is</option><option>is not</option><option>in</option><option>not in</option></select></div><div class="field"><label>Value (km)</label><input class="input" type="number" aria-label="Value" value="20000"></div><button class="xbtn" type="button" aria-label="Remove condition row"><i data-i="x"></i></button></div>
+      <div class="bfoot"><button class="btn sm plusbtn" type="button"><i data-i="plus"></i>Add condition</button><span class="preview"><b>Preview:</b> “Vehicle odometer is at least 20,000 km”</span></div>
+    </div>
+    <div class="branch">
+      <div class="bhead"><span class="bnum">BRANCH 2</span><span class="bto">→ <b>5 Handover note</b></span><span class="grow"></span><label class="defradio"><input type="radio" name="default-branch-or" value="renew"> Default branch</label></div>
+      <div class="bcomb"><span class="word">Match</span><div class="segctl sm" role="group" aria-label="Combine rows with"><button type="button" aria-pressed="false">all</button><button type="button" class="on" aria-pressed="true">any</button><button type="button" aria-pressed="false">not</button></div><span class="help">rows combined with <b>any</b></span></div>
+      <div class="crow"><div class="field"><label>Field</label><select class="input" aria-label="Field"><option selected>SPK category (spk.category)</option><option>SPK priority (spk.priority)</option><option>SPK status (spk.status)</option><option>Vehicle status (vehicle.status)</option><option>Vehicle unit kind (vehicle.unit_kind)</option></select></div><div class="field"><label>Operator</label><select class="input" aria-label="Operator"><option selected>is</option><option>is not</option><option>in</option><option>not in</option></select></div><div class="field"><label>Value</label><select class="input" aria-label="Value"><option>PM</option><option>Corrective</option><option>Tyre</option><option selected>Document</option><option>Other</option></select></div><button class="xbtn" type="button" aria-label="Remove condition row"><i data-i="x"></i></button></div>
+      <div class="bfoot"><button class="btn sm plusbtn" type="button"><i data-i="plus"></i>Add condition</button><span class="preview"><b>Preview:</b> “SPK category is Document”</span></div>
+    </div>
+    <p class="help" style="margin:4px 0 0">A branch with no condition row is always true. Conditions are built from structured field, operator and value rows only — there is no script editor, no free-text expression field and no free-form code.</p><div class="gfoot"><span class="small">Save gateway runs validateDag and validateCondition. Only operators allowed for the field’s type are offered; an unknown field, wrong type or free-form expression is refused with the message at the field and in the summary.</span><div class="bar"><button class="btn" type="button">Cancel</button><button class="btn pri" type="button">Save gateway</button></div></div></div></div>
+  </section></div>
+<div class="screen"><section class="variant" id="GatewayConditionAndJoinError" data-label="Gateway editor — AND join validation (REQ-SPK-022, AC-SPK-015): kind AND, direction Join (stored kind And_Join). One incoming branch can be inactive: branch “Renew document” from the OR split (condition SPK category is Document) is not always active. Save is refused; the exact message “AND join can't take a branch that may be skipped. Change this join to OR or XOR, or make the incoming branch always active.” is shown on the incoming branch, at the AND join and in the summary beside Save gateway. Changing the join to OR or XOR makes the same graph valid.">
+  <div class="head"><div class="crumb">Surat Perintah Kerja / New · Workflow composer</div><h1>Gateway editor</h1><span class="grow"></span><span class="pill info">Over the composer</span></div>
+  <p class="gwlead">Add gateway (or Edit gateway on a diamond or row) opens this dialog over Create SPK. Save gateway closes it and draws the gateway as a diamond in Flow and a gateway row in List.</p>
+  <div class="scrim"><div class="gwdialog" role="dialog" aria-label="Gateway editor"><div class="gwhead"><div><h3>Edit gateway</h3><p>AND join · over the composer</p></div><span class="grow"></span><button class="xbtn" type="button" aria-label="Close gateway editor"><i data-i="x"></i></button></div><div class="toprow">
+    <div><span class="lbl">Junction kind</span><div class="segctl" role="group" aria-label="Junction kind"><button type="button" class="on" aria-pressed="true">AND</button><button type="button" aria-pressed="false">XOR</button><button type="button" aria-pressed="false">OR</button></div></div>
+    <div><span class="lbl">Direction</span><div class="segctl" role="group" aria-label="Direction"><button type="button" aria-pressed="false">Split</button><button type="button" class="on" aria-pressed="true">Join</button></div></div>
+    <div class="stored"><b>STORED KIND</b>And_Join</div>
+  </div><div class="note" style="margin-bottom:8px"><i data-i="route"></i><div><b>A join gateway has at least two incoming branches and one output.</b> An AND join needs every incoming branch to be always active; a branch that can be inactive from an upstream XOR or OR split is refused at save.</div></div>
+    <div class="bheadline"><h4>Incoming branches (2)</h4><span class="small muted">The incoming edges of this AND join. An AND join has no condition builder, no decider role and no default branch.</span></div>
+    <div class="inc"><div class="l1"><b>4 Brake pads front</b><span class="from">step · Next step opens On_Submit</span><span class="grow"></span><span class="always">Always active</span></div><div class="l2">From step 4 Brake pads front — a step edge opens on its gate and is always active.</div></div>
+    <div class="inc bad"><div class="l1"><b>Branch “Renew document”</b><span class="from">from OR split · in this plan</span><span class="grow"></span><span class="pill warn">Can be inactive</span></div><div class="l2">Incoming branch of <b>AND join</b> from the OR split — condition: SPK category is Document (not always active).</div><div class="err"><i data-i="alert"></i><span>AND join can't take a branch that may be skipped. Change this join to OR or XOR, or make the incoming branch always active.</span></div></div>
+    <div class="summary"><div class="note bad"><i data-i="alert"></i><div><b>Cannot save this gateway.</b> AND join can't take a branch that may be skipped. Change this join to OR or XOR, or make the incoming branch always active.<br><span style="font-weight:600">At AND join ← incoming branch “Renew document” from OR split.</span></div></div></div>
+    <p class="help" style="margin:6px 0 0">Changing Junction kind to <b>OR</b> or <b>XOR</b> makes the same graph valid. Save gateway is refused with nothing applied; the typed input stays in the form.</p><div class="gfoot"><span class="small">Save gateway runs validateDag and validateCondition. This violation is shown at the join node, on the incoming edge and in the summary beside Save gateway.</span><div class="bar"><button class="btn" type="button">Cancel</button><button class="btn pri" type="button">Save gateway</button></div></div></div></div>
+  </section></div>
+</main>
+</body>
+</html>

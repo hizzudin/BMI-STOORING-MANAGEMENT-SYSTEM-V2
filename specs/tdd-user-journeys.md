@@ -101,6 +101,8 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | Test | Layer | Ref |
 | --- | --- | --- |
 | creates an SPK with title, vehicle, category and steps and submits it → Pending approval tab | E | REQ-SPK-001, T2 |
+| CreateSPK offers target types `Vehicle`, `Warehouse`, `Pool`, `Workshop` only (no `Other`, no free text) and exactly one active target of the chosen kind; a Warehouse SPK saves `target_type='Warehouse'` with its `target_id` and `vehicle_id` NULL, and its list, detail and banner show the target type, code and name; a Vehicle SPK keeps the plate label | E+I | REQ-SPK-024, AC-SPK-020, BR-18 |
+| a Draft SPK may change its target; a CreateSPKRevision request that changes the target is refused (cancel and recreate instead) | I+E | REQ-SPK-024, REQ-CR-003 |
 | starts from a preset; changing the steps leaves the preset unchanged | I | AC-REG-005 |
 | refuses submit with no step | I | AC-REG-001 |
 | refuses submit when a Stock step has no part line, with a message | I | AC-SPK-003 |
@@ -222,6 +224,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | a row dragged within one readiness group reorders the display only and never creates or changes a dependency; dragging across groups is refused; dropping a palette card on `START STEPS` adds a start step; Filter and Group by are display only; after a dependency chip edit the rows regroup and focus stays on the edited row; `Move…` moves a row by keyboard and touch | E+I | AC-SPK-013, REQ-SPK-021, REQ-SPK-023 |
 | Tab/Shift+Tab reaches every control; Esc closes the overlay/dialog or cancels a drag; accessible names carry card/edge/gateway/badge text; a polite live region announces edits and validation; touch targets are at least 44 × 44 px | E | AC-SPK-017, AC-SPK-008 |
 | applying a preset builds the stored-order linear chain (`AND` modes, `On_Submit` unless the preset data says otherwise, default general settings); Save as preset is refused for a plan that has a gateway node or a branch | E+I | AC-REG-006, REQ-REG-003 |
+| the Steps palette offers only active modules whose `allowed_target_types` includes the selected target type; changing the target type on a draft re-filters the palette and flags a now-disallowed step so plan save is refused until it is removed; applying a preset containing a module not allowed for the target type is refused, names the module and changes nothing | E+I | AC-SPK-027, AC-SPK-028, AC-REG-008, REQ-SPK-028, REQ-REG-009 |
 | removing edges/nodes down to one outgoing edge clears `branch_key`, `condition`, `is_default` and the split config and saves `AND`; an explicit `AND` switch clears conditions/defaults and the split config but keeps each `AND` branch's `branch_key` | E | REQ-SPK-022, REQ-REG-006 |
 
 ### FLW-PLN-13 Revise the workflow graph in a change request (owner: TASK-611; controller ruling R29)
@@ -254,6 +257,24 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | the decision form shows the split kind, branches with their condition results and snapshot context, the marked default pre-selected only (radio `XOR`, checkboxes `OR`), the exact arity, Confirm and Cancel; Confirm calls `decideSplit` and records `Manual` or `Default` with decider and time; Cancel changes nothing; a pre-selected default is never auto-activated | E+I | AC-SPK-018, AC-ENG-026, REQ-ENG-021 |
 | Confirm on an already decided or superseded split shows the 409 message “already decided or superseded — reload” and changes nothing; a recorded decision is final | E+I | AC-SPK-019, REQ-SPK-022 |
 | the decision form is keyboard and touch operable: labelled branch group (arrow keys/Space), Tab/Shift+Tab, Esc cancels and returns focus to `Decide…`, targets at least 44 × 44 px | E | AC-SPK-018, REQ-SPK-023 |
+
+### FLW-PLN-15 Create and run an SPK for a Warehouse, Pool or Workshop target
+> As a Planner, I want an SPK whose target is a warehouse, pool or workshop, with only the rules and modules that target allows, so that non-vehicle work is authorized and recorded without a fake vehicle.
+
+| Test | Layer | Ref |
+| --- | --- | --- |
+| CreateSPK offers target types `Vehicle`, `Warehouse`, `Pool`, `Workshop` only; the target picker requires exactly one active target of the chosen kind (vehicle not Inactive; `spk_targets` row active) and never offers an inactive target for a new SPK | E | AC-SPK-020, AC-SPK-023, REQ-SPK-024, REQ-SPK-025 |
+| a Warehouse SPK is saved with `target_type='Warehouse'`, its `target_id` and `vehicle_id` NULL; its list row, detail header and StepBanner show target type, code and name, never a plate or odometer | E+I | AC-SPK-020, REQ-SPK-024, REQ-SPK-026 |
+| a request with both `vehicle_id` and `target_id`, or with neither, is refused with `TARGET_COMBINATION_INVALID` and writes nothing; the database CHECK refuses the same rows when the service is bypassed | I | AC-SPK-021, BR-18 |
+| a Warehouse SPK naming a Pool or Workshop `target_id`, a Vehicle SPK with a `target_id`, or a non-vehicle SPK with a `vehicle_id` is refused with `TARGET_KIND_MISMATCH` and writes nothing; the database kind guard agrees | I | AC-SPK-022, BR-18 |
+| an existing SPK naming a target that is then deactivated keeps opening with its label and keeps resolving it; a new SPK naming it is refused with `TARGET_INACTIVE`; deactivating lists every open SPK (not Completed or Cancelled) naming it | I+E | AC-SPK-023, REQ-SPK-025 |
+| a Warehouse, Pool or Workshop SPK shows and asks for no odometer, workshop flag, vehicle status, part-age card, vehicle class, tyre/axle count or per-vehicle cost; completing or cancelling it changes no vehicle status, part item or tyre; a per-vehicle report excludes it | I+E | AC-SPK-026, REQ-SPK-027 |
+| the Steps palette on a Pool or Warehouse target omits Mobilisasi, Driver Call, Part Replacement and Part Check; a Save draft, Submit, revision, preset apply, step submit or direct API assignment naming Part Replacement on a Pool SPK is refused with `MODULE_TARGET_NOT_ALLOWED` naming module and kind, with nothing written; Stock, Part Purchase, Mechanic Action and DocStep are accepted; a Stock step of a Pool SPK carries parts only (no tyre line) | E+I | AC-SPK-027, AC-REG-008, REQ-SPK-028, REQ-REG-009 |
+| module registry rows declare non-empty `allowed_target_types` from exactly the four kinds (no `Other`); after migration Stock, Part_Purchase, Mechanic_Action and Document allow all four, Part_Replacement, Mobilisasi and Part_Check allow `{Vehicle}`; a condition builder on a non-vehicle target offers no `vehicle.*` or vehicle-history field | I+U | AC-SPK-028, AC-REG-007, AC-REG-009, REQ-REG-009 |
+| a Stock step of a Warehouse SPK submits one Goods Issue carrying `target_type='Warehouse'` and the SPK's target with `vehicle_id` NULL; a Vehicle SPK's Goods Issue keeps `vehicle_id` equal to its vehicle | I | AC-SPK-025, REQ-SPK-026, BR-02 |
+| a completed Warehouse SPK prints its document and invoice with the target type, code and name and no plate, vehicle class, odometer, VIN or brand/model, showing only that SPK's slice/allocation | E | AC-SPK-025, REQ-SPK-026, REQ-SPK-027, R-76 |
+| existing SPKs migrate as `target_type='Vehicle'` with `vehicle_id` kept and `target_id` NULL; an old API client sending only `vehicle_id` still creates and reads a Vehicle SPK as before | I | AC-SPK-029, REQ-SPK-029 |
+| a report filtered by vehicle returns only Vehicle SPKs and excludes Warehouse, Pool and Workshop SPKs under that filter; a target filter or an unfiltered report includes them | I | AC-SPK-029, REQ-SPK-029 |
 
 ---
 
@@ -587,6 +608,17 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | --- | --- | --- |
 | setting Joko on B 1234 ABC clears D 4410 KL; both notified; the app shows only B 1234 ABC | I | AC-VEH-004 |
 
+### FLW-SA-11 Maintain the target master (Warehouse, Pool, Workshop)
+> As a Planner or the System Admin, I want to maintain the warehouse, pool and workshop targets in one master, so that SPKs pick real active targets and past SPKs keep resolving them.
+
+| Test | Layer | Ref |
+| --- | --- | --- |
+| a holder of `targets.manage` (Planner, System Admin by default) creates a Warehouse, Pool and Workshop target with Code, Name, Address, Geopoint, optional PIC and Active; each create writes one audit record with before and after | E+I | AC-SPK-024, REQ-SPK-025, NFR-02 |
+| Code and Name are required; a duplicate Code is refused with 409 `TARGET_CODE_TAKEN`; a Workshop without Address and valid Geopoint is refused; lat and lng are both set or both empty; a Vendor link is accepted only for a Workshop and is optional; editing writes before and after | I+E | AC-SPK-024, REQ-SPK-025 |
+| the target kind form offers Warehouse, Pool, Workshop only — never Vehicle, which stays in Vehicles under `vehicle.manage` | E | AC-SPK-024, REQ-SPK-025 |
+| deactivating a target shows every open SPK (Draft, Pending_Approval, Rejected, Active, In_Progress, Pending_Verification, Pending_Amendment) naming it by number and omits Completed and Cancelled ones; on confirm the target is Inactive, still shown and resolved by those SPKs, not offered for new SPKs, with one audit record; Activate returns it | E+I | AC-SPK-023, REQ-SPK-025 |
+| only `targets.manage` writes (Planner, System Admin); every role that can view or create an SPK has `targets.read` (Planner, Mechanic, Warehouse Manager, Supervisor, GM, System Admin, Field Coordinator) and sees the master read-only and gets picker options (a target label carried by an SPK is read with `spk.view`); Access Manager, Driver and Accounting have neither and are refused | I | AC-SPK-024, REQ-SPK-025, DEC-93 |
+
 ---
 
 ## 8. Access Manager, Driver, Field Coordinator, Accounting
@@ -708,6 +740,8 @@ A `role × permission_code` matrix is generated from §2.2 / §2.4 (10 roles × 
 - Setup mode removes the operational codes (REQ-IAM-010).
 
 Plus one test per record type: `allowedActions` equals what the server accepts (DEC-93, REQ-IAM-014).
+
+Targets (DEC-185, `targets.manage`, `targets.read`): in the generated matrix `targets.manage` is X for Planner and System Admin and blank for every other role; `targets.read` is held (V, or X for the System Admin) by every role that can view or create an SPK — Planner, Mechanic, Warehouse Manager, Supervisor, GM, System Admin and Field Coordinator — and blank for Access Manager, Driver and Accounting. Both are read from the effective capability set; no endpoint infers them from a role name.
 
 ---
 

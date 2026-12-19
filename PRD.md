@@ -84,6 +84,8 @@ A typical task loads PRD.md, one area file and the matching part of data-model.m
 
 **The entity is named Surat Perintah Kerja, SPK for short, everywhere: screens, documents, this spec, requirement IDs, tables, permission codes, artboards, files and code (DEC-106).** The former name (Work Order, WO) is retired and survives only in docs/prd/history.md. If someone still says it in conversation they mean an SPK; there is no second entity and nothing to map.
 
+**The SPK's target is its subject, not a second entity (DEC-185, ADR-0005).** Every SPK has exactly one target: a Vehicle, Warehouse, Pool or Workshop. Vehicles stay in `vehicles`; Warehouse, Pool and Workshop targets are rows of the target master `spk_targets`. "Vehicle" in a rule means the Vehicle target; where a rule is not vehicle-specific it is written of the SPK's target (`REQ-SPK-024`, `REQ-SPK-026`). There is still one entity, one lifecycle and one name: an SPK for a warehouse, pool or workshop is an SPK.
+
 | Where | Form |
 | --- | --- |
 | Menus, page titles, headings | Surat Perintah Kerja |
@@ -92,7 +94,8 @@ A typical task loads PRD.md, one area file and the matching part of data-model.m
 | Requirement, criterion and machine IDs, area code | REQ-SPK-*, AC-SPK-*, SM-SPK, SPK |
 | SPK document area | REQ-SPKD-*, AC-SPKD-*, SPKD |
 | Tables and columns | spks, spk_*, spk_number, issued_spk_id |
-| Permission codes | spk.view, spk.create, spk.approve, spk.cancel |
+| Permission codes | spk.view, spk.create, spk.approve, spk.cancel; targets.read, targets.manage (target master) |
+| Target kinds | `Vehicle`, `Warehouse`, `Pool`, `Workshop` (`spks.target_type`); no `Other` kind and no free-text target |
 | Artboards, files, folders | CreateSPK, SPKList, SPKDetail, SPKDocument, spk/ |
 | TypeScript types and classes | SpkGateway, core/spk/ |
 
@@ -107,7 +110,7 @@ The company runs light delivery vans, medium trucks and heavy trucks. Breakdowns
 | ID | Principle | Enforced by |
 | --- | --- | --- |
 | PR-1 | The SPK is the only door: every module action needs an active SPK and its open step | `BR-01` |
-| PR-2 | Scope lock: a step touches only the vehicle and parts named in its SPK | `BR-02` |
+| PR-2 | Scope lock: a step touches only the SPK's target and the parts named in its SPK | `BR-02` |
 | PR-3 | Ordered, not blocked: steps follow the workflow graph's dependencies; with the default `On_Submit` the next step opens when its predecessor is submitted and verification runs in parallel, while `After_Verified` holds its successors until verification | `BR-05`, `REQ-ENG-022` |
 | PR-4 | Everything leaves a trail: executor stamp, verifier stamp, timestamps and an audit record | `NFR-02` |
 | PR-5 | Show, don't tell: tyre positions are shown on a vehicle map, not in a list | `REQ-PLC-*` |
@@ -135,7 +138,8 @@ The company runs light delivery vans, medium trucks and heavy trucks. Breakdowns
 
 | Term | Meaning |
 | --- | --- |
-| Surat Perintah Kerja (SPK) | The authorization for maintenance on one vehicle; holds an ordered list of steps. Numbered SPK-yymmddNNNN, for example SPK-2611040142 (NFR-15). See 0.7 |
+| Surat Perintah Kerja (SPK) | The authorization for maintenance on one target — a Vehicle, Warehouse, Pool or Workshop; holds an ordered list of steps. Numbered SPK-yymmddNNNN, for example SPK-2611040142 (NFR-15). See 0.7 |
+| SPK target | The subject of the SPK: a Vehicle (from `vehicles`) or a Warehouse, Pool or Workshop target (from `spk_targets`). Exactly one per SPK; the kinds are exactly Vehicle, Warehouse, Pool and Workshop (DEC-185, `REQ-SPK-024`) |
 | SPK preset | A saved step sequence (steps, order, executor, verifier and step details) that a Planner or System Admin may start an SPK from; the SPK may change it freely and never follows later changes; versioned |
 | Category | The kind of work of an SPK: PM, Corrective, Tyre, Document or Other; used for lists, filters and reports |
 | Part Check | A step module for troubleshooting: the mechanic reports the condition of each requested part, decides Good, Repair or Replace and adds photos; the not-good findings become a Draft SPK for the Planner |
@@ -150,7 +154,7 @@ The company runs light delivery vans, medium trucks and heavy trucks. Breakdowns
 | Approver | Supervisor, GM or System Admin who approves SPK creation, amendment, completion and warehouse counts; a Planner also approves SPKs while the Access Manager has switched Planner approval on (REQ-IAM-008) |
 | Change request | A request by a step executor to change SPK content; puts the SPK in Pending Amendment |
 | Amendment | An approved revision of SPK content; raises the amendment number |
-| Scope lock | The rule that a step may change only its SPK's vehicle and listed parts |
+| Scope lock | The rule that a step may change only the SPK's target and the parts listed in its SPK |
 | Parts baseline | First entry of the tyres and service parts a vehicle already has, without an SPK |
 | Part item type | A tracked service part (oil filter, brake pads, battery) with a life in km and days |
 | Chassis layout | Data that defines axles, tyre positions and spare positions of a unit (head, trailer tail, rigid truck); the map is drawn from it |
@@ -219,6 +223,8 @@ X = allowed, V = view only, blank = not allowed, L = locked by a business rule (
 | Build SPK steps, maintain SPK presets and PM packages | X |  |  |  |  | X |  |  |  |  | REQ-REG-001 |
 | Part item types: normal life and early-failure tolerance | X |  |  |  |  | X |  |  |  |  | REQ-BSL-007 |
 | Other master data (services, classes and layouts, document types, thresholds, tyre statuses, stooring rates, OFF-unit rate, vendors) |  |  |  |  |  | X |  |  |  |  | 7.3 |
+| Target master: view | V | V | V | V | V | X |  |  | V |  | REQ-SPK-025, DEC-185 |
+| Target master: add, edit and deactivate | X |  |  |  |  | X |  |  |  |  | REQ-SPK-025, DEC-185 |
 | Add, edit, deactivate vehicles; document first entry and correction; parts baseline and correction; odometer void |  |  |  |  |  | X |  |  |  |  | REQ-VEH-*, REQ-DOC-*, REQ-BSL-\* |
 | Record a manual odometer reading \[A\] | X |  |  |  |  | X |  |  |  |  | REQ-VEH-006 |
 | Inspection and Report Breakdown for a driver (until the mobile app ships) |  |  |  |  |  | X |  |  |  |  | REQ-PM-004, REQ-BRK-001 |
@@ -300,6 +306,8 @@ The matrix of 2.2 says *what kind of action* a role may take. It does not say wh
 | `parttype.manage` | Part item types | Settings item; part item types |
 | `masterdata.manage` | Other master data | Settings item; every other master data page |
 | `settings.manage` | Other master data | Settings item; tax, markup, OFF-unit rate, alert thresholds |
+| `targets.read` | Target master: view (V or X) | SettingsTargets read-only and the selectable targets of the Create SPK target picker; held by every role that can view or create an SPK. A target label inside an SPK travels with `spk.view` |
+| `targets.manage` | Target master: add, edit and deactivate (X) | Settings item and SettingsTargets; add, edit, deactivate and reactivate a Warehouse, Pool or Workshop target; never the Vehicles master (`vehicle.manage` stays) |
 | `vehicle.view` | View vehicles, documents and the placement map | Vehicles and Documents items, read only |
 | `vehicle.manage` | Add, edit, deactivate vehicles; documents; baseline; odometer void | Add vehicle, edit, deactivate, Correct entry, Correct baseline, void |
 | `vehicle.driver_set` | Set the driver of a vehicle | Set driver |
@@ -325,6 +333,8 @@ The matrix of 2.2 says *what kind of action* a role may take. It does not say wh
 
 **Deciding a held XOR/OR split uses the existing `spk.create` capability (DEC-183, DEC-184, R-04; REQ-ENG-021, REQ-SPK-022).** The held-split decision surface is offered only to the configured decider role (default Planner or System Admin; the Planner may configure it; role rules may restrict) and only while the split is held. It uses the existing `spk.create` capability (Planner; the System Admin through RL-3) and grants no new role, capability or permission; `spk.view` alone never permits deciding. The decision is final and records its decider, time, source, active branches and condition snapshot.
 
+**SPK target capabilities (DEC-185, `REQ-SPK-025`).** `targets.manage` is held by the Planner and the System Admin for creating, editing, deactivating and reactivating `spk_targets` rows. `targets.read` is held by every role that can view or create an SPK — Planner, Mechanic, Warehouse Manager, Supervisor, GM, System Admin and Field Coordinator; the Access Manager, Driver and Accounting hold neither. `targets.read` is a view code: it opens SettingsTargets read-only (the Settings item shows for `targets.read` or `targets.manage`) and supplies the selectable targets to the Create SPK target picker; it never permits a write. The target label carried by an SPK is read with the SPK (`spk.view`). Both codes come from the 2.2 rows above and are read from the effective capability set, never inferred from a role name (DEC-93). This is the only new capability pair of the target feature; no other capability, permission or route is introduced (target selection uses the existing SPK create, edit and revision paths; only the target master endpoints behind `targets.manage`/`targets.read` are new).
+
 **Menu.** Each navigation item names the codes that show it; it shows when the user holds at least one of them (`NAV-9`). The table replaces any per-role list of items.
 
 | Item (web) | Shown with any of |
@@ -338,7 +348,7 @@ The matrix of 2.2 says *what kind of action* a role may take. It does not say wh
 | Vehicles, Documents | `vehicle.view`, `vehicle.manage` |
 | Invoices, Customers | `invoice.view`, `invoice.manage` |
 | Reports (P1) | `report.view` |
-| Settings | `registry.manage`, `parttype.manage`, `masterdata.manage`, `settings.manage` |
+| Settings | `registry.manage`, `parttype.manage`, `masterdata.manage`, `settings.manage`, `targets.manage`, `targets.read` |
 | Users and roles | `accounts.manage` |
 | Audit log | `audit.view` |
 | Setup and go live | `setup.golive`, in Setup and in Live (DEC-132) |
@@ -355,6 +365,7 @@ The SPK is the root aggregate: every stock movement into an SPK, service line, t
 | --- | --- | --- | --- |
 | User and role | An account with exactly one role | `users`, `user_roles` | IAM |
 | Vehicle | A fleet unit with class, chassis layout, odometer and derived status | `vehicles`, `vehicle_classes`, `chassis_layouts`, `odometer_logs` | VEH |
+| SPK target | The subject of an SPK: a Vehicle row, or one Warehouse, Pool or Workshop row of the target master | `spk_targets`, `spks`, `vehicles` | SPK |
 | Vehicle document | STNK, KIR, insurance and other types, one current row per type | `document_types`, `vehicle_documents`, `document_renewals`, `document_corrections` | DOC |
 | SPK preset | Saved step sequence; an optional starting point for an SPK | `spk_presets`, `spk_preset_steps`, `assignment_modules` | REG |
 | Surat Perintah Kerja | The authorization with status, approvals and cost | `spks`, `spk_approvals` | SPK |
@@ -386,23 +397,25 @@ Approval sits at both ends of the main row; Pending Amendment, Rejected and the 
 
 | # | From | Event | Actor | Guard | To | Effect |
 | --- | --- | --- | --- | --- | --- | --- |
-| T1 | (new) | Create, or an alert, a Part Check or an Urgent breakdown report drafts it | Creator or system | Vehicle is not Inactive; the system is Live (REQ-IAM-010) | Draft | Number assigned |
+| T1 | (new) | Create, or an alert, a Part Check or an Urgent breakdown report drafts it | Creator or system | For a Vehicle target, the vehicle is not Inactive (`REQ-SPK-013`); for a Warehouse, Pool or Workshop target, the target is active (`REQ-SPK-025`); the system is Live (`REQ-IAM-010`) | Draft | Number assigned |
 | T2 | Draft | Submit | Planner or System Admin | Every required creation section filled (`REQ-SPK-004`) | Pending\_Approval | Approvers notified |
 | T3 | Pending\_Approval | Approve | Approver | Approver is not the creator, unless System Admin (`BR-03`) | Active | Steps and gateways frozen; every start step (no incoming edge) Open, other steps and gateways Locked; creation stamp |
 | T4 | Pending\_Approval | Reject | Approver | Reason given | Rejected | Creator notified |
 | T5 | Rejected | Edit and resubmit | Creator | As T2 | Pending\_Approval |  |
 | T6 | Draft, Rejected | Cancel | Creator; for a Draft the system made, a Planner or the System Admin | Reason given | Cancelled | A linked Report Breakdown follows SM-BRK |
-| T7 | Active | First step started | System |  | In\_Progress | `started_at` set; downtime SPK sets vehicle Repair |
+| T7 | Active | First step started | System |  | In\_Progress | `started_at` set; a downtime SPK of a Vehicle target sets its vehicle Repair (`REQ-SPK-027`) |
 | T8 | Active, In\_Progress | Change request submitted | Executor of the open step |  | Pending\_Amendment | `status_before_amendment` saved; open step frozen |
 | T9 | Pending\_Amendment | Revision approved | Approver |  | status before | Content replaced; amendment number +1 |
 | T10 | Pending\_Amendment | Revision rejected | Approver | Reason given | status before | Content unchanged |
 | T11 | In\_Progress | Last active step submitted | System | Every active assignment step Submitted, Verified or Skipped; every active gateway `Done`; every `XOR`/`OR` split at a step node decided; inactive branches excluded (`REQ-ENG-024`) | Pending\_Verification |  |
 | T12 | Pending\_Verification | A step is returned | Verifier | Note given | In\_Progress (DEC-154) | Step back to its executor |
-| T13 | Pending\_Verification | Completion approved | Approver | Completion requested; every active assignment step Verified or Skipped; every active gateway `Done`; every `XOR`/`OR` split at a step node decided; inactive branches excluded (`BR-05`, `REQ-ENG-022`, `REQ-ENG-024`) | Completed | Completion stamp; vehicle status recalculated; part items reset; Issued tyres released |
+| T13 | Pending\_Verification | Completion approved | Approver | Completion requested; every active assignment step Verified or Skipped; every active gateway `Done`; every `XOR`/`OR` split at a step node decided; inactive branches excluded (`BR-05`, `REQ-ENG-022`, `REQ-ENG-024`) | Completed | Completion stamp; for a Vehicle target its vehicle status is recalculated and its part items reset; Issued tyres released; a non-vehicle target changes no vehicle status or part item (`REQ-SPK-027`) |
 | T14 | Pending\_Verification | Completion rejected | Approver | Reason given | Pending\_Verification | Planner notified |
 | T15 | any open status | Cancel | Approver | Reason given; posted issues reversed first | Cancelled | Issued tyres return to In\_Stock; schedule card leaves open lists |
 
 **Graph-aware guards (DEC-183, REQ-ENG-018 to REQ-ENG-025, BR-17).** Steps follow an acyclic workflow graph of assignment steps and gateway nodes, not only one sequence; a node with two or more incoming edges has a Join mode (`AND` default, `XOR`, `OR`) and one with two or more outgoing edges a Split mode (`AND` default, `XOR`, `OR`), and a gateway has a kind `AND`/`XOR`/`OR` split or join with no work time (`REQ-ENG-018`, `REQ-ENG-019`). At approval (T3) every start step — an assignment step with no incoming edge — opens and is notified, not only step 1 (`REQ-ENG-023`). An `XOR`/`OR` split chooses its branches from a read-only condition snapshot when the split node becomes ready or, when that does not decide, from a manual decision of the configured decider (default Planner or System Admin, existing `spk.*` capabilities only); a marked default branch is only pre-selected, and a recorded decision is final (`REQ-ENG-020`, `REQ-ENG-021`). Inactive branches are not taken/skipped, count as satisfied for `OR`/`XOR` joins and are excluded from required work and completion (`REQ-ENG-024`). A gateway in `Needs_Decision` or a step-node `XOR`/`OR` split awaiting a decision may hold the SPK: it keeps its existing status (for example `In_Progress`) and no new SPK or step status replaces it; the SPK does not reach `Pending_Verification` or `Completed` until the decision is made (`REQ-ENG-021`, `REQ-ENG-024`).
+
+**SPK target and SM-SPK (DEC-185, `REQ-SPK-024`).** The SPK's target — Vehicle, Warehouse, Pool or Workshop — is not an SPK status and adds no state or transition: every kind follows the same SM-SPK T1 to T15 and SM-STEP. A Vehicle target is a row of `vehicles`; a Warehouse, Pool or Workshop target is a row of `spk_targets`. Every SPK has exactly one target (`BR-18`), and the target is frozen with the rest of the SPK content at approval (T3): it may be changed only while the existing draft and edit rules allow the SPK content to change (a Draft or Rejected SPK edited by its creator); after approval a revision cannot change the target (`REQ-CR-003`), so it is cancelled and recreated instead. A Warehouse, Pool or Workshop SPK never enters SM-VEH (3.4) and never changes a vehicle status or part-item life (`REQ-SPK-027`). Completion approval (T13) still needs the same graph guards.
 
 ### 3.3 SM-STEP: step (assignment)
 
@@ -435,7 +448,7 @@ Module contract, Mobilisasi (`REQ-MBL-*`): the Mobilisasi step uses the standard
 | Repair | An SPK of a downtime type is In\_Progress, Pending\_Verification or Pending\_Amendment | 4 |
 | Active | None of the above | 5 |
 
-OFF is an escalation of Repair: a vehicle in Repair for an SPK moves to OFF when that SPK overruns its scheduled day (DEC-92). Unlike Inactive, OFF does not block SPK creation or amendment (REQ-SPK-013 applies only to Inactive).
+SM-VEH applies to Vehicle targets only: a Warehouse, Pool or Workshop SPK never sets, escalates or releases a vehicle status (`REQ-SPK-027`, `REQ-SPK-009`). OFF is an escalation of Repair: a vehicle in Repair for an SPK moves to OFF when that SPK overruns its scheduled day (DEC-92). Unlike Inactive, OFF does not block SPK creation or amendment (REQ-SPK-013 applies only to Inactive).
 
 THE SYSTEM SHALL recalculate the status whenever an SPK, a document or the deactivation flag changes, and also on the daily job's missed / roll-forward evaluation (REQ-SCH-003, NFR-14), and show the highest-precedence status.
 
@@ -522,14 +535,16 @@ Each area lives in its own file. Load the core PRD.md plus the area file of the 
 | 4.23 | BIL | customers and invoices | P0 | [4.23-bil.md](docs/prd/areas/4.23-bil.md) |
 | 8.1 | FUP | File upload and compression | P0 | [8.1-fup.md](docs/prd/areas/8.1-fup.md) |
 
+**SPK targets (DEC-185, ADR-0005).** `REQ-SPK-024` to `REQ-SPK-029` in 4.1 specify the SPK target types and selection, the target master, target-aware requirements, vehicle-only rules and fields, module eligibility, and migration and compatibility; `REQ-REG-009` in 4.3 specifies the module contract field `allowed_target_types` and composer eligibility, with the classification of every module in that area. The design note is `specs/design.md` §5.45. No requirement of DEC-183 or DEC-184 (workflow graph and composer) changes: `spk.create` still permits held-split decisions and the R1 DAG composer still applies to CreateSPK only.
+
 ## 5. Business rules
 
 Business rules are invariants. They hold for every role, the System Admin included unless the rule says otherwise, and no permission change can switch them off. Each is enforced in the service layer; the Database column names the second line of defence in section 9.
 
 | ID | Rule | Database guard | Requirements |
 | --- | --- | --- | --- |
-| BR-01 | No stock movement, tyre placement or service line without an active SPK and an open step of the matching module. Exceptions, each with its own document and audit record: first entry of documents, the parts baseline, tyre documents (Receive tyres, retread dispatch and return, worn out, scrap, tyre count) and the warehouse documents Goods Receipt, GR correction and approved stock opname. | `goods_issues.spk_id NOT NULL`; `part_placements` check `is_baseline OR installed_spk_id` | REQ-SPK-001, REQ-PLC-001, REQ-DOC-006, REQ-BSL-001 |
-| BR-02 | A step may change only the vehicle and parts named in its SPK (scope lock), as declared in the module's `scope_rules`. | `goods_issues.vehicle_id` equals the SPK vehicle (trigger) | REQ-STK-002, REQ-DOC-010 |
+| BR-01 | No stock movement, tyre placement or service line without an active SPK and an open step of the matching module whose `allowed_target_types` includes the SPK's target type (`REQ-REG-009`, `REQ-SPK-026`, `REQ-SPK-028`). For a Vehicle target the vehicle technical scope is unchanged. Exceptions, each with its own document and audit record: first entry of documents, the parts baseline, tyre documents (Receive tyres, retread dispatch and return, worn out, scrap, tyre count) and the warehouse documents Goods Receipt, GR correction and approved stock opname. | `goods_issues.spk_id NOT NULL`; `part_placements` check `is_baseline OR installed_spk_id`; a step module is allowed for the SPK's target type (`REQ-REG-009`, §5.45) | REQ-SPK-001, REQ-PLC-001, REQ-DOC-006, REQ-BSL-001, REQ-SPK-026, REQ-REG-009 |
+| BR-02 | A step may change only the SPK's target and the parts named in its SPK (scope lock), as declared in the module's `scope_rules`; for a Vehicle target the vehicle technical scope is unchanged, and a Warehouse, Pool or Workshop target has no vehicle scope. | `goods_issues.vehicle_id` equals the SPK's vehicle for a Vehicle SPK; a non-vehicle SPK's goods issue is guarded against its target (`goods_issues.target_type`/`target_id`, trigger; §5.45) | REQ-STK-002, REQ-DOC-010, REQ-SPK-026 |
 | BR-03 | While the system is Live, the creator of an SPK cannot approve it, the executor of a step cannot verify it, and the person who counted cannot approve the count, whatever their role, the System Admin included. While the system is in Setup mode, anyone allowed to decide may decide its own work; each such decision is marked Self-approved or Self-verified on the stamp and in the audit log (DEC-133). | `self_approved`, `self_verified` columns; checks in service layer | REQ-SPK-006, REQ-ENG-007, REQ-INV-011, REQ-TYR-012 |
 | BR-04 | One approval from a Supervisor, GM or System Admin is enough at each stage: creation, amendment, completion, stock opname, tyre count. WHILE Planner approval is switched on (REQ-IAM-008), a Planner's approval also counts for the approval kinds the Access Manager ticked. | `spk_approvals` check on `approver_role` | REQ-SPK-005, REQ-APR-005 |
 | BR-05 | A successor opens when its predecessor's gate is met — `On_Submit` (default) when the step is submitted, or `After_Verified` only when the step is Verified or Skipped — and the successor's Join mode is ready: the step's Split mode (`AND` default, `XOR`/`OR` selected by condition or decision) decides which outgoing branches activate, and the successor's Join mode (`AND` default; `OR` waits for every active incoming branch; `XOR` waits for one active incoming branch) decides readiness (`REQ-ENG-022`, `REQ-ENG-019`). A skipped step satisfies either unlock mode and any join; a Return does not re-lock successors already opened; inactive branches are not required work. Completion approval needs every active step Verified or Skipped, every active gateway `Done` and every `XOR`/`OR` split at a step node decided (`REQ-ENG-024`). | completion request check; T11 and T13 graph guard | REQ-ENG-002, REQ-ENG-006, REQ-ENG-019, REQ-ENG-022, REQ-ENG-024, DEC-183 |
@@ -545,6 +560,7 @@ Business rules are invariants. They hold for every role, the System Admin includ
 | BR-15 | An SPK is billed at most once: it sits on at most one invoice that is not Void, and only a Completed SPK can be billed. Issued and Paid invoices never change; a mistake is fixed by voiding and re-issuing. | uq\_spk\_billed\_once (partial unique index on invoice\_wos) | REQ-BIL-002, REQ-BIL-006 |
 | BR-16 | A Completed SPK is never reopened or edited. A mistake found later is fixed outside the SPK: a billing error by an invoice adjustment or Void (REQ-BIL-006), a stock error by a stock opname, a placement error by the next SPK; each is logged. | status check on every SPK write | REQ-SPK-008, REQ-BIL-006 |
 | BR-17 | Junction modes and gateway kinds control branch activation and join readiness, and a marked default branch is never automatic. An `AND` split carries no condition and activates every outgoing branch; an `XOR` split activates exactly one branch and an `OR` split every true branch, chosen by the structured condition snapshot or by a manual decision of the configured decider (default Planner or System Admin, existing `spk.*` capabilities only — the manual decision uses the existing `spk.create` capability; role rules may restrict); an `XOR`/`OR` split with no decision is held as `Needs_Decision` (or by its open step-node decision) and activates nothing until decided. A default branch is only pre-selected for the decider. An `AND` join takes only branches that are all active — a branch that can be inactive from an upstream `XOR`/`OR` split is a modelling error refused at save; an `OR` join waits for every active incoming branch and ignores inactive ones; an `XOR` join proceeds when one active incoming branch completes, and any other active incoming branch must still resolve for completion. Inactive branches are excluded from required work and count as satisfied for `OR`/`XOR` joins and completion; a split with no chosen branch never completes. Gateway nodes have no work time and statuses `Locked`, `Pending`, `Needs_Decision` and `Done`; step nodes with several edges carry the same Join/Split modes. | `spk_workflow_edges`, `spk_gateways`, `spk_junction_decisions` checks; completion request check | REQ-ENG-018, REQ-ENG-019, REQ-ENG-020, REQ-ENG-021, REQ-ENG-022, REQ-ENG-023, REQ-ENG-024, DEC-183 |
+| BR-18 | Every SPK has exactly one target of kind `Vehicle`, `Warehouse`, `Pool` or `Workshop`; there is no `Other` kind and no free-text target. A Vehicle SPK names its vehicle and no `target_id`; a Warehouse, Pool or Workshop SPK names one `spk_targets` row of the same kind and no vehicle. Only an active target (a Vehicle not Inactive; an active `spk_targets` row) may be chosen for a new SPK; deactivating a target lists its open SPKs, stops new selection and keeps existing SPKs resolving it. Existing SPKs are Vehicle targets. | `spks` CHECK `(target_type='Vehicle' AND vehicle_id IS NOT NULL AND target_id IS NULL) OR (target_type IN ('Warehouse','Pool','Workshop') AND target_id IS NOT NULL AND vehicle_id IS NULL)`; FK/trigger kind = `target_type`; `spk_targets.code` unique | REQ-SPK-024, REQ-SPK-025, REQ-SPK-029, DEC-185 |
 
 ## 6. User flows by role and scenario
 
@@ -557,6 +573,8 @@ Layout authority, global patterns, screen inventory, key layouts, shared compone
 **Workflow graph and composer in the UI (DEC-183, DEC-184).** The composer shows the workflow as a Flow view and a List view of the same acyclic graph of assignment steps and gateway nodes; the controls for nodes, gateway kinds, Join/Split modes, `Next step opens` and the structured condition editor are in 4.1 (REQ-SPK-018 to REQ-SPK-023) and `specs/design.md` §5.44, and the engine rules they configure are REQ-ENG-018 to REQ-ENG-025 and `specs/design.md` §5.43. In R1 the DAG composer is built for CreateSPK only; CreateSPKFromAlert, CreateSPKFromReport and CreateSPKRevision keep the existing ordered-step composer until their owning tasks adopt it. Once TASK-611 adopts the DAG composer for CreateSPKRevision, a plan revision (4.8 CR) may add, remove or rewire edges, change node modes and add or remove gateways only under the existing plan-edit rules (REQ-CR-003, REQ-CR-008); a recorded split decision is final; no new role, capability or permission is introduced — the decider uses the existing `spk.create` capability of the configured role (default Planner or System Admin; role rules may restrict).
 
 **Composer and gateway editor (DEC-184, REQ-SPK-018 to REQ-SPK-023).** In R1 the DAG Flow/List composer is built for [`CreateSPK`](<Design Artifact/spk/CreateSPK.html#CreateSPK>) only; `CreateSPKFromAlert`, `CreateSPKFromReport` and `CreateSPKRevision` keep the existing ordered-step composer until their owning tasks adopt it (TASK-611 adopts it for amendments and depends on TASK-319). The List view of the same plan is [`WorkflowComposerList`](<Design Artifact/spk/WorkflowComposerList.html#WorkflowComposerList>) and the structured gateway and condition editor, with the held-split decision form variants, is [`GatewayCondition`](<Design Artifact/spk/GatewayCondition.html#GatewayCondition>), all listed in [docs/prd/ui.md](docs/prd/ui.md) §7.3 and the action map §7.9 with the composer rules in §7.4a. Flow and List are two views of one unsaved plan. Cards are simple at rest and open a higher-z-index detail overlay on hover, keyboard focus or tap that never moves a node or edge and never makes hover the only way in; every drag action has a keyboard and touch alternative (`Add after`, `Connect to…`, `Move…`); the Steps palette sits at the top right and a dragged module card morphs into the full step card with defaults filled. General settings include Title, Executor role(s), Assignee (unassigned means the first executor who acts claims), Verified by, Optional, Instructions, `Next step opens` (`On_Submit` default or `After_Verified`; hidden on a sink step, whose stored default is ignored) and Join/Split mode selectors shown only when the node has more than one incoming or outgoing edge (default `AND`; values `AND`, `XOR`, `OR`). The gateway editor offers only the kinds `AND`, `XOR` and `OR` split or join; the condition builder and the decider role (default `Planner or System Admin`, role rules may restrict) appear only for `XOR`/`OR` splits; `AND` splits have no conditions, decider or default branch; an `AND` join fed by a possibly inactive branch is refused at save; no free-form code is accepted. After the SPK runs, both views show the active and not-taken branches and the decision source. A new gateway is saved by its editor as an unconnected draft node and is validated (connections and arity) at plan save/submit. On a held `XOR`/`OR` split the read-only after-run detail and `SPKDetail`/`SPKDetailVerify` offer `Decide…` only to the configured decider role holding the existing `spk.create` capability: the decision form shows the split kind, the branches with condition results and snapshot context, the default branch pre-selected only, the exact arity, Confirm and Cancel; the decision is final, and an already decided or superseded split shows the 409 message “already decided or superseded — reload” and changes nothing (REQ-SPK-022).
+
+**SPK targets in the UI (DEC-185, `REQ-SPK-024` to `REQ-SPK-029`, `REQ-REG-009`).** Create SPK offers a target type selector with exactly `Vehicle`, `Warehouse`, `Pool` and `Workshop` (no `Other`, no free text) and a target picker that lists only active targets of the chosen kind — vehicles from `vehicles` for Vehicle; Warehouse, Pool or Workshop rows from [`SettingsTargets`](<Design Artifact/settings/SettingsTargets.html#SettingsTargets>) for the other kinds. The SPK list, detail, step banner and SPK document show the target label: the vehicle plate (and class where shown) for a Vehicle target, otherwise the target type, code and name, with no plate or odometer (`REQ-SPK-027`, `REQ-SPK-026`). The Steps palette and the gateway condition builder offer only what the target type allows (`REQ-SPK-028`, `REQ-REG-009`); a server save or submit that names a disallowed module is refused. Vehicle-only fields and rules (odometer, vehicle downtime and status, part age and life, per-vehicle cost) are hidden for Warehouse, Pool and Workshop targets. The target master is maintained in [`SettingsTargets`](<Design Artifact/settings/SettingsTargets.html#SettingsTargets>) by holders of `targets.manage` (Planner, System Admin) and is read-only for `targets.read`; a deactivation dialog names the open SPKs that still resolve the target. The R1 DAG composer is still `CreateSPK` only; `CreateSPKFromAlert`, `CreateSPKFromReport` and `CreateSPKFromCheck` are vehicle-driven and create Vehicle targets with the ordered-step composer, and `CreateSPKRevision` keeps the SPK's target. No new role or status is introduced; the only new capability pair is `targets.manage` and `targets.read`.
 
 ## 8. Non-functional requirements
 

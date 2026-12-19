@@ -29,6 +29,7 @@ CREATE TYPE spk_source_t       AS ENUM ('System_PM','Tyre_Alert','Part_Item_Aler
 CREATE TYPE report_kind_t      AS ENUM ('Breakdown','Inspection_Fail');   -- REQ-BRK-001, REQ-BRK-009
 CREATE TYPE report_status_t    AS ENUM ('New','Converted','Rejected');    -- SM-BRK
 CREATE TYPE spk_category_t     AS ENUM ('PM','Corrective','Tyre','Document','Other');   -- DEC-85
+CREATE TYPE target_kind_t      AS ENUM ('Vehicle','Warehouse','Pool','Workshop');   -- the SPK target kinds: exactly these four, no Other (REQ-SPK-024, DEC-185); spk_targets.kind is restricted to the last three
 CREATE TYPE asg_status_t      AS ENUM ('Locked','Open','In_Progress','Submitted','Verified','Skipped');
 CREATE TYPE next_unlock_t     AS ENUM ('On_Submit','After_Verified');   -- Next step opens of an assignment step (REQ-ENG-022, DEC-183)
 CREATE TYPE junction_mode_t   AS ENUM ('AND','XOR','OR');               -- per-node Join/Split mode (REQ-ENG-018, REQ-ENG-019, DEC-183)
@@ -49,6 +50,14 @@ CREATE TYPE placement_act_t   AS ENUM ('Baseline','Mount','Rotate','Demount','Sc
 CREATE TYPE stock_tx_t        AS ENUM ('OB','GR','GRC','GI','GIR','SA');   -- opening balance, receipt, receipt correction, issue, issue reversal, stock opname
 CREATE TYPE reason_t          AS ENUM ('Damaged','Entry_Error','Lost','Found');
 CREATE TYPE ai_provider_t     AS ENUM ('OpenAI','Anthropic');
+-- Guard of assignment_modules.allowed_target_types (REQ-REG-009, REQ-SPK-028): non-empty, no NULL entry, a subset of the four target kinds and no duplicate. Immutable so it can be used in a column CHECK.
+CREATE FUNCTION target_kinds_valid(ks target_kind_t[]) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
+  SELECT ks IS NOT NULL
+     AND cardinality(ks) > 0
+     AND NOT EXISTS (SELECT 1 FROM unnest(ks) AS k WHERE k IS NULL)
+     AND ks <@ ARRAY['Vehicle','Warehouse','Pool','Workshop']::target_kind_t[]
+     AND (SELECT count(*) FROM unnest(ks) AS k) = (SELECT count(DISTINCT k) FROM unnest(ks) AS k)
+$$;
 -- Modules and tyre statuses are rows, not enums: assignment_modules (9.6), tyre_statuses (9.9).
 ```
 
@@ -405,6 +414,22 @@ CREATE TABLE breakdown_report_photos (        -- at least one per report (REQ-BR
 ## 9.6 SPKs, steps and approvals
 
 ```sql
+CREATE TABLE spk_targets (                    -- the target master for Warehouse, Pool and Workshop SPKs (REQ-SPK-025, DEC-185, R-40); vehicles stay in vehicles (9.3) and are never copied here
+  kind target_kind_t NOT NULL,                 -- ck_spk_targets_kind: Warehouse, Pool or Workshop only, never Vehicle: a Vehicle target is a vehicles row
+  code VARCHAR(40) NOT NULL,                   -- required for every kind, unique in spk_targets (uq_spk_targets_code); a duplicate is refused TARGET_CODE_TAKEN (409)
+  name VARCHAR(150) NOT NULL,                  -- required for every kind
+  address TEXT,                                -- required (non-blank) for a Workshop; optional for Warehouse and Pool
+  lat NUMERIC(9,6), lng NUMERIC(9,6),          -- both set or both NULL; lat -90..90, lng -180..180; both required for a Workshop
+  pic_user_id BIGINT REFERENCES users(id),     -- optional PIC; an active user at save
+  is_active BOOLEAN NOT NULL DEFAULT true,     -- new targets start Active; only an active target may be chosen for a new SPK; deactivation keeps existing SPKs resolving it; no physical delete (BR-10)
+  vendor_id BIGINT,                            -- optional external-Workshop link (vendors.id; FK added after vendors in 9.8). Present = external Workshop; NULL = internal Workshop. Always NULL for Warehouse and Pool
+  CONSTRAINT uq_spk_targets_code UNIQUE (code),
+  CONSTRAINT uq_spk_targets_kind_id UNIQUE (kind, id),   -- referenced by the composite target FK of spks and goods_issues: (target_type, target_id) must name a row of exactly that kind
+  CONSTRAINT ck_spk_targets_code_name CHECK (btrim(code) <> '' AND btrim(name) <> ''),   -- Code and Name are required for every kind
+  CONSTRAINT ck_spk_targets_workshop_required CHECK (kind <> 'Workshop' OR (address IS NOT NULL AND btrim(address) <> '' AND lat IS NOT NULL AND lng IS NOT NULL)),   -- Workshop: Address and Geopoint are required
+  CONSTRAINT ck_spk_targets_geo CHECK ((lat IS NULL) = (lng IS NULL) AND (lat IS NULL OR lat BETWEEN -90 AND 90) AND (lng IS NULL OR lng BETWEEN -180 AND 180)),   -- geopoint paired and in range
+  CONSTRAINT ck_spk_targets_vendor CHECK (vendor_id IS NULL OR kind = 'Workshop')   -- a vendor link exists only on a Workshop row (an external Workshop)
+);
 CREATE TABLE assignment_modules (             -- OL (DEC-150); module registry (REQ-REG-002)
   code VARCHAR(40) NOT NULL UNIQUE,           -- Stock, Part_Purchase, Mechanic_Action, Mobilisasi (MBL), Part_Replacement, Document, Part_Check (DEC-88), future modules
   name VARCHAR(100) NOT NULL,
@@ -420,13 +445,14 @@ CREATE TABLE assignment_modules (             -- OL (DEC-150); module registry (
   is_active BOOLEAN NOT NULL DEFAULT true,
   sort_order INT NOT NULL DEFAULT 0,
   icon VARCHAR(40),                            -- web kit icon name shown in the Create SPK palette and step cards; NULL = a generic icon (DEC-159)
-  condition_fields JSONB NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(condition_fields) = 'array')   -- module-declared typed condition fields (REQ-ENG-025, R-05, controller ruling R11): an array of ConditionFieldDeclaration objects { key, label, type, unit?, enumValues? } (design §5.44), every key under the module's own step.<Code>. prefix; read-only metadata, no query, script or code. The module's own migration writes it from declaresConditionFields() (DEC-148); a module without condition fields has '[]'
+  condition_fields JSONB NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(condition_fields) = 'array'),   -- module-declared typed condition fields (REQ-ENG-025, R-05, controller ruling R11): an array of ConditionFieldDeclaration objects { key, label, type, unit?, enumValues? } (design §5.44), every key under the module's own step.<Code>. prefix; read-only metadata, no query, script or code. The module's own migration writes it from declaresConditionFields() (DEC-148); a module without condition fields has '[]'
+  allowed_target_types target_kind_t[] NOT NULL CONSTRAINT ck_assignment_modules_allowed_target_types CHECK (target_kinds_valid(allowed_target_types))   -- REQ-REG-009, REQ-SPK-028, DEC-185: the target kinds a step of this module may be placed in; a non-empty subset of exactly Vehicle, Warehouse, Pool, Workshop, no NULL entry, no duplicate, no Other (function target_kinds_valid, 9.1). Written by the module's own migration (DEC-148) from allowedTargetTypes; Plan B migration 0025 backfills the existing rows — Stock, Part_Purchase, Mechanic_Action and Document: all four kinds; Part_Replacement, Mobilisasi and Part_Check: {Vehicle}. SettingsModules edits only name and palette order
 );
 CREATE UNIQUE INDEX uq_assignment_modules_name ON assignment_modules (lower(name));   -- a name is unique regardless of case (DEC-150)
 CREATE TABLE spk_presets (                     -- SD; saved step sequences, a starting point only (DEC-85)
   name VARCHAR(100) NOT NULL,
   category spk_category_t NOT NULL,
-  requires_downtime BOOLEAN NOT NULL DEFAULT true,
+  requires_downtime BOOLEAN NOT NULL DEFAULT true,   -- a preset template attribute only (controller ruling R35): copied to spks.requires_downtime only when the SPK's target is Vehicle; ignored for Warehouse, Pool and Workshop, and stored false when a non-vehicle SPK is saved as a preset. A preset stores no target
   version INT NOT NULL DEFAULT 1,             -- Save as preset with an existing name adds a version (REQ-REG-003)
   created_by BIGINT NOT NULL REFERENCES users(id),
   is_active BOOLEAN NOT NULL DEFAULT true,
@@ -436,24 +462,27 @@ CREATE TABLE spk_preset_steps (                -- one row per step per preset ve
   preset_id BIGINT NOT NULL REFERENCES spk_presets(id),
   sequence_no INT NOT NULL CHECK (sequence_no > 0),
   module VARCHAR(40) NOT NULL REFERENCES assignment_modules(code),
-  step_config JSONB NOT NULL DEFAULT '{}',
+  step_config JSONB NOT NULL DEFAULT '{}',     -- saved step details; for a Document step saved from a non-vehicle SPK it holds the same required_documents shape as spk_assignments.step_config (ruling R34)
   is_optional BOOLEAN NOT NULL DEFAULT false,
   executor_roles role_t[] NOT NULL,           -- one or more; a Stock step: Warehouse_Manager, Field_Coordinator, System_Admin
   verifier_role role_t NOT NULL CHECK (verifier_role IN ('Planner','System_Admin')),
+  CONSTRAINT ck_spk_preset_steps_required_documents CHECK (NOT (step_config ? 'required_documents') OR module = 'Document'),   -- the non-vehicle Document-step evidence config is stored only on a Document preset step (ruling R34)
   UNIQUE (preset_id, sequence_no)             -- the same module may repeat; step_config holds the saved step details
 );
 CREATE SEQUENCE spk_number_seq;                -- running part of SPK-yymmddNNNN, never reset, never reused (NFR-15, DEC-104)
 CREATE TABLE spks (                    -- SD, OL
   spk_number VARCHAR(30) NOT NULL UNIQUE,      -- SPK-yymmddNNNN: WIB creation date + spk_number_seq, at least 4 digits
-  vehicle_id BIGINT NOT NULL REFERENCES vehicles(id),
+  target_type target_kind_t NOT NULL DEFAULT 'Vehicle',   -- REQ-SPK-024, BR-18, DEC-185: existing rows and an old client payload without target fields take 'Vehicle'; frozen with the SPK content at approval
+  target_id BIGINT,                            -- the Warehouse, Pool or Workshop target of a non-vehicle SPK; NULL for a Vehicle SPK. The composite FK (target_type, target_id) -> spk_targets(kind, id) below is the target FK and the kind guard: the referenced row's kind must equal target_type
+  vehicle_id BIGINT REFERENCES vehicles(id),   -- Vehicle target only: NOT NULL for a Vehicle SPK, NULL for a Warehouse, Pool or Workshop SPK (was NOT NULL). A Vehicle target is a vehicles row and is never copied into spk_targets
   title VARCHAR(150) NOT NULL,                -- prefilled from the preset name, editable
   category spk_category_t NOT NULL,            -- lists, filters and reports
-  requires_downtime BOOLEAN NOT NULL DEFAULT true,   -- Vehicle goes to the workshop (REQ-SPK-009)
+  requires_downtime BOOLEAN NOT NULL DEFAULT true,   -- Vehicle goes to the workshop (REQ-SPK-009): only a Vehicle target may be true; stays false for Warehouse, Pool and Workshop (controller ruling R35)
   preset_id BIGINT REFERENCES spk_presets(id), -- where the steps started from; NULL = built from blank; never followed later
   request_source spk_source_t NOT NULL,
   alert_id BIGINT REFERENCES maintenance_alerts(id),
   breakdown_report_id BIGINT REFERENCES breakdown_reports(id),
-  vehicle_document_id BIGINT REFERENCES vehicle_documents(id),   -- Document SPK
+  vehicle_document_id BIGINT REFERENCES vehicle_documents(id),   -- Document SPK: the vehicle-document renewal of a Vehicle-target SPK only (REQ-DOC-007, REQ-SPK-026); NULL for a Warehouse, Pool or Workshop SPK (ruling R34)
   source_assignment_id BIGINT,                -- the verified Part Check step this draft came from (REQ-CHK-003); FK added after spk_assignments
   priority VARCHAR(10) NOT NULL DEFAULT 'Normal',
   description TEXT NOT NULL,
@@ -475,13 +504,18 @@ CREATE TABLE spks (                    -- SD, OL
   parts_cost NUMERIC(14,2) NOT NULL DEFAULT 0,
   document_cost NUMERIC(14,2) NOT NULL DEFAULT 0,
   stooring_cost NUMERIC(14,2) NOT NULL DEFAULT 0,   -- sum of the Mobilisasi steps' stooring fees (REQ-MBL-006)
-  off_days INT NOT NULL DEFAULT 0 CHECK (off_days >= 0),   -- number of WIB days this SPK's vehicle has been OFF because this SPK ran past its scheduled day (SM-VEH OFF, REQ-SCH-003); billed as the Off_Unit invoice line = off_days × the OFF-unit daily rate (REQ-BIL-003, DEC-92)
+  off_days INT NOT NULL DEFAULT 0 CHECK (off_days >= 0),   -- Vehicle target only: number of WIB days this SPK's vehicle has been OFF because this SPK ran past its scheduled day (SM-VEH OFF, REQ-SCH-003); billed as the Off_Unit invoice line = off_days × the OFF-unit daily rate (REQ-BIL-003, DEC-92); a Warehouse, Pool or Workshop SPK stays 0
   off_last_counted_date DATE,                       -- the last WIB day already counted into off_days; the idempotent daily job (00:30 WIB, NFR-14) increments off_days once per day only when off_last_counted_date < today, so a re-run never double-counts; cleared of effect once the SPK is Completed or Cancelled (counting stops)
   version INT NOT NULL DEFAULT 1,
   CHECK (status <> 'Cancelled' OR cancel_reason IS NOT NULL),
-  CHECK (request_source <> 'Breakdown_Report' OR (breakdown_report_id IS NOT NULL AND finding_note IS NOT NULL))   -- an SPK from a report carries its note (DEC-91, REQ-BRK-006)
+  CHECK (request_source <> 'Breakdown_Report' OR (breakdown_report_id IS NOT NULL AND finding_note IS NOT NULL)),   -- an SPK from a report carries its note (DEC-91, REQ-BRK-006)
+  CONSTRAINT ck_spks_target CHECK ((target_type = 'Vehicle' AND vehicle_id IS NOT NULL AND target_id IS NULL)
+      OR (target_type IN ('Warehouse','Pool','Workshop') AND target_id IS NOT NULL AND vehicle_id IS NULL)),   -- exactly one target, a Vehicle or one spk_targets row (BR-18, REQ-SPK-024, AC-SPK-021)
+  CONSTRAINT ck_spks_requires_downtime CHECK (target_type = 'Vehicle' OR requires_downtime = false),   -- the workshop flag is Vehicle-only (controller ruling R35, REQ-SPK-027)
+  CONSTRAINT fk_spks_target FOREIGN KEY (target_type, target_id) REFERENCES spk_targets (kind, id)   -- target kind = target_type, enforced by the database; a Vehicle row (target_id NULL) is not checked (MATCH SIMPLE)
 );
 -- one live SPK per source; the source finds its SPK through these keys (DEC-80)
+CREATE INDEX ix_spks_target ON spks (target_type, target_id);   -- target filter, target resolution and openSpksForTarget (REQ-SPK-024, REQ-SPK-025, REQ-SPK-029)
 CREATE UNIQUE INDEX uq_spk_alert     ON spks (alert_id)            WHERE alert_id IS NOT NULL AND status <> 'Cancelled';
 CREATE UNIQUE INDEX uq_spk_breakdown ON spks (breakdown_report_id) WHERE breakdown_report_id IS NOT NULL AND status <> 'Cancelled';
 -- approver <> creator is a service-layer rule (BR-03) because the System Admin may self-approve
@@ -493,7 +527,7 @@ CREATE TABLE spk_assignments (         -- the SPK's steps, one row per step; edi
   sequence_no INT NOT NULL,
   title VARCHAR(150),                         -- per-step Title: display name COALESCE(title, module name) shown on the node, banner and SPK document (frozen in the template v3 snapshot); NULL or blank = the module name (REQ-ENG-023, REQ-SPK-019, R-14, R-28)
   module VARCHAR(40) NOT NULL REFERENCES assignment_modules(code),
-  step_config JSONB NOT NULL DEFAULT '{}',
+  step_config JSONB NOT NULL DEFAULT '{}',    -- step details of the module's creation section. On a Document step of a Warehouse, Pool or Workshop target it holds the target-evidence requirements: { "required_documents": [ { "key": "<stable key, 1-60 chars, unique in the step>", "name": "<required document name>", "instructions": "<what the executor must upload>" }, ... ] } — a non-empty array of one or more items (one item is the single required item), all three strings non-empty (REQ-SPK-026, AC-SPK-030, ruling R34). A Vehicle-target Document step keeps the vehicle-document renewal config (vehicle_documents); no vehicle_documents/document_types row exists for a non-vehicle DocStep
   is_optional BOOLEAN NOT NULL DEFAULT false,
   instructions TEXT,                          -- optional plain text for the executor (REQ-SPK-019, R-14); never evaluated as code
   executor_roles role_t[] NOT NULL,           -- set per step in Create SPK
@@ -526,6 +560,7 @@ CREATE TABLE spk_assignments (         -- the SPK's steps, one row per step; edi
   split_decider_role role_t,                  -- plan-time config of a step-node XOR/OR split only (R-04, controller ruling R8): the configured decider role; the composer writes 'Planner' by default (shown as 'Planner or System Admin'; the System Admin always passes the role check, RL-3); NULL on every other step
   split_default_branch_key VARCHAR(40),       -- plan-time config of a step-node XOR/OR split only (R-04, controller ruling R8): branch_key of its one outgoing edge with is_default = true, or NULL; NULL on every other step
   CHECK ((split_decider_role IS NULL AND split_default_branch_key IS NULL) OR split_mode IN ('XOR','OR')),   -- split config exists only on a step whose Split mode is XOR/OR
+  CONSTRAINT ck_spk_assignments_required_documents CHECK (NOT (step_config ? 'required_documents') OR module = 'Document'),   -- the target-evidence requirement list is a Document-step config only (ruling R34)
   UNIQUE (spk_id, sequence_no)
 );
 -- verifier <> executor is a service-layer rule (BR-03)
@@ -656,8 +691,8 @@ CREATE TABLE spk_approvals (           -- AO, feeds the approval block
 );
 CREATE TABLE spk_documents (           -- AO, the frozen SPK document (DEC-171)
   spk_id BIGINT NOT NULL UNIQUE REFERENCES spks(id),   -- one document per SPK
-  snapshot JSONB NOT NULL,             -- the document data frozen at completion: template v3 carries each step's Title/display name COALESCE(title, module name) and workflowDecisions (node/gateway title, junction kind AND/XOR/OR split/join, status, active branches, not-taken branches, decider, decided at WIB, source Auto/Manual/Default) (REQ-ENG-024, §5.36, R-28, R-31)
-  template_version INT NOT NULL,       -- the approved document template version: 3 for a new completion with step Titles and the Workflow decisions section; stored 1 and 2 stay readable
+  snapshot JSONB NOT NULL,             -- the document data frozen at completion: template v3 carries each step's Title/display name COALESCE(title, module name) and workflowDecisions (node/gateway title, junction kind AND/XOR/OR split/join, status, active branches, not-taken branches, decider, decided at WIB, source Auto/Manual/Default) (REQ-ENG-024, §5.36, R-28, R-31). Template v4 (TASK-320, REQ-SPK-026, R-76) carries the target header frozen with the snapshot: for a Vehicle target the vehicle plate and class as before; for a Warehouse, Pool or Workshop target { kind, code, name } and no plate, vehicle class, odometer, VIN, brand/model/year, tyre/axle counts or other vehicle-only field; the target header is frozen when the document is frozen (T13) and a stored snapshot is never re-evaluated
+  template_version INT NOT NULL,       -- the approved document template version: 4 for a new completion with the target header (TASK-320; a new version because the rendered bytes change); 3 for a completion with step Titles and the Workflow decisions section; stored 1, 2 and 3 stay readable (all Vehicle targets, earlier layout and stable checksum)
   checksum CHAR(64) NOT NULL,          -- SHA-256 of the canonical snapshot; 8 uppercase hex in the footer
   frozen_at TIMESTAMP NOT NULL,
   pdf_key VARCHAR(300),                -- the completed PDF in object storage
@@ -692,10 +727,15 @@ CREATE TABLE spk_attachments (
   check_item_id BIGINT REFERENCES spk_check_items(id),   -- Check_Photo of one checked part (REQ-CHK-002)
   attachment_type attachment_t NOT NULL,
   label VARCHAR(10) CHECK (label IN ('Before','After')),   -- P1
+  requirement_key VARCHAR(60),                 -- target-evidence upload of a Warehouse, Pool or Workshop Document step (ruling R34): equals the "key" of one entry of that step's step_config.required_documents; NULL for every other attachment. Such a row has attachment_type 'Document_Scan' (existing enum label, no new attachment type)
+  note TEXT,                                   -- optional executor note on a target-evidence upload; NULL for every other attachment
   file_url VARCHAR(500) NOT NULL,
   file_name VARCHAR(255), mime_type VARCHAR(100), size_bytes INT,
-  uploaded_by BIGINT NOT NULL REFERENCES users(id)
+  uploaded_by BIGINT NOT NULL REFERENCES users(id),
+  CONSTRAINT ck_spk_attachments_requirement CHECK (requirement_key IS NULL OR attachment_type = 'Document_Scan')
 );
+CREATE UNIQUE INDEX uq_spk_attachment_requirement ON spk_attachments (assignment_id, requirement_key) WHERE requirement_key IS NOT NULL;   -- one uploaded file per required document item of a DocStep (ruling R34, AC-SPK-030)
+-- guard (REQ-SPK-026, ruling R34): a non-NULL requirement_key is written only on a Document step of a Warehouse, Pool or Workshop SPK and its value must equal one required_documents[].key of that step's step_config; a Vehicle-target Document step writes ordinary renewal evidence (no requirement_key). Submit is refused, at the missing item, while any required_documents[].key of the step has no attachment row; an Optional step skipped under REQ-ENG-009 needs none.
 CREATE TABLE document_renewals (              -- written by the Document step
   vehicle_document_id BIGINT NOT NULL REFERENCES vehicle_documents(id),
   spk_id BIGINT NOT NULL REFERENCES spks(id),   -- guard
@@ -708,6 +748,7 @@ CREATE TABLE document_renewals (              -- written by the Document step
   entered_by BIGINT NOT NULL REFERENCES users(id),
   CHECK (new_expiry > old_expiry)
 );
+-- document_renewals is written only by a Vehicle-target Document step (vehicle-document renewal, REQ-DOC-007, REQ-SPK-026). A Warehouse, Pool or Workshop target-evidence DocStep (ruling R34) writes no row here, no vehicle_documents or document_types row, no SM-DOC transition and no spks.document_cost.
 ```
 
 **Workflow graph: migration and backfill of existing plans (DEC-183; documentation only, no data code is written by Plan A).** Existing `spk_assignments` rows take the new column defaults: `next_unlock = 'On_Submit'`, `join_mode = 'AND'`, `split_mode = 'AND'`, `title` and `instructions` NULL, `split_decider_role` and `split_default_branch_key` NULL; their existing `assigned_to` is the assignee. Existing plans have no edges, gateways, decisions or workflow events. The backfill inserts, for every existing SPK, one `spk_workflow_edges` row between each step and the next one in its `sequence_no` order (from `Step:<step i>` to `Step:<step i+1>`, same `spk_id`), with `branch_key`, `condition` and `condition_result` NULL and `is_default = false`. `active` is set `true` on an edge whose target step has already opened (`opened_at IS NOT NULL`) and left NULL otherwise; this preserves the already-opened state of an in-flight SPK and the rule that an opened successor is never re-locked. The result is a linear chain preserving sequence order. No gateway, decision or event row is created and no split configuration is set, and no implicit "no edges means linear" reading remains: after the backfill every existing plan is represented by its edges. Plans in Draft or Rejected are then edited and validated as DAGs. The implementation task writes this migration; Plan A records it only.
@@ -728,8 +769,8 @@ CREATE TABLE spk_parts (               -- planned lines (required list) and actu
   spk_id BIGINT NOT NULL REFERENCES spks(id),
   assignment_id BIGINT REFERENCES spk_assignments(id),   -- set when actual use is recorded
   sku VARCHAR(40) REFERENCES parts_catalog(sku),
-  tyre_size VARCHAR(30),                      -- planned tyre line: size and quantity, for example 11R22.5 x 2
-  tyre_id BIGINT REFERENCES tyres(id),        -- actual tyre line: one row per chosen tyre
+  tyre_size VARCHAR(30),                      -- planned tyre line: size and quantity, for example 11R22.5 x 2. Vehicle-target SPK only
+  tyre_id BIGINT REFERENCES tyres(id),        -- actual tyre line: one row per chosen tyre. Vehicle-target SPK only
   part_name VARCHAR(150) NOT NULL,
   for_step VARCHAR(13) NOT NULL DEFAULT 'Stock' CHECK (for_step IN ('Stock','Part_Purchase')),   -- Part_Purchase lines have no planned quantity (DEC-64)
   planned_qty NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (planned_qty >= 0),   -- whole for pcs, set and tyres (DEC-177)
@@ -741,6 +782,7 @@ CREATE TABLE spk_parts (               -- planned lines (required list) and actu
   CHECK (sku IS NOT NULL OR tyre_size IS NOT NULL OR tyre_id IS NOT NULL),
   CHECK (source IS DISTINCT FROM 'Warehouse' OR qty = 0 OR goods_issue_item_id IS NOT NULL OR tyre_id IS NOT NULL)
 );
+-- The subject of every spk_parts line is the SPK through spk_id (a Vehicle, Warehouse, Pool or Workshop target; no vehicle column is added). guard (REQ-SPK-026, REQ-SPK-027): a Warehouse, Pool or Workshop SPK carries part lines only — no tyre_size and no tyre_id line; tyre lines, tyre issuing and selected tyres exist only for a Vehicle-target SPK.
 CREATE TABLE spk_purchases (          -- Part Purchase step header (REQ-PUR-004)
   spk_id BIGINT NOT NULL REFERENCES spks(id),
   assignment_id BIGINT NOT NULL REFERENCES spk_assignments(id),
@@ -756,7 +798,7 @@ CREATE TABLE spk_purchases (          -- Part Purchase step header (REQ-PUR-004)
 CREATE TABLE spk_purchase_lines (     -- part from the catalog, typed quantity and price (REQ-PUR-002)
   purchase_id BIGINT NOT NULL REFERENCES spk_purchases(id),
   spk_part_id BIGINT NOT NULL REFERENCES spk_parts(id),   -- the planned line it buys (DEC-63)
-  kind VARCHAR(5) NOT NULL DEFAULT 'Part' CHECK (kind IN ('Part','Tyre')),
+  kind VARCHAR(5) NOT NULL DEFAULT 'Part' CHECK (kind IN ('Part','Tyre')),   -- 'Tyre' and tyre_id: Vehicle-target SPK only (REQ-SPK-027); a non-vehicle SPK buys parts only
   sku VARCHAR(40) REFERENCES parts_catalog(sku),   -- copied from the planned line; NULL only for a Tyre line
   item_name VARCHAR(150) NOT NULL,            -- snapshot of the catalog name
   quantity NUMERIC(10,2) NOT NULL CHECK (quantity > 0),
@@ -782,12 +824,13 @@ CREATE TABLE spk_services (
   description TEXT NOT NULL,
   price NUMERIC(14,2) NOT NULL CHECK (price >= 0),   -- catalog snapshot for Internal, free for External
   performed_by BIGINT NOT NULL REFERENCES users(id),
-  vehicle_part_item_id BIGINT REFERENCES vehicle_part_items(id),   -- the part item this service repairs (REQ-PTR-004)
-  tyre_id BIGINT REFERENCES tyres(id),        -- the tyre a tyre service repairs; mounted on the SPK's vehicle
+  vehicle_part_item_id BIGINT REFERENCES vehicle_part_items(id),   -- the part item this service repairs (REQ-PTR-004): Vehicle-target SPK only; NULL for a Warehouse, Pool or Workshop SPK
+  tyre_id BIGINT REFERENCES tyres(id),        -- the tyre a tyre service repairs; mounted on the SPK's vehicle. Vehicle-target SPK only; NULL for a Warehouse, Pool or Workshop SPK
   CHECK (vehicle_part_item_id IS NULL OR tyre_id IS NULL),
   CHECK ((team = 'Internal' AND service_id IS NOT NULL AND vendor_name IS NULL)
       OR (team = 'External' AND service_id IS NULL AND vendor_name IS NOT NULL))
 );
+-- The subject of every spk_services line is the SPK through spk_id: team, service_catalog service, vendor_name, description and price are target-neutral (Mechanic Action is allowed for all four targets); no vehicle_part_item_id and no tyre_id may be set on a Warehouse, Pool or Workshop SPK (guard, REQ-SPK-026, REQ-SPK-027).
 -- Part_Check has cost_kind Labor and uses spk_services for its check service; at least one line is required (REQ-CHK-007).
 -- Evidence on submit: Internal needs at least one Repair_Photo (for Part_Check: a Check_Photo per checked part); External services and Part Purchase steps need at least one Invoice or receipt in spk_attachments.
 ```
@@ -818,6 +861,7 @@ CREATE TABLE vendors (                        -- SD, REQ-INV-014; every vendor_n
   phone VARCHAR(30), address TEXT,
   is_active BOOLEAN NOT NULL DEFAULT true
 );
+ALTER TABLE spk_targets ADD FOREIGN KEY (vendor_id) REFERENCES vendors(id);   -- REQ-SPK-025, ruling M-2: a Workshop target's optional external-vendor link. vendor_id present = external Workshop; NULL = internal Workshop (also NULL for every Warehouse and Pool by the spk_targets CHECK)
 CREATE SEQUENCE gr_number_seq;                 -- running part of GR-yymmddNNNN (DEC-110)
 CREATE TABLE goods_receipts (                 -- SD, OL; posted without approval (BR-12)
   gr_number VARCHAR(30) NOT NULL UNIQUE,      -- GR-yymmddNNNN (NFR-15, DEC-110)
@@ -879,14 +923,20 @@ CREATE TABLE goods_issues (                   -- Warehouse source only
   gi_number VARCHAR(30) NOT NULL UNIQUE,      -- GI-yymmddNNNN
   spk_id BIGINT NOT NULL REFERENCES spks(id),          -- guard (BR-01)
   assignment_id BIGINT NOT NULL REFERENCES spk_assignments(id),
-  vehicle_id BIGINT NOT NULL REFERENCES vehicles(id),               -- guard: equals the SPK vehicle (BR-02)
+  target_type target_kind_t NOT NULL DEFAULT 'Vehicle',   -- the SPK's target kind (REQ-SPK-026, BR-02); existing rows take 'Vehicle'
+  target_id BIGINT,                            -- the SPK's Warehouse, Pool or Workshop target for a non-vehicle SPK; NULL for a Vehicle SPK
+  vehicle_id BIGINT REFERENCES vehicles(id),   -- Vehicle SPK only: equals the SPK's vehicle (BR-02); NULL for a Warehouse, Pool or Workshop SPK (was NOT NULL)
   issued_date DATE NOT NULL,
   issued_by BIGINT NOT NULL REFERENCES users(id),
   reverses_gi_id BIGINT REFERENCES goods_issues(id),                -- a reversal
   reversal_reason TEXT,
   reversal_verified_by BIGINT REFERENCES users(id),                 -- stock returns only after verification
-  CHECK (reverses_gi_id IS NULL OR reversal_reason IS NOT NULL)
+  CHECK (reverses_gi_id IS NULL OR reversal_reason IS NOT NULL),
+  CONSTRAINT ck_goods_issues_target CHECK ((target_type = 'Vehicle' AND vehicle_id IS NOT NULL AND target_id IS NULL)
+      OR (target_type IN ('Warehouse','Pool','Workshop') AND target_id IS NOT NULL AND vehicle_id IS NULL)),   -- exactly one target, the same combination as spks (REQ-SPK-026, AC-SPK-025)
+  CONSTRAINT fk_goods_issues_target FOREIGN KEY (target_type, target_id) REFERENCES spk_targets (kind, id)   -- the non-vehicle target exists and its kind equals target_type
 );
+-- trigger trg_goods_issues_target_guard (BR-02, REQ-SPK-026): BEFORE INSERT OR UPDATE OF spk_id, target_type, target_id, vehicle_id on goods_issues, the row's target_type, target_id and vehicle_id must equal (IS NOT DISTINCT FROM) the target_type, target_id and vehicle_id of its spks row, otherwise the write is refused with SQLSTATE 23514 and the message "goods issue target must equal the SPK target (BR-02)". The function is goods_issues_target_guard(). A reversal row (GIR) carries the same target as the original issue and its SPK. A non-vehicle SPK's goods issue never carries a vehicle_id and the guard never checks a vehicle for it.
 CREATE TABLE goods_issue_items (
   goods_issue_id BIGINT NOT NULL REFERENCES goods_issues(id),
   sku VARCHAR(40) NOT NULL REFERENCES parts_catalog(sku),           -- guard: on the SPK part list
@@ -926,8 +976,8 @@ CREATE TABLE stock_cards (                    -- AO ledger
   sku VARCHAR(40) NOT NULL REFERENCES parts_catalog(sku),
   transaction_type stock_tx_t NOT NULL,
   reference_doc_id VARCHAR(30) NOT NULL,      -- OB, GR, GRC, GI or SA number: no movement without a document (BR-06)
-  spk_id BIGINT REFERENCES spks(id),
-  vehicle_id BIGINT REFERENCES vehicles(id),  -- for GI and GIR
+  spk_id BIGINT REFERENCES spks(id),          -- the SPK whose movement this is; the stock card's consumer target is read through this link (its target_type/target_id/vehicle_id)
+  vehicle_id BIGINT REFERENCES vehicles(id),  -- the consumer vehicle of a GI or GIR of a Vehicle-target SPK only; NULL for a Warehouse, Pool or Workshop SPK's goods issue and for GR, GRC, SA and OB. Never set for a non-vehicle target (REQ-INV-007, REQ-SPK-026, REQ-SPK-027). Already nullable: no column change in the migration
   goods_receipt_item_id BIGINT REFERENCES goods_receipt_items(id),   -- GR and GRC: the receipt line (DEC-177)
   goods_issue_item_id BIGINT REFERENCES goods_issue_items(id),       -- GI: its line; GIR: the line of the original issue (DEC-177)
   qty_in NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (qty_in >= 0),
@@ -1004,7 +1054,7 @@ CREATE TABLE tyres (                          -- SD; individual assets, never in
   rack_location VARCHAR(30),                  -- while in the warehouse
   retread_count INT NOT NULL DEFAULT 0,
   last_retread_vendor VARCHAR(150),
-  issued_spk_id BIGINT REFERENCES spks(id),   -- set only while status is Issued
+  issued_spk_id BIGINT REFERENCES spks(id),   -- set only while status is Issued, and only by a Vehicle-target SPK: tyres exist only on Vehicle targets (REQ-SPK-027)
   UNIQUE (brand, serial_number)               -- [A] unique per brand
 );
 CREATE TABLE tyre_events (                    -- AO history
@@ -1251,10 +1301,10 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
 
 | ID | Rule or transaction | Steps, all in one database transaction unless stated |
 | --- | --- | --- |
-| TX-01 | Creation order | Create enums, then tables in the order of 9.2 to 9.12, then 9.14 (customers before the foreign key vehicles.customer\_id). Add the circular foreign keys last: `vehicle_part_items` → `parts_catalog`, `spks`; `maintenance_alerts` → `tyres`, `spks`; `dvir_logs`, `breakdown_reports` → `spks`; `spk_attachments` → `spk_parts`, `spk_services`; `spk_parts` → `tyres`, `goods_issue_items`; `tyres.issued_spk_id`. |
-| TX-02 | Approve creation (T3) | Lock the SPK; check status Pending\_Approval, BR-03 and the step checks of REQ-REG-004; freeze the SPK's workflow plan — `spk_assignments` (module, order, `step_config`, roles, `title`, `instructions`, `next_unlock`, `join_mode`, `split_mode`, `split_decider_role`, `split_default_branch_key`), `spk_gateways` (kind, split config) and `spk_workflow_edges` (endpoints, `branch_key`, `condition`, `is_default`) — then open every start step (an assignment step with no incoming edge) and leave the rest Locked; write `spk_approvals` (`self_approved` when the System Admin approves its own SPK) and `audit_logs`; notify the assignee, or else the executor roles, of every start step. |
-| TX-03 | Stock step submit | Lock the SPK and the step; check the SPK is Active or In\_Progress, the step is Open or In\_Progress and each SKU and tyre size is on the SPK list; lock the part rows last (`SELECT … FOR NO KEY UPDATE`, in SKU order); check stock; insert `goods_issues` and `goods_issue_items`; decrease `parts_catalog.stock_qty`; insert `stock_cards` (GI); write `spk_parts` at the average cost; for each chosen tyre set Issued, `issued_spk_id`, write a `spk_parts` row at its purchase cost and a `tyre_events` row (Issued); set the step Submitted and run the workflow advance of §5.43 (outgoing gate, split activation, join readiness and gateways; inactive branches are not taken); write `audit_logs`. Any failure rolls back everything. Take each line from its lots, oldest first or as chosen, and write `goods_issue_item_lots` (TX-25). |
-| TX-05 | Issue reversal | On submit write the reversing `goods_issues` row with reason and no stock change; on verification increase `stock_qty` at the cost the issue would have had with the receipt lines as corrected since, recompute `average_cost` as for a receipt at that cost (DEC-177), insert `stock_cards` (GIR), write the reversing `spk_parts` line at the cost saved on the original line, and set any Issued tyre back to In\_Stock (event Released). On verification return the quantity to the lots of the original issue (TX-25). |
+| TX-01 | Creation order | Create enums, then tables in the order of 9.2 to 9.12, then 9.14 (customers before the foreign key vehicles.customer\_id). Add the circular foreign keys last: `vehicle_part_items` → `parts_catalog`, `spks`; `maintenance_alerts` → `tyres`, `spks`; `dvir_logs`, `breakdown_reports` → `spks`; `spk_attachments` → `spk_parts`, `spk_services`; `spk_parts` → `tyres`, `goods_issue_items`; `tyres.issued_spk_id`; the forward key `spk_targets.vendor_id` → `vendors` (added after `vendors` in 9.8; not circular); create the function `target_kinds_valid` (9.1) before `assignment_modules`. |
+| TX-02 | Approve creation (T3) | Lock the SPK; check status Pending\_Approval, BR-03, the target checks of §5.45 and the step checks of REQ-REG-004; the target columns (`target_type`, `target_id`, `vehicle_id`) are frozen with the SPK content at approval and do not change afterwards; freeze the SPK's workflow plan — `spk_assignments` (module, order, `step_config`, roles, `title`, `instructions`, `next_unlock`, `join_mode`, `split_mode`, `split_decider_role`, `split_default_branch_key`), `spk_gateways` (kind, split config) and `spk_workflow_edges` (endpoints, `branch_key`, `condition`, `is_default`) — then open every start step (an assignment step with no incoming edge) and leave the rest Locked; write `spk_approvals` (`self_approved` when the System Admin approves its own SPK) and `audit_logs`; notify the assignee, or else the executor roles, of every start step. |
+| TX-03 | Stock step submit | Lock the SPK and the step; check the SPK is Active or In\_Progress, the step is Open or In\_Progress and each SKU and tyre size is on the SPK list (tyre lines exist only on a Vehicle-target SPK); lock the part rows last (`SELECT … FOR NO KEY UPDATE`, in SKU order); check stock; insert `goods_issues` with the SPK's target (`target_type`, `target_id` and `vehicle_id` copied from the SPK: `vehicle_id` only for a Vehicle SPK, `target_id` only for a non-vehicle SPK; trigger `trg_goods_issues_target_guard` checks it) and `goods_issue_items`; decrease `parts_catalog.stock_qty`; insert `stock_cards` (GI; `spk_id` set and `vehicle_id` only for a Vehicle-target SPK, NULL for a non-vehicle target); write `spk_parts` at the average cost; for each chosen tyre (Vehicle-target SPK only) set Issued, `issued_spk_id`, write a `spk_parts` row at its purchase cost and a `tyre_events` row (Issued); set the step Submitted and run the workflow advance of §5.43 (outgoing gate, split activation, join readiness and gateways; inactive branches are not taken); write `audit_logs`. Any failure rolls back everything. Take each line from its lots, oldest first or as chosen, and write `goods_issue_item_lots` (TX-25). |
+| TX-05 | Issue reversal | On submit write the reversing `goods_issues` row with reason, the same target as the original issue and its SPK, and no stock change; on verification increase `stock_qty` at the cost the issue would have had with the receipt lines as corrected since, recompute `average_cost` as for a receipt at that cost (DEC-177), insert `stock_cards` (GIR; `vehicle_id` only when the SPK is a Vehicle target), write the reversing `spk_parts` line at the cost saved on the original line, and set any Issued tyre back to In\_Stock (event Released). On verification return the quantity to the lots of the original issue (TX-25). |
 | TX-06 | Post a Goods Receipt | Set Posted; a changed rack of a line becomes the rack of its part (DEC-179); for each line increase `stock_qty`, recompute `average_cost = (old_qty × old_cost + qty × unit_price) / (old_qty + qty)`, insert `stock_cards` (GR). A GR correction writes GRC with its signed change and recomputes `average_cost` as if the line had held the corrected quantity and price from the start, with every later movement of the SKU applied again (DEC-177). Create one `stock_lots` row per line (TX-25). |
 | TX-07 | Approve a stock opname | For each row with a variance add it to `stock_qty` as it is now, refused below zero or for a surplus of a part with no cost yet (DEC-177), and insert `stock_cards` (SA), the average cost unchanged; set Approved, `approved_by`, `approved_at`, `self_approved`; write `audit_logs`. Saving an opening balance does the same without approval, sets `average_cost` to the entered unit cost and writes OB (REQ-INV-013, DEC-176). Take a shortage from the oldest lots and put a surplus in a new lot (TX-25). |
 | TX-08 | Confirm Receive tyres | New: one `tyres` row per tyre with `tyre_code` from `tyre_code_seq`, status In\_Stock, a `tyre_events` row (Received) and the invoice in `tyre_attachments`. Retread return: per tyre update `retread_order_items`, set In\_Stock (+1 `retread_count`, cost added, `last_retread_vendor`) or Scrapped, write `tyre_events`; set the dispatch Partial or Closed. Never writes `goods_receipts`, `parts_catalog` or `stock_cards`. |
@@ -1262,20 +1312,20 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
 | TX-10 | Approve a tyre count | For each Missing row write `tyre_events` (Missing, then Lost) and set status Lost; set Approved; write `audit_logs`. |
 | TX-11 | Baseline save | Write `vehicle_part_items`, set the chosen tyres Mounted, write `part_placements` (`is_baseline = true`), `part_placement_logs` (Baseline), `tyre_events` (document\_ref BASELINE) and `audit_logs`; no SPK. |
 | TX-12 | Change request decision | Approve: apply `revision` to the SPK content, increment `amendment_no`, restore `status_before_amendment`, write the previous content to `audit_logs`. Reject: discard `revision`, restore the status only. |
-| TX-13 | Completion request and approval | `completion_requested_at` is set only if every active assignment step is Verified or Skipped, every active gateway is `Done` and every step-node `XOR`/`OR` split is decided (inactive branches are excluded; REQ-ENG-024, §5.43). Approval sets Completed, writes the completion approval, recalculates the vehicle status, resets linked `vehicle_part_items` \[A\], releases still-Issued tyres to In\_Stock (event Released), and, after the vehicle, part-item, tyre and billing effects, writes the `spk_documents` snapshot (model, template version, checksum, frozen\_at; DEC-172); a failure rolls the whole completion back. |
-| TX-14 | Cancel | Reverse posted goods issues (TX-05 without verification \[A\]), release Issued tyres, set Cancelled with reason, remove the card from the open schedule lists, write `audit_logs`. |
-| TX-15 | Document first entry and renewal | First entry inserts `vehicle_documents` and `audit_logs` with no SPK and no `document_renewals` row. Correct entry writes `document_corrections`, refused once a `document_renewals` row exists. A verified Document step writes `document_renewals` (with `spk_id`), updates `vehicle_documents`, recalculates status and vehicle status, and adds the cost to `spks.document_cost`. A required type with no row counts as Missing and blocks trips. |
-| TX-16 | Daily job (NFR-12) | Document statuses and one Document SPK per Warning document; PM, part item and tyre alerts (one pending per subject); schedule Missed marks, the roll-forward of each Missed card to the next day with `spk_schedule.is_rolled_over` and a Moved row in `spk_schedule_log` (REQ-SCH-003), late alerts (REQ-SCH-007) and Today alerts; `spks.off_days` +1 once per WIB day for each SPK whose vehicle is OFF, guarded by `off_last_counted_date` (DEC-92); vehicle status recalculation. Each part is idempotent (NFR-12). Removes idempotency keys older than 30 days (TX-22). |
+| TX-13 | Completion request and approval | `completion_requested_at` is set only if every active assignment step is Verified or Skipped, every active gateway is `Done` and every step-node `XOR`/`OR` split is decided (inactive branches are excluded; REQ-ENG-024, §5.43). Approval sets Completed and writes the completion approval for every target. The common effects run for every target: status and stamps, cost totals, and the `spk_documents` snapshot (model, template version, checksum, frozen\_at; DEC-172) whose target header is frozen as `{ kind, code, name }` for a Warehouse, Pool or Workshop target and the vehicle plate and class for a Vehicle target (template version 4, TASK-320; §5.45). The vehicle-only effects run only when `target_type = 'Vehicle'`: vehicle status recalculation, reset of linked `vehicle_part_items` \[A\], release of still-Issued tyres to In\_Stock (event Released), part-item life, downtime/OFF effects and the billing effect of TX-19 (invoices are Vehicle-only in R1, ruling R36). A Warehouse, Pool or Workshop SPK changes no vehicle status, part item or tyre and generates no invoice. A failure rolls the whole completion back. |
+| TX-14 | Cancel | Reverse posted goods issues (TX-05 without verification \[A\]) for the SPK's target, release Issued tyres (Vehicle targets only; a non-vehicle SPK has none), set Cancelled with reason, remove the card from the open schedule lists, write `audit_logs`. |
+| TX-15 | Document first entry and renewal | First entry inserts `vehicle_documents` and `audit_logs` with no SPK and no `document_renewals` row. Correct entry writes `document_corrections`, refused once a `document_renewals` row exists. On a Vehicle-target SPK, a verified Document step (vehicle-document renewal) writes `document_renewals` (with `spk_id`), updates `vehicle_documents`, recalculates status and vehicle status, and adds the cost to `spks.document_cost`. On a Warehouse, Pool or Workshop SPK, a verified Document step is the target-evidence upload (ruling R34): it verifies the step's `spk_attachments` rows (`requirement_key` set, `attachment_type` 'Document_Scan') and writes no `document_renewals`, `vehicle_documents`, `document_types`, `spks.document_cost` or vehicle status and no SM-DOC transition. A required type with no row counts as Missing and blocks trips. |
+| TX-16 | Daily job (NFR-12) | Document statuses and one Document SPK per Warning document; PM, part item and tyre alerts (one pending per subject); schedule Missed marks, the roll-forward of each Missed card to the next day with `spk_schedule.is_rolled_over` and a Moved row in `spk_schedule_log` (REQ-SCH-003), late alerts (REQ-SCH-007) and Today alerts; `spks.off_days` +1 once per WIB day for each Vehicle-target SPK whose vehicle is OFF, guarded by `off_last_counted_date` (DEC-92); a Warehouse, Pool or Workshop SPK stays 0; vehicle status recalculation. Each part is idempotent (NFR-12). Removes idempotency keys older than 30 days (TX-22). |
 | TX-17 | Shared map data | The Vehicles tab and the Part Replacement step both read `part_positions` of the vehicle's layout and the Active `part_placements`; there is no second copy of a layout. |
 | TX-18 | Soft delete | Unique indexes on soft-deleted tables ignore rows where `deleted_at` is set. The one exception is a unique column that foreign keys refer to (`parts_catalog.sku`): its value is never reused (DEC-176). |
-| TX-19 | Bill a completed SPK | Inside TX-13: find the Draft invoice of the vehicle for the completion date or create it (customer from vehicles.customer\_id); insert an invoice\_wos row and one invoice\_lines row per part, tyre and service line of the SPK (parts and tyres at cost × (1 + invoice\_part\_markup\_pct), services at their price), never merged; recompute subtotal, tax and total. No customer: insert the invoice\_wos row with invoice\_id NULL (Not billable) and no lines until a customer is set. Write audit\_logs. |
+| TX-19 | Bill a completed SPK | Inside TX-13 for a Vehicle-target SPK only (R1: a Warehouse, Pool or Workshop SPK generates no invoice, ruling R36; non-vehicle billing is an open deferred decision, see the SPK targets note): find the Draft invoice of the vehicle for the completion date or create it (customer from vehicles.customer\_id); insert an invoice\_wos row and one invoice\_lines row per part, tyre and service line of the SPK (parts and tyres at cost × (1 + invoice\_part\_markup\_pct), services at their price), never merged; recompute subtotal, tax and total. No customer: insert the invoice\_wos row with invoice\_id NULL (Not billable) and no lines until a customer is set. Write audit\_logs. |
 | TX-20 | Planner approval switch | Set app\_settings.planner\_approval\_until (or null to switch off), write audit\_logs with the reason, notify Supervisors and GMs. Every approval by a Planner checks the switch and BR-03 at decision time. |
 | TX-21 | Part Purchase step submit | Write spk\_purchases and its lines with the calculated total, create a tyres row (status Issued, issued\_spk\_id) for each Tyre line, attach the receipt photos, add the total to spks.parts\_cost; never touch parts\_catalog, goods\_issues or stock\_cards (DEC-60). |
 | TX-22 | Idempotent request (NFR-01) | Inside the transaction of the action: insert the `idempotency_keys` row first. A concurrent request with the same key waits for the first to finish. A row that already exists returns its stored response and the action does not run; the same key with another request hash is refused. The response is stored before the commit. A rollback removes the row with the action, so a retry runs again. Rows older than 30 days [A] are removed by the daily job (DEC-108). |
-| TX-23 | Send a Report Breakdown | Take the number from `report_number_seq`; insert `breakdown_reports` and its photos; for an Urgent report of kind Breakdown also insert the Draft SPK (number from `spk_number_seq`, source `Breakdown_Report`, priority Urgent, `finding_note`) and its one Mobilisasi `spk_assignments` row with the captured location, and set the report Converted; write `audit_logs` and the notifications. An inspection Fail inserts `dvir_logs` and its report in the same transaction. |
+| TX-23 | Send a Report Breakdown | Take the number from `report_number_seq`; insert `breakdown_reports` and its photos; for an Urgent report of kind Breakdown also insert the Draft SPK (number from `spk_number_seq`, source `Breakdown_Report`, priority Urgent, `finding_note`, `target_type` 'Vehicle', `vehicle_id` the report's vehicle, `target_id` NULL) and its one Mobilisasi `spk_assignments` row with the captured location, and set the report Converted; write `audit_logs` and the notifications. An inspection Fail inserts `dvir_logs` and its report in the same transaction. |
 | TX-24 | Reject a Report Breakdown | Lock the report; refuse when its SPK has left Draft; with a linked Draft, Cancel it (T6) with the same reason; set the report Rejected with `rejected_by`, `rejected_at`, `rejected_reason`; write `audit_logs`; notify the reporter. Cancelling an SPK in any other way (T6, TX-14) sets its report back to New. |
 | TX-25 | Stock lots | Every change of `parts_catalog.stock_qty` changes `stock_lots.qty_remaining` by the same amount in the same transaction: a Goods Receipt or opening balance line creates a lot, a GR correction changes its own lot and takes what that lot no longer holds from the oldest other lots (DEC-177), an issue takes lots oldest first or as chosen, a reversal returns to the same lots, at most up to their corrected received quantity, and the rest to the lots that covered that correction (DEC-177), a stock opname shortage takes the oldest lots and a surplus creates a lot. A lot never goes below zero; the moving average is computed as before (TX-06). |
-| TX-26 | Part history at completion and verification | Inside TX-13, for each part item the SPK resets: close the open `part_installations` row (removed date, odometer, km and days used, end reason, early-failure event) and insert the new one with brand, vendor and cost from the lots of its issue lines or its Part Purchase line. On verification of a Mechanic Action step, write one `part_repairs` row per service line with a part item or a tyre. |
+| TX-26 | Part history at completion and verification | Inside TX-13, for a Vehicle-target SPK only, for each part item the SPK resets: close the open `part_installations` row (removed date, odometer, km and days used, end reason, early-failure event) and insert the new one with brand, vendor and cost from the lots of its issue lines or its Part Purchase line. On verification of a Mechanic Action step of a Vehicle-target SPK, write one `part_repairs` row per service line with a part item or a tyre (a non-vehicle target has no `vehicle_part_item_id` or `tyre_id`). |
 
 **Workflow graph: constraints, locking and audit (DEC-183, DEC-184; semantics in `specs/design.md` §5.43/§5.44).**
 
@@ -1287,6 +1337,192 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
 - **Approved revision of an undecided split (controller ruling R12).** A decided split is final: its `spk_junction_decisions` row has `decision_source` `Auto`, `Manual` or `Default`, `superseded_at` NULL, and no approved revision may change it; a revision that would change it is refused (`REQ-CR-008`). A revision approval and a `decideSplit` serialize on the `spks` row lock: if the decider commits first the open row is closed and the revision that would change that split is refused with nothing written; if the revision commits first the old open row is superseded and the decider can act only on the new live state (a new open row when the fresh outcome holds the split; an `Auto` row is already decided). An approved revision that changes an undecided split — its Split mode or gateway kind, outgoing branches/edges, a branch `branch_key`/`condition`/`is_default`, `split_decider_role` or `split_default_branch_key` — invalidates the open evaluation and causes a fresh one. In the revision-approval transaction under the SPK row lock, after the revised plan columns and branch attributes are written: (1) the existing open row (`superseded_at` NULL, `decision_source` NULL) is marked `Superseded` with `superseded_at = now`; it stays undecided (`decision_source`, `decided_by`, `decided_at`, `active_branch_keys` NULL), can never be decided or activated, and its `condition_snapshot` is retained only as the record of the superseded evaluation; no row is deleted. (2) The split's outgoing edge results from the superseded evaluation are cleared (`condition_result = NULL`, `active = NULL`); a gateway owner's `Needs_Decision` status is cleared and recomputed by the same advance (a fresh `XOR`/`OR` evaluation sets `Done` or `Needs_Decision`; a gateway no longer an `XOR`/`OR` split follows its new kind's normal readiness). (3) A `split_superseded` `spk_workflow_events` row and its `audit_logs` record are written, naming the old decision id and the revision; existing events are retained. (4) Because an open row means the node was already ready, the split is evaluated once, immediately, on a fresh snapshot of the revised conditions from the read-only providers, and a new live `spk_junction_decisions` row is inserted: `Active` → an `Auto` decided row with chosen edges `Active` and the rest `Inactive` (gateway `Done`); `Needs_Decision`/`Ambiguous` → a new open row with the fresh snapshot and edges `NULL` (gateway `Needs_Decision`); the fresh row copies the revised `split_decider_role`/`split_default_branch_key`. If the revised node is not ready, the fresh evaluation happens once when it next becomes ready; if the revision removes the node or it is no longer an `XOR`/`OR` split, no new decision row is created (the normal advance handles the node). The supersede, the revised plan, the cleared old results, the new row, the edge selections and the events commit atomically in the revision transaction. A decision request for a superseded row is refused because it is not the live open row. The fresh evaluation reads the revised configuration written in that transaction and commits atomically with it; no caller can observe a superseded row without its replacement, so there is no separate post-commit evaluation window.
 - **Timeline, document and decision form (controller rulings R22, R30, R31).** The `SPKDetail`/`SPKDetailVerify` timeline reads `spk_workflow_events` and `spk_junction_decisions` and shows each gateway/split event with actor (decider or `System`), time (WIB), source `Auto`/`Manual`/`Default` and branch outcome (active, not-taken); an inactive branch is never shown as required work and no extra PII is read. The frozen `spk_documents.snapshot` (template version 3) carries the step Titles and the Workflow decisions section (node/gateway title, junction kind AND/XOR/OR split/join, status, active branches, not-taken branches, decider, decided at WIB, source); `template_version` 1 and 2 stay readable. A reached split gateway is `Done` or `Needs_Decision` in the same transaction it is reached and is never stored as `Pending`; `Pending` is stored only for a join gateway waiting for an active incoming branch. The held-split `Decide…` form calls `decideSplit`, which receives the split's mode, valid branch keys and default branch key and enforces membership, distinctness and arity; Confirm on an already decided or superseded split is refused with 409 (“already decided or superseded — reload”) and changes nothing. No table or column is added for these.
 - **Audit and events.** Every evaluation, decision, `split_superseded`, join-readiness change and node/gateway event inserts one `spk_workflow_events` row and one `audit_logs` record in the same transaction (entity types `spk_workflow_edge`, `spk_gateway`, `spk_junction_decision`, `spk_assignment`; actor `System` for automatic events and the decider for manual ones). `spk_workflow_events` is append-only (`-- AO`, BR-10): a trigger refuses every UPDATE and DELETE. `detail` and `condition_snapshot` hold log/snapshot data only, never executable code.
+
+**SPK targets: data-model notes, vehicle-id audit and migration `0025_spk_targets.sql` (DEC-185, ADR-0005, REQ-SPK-024 to REQ-SPK-029, REQ-REG-009; Plan B Task 3 — documentation only, no SQL file or code is written by Plan B).**
+
+- **Objects.** `target_kind_t` has exactly `Vehicle`, `Warehouse`, `Pool`, `Workshop` (no `Other`). `spk_targets` (9.6) holds the Warehouse, Pool and Workshop targets; `vehicles` stays the Vehicle master and no vehicle is copied into `spk_targets`. `spks.target_type` (default `'Vehicle'`), `spks.target_id` and nullable `spks.vehicle_id` give each SPK exactly one target. `goods_issues` carries the same three target columns; `assignment_modules.allowed_target_types` declares a module's kinds; `spk_attachments.requirement_key` and `spk_attachments.note` carry the target-evidence upload of a non-vehicle DocStep. Function `target_kinds_valid(target_kind_t[])` (9.1) guards `allowed_target_types`.
+
+- **Target master invariants (`spk_targets`).** `kind` is one of `Warehouse`, `Pool`, `Workshop` and never `Vehicle`. `code` and `name` are required and non-blank; `code` is unique in `spk_targets` (a duplicate is refused 409 `TARGET_CODE_TAKEN`). `address` is optional for Warehouse and Pool; a Workshop requires a non-blank `address` and both `lat` and `lng`. `lat` and `lng` are both set or both NULL and in range (`lat` −90..90, `lng` −180..180). `pic_user_id` is optional and names a user (an active user at save, service guard). New targets start Active (`is_active = true`). Rows are never physically deleted (`BR-10`); deactivation sets `is_active = false`. Only an active target is selectable for a new SPK (service `TARGET_INACTIVE`); every existing SPK keeps resolving and labelling a deactivated target, and a request that keeps the stored target reference unchanged is not refused by the active check. Deactivation is allowed with open SPKs: it lists the open SPKs (`spks` with that `(target_type, target_id)` and a status other than Completed or Cancelled) by number in the confirmation and in the audit record, changes no SPK row and writes one `audit_logs` record; activation sets `is_active = true` again and is audited too. The database constraints are `ck_spk_targets_kind` (`kind IN ('Warehouse','Pool','Workshop')`), `ck_spk_targets_code_name` (code and name non-blank), `ck_spk_targets_workshop_required`, `ck_spk_targets_geo` and `ck_spk_targets_vendor`; `uq_spk_targets_code` and `uq_spk_targets_kind_id` are the unique constraints (names as in the migration below).
+
+- **External Workshop (ruling M-2).** A Workshop target is **external** exactly when it is linked to a vendor row: `kind = 'Workshop' AND vendor_id IS NOT NULL` (`vendor_id` references `vendors(id)`). A Workshop target with `vendor_id IS NULL` is an **internal** Workshop. There is no separate external flag and no second rule. `ck_spk_targets_vendor` refuses any `vendor_id` on a Warehouse or Pool row; the service refuses `vendor_id` for any kind other than Workshop and refuses a non-existent vendor (FK). A vendor link is never required: a Workshop saved without `vendor_id` is a valid internal Workshop; editing an external Workshop to internal sets `vendor_id` NULL. Testable rule: a Workshop created with a linked vendor reads as external, one without reads as internal, a Warehouse or Pool with a vendor is refused by both the service and the CHECK.
+
+- **Target master permissions (`role_permissions` rows; no new table).** The two codes come from PRD §2.2/§2.4 and are the only new pair (DEC-185). Every role gets one `role_permissions` row per code (allow true/false as below); TASK-320 writes these rows from the 2.2 matrix (seed/capability matrix, not part of migration 0025). Server guards read the effective capability set / `allowedActions`, never a role name (DEC-93).
+
+  | Role (`role_t`) | `targets.read` | `targets.manage` |
+  | --- | --- | --- |
+  | Planner | allow | allow |
+  | Mechanic | allow | deny |
+  | Warehouse_Manager | allow | deny |
+  | Supervisor | allow | deny |
+  | GM | allow | deny |
+  | System_Admin | allow | allow |
+  | Access_Manager | deny | deny |
+  | Driver | deny | deny |
+  | Field_Coordinator | allow | deny |
+  | Accounting | deny | deny |
+
+  `targets.manage` covers create, edit, deactivate and activate of `spk_targets` only; it never edits `vehicles` (`vehicle.manage` stays). `targets.read` reads the master and supplies the target picker; a target label inside an SPK travels with `spk.view`. Audit: `audit_logs` (9.2) is the existing generic table — each create, edit, deactivate or activate writes one row with `entity = 'spk_targets'`, `entity_id = spk_targets.id`, `action` `Create`, `Update`, `Deactivate` or `Activate`, `before`/`after` JSONB of the saved fields (for a deactivation also the open SPK list), and the acting `user_id`/`user_role`. No new audit table and no new permission code is added.
+
+- **Target invariants (`spks`).** `target_type target_kind_t NOT NULL DEFAULT 'Vehicle'`, `target_id BIGINT NULL`, `vehicle_id BIGINT NULL REFERENCES vehicles(id)`. `ck_spks_target` accepts exactly: `(target_type = 'Vehicle' AND vehicle_id IS NOT NULL AND target_id IS NULL) OR (target_type IN ('Warehouse','Pool','Workshop') AND target_id IS NOT NULL AND vehicle_id IS NULL)`. `fk_spks_target (target_type, target_id) → spk_targets (kind, id)` (with `uq_spk_targets_kind_id UNIQUE (kind, id)`) is the target FK and the kind guard: a non-vehicle `target_id` must name a `spk_targets` row whose `kind` equals `target_type`; a Vehicle row has `target_id` NULL and the MATCH SIMPLE FK is not checked. Two targets, neither, a Vehicle with a `target_id`, a non-vehicle with a `vehicle_id` and a kind mismatch are refused by the database and by the service (`TARGET_COMBINATION_INVALID`, `TARGET_KIND_MISMATCH`, `TARGET_INACTIVE`; §5.45). `ck_spks_requires_downtime` (`target_type = 'Vehicle' OR requires_downtime = false`) keeps the workshop flag Vehicle-only (ruling R35); `off_days` stays 0 and `vehicle_document_id` stays NULL for a non-vehicle target (service guard). Existing SPKs take `target_type = 'Vehicle'` and keep `vehicle_id`; `target_id` is NULL. The target columns are frozen with the SPK content at approval (TX-02): after approval they do not change; `CreateSPKRevision` refuses a target change (`REQ-CR-003`, cancel and recreate); a Draft or a Rejected SPK may change its target only under the existing edit rules and must then name exactly one active target of the new kind, with module eligibility re-checked (`allowed_target_types`). `ix_spks_target (target_type, target_id)` serves the target filter, target resolution and `openSpksForTarget`.
+
+- **`goods_issues` and `stock_cards` (BR-02, REQ-SPK-026, AC-SPK-025).** `goods_issues` carries `target_type target_kind_t NOT NULL DEFAULT 'Vehicle'`, `target_id BIGINT NULL` and nullable `vehicle_id BIGINT REFERENCES vehicles(id)`, with `ck_goods_issues_target` (the same combination as `spks`) and `fk_goods_issues_target (target_type, target_id) → spk_targets (kind, id)`. Trigger `trg_goods_issues_target_guard` (BEFORE INSERT OR UPDATE OF `spk_id`, `target_type`, `target_id`, `vehicle_id`, function `goods_issues_target_guard()`) requires the row's `target_type`, `target_id` and `vehicle_id` to equal the `spks` row's (`IS NOT DISTINCT FROM`); otherwise the write is refused (SQLSTATE 23514, "goods issue target must equal the SPK target (BR-02)"). A Vehicle SPK's goods issue keeps `vehicle_id` equal to its vehicle; a Warehouse, Pool or Workshop SPK's goods issue has `target_type` equal to the SPK's kind, its `target_id` and `vehicle_id` NULL, and the guard never checks a vehicle for it. The reversal row (GIR) carries the same target as the original issue and its SPK. `stock_cards.vehicle_id` is already nullable and no column change is needed: it is set only on a GI or GIR of a Vehicle-target SPK and is NULL on every stock card of a Warehouse, Pool or Workshop SPK and on GR, GRC, SA and OB. The stock card's consumer target is read through `stock_cards.spk_id` → `spks.target_type`/`target_id`, so its display (REQ-INV-007) shows the target type, code and name for a non-vehicle target and never a vehicle; a non-vehicle stock card, low-stock alert or inventory document names no vehicle (service guard; `stock_cards` is append-only).
+
+- **`spk_parts`, `spk_services` and other SPK content (REQ-SPK-026, REQ-SPK-027).** `spk_parts`, `spk_purchases`/`spk_purchase_lines` and `spk_services` identify the subject of the SPK work only through `spk_id`; no vehicle column is added to them and none is set for a non-vehicle target. Their vehicle-only links stay for Vehicle targets: `spk_parts.tyre_size`/`tyre_id`, `spk_purchase_lines.kind = 'Tyre'`/`tyre_id`, `spk_services.vehicle_part_item_id`/`tyre_id`, `tyres.issued_spk_id`; the service guard refuses a tyre line, a tyre purchase, a tyre service or a `vehicle_part_item_id` on a Warehouse, Pool or Workshop SPK (those SPKs carry parts only). Vehicle-only completion effects (vehicle status SM-VEH, part-item reset and life, tyre release, OFF/downtime days, per-vehicle cost and invoice generation) run only when `target_type = 'Vehicle'` (TX-13, TX-26). `document_renewals`, `vehicle_documents`, `document_types` and `spks.document_cost` belong to a Vehicle-target Document step only; a non-vehicle DocStep writes only `spk_attachments` rows and a verification (TX-15, ruling R34). `placement_map_snapshots`, `tyre_inspections`, `part_placements`, `part_placement_logs`, `tyre_events`, `vehicle_part_items`, `part_installations`, `early_failure_events` stay Vehicle-only (their modules are Vehicle-only or their subject is a vehicle part item or tyre).
+
+- **Target-evidence DocStep fields (ruling R34; REQ-SPK-026, AC-SPK-030).** On a Document step of a Warehouse, Pool or Workshop SPK, `spk_assignments.step_config` holds `{ "required_documents": [ { "key": "delivery_note", "name": "Delivery note", "instructions": "Upload the signed delivery note." }, ... ] }`: `required_documents` is a non-empty array of one or more items (one item is the single required-item case), each item has `key`, `name` and `instructions` as non-empty strings, `key` is unique within the step and at most 60 characters. `ck_spk_assignments_required_documents CHECK (NOT (step_config ? 'required_documents') OR module = 'Document')` keeps that key on a Document step only; `ck_spk_preset_steps_required_documents` is the same CHECK on `spk_preset_steps`. A preset saved from a non-vehicle plan may store the same shape in `spk_preset_steps.step_config`; a Vehicle-target DocStep keeps its vehicle-document renewal step config (no `required_documents`) and writes `document_renewals` as before. `spk_attachments` gains `requirement_key VARCHAR(60) NULL` and `note TEXT NULL`: each uploaded evidence file is an ordinary attachment row of that step and SPK with `attachment_type = 'Document_Scan'` (an existing enum label, not a new type), `requirement_key` equal to the `key` of the required item it satisfies (CHECK `ck_spk_attachments_requirement`), its file columns and `uploaded_by`, and the executor's optional `note`. Partial unique index `uq_spk_attachment_requirement` on `(assignment_id, requirement_key) WHERE requirement_key IS NOT NULL` allows one uploaded file per required item. Service guard: a non-NULL `requirement_key` is written only on a Document step of a Warehouse, Pool or Workshop SPK and must match one `required_documents[].key` of that step; before Submit every required `key` of the step has its attachment row (refused at the missing item otherwise), except a skipped Optional step under REQ-ENG-009. No new document master or table exists for non-vehicle targets: no `vehicle_documents`/`document_types` row, no `document_renewals`, no `spks.vehicle_document_id`, no `spks.document_cost`, no SM-DOC transition and no vehicle Blocked status.
+
+- **Vehicle-id audit (grep of `vehicle_id` in this file and `docs/prd/areas/*.md`; DEC-185, Plan B Task 3 Step 1).** Classification: Vehicle-only = vehicle technical data or a vehicle-only module, stays as it is; target-neutral = the SPK subject or its rules, must say target / follow the SPK's target; stock subject = the consumer of a stock movement, must be the SPK's target.
+
+  | Location (`vehicle_id` / vehicle-subject column) | Identifies | Classification | Action in Plan B |
+  | --- | --- | --- | --- |
+  | `drivers.assigned_vehicle_id` | the vehicle assigned to a driver | Vehicle-only | keep |
+  | `odometer_logs.vehicle_id` | the vehicle of an odometer reading | Vehicle-only | keep |
+  | `vehicle_documents.vehicle_id`, `uq_vehicle_doc` | the vehicle of a document | Vehicle-only | keep |
+  | `vehicle_pm_schedule.vehicle_id`, `UNIQUE (vehicle_id, package_id)` | the vehicle of a PM schedule | Vehicle-only | keep |
+  | `vehicle_part_items.vehicle_id`, `UNIQUE (vehicle_id, part_item_type_id)` | the vehicle of a part item | Vehicle-only | keep |
+  | `part_installations.vehicle_id` | the vehicle a part item is fitted to | Vehicle-only | keep |
+  | `early_failure_events.vehicle_id` | the vehicle of an early failure | Vehicle-only | keep |
+  | `maintenance_alerts.vehicle_id`, `uq_open_pm_alert` | the vehicle of an alert | Vehicle-only | keep |
+  | `dvir_logs.vehicle_id` | the vehicle of a driver inspection | Vehicle-only | keep |
+  | `breakdown_reports.vehicle_id` | the vehicle reported broken down (its SPK is a Vehicle-target SPK) | Vehicle-only | keep |
+  | `tyre_events.vehicle_id` | the vehicle a tyre event concerns | Vehicle-only | keep |
+  | `part_placements.vehicle_id`, `uq_active_slot` | the vehicle a tyre is mounted on | Vehicle-only | keep |
+  | `part_placement_logs.vehicle_id` | the vehicle of a Part Replacement action | Vehicle-only | keep |
+  | `invoices.vehicle_id`, `uq_one_draft_per_vehicle_day` | the vehicle an invoice is grouped by (DEC-43) | target-neutral (billing) | **not changed — ruling R36:** invoices stay Vehicle-only in R1; open deferred billing/customer-ownership decision (below) |
+  | `spks.vehicle_id` | the target of a Vehicle SPK | target-neutral (SPK subject) | **changed:** nullable, Vehicle only; `target_type`/`target_id` added; CHECK, composite FK kind guard, index |
+  | `goods_issues.vehicle_id` | the consumer vehicle of a goods issue | stock subject | **changed:** nullable, Vehicle only; `target_type`/`target_id` added; same CHECK, target FK and trigger guard |
+  | `stock_cards.vehicle_id` | the consumer vehicle of a GI/GIR stock card | stock subject | **changed (rule only; already nullable):** set only for a GI/GIR of a Vehicle-target SPK; target read through `spk_id` |
+  | `docs/prd/areas/4.1-spk.md` REQ-SPK-024, REQ-SPK-026, REQ-SPK-029, AC-SPK-020..022, AC-SPK-025, AC-SPK-029 | the SPK target columns in requirements | target-neutral | consistent with this schema; REQ-SPK-026/AC-SPK-025 amended for ruling R36 (no non-vehicle invoice in R1); REQ-SPK-025 defines the external Workshop |
+  | `docs/prd/areas/4.13-inv.md` Target scope (REQ-INV-007, REQ-SPK-026); `docs/prd/areas/4.4-stk.md` REQ-STK-003 | Goods Issue target and stock card consumer | stock subject | consistent with `goods_issues` / `stock_cards` above; no further change |
+
+  Vehicle-subject columns without the name `vehicle_id` in target-neutral places, checked by the same audit: `spk_parts.tyre_size`/`tyre_id` (Vehicle-only lines; parts only otherwise), `spk_purchase_lines.kind = 'Tyre'`/`tyre_id` (Vehicle-only), `spk_services.vehicle_part_item_id`/`tyre_id` (Vehicle-only; NULL otherwise), `spks.vehicle_document_id` (Vehicle-target Document SPK only), `spks.requires_downtime` (`true` only for a Vehicle target, CHECK `ck_spks_requires_downtime`), `spks.off_days` (0 for a non-vehicle target), `spk_presets.requires_downtime` (template attribute applied only to a Vehicle target, ruling R35), `tyres.issued_spk_id` (Vehicle SPKs only), `document_renewals.spk_id` (Vehicle-target Document step only), `placement_map_snapshots` and `tyre_inspections` (Vehicle-only modules Part Replacement and tyres). The SPK link `spk_id` carries the target for every other table (`spk_assignments`, `spk_purchases`, `spk_approvals`, `spk_change_requests`, `spk_workflow_*`, `invoice_wos`, `spk_schedule`, attachments and notifications): no vehicle column is added there.
+
+- **Open point — invoices (ruling R36).** `invoices.vehicle_id` stays `NOT NULL REFERENCES vehicles(id)`, `uq_one_draft_per_vehicle_day` and the DEC-43 grouping (one Draft invoice per vehicle per day) stay unchanged, `invoice_wos` and `invoice_lines` are unchanged, and `docs/prd/areas/4.23-bil.md`, `REQ-BIL-*`, DEC-43 and DEC-185 are not edited. In R1 an invoice is generated only for a Vehicle-target SPK (TX-19 applies to a Vehicle SPK only). A Warehouse, Pool or Workshop SPK generates **no invoice** in R1; this schema defines no non-vehicle invoice header, customer or grouping rule. Non-vehicle invoicing is an open, deferred product decision (customer ownership and grouping); REQ-SPK-026, AC-SPK-025, design §5.45 and the Task 2 UI/flows/journeys text were corrected accordingly. This is the one target-neutral occurrence above deliberately left as vehicle-bound.
+
+- **Migration `0025_spk_targets.sql` (forward; documentation only).** One forward migration; the final schema above is the result. It creates the enum, the guard function, `spk_targets`, the `spks` target columns/CHECKs/FK/index, adds and backfills `assignment_modules.allowed_target_types` (Stock, Part_Purchase, Mechanic_Action and Document → all four kinds; Part_Replacement, Mobilisasi and Part_Check → `{Vehicle}`; any other existing row stays NULL and fails `SET NOT NULL` rather than being guessed), adds the `goods_issues` target columns/CHECK/FK/trigger, and adds the `spk_attachments` columns/CHECK/index, and adds `ck_spk_assignments_required_documents` and `ck_spk_preset_steps_required_documents` (the `required_documents` key only on a Document step). `stock_cards.vehicle_id` is already nullable and needs no DDL. No existing column value changes: every existing SPK and goods issue becomes `target_type = 'Vehicle'` with its `vehicle_id` kept and `target_id` NULL; every existing module row gets an `allowed_target_types`; no `spk_targets` row is created.
+
+  ```sql
+  BEGIN;
+  CREATE TYPE target_kind_t AS ENUM ('Vehicle','Warehouse','Pool','Workshop');
+  CREATE FUNCTION target_kinds_valid(ks target_kind_t[]) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
+    SELECT ks IS NOT NULL
+       AND cardinality(ks) > 0
+       AND NOT EXISTS (SELECT 1 FROM unnest(ks) AS k WHERE k IS NULL)
+       AND ks <@ ARRAY['Vehicle','Warehouse','Pool','Workshop']::target_kind_t[]
+       AND (SELECT count(*) FROM unnest(ks) AS k) = (SELECT count(DISTINCT k) FROM unnest(ks) AS k)
+  $$;
+  CREATE TABLE spk_targets (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    kind target_kind_t NOT NULL,
+    code VARCHAR(40) NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    address TEXT,
+    lat NUMERIC(9,6),
+    lng NUMERIC(9,6),
+    pic_user_id BIGINT REFERENCES users(id),
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    vendor_id BIGINT REFERENCES vendors(id),
+    created_at TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at TIMESTAMP,
+    CONSTRAINT uq_spk_targets_code UNIQUE (code),
+    CONSTRAINT uq_spk_targets_kind_id UNIQUE (kind, id),
+    CONSTRAINT ck_spk_targets_kind CHECK (kind IN ('Warehouse','Pool','Workshop')),
+    CONSTRAINT ck_spk_targets_code_name CHECK (btrim(code) <> '' AND btrim(name) <> ''),
+    CONSTRAINT ck_spk_targets_workshop_required CHECK (kind <> 'Workshop' OR (address IS NOT NULL AND btrim(address) <> '' AND lat IS NOT NULL AND lng IS NOT NULL)),
+    CONSTRAINT ck_spk_targets_geo CHECK ((lat IS NULL) = (lng IS NULL) AND (lat IS NULL OR lat BETWEEN -90 AND 90) AND (lng IS NULL OR lng BETWEEN -180 AND 180)),
+    CONSTRAINT ck_spk_targets_vendor CHECK (vendor_id IS NULL OR kind = 'Workshop')
+  );
+  ALTER TABLE spks
+    ADD COLUMN target_type target_kind_t NOT NULL DEFAULT 'Vehicle',
+    ADD COLUMN target_id BIGINT,
+    ALTER COLUMN vehicle_id DROP NOT NULL;
+  ALTER TABLE spks
+    ADD CONSTRAINT ck_spks_target CHECK ((target_type = 'Vehicle' AND vehicle_id IS NOT NULL AND target_id IS NULL) OR (target_type IN ('Warehouse','Pool','Workshop') AND target_id IS NOT NULL AND vehicle_id IS NULL)),
+    ADD CONSTRAINT ck_spks_requires_downtime CHECK (target_type = 'Vehicle' OR requires_downtime = false),
+    ADD CONSTRAINT fk_spks_target FOREIGN KEY (target_type, target_id) REFERENCES spk_targets (kind, id);
+  CREATE INDEX ix_spks_target ON spks (target_type, target_id);
+  ALTER TABLE assignment_modules ADD COLUMN allowed_target_types target_kind_t[];
+  UPDATE assignment_modules SET allowed_target_types = CASE code
+    WHEN 'Stock' THEN ARRAY['Vehicle','Warehouse','Pool','Workshop']::target_kind_t[]
+    WHEN 'Part_Purchase' THEN ARRAY['Vehicle','Warehouse','Pool','Workshop']::target_kind_t[]
+    WHEN 'Mechanic_Action' THEN ARRAY['Vehicle','Warehouse','Pool','Workshop']::target_kind_t[]
+    WHEN 'Document' THEN ARRAY['Vehicle','Warehouse','Pool','Workshop']::target_kind_t[]
+    WHEN 'Part_Replacement' THEN ARRAY['Vehicle']::target_kind_t[]
+    WHEN 'Mobilisasi' THEN ARRAY['Vehicle']::target_kind_t[]
+    WHEN 'Part_Check' THEN ARRAY['Vehicle']::target_kind_t[]
+  END;
+  ALTER TABLE assignment_modules ALTER COLUMN allowed_target_types SET NOT NULL;
+  ALTER TABLE assignment_modules ADD CONSTRAINT ck_assignment_modules_allowed_target_types CHECK (target_kinds_valid(allowed_target_types));
+  ALTER TABLE goods_issues
+    ADD COLUMN target_type target_kind_t NOT NULL DEFAULT 'Vehicle',
+    ADD COLUMN target_id BIGINT,
+    ALTER COLUMN vehicle_id DROP NOT NULL;
+  ALTER TABLE goods_issues
+    ADD CONSTRAINT ck_goods_issues_target CHECK ((target_type = 'Vehicle' AND vehicle_id IS NOT NULL AND target_id IS NULL) OR (target_type IN ('Warehouse','Pool','Workshop') AND target_id IS NOT NULL AND vehicle_id IS NULL)),
+    ADD CONSTRAINT fk_goods_issues_target FOREIGN KEY (target_type, target_id) REFERENCES spk_targets (kind, id);
+  CREATE FUNCTION goods_issues_target_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+  DECLARE s spks%ROWTYPE;
+  BEGIN
+    SELECT * INTO s FROM spks WHERE id = NEW.spk_id;
+    IF NOT FOUND OR NEW.target_type IS DISTINCT FROM s.target_type OR NEW.target_id IS DISTINCT FROM s.target_id OR NEW.vehicle_id IS DISTINCT FROM s.vehicle_id THEN
+      RAISE EXCEPTION 'goods issue target must equal the SPK target (BR-02)' USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+  END $$;
+  CREATE TRIGGER trg_goods_issues_target_guard BEFORE INSERT OR UPDATE OF spk_id, target_type, target_id, vehicle_id ON goods_issues FOR EACH ROW EXECUTE FUNCTION goods_issues_target_guard();
+  ALTER TABLE spk_attachments
+    ADD COLUMN requirement_key VARCHAR(60),
+    ADD COLUMN note TEXT;
+  ALTER TABLE spk_attachments ADD CONSTRAINT ck_spk_attachments_requirement CHECK (requirement_key IS NULL OR attachment_type = 'Document_Scan');
+  CREATE UNIQUE INDEX uq_spk_attachment_requirement ON spk_attachments (assignment_id, requirement_key) WHERE requirement_key IS NOT NULL;
+  ALTER TABLE spk_assignments ADD CONSTRAINT ck_spk_assignments_required_documents CHECK (NOT (step_config ? 'required_documents') OR module = 'Document');
+  ALTER TABLE spk_preset_steps ADD CONSTRAINT ck_spk_preset_steps_required_documents CHECK (NOT (step_config ? 'required_documents') OR module = 'Document');
+  COMMIT;
+  ```
+
+- **Rollback of `0025_spk_targets.sql` (reverse DDL only while no non-vehicle target data exists).** The DO guard refuses the rollback when any non-vehicle SPK or goods issue, any `spk_targets` row or any target-evidence attachment exists; the reverse DDL then restores every pre-0025 column and value (an `allowed_target_types` declaration written after the migration is dropped with its column, so code that reads it rolls back with this migration). Roll back the TASK-320 code before this reverse DDL.
+
+  ```sql
+  BEGIN;
+  DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM spks WHERE target_type <> 'Vehicle')
+       OR EXISTS (SELECT 1 FROM goods_issues WHERE target_type <> 'Vehicle')
+       OR EXISTS (SELECT 1 FROM spk_targets)
+       OR EXISTS (SELECT 1 FROM spk_attachments WHERE requirement_key IS NOT NULL) THEN
+      RAISE EXCEPTION 'rollback 0025 refused: non-vehicle target data exists';
+    END IF;
+  END $$;
+  DROP TRIGGER trg_goods_issues_target_guard ON goods_issues;
+  DROP FUNCTION goods_issues_target_guard();
+  ALTER TABLE goods_issues
+    DROP CONSTRAINT fk_goods_issues_target,
+    DROP CONSTRAINT ck_goods_issues_target,
+    DROP COLUMN target_id,
+    DROP COLUMN target_type;
+  ALTER TABLE goods_issues ALTER COLUMN vehicle_id SET NOT NULL;
+  DROP INDEX ix_spks_target;
+  ALTER TABLE spks
+    DROP CONSTRAINT fk_spks_target,
+    DROP CONSTRAINT ck_spks_requires_downtime,
+    DROP CONSTRAINT ck_spks_target,
+    DROP COLUMN target_id,
+    DROP COLUMN target_type;
+  ALTER TABLE spks ALTER COLUMN vehicle_id SET NOT NULL;
+  DROP INDEX uq_spk_attachment_requirement;
+  ALTER TABLE spk_attachments
+    DROP CONSTRAINT ck_spk_attachments_requirement,
+    DROP COLUMN note,
+    DROP COLUMN requirement_key;
+  ALTER TABLE spk_preset_steps DROP CONSTRAINT ck_spk_preset_steps_required_documents;
+  ALTER TABLE spk_assignments DROP CONSTRAINT ck_spk_assignments_required_documents;
+  ALTER TABLE assignment_modules
+    DROP CONSTRAINT ck_assignment_modules_allowed_target_types,
+    DROP COLUMN allowed_target_types;
+  DROP TABLE spk_targets;
+  DROP FUNCTION target_kinds_valid(target_kind_t[]);
+  DROP TYPE target_kind_t;
+  COMMIT;
+  ```
 
 ## 9.14 Customers and invoices
 

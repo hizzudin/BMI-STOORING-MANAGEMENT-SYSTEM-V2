@@ -21,6 +21,8 @@
 .wf-head .btn{padding:7px 14px;font-size:12px}
 .wfnote{font-size:11px;color:var(--subtle);margin:6px 0 0}
 .wfnote b{color:var(--muted);font-weight:600}
+.wf-side .targethint{font-size:11px;line-height:1.4;color:var(--subtle)}
+.wf-side .targethint a{color:var(--petrol);font-weight:600}
 .btn.sm{padding:6px 12px;font-size:12px;line-height:1.3}
 .btn.sm svg{width:14px;height:14px}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
@@ -144,7 +146,8 @@
   <div class="wf" style="margin-top:12px"><div class="wf-side">
   <div class="card white"><h3><span class="circle-ic"><i data-i="spk"></i></span>Surat Perintah Kerja<span class="grow"></span></h3>
     <div class="field"><label for="spk-CreateSPK-title">Title</label><input class="input" id="spk-CreateSPK-title" value="PM 20.000 km"></div>
-    <div class="field"><label for="spk-CreateSPK-vehicle">Vehicle</label><input class="input" id="spk-CreateSPK-vehicle" value="B 9012 KX · Tractor head"></div>
+    <div class="field"><label for="spk-CreateSPK-targetType">Target type</label><select class="input" id="spk-CreateSPK-targetType" aria-describedby="spk-CreateSPK-targetHint"><option selected>Vehicle</option><option>Warehouse</option><option>Pool</option><option>Workshop</option></select></div>
+<div class="field"><label for="spk-CreateSPK-target">Target</label><select class="input" id="spk-CreateSPK-target" aria-describedby="spk-CreateSPK-targetHint"><option selected>B 9012 KX · Tractor head</option><option>B 1234 ABC · Tractor head</option><option>B 4410 QA · Light truck</option></select><div class="targethint" id="spk-CreateSPK-targetHint">Active Vehicle targets only · search by plate or class · <a href="../settings/SettingsTargets.html">Manage targets</a></div></div>
     <div class="field"><label for="spk-CreateSPK-category">Category</label><select class="input" id="spk-CreateSPK-category"><option selected>PM</option><option>Corrective</option><option>Tyre</option><option>Document</option><option>Other</option></select></div>
     <div class="field"><label for="spk-CreateSPK-priority">Priority</label><select class="input" id="spk-CreateSPK-priority"><option>Low</option><option selected>Normal</option><option>High</option><option>Urgent</option></select></div>
     <div class="field"><label class="checkline"><input type="checkbox" checked> Vehicle goes to the workshop</label></div>
@@ -178,7 +181,8 @@
   <div class="wf" style="margin-top:12px"><div class="wf-side">
   <div class="card white"><h3><span class="circle-ic"><i data-i="spk"></i></span>Surat Perintah Kerja<span class="grow"></span></h3>
     <div class="field"><label for="spk-CreateSPKOverlay-title">Title</label><input class="input" id="spk-CreateSPKOverlay-title" value="PM 20.000 km"></div>
-    <div class="field"><label for="spk-CreateSPKOverlay-vehicle">Vehicle</label><input class="input" id="spk-CreateSPKOverlay-vehicle" value="B 9012 KX · Tractor head"></div>
+    <div class="field"><label for="spk-CreateSPKOverlay-targetType">Target type</label><select class="input" id="spk-CreateSPKOverlay-targetType" aria-describedby="spk-CreateSPKOverlay-targetHint"><option selected>Vehicle</option><option>Warehouse</option><option>Pool</option><option>Workshop</option></select></div>
+<div class="field"><label for="spk-CreateSPKOverlay-target">Target</label><select class="input" id="spk-CreateSPKOverlay-target" aria-describedby="spk-CreateSPKOverlay-targetHint"><option selected>B 9012 KX · Tractor head</option><option>B 1234 ABC · Tractor head</option><option>B 4410 QA · Light truck</option></select><div class="targethint" id="spk-CreateSPKOverlay-targetHint">Active Vehicle targets only · search by plate or class · <a href="../settings/SettingsTargets.html">Manage targets</a></div></div>
     <div class="field"><label for="spk-CreateSPKOverlay-category">Category</label><select class="input" id="spk-CreateSPKOverlay-category"><option selected>PM</option><option>Corrective</option><option>Tyre</option><option>Document</option><option>Other</option></select></div>
     <div class="field"><label for="spk-CreateSPKOverlay-priority">Priority</label><select class="input" id="spk-CreateSPKOverlay-priority"><option>Low</option><option selected>Normal</option><option>High</option><option>Urgent</option></select></div>
     <div class="field"><label class="checkline"><input type="checkbox" checked> Vehicle goes to the workshop</label></div>
@@ -234,7 +238,8 @@
   <div class="wf" style="margin-top:12px"><div class="wf-side">
   <div class="card white"><h3><span class="circle-ic"><i data-i="spk"></i></span>Surat Perintah Kerja<span class="grow"></span></h3>
     <div class="field"><label for="spk-CreateSPKDrag-title">Title</label><input class="input" id="spk-CreateSPKDrag-title" value="PM 20.000 km"></div>
-    <div class="field"><label for="spk-CreateSPKDrag-vehicle">Vehicle</label><input class="input" id="spk-CreateSPKDrag-vehicle" value="B 9012 KX · Tractor head"></div>
+    <div class="field"><label for="spk-CreateSPKDrag-targetType">Target type</label><select class="input" id="spk-CreateSPKDrag-targetType" aria-describedby="spk-CreateSPKDrag-targetHint"><option selected>Vehicle</option><option>Warehouse</option><option>Pool</option><option>Workshop</option></select></div>
+<div class="field"><label for="spk-CreateSPKDrag-target">Target</label><select class="input" id="spk-CreateSPKDrag-target" aria-describedby="spk-CreateSPKDrag-targetHint"><option selected>B 9012 KX · Tractor head</option><option>B 1234 ABC · Tractor head</option><option>B 4410 QA · Light truck</option></select><div class="targethint" id="spk-CreateSPKDrag-targetHint">Active Vehicle targets only · search by plate or class · <a href="../settings/SettingsTargets.html">Manage targets</a></div></div>
     <div class="field"><label for="spk-CreateSPKDrag-category">Category</label><select class="input" id="spk-CreateSPKDrag-category"><option selected>PM</option><option>Corrective</option><option>Tyre</option><option>Document</option><option>Other</option></select></div>
     <div class="field"><label for="spk-CreateSPKDrag-priority">Priority</label><select class="input" id="spk-CreateSPKDrag-priority"><option>Low</option><option selected>Normal</option><option>High</option><option>Urgent</option></select></div>
     <div class="field"><label class="checkline"><input type="checkbox" checked> Vehicle goes to the workshop</label></div>
@@ -268,7 +273,8 @@
   <div class="wf" style="margin-top:12px"><div class="wf-side">
   <div class="card white"><h3><span class="circle-ic"><i data-i="spk"></i></span>Surat Perintah Kerja<span class="grow"></span></h3>
     <div class="field"><label for="spk-CreateSPKDrop-title">Title</label><input class="input" id="spk-CreateSPKDrop-title" value="PM 20.000 km"></div>
-    <div class="field"><label for="spk-CreateSPKDrop-vehicle">Vehicle</label><input class="input" id="spk-CreateSPKDrop-vehicle" value="B 9012 KX · Tractor head"></div>
+    <div class="field"><label for="spk-CreateSPKDrop-targetType">Target type</label><select class="input" id="spk-CreateSPKDrop-targetType" aria-describedby="spk-CreateSPKDrop-targetHint"><option selected>Vehicle</option><option>Warehouse</option><option>Pool</option><option>Workshop</option></select></div>
+<div class="field"><label for="spk-CreateSPKDrop-target">Target</label><select class="input" id="spk-CreateSPKDrop-target" aria-describedby="spk-CreateSPKDrop-targetHint"><option selected>B 9012 KX · Tractor head</option><option>B 1234 ABC · Tractor head</option><option>B 4410 QA · Light truck</option></select><div class="targethint" id="spk-CreateSPKDrop-targetHint">Active Vehicle targets only · search by plate or class · <a href="../settings/SettingsTargets.html">Manage targets</a></div></div>
     <div class="field"><label for="spk-CreateSPKDrop-category">Category</label><select class="input" id="spk-CreateSPKDrop-category"><option selected>PM</option><option>Corrective</option><option>Tyre</option><option>Document</option><option>Other</option></select></div>
     <div class="field"><label for="spk-CreateSPKDrop-priority">Priority</label><select class="input" id="spk-CreateSPKDrop-priority"><option>Low</option><option selected>Normal</option><option>High</option><option>Urgent</option></select></div>
     <div class="field"><label class="checkline"><input type="checkbox" checked> Vehicle goes to the workshop</label></div>
@@ -318,7 +324,8 @@
   <div class="wf" style="margin-top:12px"><div class="wf-side">
   <div class="card white"><h3><span class="circle-ic"><i data-i="spk"></i></span>Surat Perintah Kerja<span class="grow"></span></h3>
     <div class="field"><label for="spk-CreateSPKAfterRun-title">Title</label><input class="input" id="spk-CreateSPKAfterRun-title" value="PM 20.000 km"></div>
-    <div class="field"><label for="spk-CreateSPKAfterRun-vehicle">Vehicle</label><input class="input" id="spk-CreateSPKAfterRun-vehicle" value="B 9012 KX · Tractor head"></div>
+    <div class="field"><label for="spk-CreateSPKAfterRun-targetType">Target type</label><select class="input" id="spk-CreateSPKAfterRun-targetType" aria-describedby="spk-CreateSPKAfterRun-targetHint"><option selected>Vehicle</option><option>Warehouse</option><option>Pool</option><option>Workshop</option></select></div>
+<div class="field"><label for="spk-CreateSPKAfterRun-target">Target</label><select class="input" id="spk-CreateSPKAfterRun-target" aria-describedby="spk-CreateSPKAfterRun-targetHint"><option selected>B 9012 KX · Tractor head</option><option>B 1234 ABC · Tractor head</option><option>B 4410 QA · Light truck</option></select><div class="targethint" id="spk-CreateSPKAfterRun-targetHint">Active Vehicle targets only · search by plate or class · <a href="../settings/SettingsTargets.html">Manage targets</a></div></div>
     <div class="field"><label for="spk-CreateSPKAfterRun-category">Category</label><select class="input" id="spk-CreateSPKAfterRun-category"><option selected>PM</option><option>Corrective</option><option>Tyre</option><option>Document</option><option>Other</option></select></div>
     <div class="field"><label for="spk-CreateSPKAfterRun-priority">Priority</label><select class="input" id="spk-CreateSPKAfterRun-priority"><option>Low</option><option selected>Normal</option><option>High</option><option>Urgent</option></select></div>
     <div class="field"><label class="checkline"><input type="checkbox" checked> Vehicle goes to the workshop</label></div>
@@ -352,7 +359,8 @@
   <div class="wf" style="margin-top:12px"><div class="wf-side">
   <div class="card white"><h3><span class="circle-ic"><i data-i="spk"></i></span>Surat Perintah Kerja<span class="grow"></span></h3>
     <div class="field"><label for="spk-CreateSPKAfterRunPending-title">Title</label><input class="input" id="spk-CreateSPKAfterRunPending-title" value="PM 20.000 km"></div>
-    <div class="field"><label for="spk-CreateSPKAfterRunPending-vehicle">Vehicle</label><input class="input" id="spk-CreateSPKAfterRunPending-vehicle" value="B 9012 KX · Tractor head"></div>
+    <div class="field"><label for="spk-CreateSPKAfterRunPending-targetType">Target type</label><select class="input" id="spk-CreateSPKAfterRunPending-targetType" aria-describedby="spk-CreateSPKAfterRunPending-targetHint"><option selected>Vehicle</option><option>Warehouse</option><option>Pool</option><option>Workshop</option></select></div>
+<div class="field"><label for="spk-CreateSPKAfterRunPending-target">Target</label><select class="input" id="spk-CreateSPKAfterRunPending-target" aria-describedby="spk-CreateSPKAfterRunPending-targetHint"><option selected>B 9012 KX · Tractor head</option><option>B 1234 ABC · Tractor head</option><option>B 4410 QA · Light truck</option></select><div class="targethint" id="spk-CreateSPKAfterRunPending-targetHint">Active Vehicle targets only · search by plate or class · <a href="../settings/SettingsTargets.html">Manage targets</a></div></div>
     <div class="field"><label for="spk-CreateSPKAfterRunPending-category">Category</label><select class="input" id="spk-CreateSPKAfterRunPending-category"><option selected>PM</option><option>Corrective</option><option>Tyre</option><option>Document</option><option>Other</option></select></div>
     <div class="field"><label for="spk-CreateSPKAfterRunPending-priority">Priority</label><select class="input" id="spk-CreateSPKAfterRunPending-priority"><option>Low</option><option selected>Normal</option><option>High</option><option>Urgent</option></select></div>
     <div class="field"><label class="checkline"><input type="checkbox" checked> Vehicle goes to the workshop</label></div>
@@ -386,7 +394,8 @@
   <div class="wf" style="margin-top:12px"><div class="wf-side">
   <div class="card white"><h3><span class="circle-ic"><i data-i="spk"></i></span>Surat Perintah Kerja<span class="grow"></span></h3>
     <div class="field"><label for="spk-CreateSPKAfterRunHeld-title">Title</label><input class="input" id="spk-CreateSPKAfterRunHeld-title" value="PM 20.000 km"></div>
-    <div class="field"><label for="spk-CreateSPKAfterRunHeld-vehicle">Vehicle</label><input class="input" id="spk-CreateSPKAfterRunHeld-vehicle" value="B 9012 KX · Tractor head"></div>
+    <div class="field"><label for="spk-CreateSPKAfterRunHeld-targetType">Target type</label><select class="input" id="spk-CreateSPKAfterRunHeld-targetType" aria-describedby="spk-CreateSPKAfterRunHeld-targetHint"><option selected>Vehicle</option><option>Warehouse</option><option>Pool</option><option>Workshop</option></select></div>
+<div class="field"><label for="spk-CreateSPKAfterRunHeld-target">Target</label><select class="input" id="spk-CreateSPKAfterRunHeld-target" aria-describedby="spk-CreateSPKAfterRunHeld-targetHint"><option selected>B 9012 KX · Tractor head</option><option>B 1234 ABC · Tractor head</option><option>B 4410 QA · Light truck</option></select><div class="targethint" id="spk-CreateSPKAfterRunHeld-targetHint">Active Vehicle targets only · search by plate or class · <a href="../settings/SettingsTargets.html">Manage targets</a></div></div>
     <div class="field"><label for="spk-CreateSPKAfterRunHeld-category">Category</label><select class="input" id="spk-CreateSPKAfterRunHeld-category"><option selected>PM</option><option>Corrective</option><option>Tyre</option><option>Document</option><option>Other</option></select></div>
     <div class="field"><label for="spk-CreateSPKAfterRunHeld-priority">Priority</label><select class="input" id="spk-CreateSPKAfterRunHeld-priority"><option>Low</option><option selected>Normal</option><option>High</option><option>Urgent</option></select></div>
     <div class="field"><label class="checkline"><input type="checkbox" checked> Vehicle goes to the workshop</label></div>
@@ -420,7 +429,8 @@
   <div class="wf" style="margin-top:12px"><div class="wf-side">
   <div class="card white"><h3><span class="circle-ic"><i data-i="spk"></i></span>Surat Perintah Kerja<span class="grow"></span></h3>
     <div class="field"><label for="spk-CreateSPKAfterRunDefault-title">Title</label><input class="input" id="spk-CreateSPKAfterRunDefault-title" value="PM 20.000 km"></div>
-    <div class="field"><label for="spk-CreateSPKAfterRunDefault-vehicle">Vehicle</label><input class="input" id="spk-CreateSPKAfterRunDefault-vehicle" value="B 9012 KX · Tractor head"></div>
+    <div class="field"><label for="spk-CreateSPKAfterRunDefault-targetType">Target type</label><select class="input" id="spk-CreateSPKAfterRunDefault-targetType" aria-describedby="spk-CreateSPKAfterRunDefault-targetHint"><option selected>Vehicle</option><option>Warehouse</option><option>Pool</option><option>Workshop</option></select></div>
+<div class="field"><label for="spk-CreateSPKAfterRunDefault-target">Target</label><select class="input" id="spk-CreateSPKAfterRunDefault-target" aria-describedby="spk-CreateSPKAfterRunDefault-targetHint"><option selected>B 9012 KX · Tractor head</option><option>B 1234 ABC · Tractor head</option><option>B 4410 QA · Light truck</option></select><div class="targethint" id="spk-CreateSPKAfterRunDefault-targetHint">Active Vehicle targets only · search by plate or class · <a href="../settings/SettingsTargets.html">Manage targets</a></div></div>
     <div class="field"><label for="spk-CreateSPKAfterRunDefault-category">Category</label><select class="input" id="spk-CreateSPKAfterRunDefault-category"><option selected>PM</option><option>Corrective</option><option>Tyre</option><option>Document</option><option>Other</option></select></div>
     <div class="field"><label for="spk-CreateSPKAfterRunDefault-priority">Priority</label><select class="input" id="spk-CreateSPKAfterRunDefault-priority"><option>Low</option><option selected>Normal</option><option>High</option><option>Urgent</option></select></div>
     <div class="field"><label class="checkline"><input type="checkbox" checked> Vehicle goes to the workshop</label></div>
@@ -449,6 +459,46 @@
   </div>
   <div class="bar"><span class="small muted">Read-only plan — the SPK has run.</span><a class="btn" href="SPKList.html">Back to SPK list</a></div>
   </section></div>
+<div class="screen"><section class="variant" id="CreateSPKWarehouse" data-label="Warehouse target (REQ-SPK-024..028, AC-SPK-020, AC-SPK-027): target type Warehouse and a target picked from active Warehouse targets only; no Vehicle goes to the workshop flag and no odometer or other vehicle-only field; the Steps palette lists only Stock (parts only), Part Purchase, Mechanic Action and Document — Mobilisasi, Driver Call, Part Replacement and Part Check are not offered; the same DAG Flow composer as the Vehicle states">
+  <div class="head"><div class="crumb">Surat Perintah Kerja / New</div><h1>Create SPK</h1><span class="grow"></span><a class="btn ghost" href="StartFromPreset.html">Start from preset</a><a class="btn ghost" href="SavePreset.html">Save as preset</a></div>
+  <div class="wf" style="margin-top:12px">
+    <div class="wf-side">
+      <div class="card white"><h3><span class="circle-ic"><i data-i="spk"></i></span>Surat Perintah Kerja<span class="grow"></span></h3>
+        <div class="field"><label for="spk-CreateSPKWarehouse-title">Title</label><input class="input" id="spk-CreateSPKWarehouse-title" value="Repair loading dock door"></div>
+        <div class="field"><label for="spk-CreateSPKWarehouse-targetType">Target type</label><select class="input" id="spk-CreateSPKWarehouse-targetType" aria-describedby="spk-CreateSPKWarehouse-targetHint"><option>Vehicle</option><option selected>Warehouse</option><option>Pool</option><option>Workshop</option></select></div>
+        <div class="field"><label for="spk-CreateSPKWarehouse-target">Target</label><select class="input" id="spk-CreateSPKWarehouse-target" aria-describedby="spk-CreateSPKWarehouse-targetHint"><option selected>WH-JKT-01 · Gudang Jakarta</option><option>WH-BKS-02 · Gudang Bekasi</option></select><div class="targethint" id="spk-CreateSPKWarehouse-targetHint">Active Warehouse targets only · search by code or name · <a href="../settings/SettingsTargets.html">Manage targets</a></div></div>
+        <div class="field"><label for="spk-CreateSPKWarehouse-category">Category</label><select class="input" id="spk-CreateSPKWarehouse-category"><option>PM</option><option selected>Corrective</option><option>Tyre</option><option>Document</option><option>Other</option></select></div>
+        <div class="field"><label for="spk-CreateSPKWarehouse-priority">Priority</label><select class="input" id="spk-CreateSPKWarehouse-priority"><option>Low</option><option selected>Normal</option><option>High</option><option>Urgent</option></select></div>
+        <div class="field"><label for="spk-CreateSPKWarehouse-desc">Description</label><textarea class="input" id="spk-CreateSPKWarehouse-desc" rows="2">Replace dock door hinges and seal.</textarea></div>
+      </div>
+      <div class="card" style="margin-top:12px"><h3><span class="circle-ic"><i data-i="check"></i></span>Checks<span class="grow"></span></h3>
+        <div class="row"><span class="circle-ic"><i data-i="check"></i></span><div class="grow">Target is Active</div></div>
+        <div class="row"><span class="circle-ic"><i data-i="check"></i></span><div class="grow">Every step's module is allowed for Warehouse</div></div>
+        <div class="row"><span class="circle-ic"><i data-i="check"></i></span><div class="grow">Every step has an executor role</div></div>
+        <div class="row"><span class="circle-ic"><i data-i="check"></i></span><div class="grow">Every gateway has its branches</div></div>
+        <p class="wfnote">Plan rules <b>validateDag</b> and <b>validateCondition</b> also run on Save draft and Submit for approval; a step whose module is not allowed for the target type is flagged and refused at save with <b>MODULE_TARGET_NOT_ALLOWED</b>.</p>
+      </div>
+      <div class="card" style="margin-top:12px"><h3><span class="circle-ic"><i data-i="clock"></i></span>One plan, two views<span class="grow"></span></h3>
+        <p class="wfnote" style="margin-top:0">Flow and List are the same unsaved plan. Switching only changes the view: edits appear in both at once, nothing is re-fetched, and undo/redo history is kept.</p>
+        <div class="bar" style="justify-content:flex-start;margin-top:10px"><a class="btn sm" href="WorkflowComposerList.html">Open List view</a></div>
+      </div>
+    </div>
+    <div class="card white flowcard"><h3><span class="circle-ic"><i data-i="route"></i></span>Workflow<span class="grow"></span></h3>
+      <div class="toolbar"><div class="vt" role="group" aria-label="Composer view"><button type="button" class="on" aria-pressed="true">Flow</button><a href="WorkflowComposerList.html" aria-pressed="false">List</a></div><span class="toolsep"></span><button class="btn sm" type="button">Undo</button><button class="btn sm" type="button">Redo</button><button class="btn sm" type="button">Auto-layout</button><span class="grow"></span><a class="btn sm" href="GatewayCondition.html">Add gateway</a></div>
+      <div class="palette"><div class="pmeta"><b>Steps</b><span class="small muted">Modules allowed for a Warehouse target · Stock carries parts only (no tyre line)</span></div><div class="pcards"><button class="pcard" type="button"><span class="pic"><i data-i="box"></i></span>Stock</button><button class="pcard" type="button"><span class="pic"><i data-i="cart"></i></span>Part Purchase</button><button class="pcard" type="button"><span class="pic"><i data-i="wrench"></i></span>Mechanic Action</button><button class="pcard" type="button"><span class="pic"><i data-i="doc"></i></span>Document</button></div></div>
+      <div class="canvas"><div class="board"><svg class="edges" viewBox="0 0 930 660" aria-hidden="true"><defs>
+  <marker id="ar-CreateSPKWarehouse" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#9CA3AF"/></marker>
+</defs><path class="edge" d="M216 252 C262 252 314 252 360 252" marker-end="url(#ar-CreateSPKWarehouse)"/><path class="edge" d="M536 252 C582 252 634 252 680 252" marker-end="url(#ar-CreateSPKWarehouse)"/></svg>
+<div class="fnode" style="left:40px;top:200px" tabindex="0" role="button" aria-label="Step 1 Stock, START, VERIFY FIRST, Warehouse Manager, Andi P." aria-expanded="false"><span class="frow"><span class="num">1</span><span class="fic"><i data-i="box"></i></span><span class="grip" aria-hidden="true"><i data-i="more"></i></span></span><span class="ftitle">Stock</span><span class="fsub">Warehouse Manager · Andi P.</span><span class="fb"><span class="bdg start">START</span><span class="bdg gate">VERIFY FIRST</span></span></div>
+<div class="fnode" style="left:360px;top:200px" tabindex="0" role="button" aria-label="Step 2 Mechanic Action, Mechanic, Joko S." aria-expanded="false"><span class="frow"><span class="num">2</span><span class="fic"><i data-i="wrench"></i></span><span class="grip" aria-hidden="true"><i data-i="more"></i></span></span><span class="ftitle">Mechanic Action</span><span class="fsub">Mechanic · Joko S.</span><span class="fb"></span></div>
+<div class="fnode" style="left:680px;top:200px" tabindex="0" role="button" aria-label="Step 3 Completion evidence, Document module, Document Admin, Rina W." aria-expanded="false"><span class="frow"><span class="num">3</span><span class="fic"><i data-i="doc"></i></span><span class="grip" aria-hidden="true"><i data-i="more"></i></span></span><span class="ftitle">Completion evidence</span><span class="fsub">Document Admin · Rina W.</span><span class="fb"></span></div>
+<span class="cap"><i data-i="route"></i>Flow view · Warehouse target · drag a card's header to move it (layout only) · hover, focus or tap a card for its details</span>
+</div></div>
+      <p class="wfnote">Warehouse palette: Stock, Part Purchase, Mechanic Action and Document. Mobilisasi, Driver Call, Part Replacement and Part Check are not offered for a Warehouse, Pool or Workshop target; the Document step is the target evidence upload with required documents set in its creation section.</p>
+    </div>
+  </div>
+  <div class="bar"><a class="btn" href="SPKList.html">Cancel</a><a class="btn" href="SPKList.html">Save draft</a><a class="btn pri" href="SPKList.html" data-act="submit">Submit for approval</a></div>
+</section></div>
 </main>
 </body>
 </html>

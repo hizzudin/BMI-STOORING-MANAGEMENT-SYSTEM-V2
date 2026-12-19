@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Targets · BMI Stooring System</title>
+<link rel="stylesheet" href="../_kit/bmi.css">
+<script src="../_kit/kit.js"></script>
+<style>
+/* TASK-320, DEC-185: Warehouse, Pool and Workshop target master (REQ-SPK-025, §7.4b). Existing kit tokens only. */
+.stage{max-width:1320px}
+.tgts{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+@media (max-width:1100px){.tgts{grid-template-columns:1fr}}
+.tgttable th{padding:8px 6px;font-size:11px}
+.tgttable td{padding:8px 6px;font-size:12px;line-height:1.35;vertical-align:top;white-space:normal}
+.tgttable td.kind,.tgttable td.code,.tgttable td.geo{white-space:nowrap}
+.tgttable td.code{font-weight:700}
+.tgttable td.geo{font-size:11.5px}
+.tgttable tr{cursor:pointer}
+#SettingsTargetsInactive{margin-top:26px}
+.ptitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 4px;font-size:17px}
+.ksub{margin:0 0 12px}
+.panel .field{margin-bottom:10px}
+.panel .field label{font-size:11px}
+.panel .tfacts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.panel .note{margin:2px 0 0;font-size:12px;line-height:1.45}
+.dialogscene{background:transparent;box-shadow:none;padding:0}
+.overlay.demostage{position:static;inset:auto;border-radius:var(--r-stage);min-height:540px;padding:26px;overflow:visible}
+.demostage .dialog{width:min(620px,100%);max-height:none}
+.demostage .dialog h3{margin:0 0 3px}
+.demostage .dialog .sub{margin:0 0 12px}
+.demostage .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.demostage .field{margin-bottom:10px}
+.demostage .field label{font-size:11.5px}
+.hint{font-size:11.5px;line-height:1.45;color:var(--subtle);margin:-4px 0 10px}
+.demostage .note{font-size:12px;line-height:1.45}
+.demostage .checks{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--text);padding:7px 0 0}
+.demostage .tbl{background:var(--frost);border-radius:14px;padding:4px 10px;margin:6px 0}
+.demostage table{font-size:12px}
+.demostage th{font-size:11px;padding:7px 8px}
+.demostage td{padding:7px 8px}
+</style>
+</head>
+<body data-nav="settings" data-roles="Planner:targets.manage,targets.read|System Admin:targets.manage,targets.read|Mechanic:targets.read|Warehouse Manager:targets.read|Supervisor:targets.read|GM:targets.read|Field Coordinator:targets.read" data-root="../">
+<main class="stage">
+<div class="screen">
+<div class="head">
+  <div class="crumb">Settings</div>
+  <h1>Targets</h1>
+  <span class="grow"></span>
+  <a class="btn" href="Settings.html">Back to Settings</a>
+  <a class="btn pri" data-act="targets.manage" href="#SettingsTargetsNew"><i data-i="plus"></i>New target</a>
+</div>
+<section class="variant" id="SettingsTargets" data-label="Targets (REQ-SPK-025, §7.4b, DEC-185): Warehouse, Pool and Workshop targets only — vehicles stay in Vehicles; search, kind and active filters; the table shows kind, code, name, address, geopoint, PIC, active and the vendor of an external Workshop; right panel shows the selected active Warehouse with Edit target and Deactivate for targets.manage">
+        <div class="filters">
+          <input class="input search" placeholder="Search code or name" aria-label="Search targets">
+          <select class="input" style="width:150px" aria-label="Kind filter"><option selected>All kinds</option><option>Warehouse</option><option>Pool</option><option>Workshop</option></select>
+          <select class="input" style="width:150px" aria-label="Active filter"><option selected>All statuses</option><option>Active</option><option>Inactive</option></select>
+        </div>
+<div class="tgts">
+<div>
+        <div class="tbl card white" style="padding:4px 10px">
+        <table class="tgttable">
+          <thead><tr><th>Kind</th><th>Code</th><th>Name</th><th>Address</th><th>Geopoint</th><th>PIC</th><th>Active</th><th>Vendor</th></tr></thead>
+          <tbody>
+          <tr class="sel">
+            <td class="kind"><span class="pill neu">Warehouse</span></td>
+            <td class="code">WH-JKT-01</td>
+            <td>Gudang Jakarta</td>
+            <td>Jl. Raya Bogor KM 27, Jakarta Timur</td>
+            <td class="geo">-6.301000<br>106.872000</td>
+            <td>Andi Pratama</td>
+            <td><span class="pill ok">Active</span></td>
+            <td><span class="muted">—</span></td>
+          </tr>
+          <tr>
+            <td class="kind"><span class="pill neu">Warehouse</span></td>
+            <td class="code">WH-BKS-02</td>
+            <td>Gudang Bekasi</td>
+            <td>Jl. Kalimalang No. 18, Bekasi</td>
+            <td class="geo">-6.238000<br>107.002000</td>
+            <td>Rudi Hartono</td>
+            <td><span class="pill ok">Active</span></td>
+            <td><span class="muted">—</span></td>
+          </tr>
+          <tr>
+            <td class="kind"><span class="pill neu">Pool</span></td>
+            <td class="code">POOL-BKS-01</td>
+            <td>Pool Bekasi</td>
+            <td>Jl. Ahmad Yani No. 5, Bekasi</td>
+            <td class="geo">-6.247000<br>107.001000</td>
+            <td>Rina Wulandari</td>
+            <td><span class="pill ok">Active</span></td>
+            <td><span class="muted">—</span></td>
+          </tr>
+          <tr>
+            <td class="kind"><span class="pill neu">Workshop</span></td>
+            <td class="code">WS-BKS-01</td>
+            <td>Workshop Internal Bekasi</td>
+            <td>Jl. Industri Raya No. 9, Bekasi</td>
+            <td class="geo">-6.221000<br>106.991000</td>
+            <td>Joko Susilo</td>
+            <td><span class="pill ok">Active</span></td>
+            <td><span class="muted">Internal</span></td>
+          </tr>
+          <tr>
+            <td class="kind"><span class="pill neu">Workshop</span></td>
+            <td class="code">WS-EXT-01</td>
+            <td>Bengkel Mitra Cibitung</td>
+            <td>Jl. Raya Cibitung KM 3, Bekasi</td>
+            <td class="geo">-6.284000<br>107.123000</td>
+            <td>Bambang Setiawan</td>
+            <td><span class="pill ok">Active</span></td>
+            <td>PT Mitra Teknik</td>
+          </tr>
+          <tr>
+            <td class="kind"><span class="pill neu">Workshop</span></td>
+            <td class="code">WS-OLD-01</td>
+            <td>Bengkel Lama Cakung</td>
+            <td>Jl. Raya Cakung, Jakarta Timur</td>
+            <td class="geo">-6.181000<br>106.943000</td>
+            <td><span class="muted">—</span></td>
+            <td><span class="pill neu">Inactive</span></td>
+            <td><span class="muted">Internal</span></td>
+          </tr>
+          </tbody>
+        </table>
+        </div>
+</div>
+<div class="panel">
+  <h3 class="ptitle">Gudang Jakarta <span class="pill ok">Active</span></h3>
+  <p class="small muted ksub"><b>Warehouse</b> · WH-JKT-01</p>
+  <div class="field"><label>Address</label><div>Jl. Raya Bogor KM 27, Jakarta Timur</div></div>
+  <div class="tfacts">
+    <div class="field"><label>Geopoint</label><div>-6.301000, 106.872000</div></div>
+    <div class="field"><label>PIC</label><div>Andi Pratama</div></div>
+  </div>
+  <div class="field"><label>Vendor link</label><div class="muted">— only a Workshop can link a vendor</div></div>
+  <div class="note"><div>Deactivating hides this target from new SPKs. Existing SPKs keep showing and resolving it. A target is never deleted.</div></div>
+  <div class="bar">
+    <a class="btn" data-act="targets.manage" href="#SettingsTargetsEdit">Edit target</a>
+    <a class="btn dan" data-act="targets.manage" href="#SettingsTargetsDeactivate">Deactivate</a>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="variant" id="SettingsTargetsInactive" data-label="An inactive target (REQ-SPK-025, AC-SPK-023): still listed and still resolves existing SPKs; not offered for new SPKs; Activate returns it to the picker for new SPKs; Edit target and Activate are shown only with targets.manage">
+        <div class="filters">
+          <input class="input search" placeholder="Search code or name" aria-label="Search targets">
+          <select class="input" style="width:150px" aria-label="Kind filter"><option selected>All kinds</option><option>Warehouse</option><option>Pool</option><option>Workshop</option></select>
+          <select class="input" style="width:150px" aria-label="Active filter"><option selected>All statuses</option><option>Active</option><option>Inactive</option></select>
+        </div>
+<div class="tgts">
+<div>
+        <div class="tbl card white" style="padding:4px 10px">
+        <table class="tgttable">
+          <thead><tr><th>Kind</th><th>Code</th><th>Name</th><th>Address</th><th>Geopoint</th><th>PIC</th><th>Active</th><th>Vendor</th></tr></thead>
+          <tbody>
+          <tr>
+            <td class="kind"><span class="pill neu">Warehouse</span></td>
+            <td class="code">WH-JKT-01</td>
+            <td>Gudang Jakarta</td>
+            <td>Jl. Raya Bogor KM 27, Jakarta Timur</td>
+            <td class="geo">-6.301000<br>106.872000</td>
+            <td>Andi Pratama</td>
+            <td><span class="pill ok">Active</span></td>
+            <td><span class="muted">—</span></td>
+          </tr>
+          <tr>
+            <td class="kind"><span class="pill neu">Warehouse</span></td>
+            <td class="code">WH-BKS-02</td>
+            <td>Gudang Bekasi</td>
+            <td>Jl. Kalimalang No. 18, Bekasi</td>
+            <td class="geo">-6.238000<br>107.002000</td>
+            <td>Rudi Hartono</td>
+            <td><span class="pill ok">Active</span></td>
+            <td><span class="muted">—</span></td>
+          </tr>
+          <tr>
+            <td class="kind"><span class="pill neu">Pool</span></td>
+            <td class="code">POOL-BKS-01</td>
+            <td>Pool Bekasi</td>
+            <td>Jl. Ahmad Yani No. 5, Bekasi</td>
+            <td class="geo">-6.247000<br>107.001000</td>
+            <td>Rina Wulandari</td>
+            <td><span class="pill ok">Active</span></td>
+            <td><span class="muted">—</span></td>
+          </tr>
+          <tr>
+            <td class="kind"><span class="pill neu">Workshop</span></td>
+            <td class="code">WS-BKS-01</td>
+            <td>Workshop Internal Bekasi</td>
+            <td>Jl. Industri Raya No. 9, Bekasi</td>
+            <td class="geo">-6.221000<br>106.991000</td>
+            <td>Joko Susilo</td>
+            <td><span class="pill ok">Active</span></td>
+            <td><span class="muted">Internal</span></td>
+          </tr>
+          <tr>
+            <td class="kind"><span class="pill neu">Workshop</span></td>
+            <td class="code">WS-EXT-01</td>
+            <td>Bengkel Mitra Cibitung</td>
+            <td>Jl. Raya Cibitung KM 3, Bekasi</td>
+            <td class="geo">-6.284000<br>107.123000</td>
+            <td>Bambang Setiawan</td>
+            <td><span class="pill ok">Active</span></td>
+            <td>PT Mitra Teknik</td>
+          </tr>
+          <tr class="sel">
+            <td class="kind"><span class="pill neu">Workshop</span></td>
+            <td class="code">WS-OLD-01</td>
+            <td>Bengkel Lama Cakung</td>
+            <td>Jl. Raya Cakung, Jakarta Timur</td>
+            <td class="geo">-6.181000<br>106.943000</td>
+            <td><span class="muted">—</span></td>
+            <td><span class="pill neu">Inactive</span></td>
+            <td><span class="muted">Internal</span></td>
+          </tr>
+          </tbody>
+        </table>
+        </div>
+</div>
+<div class="panel">
+  <h3 class="ptitle">Bengkel Lama Cakung <span class="pill neu">Inactive</span></h3>
+  <p class="small muted ksub"><b>Workshop</b> · WS-OLD-01</p>
+  <div class="field"><label>Address</label><div>Jl. Raya Cakung, Jakarta Timur</div></div>
+  <div class="tfacts">
+    <div class="field"><label>Geopoint</label><div>-6.181000, 106.943000</div></div>
+    <div class="field"><label>PIC</label><div class="muted">Not set</div></div>
+  </div>
+  <div class="field"><label>Vendor link</label><div>Internal Workshop — no vendor linked</div></div>
+  <div class="note"><div>Not offered for new SPKs. Existing SPKs keep showing and resolving this target. Activate returns it to the picker for new SPKs.</div></div>
+  <div class="bar">
+    <a class="btn" data-act="targets.manage" href="#SettingsTargetsEdit">Edit target</a>
+    <a class="btn pri" data-act="targets.manage" href="#SettingsTargets">Activate</a>
+  </div>
+</div>
+</div>
+</section>
+</div>
+
+<div class="screen dialogscene">
+<section class="variant" id="SettingsTargetsNew" data-label="New target (REQ-SPK-025, C-56, C-57): the add form offers kind Warehouse, Pool or Workshop only — never Vehicle; Code and Name required; PIC optional active user; Active on by default; a Workshop needs Address and a valid Geopoint and only a Workshop may get an optional Vendor link; Cancel discards, Save target writes one audit record">
+<div class="overlay demostage">
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="new-target-title">
+  <h3 id="new-target-title">New target</h3>
+  <p class="muted sub">Add a Warehouse, Pool or Workshop target. Vehicles are added in Vehicles, not here.</p>
+  <div class="two">
+    <div class="field"><label for="new-kind">Kind *</label><select class="input" id="new-kind"><option selected>Warehouse</option><option>Pool</option><option>Workshop</option></select></div>
+    <div class="field"><label for="new-code">Code *</label><input class="input" id="new-code" placeholder="e.g. WH-JKT-03" required></div>
+  </div>
+  <div class="field"><label for="new-name">Name *</label><input class="input" id="new-name" placeholder="e.g. Gudang Cikarang" required></div>
+  <div class="field"><label for="new-address">Address</label><input class="input" id="new-address" placeholder="Street, city"></div>
+  <div class="two">
+    <div class="field"><label for="new-lat">Latitude</label><input class="input" id="new-lat" inputmode="decimal" placeholder="-6.200000"></div>
+    <div class="field"><label for="new-lng">Longitude</label><input class="input" id="new-lng" inputmode="decimal" placeholder="106.900000"></div>
+  </div>
+  <p class="hint">Address and a valid Geopoint are required for a Workshop; lat and lng are both set or both empty. Code is unique — a duplicate is refused (409 TARGET_CODE_TAKEN).</p>
+  <div class="two">
+    <div class="field"><label for="new-pic">PIC (optional)</label><select class="input" id="new-pic"><option selected>— None —</option><option>Andi Pratama · Warehouse Manager</option><option>Rudi Hartono · Warehouse Manager</option><option>Planner Sari · Planner</option><option>Rina Wulandari · Field Coordinator</option><option>Bambang Setiawan · Field Coordinator</option><option>Mechanic Joko · Mechanic</option><option>Supervisor Budi S. · Supervisor</option><option>GM Hendra · GM</option></select><div class="hint" style="margin:0">Only an active user can be chosen.</div></div>
+    <div class="field"><label>Active</label><label class="checks"><input type="checkbox" checked> Offered for new SPKs</label></div>
+  </div>
+  <p class="hint">Vendor link is offered only for a Workshop: optional, and a linked vendor makes the Workshop external while no vendor link keeps it internal. A new target is Active unless Active is cleared.</p>
+  <p class="small muted" style="margin:0 0 2px">Every create writes one audit record. A target is never deleted.</p>
+  <div class="bar">
+    <a class="btn" href="#SettingsTargets">Cancel</a>
+    <button class="btn pri" type="button" data-act="targets.manage">Save target</button>
+  </div>
+</div>
+</div>
+</section>
+</div>
+
+<div class="screen dialogscene">
+<section class="variant" id="SettingsTargetsEdit" data-label="Edit target — a Workshop with a vendor link (REQ-SPK-025, C-56, C-57): Code and Name required, Address and valid Geopoint required for a Workshop, PIC optional active user, optional Vendor link only for a Workshop — a linked vendor makes it external and no vendor link keeps it internal; Active; Save target writes one audit record with before and after; never deletes">
+<div class="overlay demostage">
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="edit-target-title">
+  <h3 id="edit-target-title">Edit target</h3>
+  <p class="muted sub"><b>Bengkel Mitra Cibitung</b> · WS-EXT-01</p>
+  <div class="two">
+    <div class="field"><label for="edit-kind">Kind *</label><select class="input" id="edit-kind"><option>Warehouse</option><option>Pool</option><option selected>Workshop</option></select></div>
+    <div class="field"><label for="edit-code">Code *</label><input class="input" id="edit-code" value="WS-EXT-01" required></div>
+  </div>
+  <div class="field"><label for="edit-name">Name *</label><input class="input" id="edit-name" value="Bengkel Mitra Cibitung" required></div>
+  <div class="field"><label for="edit-address">Address *</label><input class="input" id="edit-address" value="Jl. Raya Cibitung KM 3, Bekasi" required><div class="hint" style="margin:0">Address and a valid Geopoint are required for a Workshop.</div></div>
+  <div class="two">
+    <div class="field"><label for="edit-lat">Latitude *</label><input class="input" id="edit-lat" inputmode="decimal" value="-6.284000" required></div>
+    <div class="field"><label for="edit-lng">Longitude *</label><input class="input" id="edit-lng" inputmode="decimal" value="107.123000" required></div>
+  </div>
+  <p class="hint">Lat and lng are both set or both empty for a Warehouse or Pool; a Workshop needs a valid Geopoint.</p>
+  <div class="two">
+    <div class="field"><label for="edit-pic">PIC (optional)</label><select class="input" id="edit-pic"><option>— None —</option><option>Andi Pratama · Warehouse Manager</option><option>Rudi Hartono · Warehouse Manager</option><option>Planner Sari · Planner</option><option>Rina Wulandari · Field Coordinator</option><option selected>Bambang Setiawan · Field Coordinator</option><option>Mechanic Joko · Mechanic</option><option>Supervisor Budi S. · Supervisor</option><option>GM Hendra · GM</option></select></div>
+    <div class="field"><label for="edit-vendor">Vendor link (Workshop only)</label><select class="input" id="edit-vendor"><option>— No vendor link (internal Workshop) —</option><option selected>PT Mitra Teknik</option><option>Vulkanisir Jaya</option><option>PT Sumber Filter</option></select><div class="hint" style="margin:0">Linked vendor = external Workshop; no link = internal.</div></div>
+  </div>
+  <div class="field"><label>Active</label><label class="checks"><input type="checkbox" checked> Offered for new SPKs</label></div>
+  <p class="small muted" style="margin:0 0 2px">Every edit writes one audit record with before and after. A target is never deleted.</p>
+  <div class="bar">
+    <a class="btn" href="#SettingsTargets">Cancel</a>
+    <button class="btn pri" type="button" data-act="targets.manage">Save target</button>
+  </div>
+</div>
+</div>
+</section>
+</div>
+
+<div class="screen dialogscene">
+<section class="variant" id="SettingsTargetsDeactivate" data-label="Deactivate target (REQ-SPK-025, AC-SPK-023, C-58, BR-10): confirmation for an active target lists every open SPK naming it — any status other than Completed or Cancelled — by number; new SPKs can no longer choose it, existing SPKs keep resolving it, it is never deleted, and Deactivate writes one audit record; shown only with targets.manage">
+<div class="overlay demostage">
+<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="deactivate-target-title" style="width:min(580px,100%)">
+  <h3 id="deactivate-target-title">Deactivate Gudang Jakarta?</h3>
+  <p class="muted sub"><b>Warehouse</b> · WH-JKT-01 · Gudang Jakarta</p>
+  <p style="margin:0 0 10px">New SPKs can no longer choose this target. Existing SPKs keep showing and resolving it. The target is not deleted.</p>
+  <div class="field" style="margin-bottom:2px"><label>Open SPKs naming this target (1)</label></div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>SPK</th><th>Status</th><th>Current step</th></tr></thead>
+      <tbody><tr><td><a class="b" href="../spk/SPKDetail.html#SPKDetailWarehouse">SPK-2611040148</a></td><td><span class="pill info">In Progress</span></td><td>Step 2 Mechanic Action</td></tr></tbody>
+    </table>
+  </div>
+  <p class="small muted" style="margin:8px 0 0">Lists every SPK whose status is not Completed or Cancelled. After confirmation the target is Inactive, still resolved by its existing SPKs, and one audit record is written.</p>
+  <div class="bar">
+    <a class="btn" href="#SettingsTargets">Cancel</a>
+    <button class="btn dan" type="button" data-act="targets.manage">Deactivate target</button>
+  </div>
+</div>
+</div>
+</section>
+</div>
+</main>
+</body>
+</html>

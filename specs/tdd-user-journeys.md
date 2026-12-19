@@ -80,12 +80,12 @@ File: `apps/web/e2e/flows/golden-path-pm.spec.ts`, one long multi-account test (
 | --- | --- | --- | --- | --- |
 | 1 | Odometer passes the PM interval | System (job) | PM alert and Draft SPK on DashboardPlanner | AC-PM-001, T1 |
 | 2 | Create the SPK from the alert, Submit | Planner | Pending_Approval; Approvers notified | T2, REQ-SPK-004 |
-| 3 | Approve creation | Supervisor | Creation stamp, Active, step 1 Open, steps 2–3 Locked | T3, AC-SPK-002 |
+| 3 | Approve creation | Supervisor | Creation stamp, Active, the start step Open, steps 2–3 Locked (this plan has one start step) | T3, AC-SPK-002, REQ-ENG-023 |
 | 4 | Place it on the schedule | Planner | Card on that day; exactly one alert to the Field Coordinator | AC-SCH-001 |
 | 5 | Stock step: Start, quantities, tyre, Submit | Warehouse Manager | SPK In_Progress, stock down, tyre Issued, step 2 Open | T7, AC-ENG-001, AC-STK-004 |
 | 6 | Verify step 1 | Planner | Verifier stamp | SM-STEP Submitted→Verified |
 | 7 | Mechanic Action and Part Replacement, Submit | Mechanic | SPK Pending_Verification | T11 |
-| 8 | Verify steps 2–3, Request completion | Planner | Enabled only once every step is Verified | AC-ENG-002, BR-05 |
+| 8 | Verify steps 2–3, Request completion | Planner | Enabled only once every active step is Verified or Skipped, every active gateway is Done and every step-node XOR/OR split is decided (`REQ-ENG-024`) | AC-ENG-002, AC-ENG-029, BR-05, REQ-ENG-024 |
 | 9 | Approve completion | GM | Completed, vehicle Active, part items reset | T13 |
 | 10 | Open SPKDocument | all | Creation, executor, verifier and completion stamps | REQ-SPKD-*, G-4 |
 
@@ -154,7 +154,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | return without a note is refused; with a note the executor sees it on StepReturned | I+E | AC-ENG-005 |
 | the executor of a step cannot verify it | I | AC-ENG-004 |
 | a stock reversal waits for verification, then stock and cost return | I | AC-STK-005, REQ-STK-008 |
-| the next step opened without waiting for verification | I | BR-05, DEC-04 |
+| the next step opened without waiting for verification (`On_Submit`, `REQ-ENG-022`) | I | BR-05, REQ-ENG-022, DEC-04 |
 
 ### FLW-PLN-06 Revise an SPK after a change request
 > As a Planner, I want to revise SPK content as a change request asks, so that an Approver can decide the revision.
@@ -171,7 +171,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 
 | Test | Layer | Ref |
 | --- | --- | --- |
-| Request completion is not in `allowedActions` until every step is Verified or Skipped | I+E | AC-ENG-002, BR-05 |
+| Request completion is not in `allowedActions` until every active step is Verified or Skipped, every active gateway is Done and every step-node XOR/OR split is decided (`REQ-ENG-024`) | I+E | AC-ENG-002, AC-ENG-029, BR-05, REQ-ENG-024 |
 | the API refuses the request with a clear message while a step is unverified | I | AC-ENG-002 |
 
 ### FLW-PLN-08 Maintain SPK presets and PM packages
@@ -202,6 +202,50 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | Activate → Pending approval, not Active; the activating user counts as creator for BR-03 | I+E | AC-CHK-003, REQ-CHK-004 |
 | Discard with a reason → verifying the check again makes no new draft | I | AC-CHK-003 |
 | SPKDocumentCheck prints the Part Check section with the follow-up SPK number | I | REQ-CHK-006 |
+
+### FLW-PLN-12 Compose a DAG workflow in the Flow and List views
+> As a Planner, I want to build the workflow as a graph with gateways in one composer, so that parallel, conditional and joined work is defined without code.
+
+| Test | Layer | Ref |
+| --- | --- | --- |
+| dragging a module card from the palette into empty canvas morphs it into a full step card with defaults filled and adds a start step; dropping on an arrow inserts between its two nodes; dropping outside or Esc adds nothing | E | AC-SPK-007, REQ-SPK-018 |
+| header/grip drag moves layout only; port drag connects; arrow-end drag rewires; self-edge, duplicate edge and cycle are refused; Undo/Redo and Auto-layout behave as specified | E+I | AC-SPK-008, AC-ENG-011 |
+| `Add after`, `Connect to…`, `Move…` and `Remove` perform every drag action by keyboard and touch; focus stays on the edited node/control | E | AC-SPK-008, REQ-SPK-023 |
+| a new card shows Title = module name, all executor roles on, Assignee empty with `Unassigned — the first executor who acts claims`, Verified by Planner, Optional off, Instructions empty, Next step opens `On_Submit` | E | AC-SPK-009 |
+| general settings save Title, executor roles, assignee, verifier, Optional, plain-text Instructions and Next step opens; the module-specific section comes from the registry row | I+E | AC-SPK-009, REQ-REG-006 |
+| Join/Split mode selectors are hidden with one incoming/outgoing edge and appear set to `AND` on the second edge; an `AND`/`XOR`/`OR` choice is persisted; a sink hides `Next step opens` and ignores the stored default; a gateway has no `Next step opens` | E+I | AC-SPK-010, AC-ENG-012 |
+| hover, keyboard focus and tap open the detail overlay; pointer/focus leave, Esc or an outside tap closes it; a focused field keeps it open; no node or edge moves and no layout shift; it flips inside the canvas at an edge; hover is suppressed during a drag; reduced motion keeps states visible | E | AC-SPK-011, REQ-SPK-020 |
+| `Add gateway` offers `AND`/`XOR`/`OR` split or join; an `XOR`/`OR` split shows the decider role default `Planner or System Admin`, branches, the default branch (pre-selected only) and the condition builder over registered typed fields (including module-declared `step.<module>.<fieldKey>` fields); an `AND` split shows no condition fields, decider or default; no script editor or free-form code | E | AC-SPK-014, AC-SPK-015, REQ-SPK-022, REQ-ENG-025 |
+| Save refuses an `AND` split with a condition, an `AND` join with a possibly inactive branch (message naming the node and edge), an unknown field and a disallowed operator; changing the join to `OR`/`XOR` is accepted; the preview shows the branch condition | E+I | AC-SPK-015, AC-ENG-013, AC-ENG-031 |
+| the Flow/List toggle keeps the same unsaved plan and undo history; edits in either view appear in the other without saving | E | AC-SPK-017, REQ-SPK-023 |
+| List rows are grouped by readiness level (`START STEPS` first; longest path, gateways counted; same-level steps can run in parallel); the columns `Opens when (all)`, `Feeds into` and `Next step opens` show chips, gates, badges and `Verified by`; start rows, gateway rows and shared rows show their content | E | AC-SPK-012, REQ-SPK-021 |
+| a row dragged within one readiness group reorders the display only and never creates or changes a dependency; dragging across groups is refused; dropping a palette card on `START STEPS` adds a start step; Filter and Group by are display only; after a dependency chip edit the rows regroup and focus stays on the edited row; `Move…` moves a row by keyboard and touch | E+I | AC-SPK-013, REQ-SPK-021, REQ-SPK-023 |
+| Tab/Shift+Tab reaches every control; Esc closes the overlay/dialog or cancels a drag; accessible names carry card/edge/gateway/badge text; a polite live region announces edits and validation; touch targets are at least 44 × 44 px | E | AC-SPK-017, AC-SPK-008 |
+
+### FLW-PLN-13 Revise the workflow graph in a change request
+> As a Planner, I want to change the graph of an SPK only where the plan is still editable, so that recorded decisions and verified work are never disturbed.
+
+| Test | Layer | Ref |
+| --- | --- | --- |
+| a revision may add, remove or rewire edges, change Join/Split modes and add or remove gateways only for steps that have not started; changing a submitted step is refused | I | AC-CR-006, REQ-CR-003, REQ-CR-008 |
+| a recorded junction decision is final: changing its mode or condition is refused | I | REQ-ENG-021, REQ-CR-008 |
+| a condition can be changed only while its split is undecided and the plan is editable | I | AC-ENG-027, REQ-ENG-020 |
+| an `AND` split takes no condition, decider or default, and an `AND` join still refuses a possibly inactive input in a revision | I | AC-ENG-013, AC-ENG-014 |
+| an approved revision applies the graph change, raises the amendment number and records the plan version; a start step added while In Progress opens immediately and notifies its executor | I | AC-ENG-028, REQ-ENG-023 |
+| saving an invalid revision graph is refused with the validation message at the field or branch and nothing is saved | E+I | AC-SPK-015, REQ-SPK-022 |
+
+### FLW-PLN-14 Verify a step and decide a held XOR/OR split
+> As a Planner, I want to verify steps and settle a held branch decision, so that conditional work proceeds on a recorded, final decision.
+
+| Test | Layer | Ref |
+| --- | --- | --- |
+| while a required gateway is Pending or a step-node `XOR`/`OR` split is undecided, the SPK stays In Progress and completion is refused | I | AC-ENG-029, REQ-ENG-024 |
+| an `XOR` split held with two true conditions, or with none true, activates no branch and shows `Needs_Decision`; the default branch is only pre-selected; the decider chooses exactly one branch and source `Manual` or `Default`, decider and time are recorded | I+E | AC-ENG-017, AC-ENG-023, AC-ENG-026, AC-ENG-027 |
+| an `OR` split held with none true: the decider chooses one or more branches; two choices for `XOR` and none for `OR` are refused | I | AC-ENG-018, AC-ENG-026 |
+| a user outside the configured decider role, or holding `spk.view` only, is refused; the System Admin passes the role check | I | AC-ENG-026 |
+| inactive branches of an `OR`/`XOR` join are ignored, while the other active incoming branch of an `XOR` join stays required work until T11 and T13 | I | AC-ENG-021, AC-ENG-022, AC-ENG-030 |
+| after the run, Flow cards/edges and List rows show the active and not-taken branches, source `Auto`/`Manual`/`Default`, the decider and time for a manual decision, and the gateway status, read-only | E | AC-SPK-016, REQ-SPK-022 |
+| Request completion approval is enabled only when every active step is Verified or Skipped, every gateway is Done and every step-node split is decided; otherwise it is disabled with the reason | E | AC-ENG-029, REQ-ENG-024, BR-05 |
 
 ---
 
@@ -296,6 +340,20 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | arrival submits the step; Finish stooring before arrival also submits | I | AC-MBL-002 |
 | the trail is recorded only while In_Progress and stops at submit; only Planner and System Admin see it; every view is access-logged | I | AC-MBL-003, RSK-09 |
 | Bekasi Rp 250.000 is added once per SPK per area per day; workshop Rp 0 | U+I | AC-MBL-004 |
+
+### FLW-MEC-12 Work through a DAG with gateways
+> As an executor, I want to see which of my steps is open and what my submit unlocks, so that parallel and conditional work never waits on a branch that was not taken.
+
+| Test | Layer | Ref |
+| --- | --- | --- |
+| on approval every start step `1a`, `1b`, … opens and its executor is notified; the other steps and gateways stay Locked | I | AC-ENG-028, REQ-ENG-023 |
+| with `On_Submit` the successor may open while verification runs; with `After_Verified` it stays Locked and is not notified until the step is Verified or Skipped | I+E | AC-ENG-024, REQ-ENG-022 |
+| an `AND` split opens all outgoing branches; an `XOR`/`OR` split opens only the selected branches and marks the rest not taken, never required work | I | AC-ENG-014, AC-ENG-015, AC-ENG-016, AC-ENG-030 |
+| a Return does not re-lock successors that already opened, and the recorded split decision is not re-evaluated | I | AC-ENG-025, REQ-ENG-022 |
+| a Skipped optional step satisfies either unlock mode and any join | I | REQ-ENG-022, REQ-ENG-024 |
+| an `OR`/`XOR` join ignores an inactive branch; an `XOR` join proceeds on the first satisfied active branch while another active incoming branch stays required work for T11 and T13 | I | AC-ENG-021, AC-ENG-022 |
+| a held split keeps the SPK's existing status, shows `Needs_Decision` and opens nothing until the configured decider chooses | I+E | AC-ENG-017, AC-ENG-018, REQ-ENG-024 |
+| the timeline and step card show the gateway status and the selected branch; the SPK document and audit include the junction decisions | I | AC-ENG-027, REQ-ENG-024 |
 
 ---
 

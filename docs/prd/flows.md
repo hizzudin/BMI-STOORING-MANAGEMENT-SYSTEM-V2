@@ -7,10 +7,10 @@ Each flow lists the screens of the design canvas in the order the user meets the
 
 ## 6.1 Planner (web)
 
-**FLW-PLN-01 Create a planned Surat Perintah Kerja** (REQ-SPK-001, REQ-SPK-004).
+**FLW-PLN-01 Create a planned Surat Perintah Kerja** (REQ-SPK-001, REQ-SPK-004, REQ-SPK-017, REQ-SPK-018).
 
 1. [`WebLogin`](<../../Design Artifact/shell/WebLogin.html#WebLogin>) → [`DashboardPlanner`](<../../Design Artifact/dashboard/DashboardPlanner.html#DashboardPlanner>).
-2. Sidebar Surat Perintah Kerja → [`SPKList`](<../../Design Artifact/spk/SPKList.html#SPKList>) → "+ Create SPK" → [`CreateSPK`](<../../Design Artifact/spk/CreateSPK.html#CreateSPK>): title, vehicle, category, description; start from a preset or drag modules into the step list, and fill each step's details on the same screen.
+2. Sidebar Surat Perintah Kerja → [`SPKList`](<../../Design Artifact/spk/SPKList.html#SPKList>) → "+ Create SPK" → [`CreateSPK`](<../../Design Artifact/spk/CreateSPK.html#CreateSPK>): title, vehicle, category, description; start from a preset or compose the workflow in the Flow or List view (FLW-PLN-12): drag module cards from the Steps palette or use `Add after`, add gateways, set each step's general settings (title, executor roles, assignee, verifier, optional, instructions, Next step opens, Join/Split modes) and fill its module details on the same screen.
 3. Submit for approval. The SPK shows under the Pending approval tab of [`SPKList`](<../../Design Artifact/spk/SPKList.html#SPKList>); the Approvers are notified (FLW-APR-01).
 
 **FLW-PLN-02 Create an SPK from an alert or a vehicle** (REQ-SPK-012, REQ-PM-003).
@@ -30,22 +30,23 @@ Each flow lists the screens of the design canvas in the order the user meets the
 2. Drag an SPK card from "Not on the schedule" onto a day; a day can hold several cards. The Field Coordinator is alerted (FLW-FC-02).
 3. A card whose day passed without completion is marked Missed by the daily job, flagged rolled-over / late and moved to the next day automatically, every day until the SPK is Completed or Cancelled; the Planner may still drag it to another day. The SPK itself never changes (BR-13, REQ-SCH-003, DEC-92).
 
-**FLW-PLN-05 Verify a submitted step** (REQ-ENG-005, REQ-ENG-007).
+**FLW-PLN-05 Verify a submitted step** (REQ-ENG-005, REQ-ENG-007, REQ-ENG-022, REQ-ENG-024).
 
 1. [`DashboardPlanner`](<../../Design Artifact/dashboard/DashboardPlanner.html#DashboardPlanner>) "To verify" or the notification → [`SPKDetailVerify`](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>).
 2. Verify on a submitted step → [`StepVerify`](<../../Design Artifact/steps/StepVerify.html#StepVerify>): evidence, lines, executor stamp, note.
-3. Verify (stamp added) or Return to executor with a required note; the executor then sees [`StepReturned`](<../../Design Artifact/spk/StepReturned.html#StepReturned>) (FLW-MEC-04).
+3. Verify (stamp added) or Return to executor with a required note; the executor then sees [`StepReturned`](<../../Design Artifact/spk/StepReturned.html#StepReturned>) (FLW-MEC-04). A Return does not re-lock successors that already opened and a recorded split decision is not re-evaluated (`REQ-ENG-022`); a held `XOR`/`OR` split decision is made as in FLW-PLN-14.
 4. A reversal raised in [`StockReversal`](<../../Design Artifact/steps/StockReversal.html#StockReversal>) (FLW-WHM-02) is verified the same way.
+5. Completion stays disabled until every active step is Verified or Skipped, every active gateway is `Done` and every `XOR`/`OR` split at a step node is decided (`REQ-ENG-024`, FLW-PLN-07).
 
-**FLW-PLN-06 Revise an SPK after a change request** (REQ-CR-003).
+**FLW-PLN-06 Revise an SPK after a change request** (REQ-CR-003, REQ-CR-008, REQ-ENG-018).
 
 1. Notification "Change request" → [`SPKDetail`](<../../Design Artifact/spk/SPKDetail.html#SPKDetail>) shows Pending\_Amendment; later steps show [`StepLocked`](<../../Design Artifact/spk/StepLocked.html#StepLocked>).
-2. "Revise" → [`CreateSPKRevision`](<../../Design Artifact/spk/CreateSPKRevision.html#CreateSPKRevision>): the requested change, the reason and the editable content.
+2. "Revise" → [`CreateSPKRevision`](<../../Design Artifact/spk/CreateSPKRevision.html#CreateSPKRevision>): the requested change, the reason and the editable content. The revision may also add, remove or rewire workflow edges, change Join/Split modes and add or remove gateway nodes under the existing plan-edit rules (`REQ-CR-003`, `REQ-CR-008`); a recorded junction decision is final, and a condition is editable only while its split is undecided and the plan is editable (FLW-PLN-13).
 3. Send revision for approval → the Approver decides in [`AmendmentReview`](<../../Design Artifact/approvals/AmendmentReview.html#AmendmentReview>) (FLW-APR-02).
 
-**FLW-PLN-07 Request completion** (REQ-ENG-006).
+**FLW-PLN-07 Request completion** (REQ-ENG-006, REQ-ENG-024).
 
-1. When every step is Verified or Skipped, [`SPKDetailVerify`](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) enables "Request completion approval"; the request adds the SPK to the [`Approvals`](<../../Design Artifact/approvals/Approvals.html#Approvals>) inbox under the Completion chip, and the card names who requested it.
+1. When every active assignment step is Verified or Skipped, every active gateway is `Done` and every `XOR`/`OR` split at a step node is decided (inactive branches are excluded), [`SPKDetailVerify`](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) enables "Request completion approval"; the request adds the SPK to the [`Approvals`](<../../Design Artifact/approvals/Approvals.html#Approvals>) inbox under the Completion chip, and the card names who requested it.
 2. The Approver decides in [`CompletionReview`](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>) (FLW-APR-03). After approval the SPK is Completed and [`SPKDocument`](<../../Design Artifact/spk/SPKDocument.html#SPKDocument>) holds every stamp; a rejection with a reason keeps the SPK Pending Verification and tells the Planner.
 
 **FLW-PLN-08 Maintain SPK presets and PM packages, with the System Admin** (REQ-REG-001, REQ-REG-007).
@@ -145,21 +146,21 @@ Each flow lists the screens of the design canvas in the order the user meets the
 
 ## 6.4 Supervisor and GM (web, mobile from P1)
 
-**FLW-APR-01 Approve SPK creation** (REQ-SPK-005 to REQ-SPK-007, REQ-APR-004).
+**FLW-APR-01 Approve SPK creation** (REQ-SPK-005 to REQ-SPK-007, REQ-APR-004, REQ-ENG-023).
 
 1. [`WebLogin`](<../../Design Artifact/shell/WebLogin.html#WebLogin>) → [`Dashboard`](<../../Design Artifact/dashboard/Dashboard.html#Dashboard>) "Needs my action", or the notification → [`Approvals`](<../../Design Artifact/approvals/Approvals.html#Approvals>), Surat Perintah Kerja tab, chip Creation.
 2. Select the SPK → "Open review" → [`ApprovalReview`](<../../Design Artifact/approvals/ApprovalReview.html#ApprovalReview>).
-3. Approve: the stamp is added, the SPK becomes Active and step 1 opens. Or Reject with a required reason: the SPK becomes Rejected and goes back to its creator (FLW-PLN-03).
+3. Approve: the stamp is added, the SPK becomes Active, its steps and gateways are frozen and every start step opens (step 1 in a linear plan; start steps `1a`, `1b`, … when there are several, `REQ-ENG-023`), while the other steps and gateways stay Locked. Or Reject with a required reason: the SPK becomes Rejected and goes back to its creator (FLW-PLN-03).
 
 **FLW-APR-02 Approve an amendment** (REQ-CR-004, REQ-CR-005).
 
 1. [`Approvals`](<../../Design Artifact/approvals/Approvals.html#Approvals>), chip Amendment → [`AmendmentReview`](<../../Design Artifact/approvals/AmendmentReview.html#AmendmentReview>): current and proposed content side by side, reason.
 2. Approve revision (the amendment number goes up and the step resumes with the new content) or Reject (the original content stays and the step resumes).
 
-**FLW-APR-03 Approve completion** (T13, T14 of SM-SPK).
+**FLW-APR-03 Approve completion** (T13, T14 of SM-SPK, REQ-ENG-006, REQ-ENG-024).
 
-1. [`Approvals`](<../../Design Artifact/approvals/Approvals.html#Approvals>), chip Completion → [`CompletionReview`](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>): verified steps, evidence, cost, stamps.
-2. Approve: the SPK is Completed, the completion stamp is added, the vehicle status is recalculated and [`SPKDocument`](<../../Design Artifact/spk/SPKDocument.html#SPKDocument>) is final. Reject with reason: the SPK stays Pending\_Verification, the request is withdrawn and the Planner is notified.
+1. [`Approvals`](<../../Design Artifact/approvals/Approvals.html#Approvals>), chip Completion → [`CompletionReview`](<../../Design Artifact/approvals/CompletionReview.html#CompletionReview>): verified steps, evidence, cost, stamps and the junction decisions of the workflow graph.
+2. Approve (only when every active assignment step is Verified or Skipped, every active gateway is `Done` and every `XOR`/`OR` split at a step node is decided; inactive branches are excluded, `REQ-ENG-024`): the SPK is Completed, the completion stamp is added, the vehicle status is recalculated and [`SPKDocument`](<../../Design Artifact/spk/SPKDocument.html#SPKDocument>) is final. Reject with reason: the SPK stays Pending\_Verification, the request is withdrawn and the Planner is notified.
 
 **FLW-APR-04 Approve warehouse documents** (REQ-APR-003, REQ-INV-011, REQ-TYR-012).
 
@@ -301,7 +302,7 @@ Until the mobile app ships in R1 step 7, the System Admin enters inspections and
 
 1. Purchase alert → [`PartPurchase`](<../../Design Artifact/steps/PartPurchase.html#PartPurchase>) (web) or Purchases → [`FCMobilePurchase`](<../../Design Artifact/mobile/FCMobilePurchase.html#FCMobilePurchase>) (phone), with the suggested items.
 2. Start → pick the vendor, type receipt number and date, type the quantity bought and unit price of each listed part and take the receipt photo; the total is calculated as you type. No part can be added to the list (DEC-63).
-3. Submit step; the next step opens (BR-05).
+3. Submit step; the successor(s) open per the step's `Next step opens` setting (`On_Submit` default or `After_Verified`), its Split mode and the successors' Join modes (BR-05, REQ-ENG-022); a branch not taken is not required work (REQ-ENG-024).
 
 ## 6.8a System Admin field menu (mobile, R1 step 7)
 
@@ -419,6 +420,40 @@ Until the mobile app ships in R1 step 7, the System Admin enters inspections and
 1. The daily job at 00:30 WIB finds a scheduled SPK not Completed after its planned day: the card is marked Missed, flagged rolled-over / late and moved to the next day (FLW-PLN-04). The SPK creator, the executor of its open step, the Planners, the Field Coordinators and the GM get a late alert, again every morning until the SPK is Completed, Cancelled or moved.
 2. If that SPK's first step had already started (the vehicle was in Repair), the vehicle becomes OFF and the SPK's OFF days rise by one per WIB day, counted once even when the job runs twice. OFF never blocks or changes the SPK (BR-13) and does not block SPK creation or amendment.
 3. When the SPK is Completed or Cancelled the vehicle leaves OFF. The invoice draft of a completed SPK carries an Off\_Unit line, OFF days × the OFF-unit daily rate from Settings, at cost without markup (FLW-ACC-01).
+
+## 6.8f Workflow graph: compose, revise, decide and execute (DEC-183, DEC-184)
+
+**FLW-PLN-12 Compose a DAG workflow in the Flow and List views** (REQ-SPK-017, REQ-SPK-018, REQ-SPK-019, REQ-SPK-020, REQ-SPK-021, REQ-SPK-022, REQ-SPK-023, REQ-ENG-018, REQ-ENG-025).
+
+1. [`CreateSPK`](<../../Design Artifact/spk/CreateSPK.html#CreateSPK>) opens in the Flow view with the Steps palette and `Add gateway` at the top right and the Flow / List toggle in the toolbar. The toolbar also carries Undo, Redo and Auto-layout.
+2. Drag a module card from the palette into the canvas: it morphs into the full step card with the module's general settings defaults filled. Drop on empty canvas → a new start step (a second one is another start step, numbered `1a`, `1b`, …); drop on the arrow A → B → the step is inserted between A and B. Drop outside the canvas or press Esc → nothing changes.
+3. Hover, keyboard-focus or tap a simple card to open its detail overlay with no node or edge moved and no layout shift: set Title (default the module name), Executor role(s), Assignee (empty shows `Unassigned — the first executor who acts claims`), Verified by, Optional, Instructions and `Next step opens` (`On_Submit` default or `After_Verified`; hidden on a sink step, whose stored default is ignored). Fill the module-specific section; the overlay closes on pointer/focus leave, Esc or an outside tap and stays open while a field is focused.
+4. Connect steps by dragging a port and rewire by dragging an arrow end; drag a card's header or grip to move it in the layout only; a self-edge, duplicate edge or cycle is refused with a message and nothing changes. Undo, Redo and Auto-layout work from the toolbar; every drag action also has `Add after`, `Connect to…`, `Move…` and `Remove` for keyboard and touch.
+5. Where a node has two or more incoming or outgoing edges its detail overlay shows the Join and Split mode selectors, default `AND`. Choose `XOR` or `OR` as Split mode where branches are conditional and edit the conditions, the decider role (default Planner or System Admin; role rules may restrict) and the optional default branch in the structured editor. `Add gateway` opens [`GatewayCondition`](<../../Design Artifact/spk/GatewayCondition.html#GatewayCondition>) to add an `AND`, `XOR` or `OR` split or join. An `AND` split has no conditions, decider or default branch; an `AND` join fed by a possibly inactive branch is refused at save. The editor has no script or free-form code input.
+6. Toggle to [`WorkflowComposerList`](<../../Design Artifact/spk/WorkflowComposerList.html#WorkflowComposerList>): the same plan grouped by readiness level (`START STEPS` first), with `Opens when (all)`, `Feeds into`, `Next step opens` and the junction mode badges. Edit a dependency from a chip's `＋`, drag a row within its group for the display order only, or drop a module card on the Start group to add a start step. Filter and Group by are display only. Edits in either view appear at once in the other without saving.
+7. Save draft or Submit for approval: the graph is validated (`validateDag`, `validateCondition`); an invalid graph is not saved and the message names the node or edge. The SPK then goes to the Approvers (FLW-APR-01).
+
+**FLW-PLN-13 Revise the workflow graph in a change request** (REQ-CR-003, REQ-CR-008, REQ-SPK-018, REQ-SPK-023, REQ-ENG-020).
+
+1. From FLW-MEC-05, open [`CreateSPKRevision`](<../../Design Artifact/spk/CreateSPKRevision.html#CreateSPKRevision>) → the same Flow / List composer (FLW-PLN-12).
+2. The revision may add, remove or rewire edges, change Join/Split modes and add or remove gateway nodes only under the existing plan-edit rules: content of a step already submitted or verified cannot change, and a recorded junction decision is final and is not re-opened, re-evaluated or reversed (`REQ-CR-003`, `REQ-CR-008`, `REQ-ENG-021`).
+3. A condition can be changed only while its split is not yet decided and the plan is editable. An `AND` split still takes no condition, decider or default branch, and an `AND` join still cannot receive a possibly inactive branch. Save draft or Send revision runs the validation; an invalid graph is refused with the message at the field or branch.
+4. Send revision for approval → [`AmendmentReview`](<../../Design Artifact/approvals/AmendmentReview.html#AmendmentReview>) (FLW-APR-02). An approved revision applies the graph change, raises the amendment number and records the plan version; a start step added while the SPK is In Progress opens immediately and notifies its executor (`REQ-ENG-023`).
+
+**FLW-PLN-14 Verify a step and decide a held XOR/OR split** (REQ-ENG-021, REQ-ENG-022, REQ-ENG-024, REQ-SPK-022, REQ-SPK-023).
+
+1. [`DashboardPlanner`](<../../Design Artifact/dashboard/DashboardPlanner.html#DashboardPlanner>) "To verify" or the notification → [`SPKDetailVerify`](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>) (FLW-PLN-05). Verify or Return with a required note as in FLW-PLN-05; a Return does not re-lock successors that already opened (`REQ-ENG-022`).
+2. When an `XOR`/`OR` split at a gateway or at a step's outgoing edges cannot be decided by its conditions, it is held: a gateway shows `Needs_Decision` (or the step-node decision is open) and no branch opens. The configured decider (default Planner or System Admin; role rules may restrict; existing `spk.*` capabilities only) opens the split's decision form from the gateway or step detail: the marked default branch, if any, is only pre-selected. Choose exactly one branch for `XOR` or one or more for `OR` and confirm; the choice is final and records source `Manual` or `Default`, the decider, the time, the active branches and the condition snapshot. An `AND` split has no decider.
+3. [`SPKDetailVerify`](<../../Design Artifact/spk/SPKDetailVerify.html#SPKDetailVerify>), the timeline, [`SPKDocument`](<../../Design Artifact/spk/SPKDocument.html#SPKDocument>) and the audit show the gateway statuses and the junction decisions. "Request completion approval" is enabled only when every active assignment step is Verified or Skipped, every active gateway is `Done` and every `XOR`/`OR` split at a step node is decided; inactive branches are excluded (FLW-PLN-07, `REQ-ENG-024`).
+4. In Flow and List the cards, edges and rows show the active and not-taken branches, the decision source `Auto`, `Manual` or `Default`, the decider and time for a manual decision, and the gateway status, read-only; a recorded decision cannot be re-opened or reversed from the composer (`REQ-SPK-022`).
+
+**FLW-MEC-12 Work through a DAG with gateways** (REQ-ENG-019, REQ-ENG-022, REQ-ENG-023, REQ-ENG-024, REQ-SPK-019).
+
+1. The SPK is approved: every start step opens (`1a`, `1b`, …, `REQ-ENG-023`) and its executor is notified; the other steps and gateways stay Locked. The executor's step card shows its Title, badges (`START`, `VERIFY FIRST`, `OPTIONAL`, `SHARED`, and its `JOIN`/`SPLIT` mode badge when applicable) and `Next step opens`.
+2. Open the step, Start and Submit as usual (FLW-MEC-01, FLW-MEC-07, FLW-WHM-01). On submit the step's `Next step opens` setting applies to all its outgoing edges: `On_Submit` (default) lets a successor open while verification runs in parallel; `After_Verified` keeps its successors Locked until the step is Verified or Skipped.
+3. When the step's outgoing gate is met, its Split mode decides the branches: `AND` activates every outgoing branch; `XOR`/`OR` activate only the branches selected by the condition snapshot or by the decider's decision (FLW-PLN-14) and mark the rest not taken. A branch not taken is never required work. A Skipped step satisfies either unlock mode and any join.
+4. A successor opens only when every predecessor's unlock rule for it is met and its own Join mode is ready (`AND` default; `OR` waits for every active incoming branch; `XOR` waits for one active incoming branch, while any other active incoming branch remains required work). A gateway between steps is passed when its incoming requirements are met; a held `XOR`/`OR` split waits for its decider and the SPK keeps its status. The timeline and the step card show the gateway status and the selected branch.
+5. The SPK reaches Pending\_Verification (T11) only when every active assignment step is Submitted, Verified or Skipped, every active gateway is `Done` and every `XOR`/`OR` split at a step node is decided; completion (T13) additionally needs every active assignment step Verified or Skipped. Inactive branches are excluded from required work and count as satisfied for `OR`/`XOR` joins and completion (`REQ-ENG-024`).
 
 ## 6.9 Cross-role flow: a PM service from alert to SPK document
 

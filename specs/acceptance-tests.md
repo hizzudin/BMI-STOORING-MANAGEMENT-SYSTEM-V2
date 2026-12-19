@@ -38,6 +38,7 @@
 | AC-CR-003 | REQ-CR-004 | `docs/prd/areas/4.8-cr.md` | TASK-611 | FLW-APR-02 | `AC-CR-003 ` |
 | AC-CR-004 | REQ-CR-003 | `docs/prd/areas/4.8-cr.md` | TASK-611 | FLW-PLN-06 | `AC-CR-004 ` |
 | AC-CR-005 | REQ-CR-008 | `docs/prd/areas/4.8-cr.md` | TASK-611 | FLW-PLN-06 | `AC-CR-005 ` |
+| AC-CR-006 | REQ-CR-003, REQ-CR-008 | `docs/prd/areas/4.8-cr.md` | TASK-611 | FLW-PLN-13 | `AC-CR-006 ` |
 | AC-DOC-001 | REQ-DOC-004 | `docs/prd/areas/4.7-doc.md` | TASK-602 | FLW-SA-02 | `AC-DOC-001 ` |
 | AC-DOC-002 | REQ-DOC-005 | `docs/prd/areas/4.7-doc.md` | TASK-604 | FLW-SA-02 | `AC-DOC-002 ` |
 | AC-DOC-003 | REQ-DOC-007 | `docs/prd/areas/4.7-doc.md` | TASK-603 | FLW-SA-02 | `AC-DOC-003 ` |
@@ -54,6 +55,27 @@
 | AC-ENG-008 | REQ-ENG-013 | `docs/prd/areas/4.2-eng.md` | TASK-204 | FLW-MEC-07 | `AC-ENG-008 ` |
 | AC-ENG-009 | REQ-ENG-014 | `docs/prd/areas/4.2-eng.md` | TASK-204 | FLW-MEC-07 | `AC-ENG-009 ` |
 | AC-ENG-010 | REQ-ENG-017 | `docs/prd/areas/4.2-eng.md` | TASK-204 | FLW-MEC-03, FLW-MEC-07 | `AC-ENG-010 ` |
+| AC-ENG-011 | REQ-ENG-018 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-12 | `AC-ENG-011 ` |
+| AC-ENG-012 | REQ-ENG-018, REQ-ENG-022 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-12 | `AC-ENG-012 ` |
+| AC-ENG-013 | REQ-ENG-018, REQ-ENG-024 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-12, FLW-PLN-13 | `AC-ENG-013 ` |
+| AC-ENG-014 | REQ-ENG-019 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-13, FLW-MEC-12 | `AC-ENG-014 ` |
+| AC-ENG-015 | REQ-ENG-019, REQ-ENG-020 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-MEC-12 | `AC-ENG-015 ` |
+| AC-ENG-016 | REQ-ENG-019, REQ-ENG-020 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-MEC-12 | `AC-ENG-016 ` |
+| AC-ENG-017 | REQ-ENG-020, REQ-ENG-021 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-14, FLW-MEC-12 | `AC-ENG-017 ` |
+| AC-ENG-018 | REQ-ENG-020, REQ-ENG-021 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-14, FLW-MEC-12 | `AC-ENG-018 ` |
+| AC-ENG-019 | REQ-ENG-020 | `docs/prd/areas/4.2-eng.md` | TASK-318 | — (AC-only: integration or unit test) | `AC-ENG-019 ` |
+| AC-ENG-020 | REQ-ENG-020, REQ-ENG-025 | `docs/prd/areas/4.2-eng.md` | TASK-318 | — (AC-only: integration or unit test) | `AC-ENG-020 ` |
+| AC-ENG-021 | REQ-ENG-019, REQ-ENG-024 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-14, FLW-MEC-12 | `AC-ENG-021 ` |
+| AC-ENG-022 | REQ-ENG-019, REQ-ENG-024 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-14, FLW-MEC-12 | `AC-ENG-022 ` |
+| AC-ENG-023 | REQ-ENG-021 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-14 | `AC-ENG-023 ` |
+| AC-ENG-024 | REQ-ENG-022 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-MEC-12 | `AC-ENG-024 ` |
+| AC-ENG-025 | REQ-ENG-022 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-MEC-12 | `AC-ENG-025 ` |
+| AC-ENG-026 | REQ-ENG-021 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-14 | `AC-ENG-026 ` |
+| AC-ENG-027 | REQ-ENG-020, REQ-ENG-021, REQ-ENG-024 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-13, FLW-PLN-14, FLW-MEC-12 | `AC-ENG-027 ` |
+| AC-ENG-028 | REQ-ENG-023 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-13, FLW-MEC-12 | `AC-ENG-028 ` |
+| AC-ENG-029 | REQ-ENG-024 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-07, FLW-PLN-14 | `AC-ENG-029 ` |
+| AC-ENG-030 | REQ-ENG-024 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-14, FLW-MEC-12 | `AC-ENG-030 ` |
+| AC-ENG-031 | REQ-ENG-025 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-12 | `AC-ENG-031 ` |
 | AC-FUP-001 | REQ-FUP-003 | `docs/prd/areas/8.1-fup.md` | TASK-114 | FLW-MEC-11 | `AC-FUP-001 ` |
 | AC-FUP-002 | REQ-FUP-002 | `docs/prd/areas/8.1-fup.md` | TASK-114 | FLW-MEC-11 | `AC-FUP-002 ` |
 | AC-FUP-003 | REQ-FUP-005 | `docs/prd/areas/8.1-fup.md` | TASK-114 | FLW-MEC-11 | `AC-FUP-003 ` |
@@ -121,7 +143,7 @@
 | AC-REG-001 | REQ-REG-004 | `docs/prd/areas/4.3-reg.md` | TASK-207 | FLW-PLN-01 | `AC-REG-001 ` |
 | AC-REG-002 | REQ-REG-001 | `docs/prd/areas/4.3-reg.md` | TASK-207 | FLW-PLN-01 | `AC-REG-002 ` |
 | AC-REG-003 | REQ-REG-006 | `docs/prd/areas/4.3-reg.md` | TASK-212 | FLW-PLN-08 | `AC-REG-003 ` |
-| AC-REG-004 | REQ-SPK-017 | `docs/prd/areas/4.3-reg.md` | TASK-207 | FLW-PLN-01 | `AC-REG-004 ` |
+| AC-REG-004 | REQ-REG-001, REQ-SPK-018 | `docs/prd/areas/4.3-reg.md` | TASK-319 | FLW-PLN-01 | `AC-REG-004 ` |
 | AC-REG-005 | REQ-REG-003 | `docs/prd/areas/4.3-reg.md` | TASK-208 | FLW-PLN-01, FLW-PLN-08 | `AC-REG-005 ` |
 | AC-SCH-001 | REQ-SCH-002, REQ-SCH-004 | `docs/prd/areas/4.17-sch.md` | TASK-613 | FLW-PLN-04 | `AC-SCH-001 ` |
 | AC-SCH-002 | REQ-SCH-002 | `docs/prd/areas/4.17-sch.md` | TASK-612 | FLW-PLN-04 | `AC-SCH-002 ` |
@@ -134,6 +156,17 @@
 | AC-SPK-004 | REQ-SPK-008 | `docs/prd/areas/4.1-spk.md` | TASK-507 | FLW-APR-05 | `AC-SPK-004 ` |
 | AC-SPK-005 | REQ-SPK-007 | `docs/prd/areas/4.1-spk.md` | TASK-122 | FLW-PLN-03 | `AC-SPK-005 ` |
 | AC-SPK-006 | REQ-SPK-006 | `docs/prd/areas/4.1-spk.md` | TASK-122 | FLW-APR-01 | `AC-SPK-006 ` |
+| AC-SPK-007 | REQ-SPK-018 | `docs/prd/areas/4.1-spk.md` | TASK-319 | FLW-PLN-12 | `AC-SPK-007 ` |
+| AC-SPK-008 | REQ-SPK-018, REQ-SPK-023 | `docs/prd/areas/4.1-spk.md` | TASK-319 | FLW-PLN-12 | `AC-SPK-008 ` |
+| AC-SPK-009 | REQ-SPK-019 | `docs/prd/areas/4.1-spk.md` | TASK-319 | FLW-PLN-12 | `AC-SPK-009 ` |
+| AC-SPK-010 | REQ-SPK-019 | `docs/prd/areas/4.1-spk.md` | TASK-319 | FLW-PLN-12 | `AC-SPK-010 ` |
+| AC-SPK-011 | REQ-SPK-020 | `docs/prd/areas/4.1-spk.md` | TASK-319 | FLW-PLN-12 | `AC-SPK-011 ` |
+| AC-SPK-012 | REQ-SPK-021 | `docs/prd/areas/4.1-spk.md` | TASK-319 | FLW-PLN-12 | `AC-SPK-012 ` |
+| AC-SPK-013 | REQ-SPK-021, REQ-SPK-023 | `docs/prd/areas/4.1-spk.md` | TASK-319 | FLW-PLN-12 | `AC-SPK-013 ` |
+| AC-SPK-014 | REQ-SPK-022 | `docs/prd/areas/4.1-spk.md` | TASK-319 | FLW-PLN-12 | `AC-SPK-014 ` |
+| AC-SPK-015 | REQ-SPK-022 | `docs/prd/areas/4.1-spk.md` | TASK-319 | FLW-PLN-12, FLW-PLN-13 | `AC-SPK-015 ` |
+| AC-SPK-016 | REQ-SPK-022, REQ-SPK-023 | `docs/prd/areas/4.1-spk.md` | TASK-319 | FLW-PLN-14 | `AC-SPK-016 ` |
+| AC-SPK-017 | REQ-SPK-023 | `docs/prd/areas/4.1-spk.md` | TASK-319 | FLW-PLN-12 | `AC-SPK-017 ` |
 | AC-SPKD-008 | REQ-SPKD-008 | `docs/prd/areas/4.2-eng.md` | TASK-703 | FLW-MEC-07 | `AC-SPKD-008 ` |
 | AC-STK-001 | REQ-STK-004 | `docs/prd/areas/4.4-stk.md` | TASK-307 | FLW-WHM-01 | `AC-STK-001 ` |
 | AC-STK-003 | REQ-STK-002 | `docs/prd/areas/4.4-stk.md` | TASK-306 | FLW-WHM-01 | `AC-STK-003 ` |

@@ -466,7 +466,7 @@ CREATE TABLE spks (                    -- SD, OL
   approved_at TIMESTAMP,
   activated_at TIMESTAMP,
   started_at TIMESTAMP,
-  completion_requested_at TIMESTAMP,          -- only when every step is Verified or Skipped; cleared when the request is rejected (T14) or a step is returned (T12), DEC-166
+  completion_requested_at TIMESTAMP,          -- only when graph-aware completion is allowed (every active step Verified or Skipped, every active gateway Done, every step-node XOR/OR split decided; REQ-ENG-024); cleared when the request is rejected (T14) or a step is returned (T12), DEC-166
   completion_approved_by BIGINT REFERENCES users(id),
   completed_at TIMESTAMP,
   cancelled_by BIGINT REFERENCES users(id),

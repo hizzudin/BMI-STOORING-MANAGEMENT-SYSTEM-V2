@@ -167,7 +167,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | a revision of a submitted step is refused; of the open step accepted | I | AC-CR-005, DEC-72 |
 
 ### FLW-PLN-07 Request completion
-> As a Planner, I want to request completion once every step is verified, so that the SPK can close.
+> As a Planner, I want to request completion once every active step is verified or skipped, every active gateway is done and every step-node split is decided, so that the SPK can close.
 
 | Test | Layer | Ref |
 | --- | --- | --- |
@@ -244,7 +244,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | an `OR` split held with none true: the decider chooses one or more branches; two choices for `XOR` and none for `OR` are refused | I | AC-ENG-018, AC-ENG-026 |
 | a user outside the configured decider role, or holding `spk.view` only, is refused; the System Admin passes the role check | I | AC-ENG-026 |
 | inactive branches of an `OR`/`XOR` join are ignored, while the other active incoming branch of an `XOR` join stays required work until T11 and T13 | I | AC-ENG-021, AC-ENG-022, AC-ENG-030 |
-| after the run, Flow cards/edges and List rows show the active and not-taken branches, source `Auto`/`Manual`/`Default`, the decider and time for a manual decision, and the gateway status, read-only | E | AC-SPK-016, REQ-SPK-022 |
+| after the run, Flow cards/edges and List rows show the active and not-taken branches, source `Auto`/`Manual`/`Default`, the decider and time for a manual decision; each gateway shows its status, read-only | E | AC-SPK-016, REQ-SPK-022 |
 | Request completion approval is enabled only when every active step is Verified or Skipped, every gateway is Done and every step-node split is decided; otherwise it is disabled with the reason | E | AC-ENG-029, REQ-ENG-024, BR-05 |
 
 ---
@@ -439,7 +439,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 
 | Test | Layer | Ref |
 | --- | --- | --- |
-| Approvals › Surat Perintah Kerja › Creation → ApprovalReview → Approve: stamp, Active, step 1 Open | E | T3, AC-SPK-002 |
+| Approvals › Surat Perintah Kerja › Creation → ApprovalReview → Approve: stamp, Active, its start step Open | E | T3, AC-SPK-002 |
 | the creator's approval is refused; a Supervisor's is accepted | I | AC-SPK-001, BR-03 |
 | an SPK created by the viewer is not in their list, unless System Admin | I | AC-APR-003 |
 | the System Admin approving its own SPK in Setup mode → Self-approved stamp and audit flag; refused while Live | I | AC-SPK-006, DEC-133 |

@@ -325,6 +325,15 @@ Firm and tidy: one filled red button per region, everything else outlined.
 ### Step Card
 The heart of a Surat Perintah Kerja. One card per step, in order: the module icon and "n Module" title, a status pill, who submitted or is assigned, and the step action. The step waiting for the current user has a brand-red 2px border (`.stepcard.mine`, `--brand-red`) and pulses twice when the SPK opens; with reduced motion the pulse is off. Locked steps say what they wait for. The banner above the step screen shows the module icon in the alarm-red tint (`circle-ic r`) as the artboards do; the step card's module icon stays Harbour Petrol (DEC-96).
 
+### Workflow Composer (Plan A, DEC-184)
+
+The composer (`CreateSPK` Flow, `WorkflowComposerList` List and `GatewayCondition` editor; REQ-SPK-018 to REQ-SPK-023, §5.44) reuses the existing tokens: Plan A introduces no new colour, type, spacing, radius, shadow or motion token.
+
+- **Flow cards are simple at rest.** A step card shows its step number/label, module icon, Title, executor/assignee summary and only the applicable text badges `START`, `VERIFY FIRST`, `OPTIONAL`, `SHARED` and `JOIN AND|XOR|OR` / `SPLIT AND|XOR|OR` on the existing card surface; no general-setting field sits inline. Detail opens in an overlay (existing card, input and pill styles; brand-red 2px focus ring) above the cards and moves no node or edge.
+- **Gateways are diamonds** labelled with their kind (`AND`, `XOR` or `OR`, split or join); they carry no step card, executor or work-time content. Branch and gateway states are written as words (`ACTIVE`, `NOT TAKEN`, `Locked`, `Pending`, `Needs_Decision`, `Done`), never colour alone.
+- **List rows** use the existing ruled rows and status pills with the same badges; display-only row drag and the dependency-chip editors follow §5.44.
+- **Motion** follows the existing reduced-motion rule: the hover/focus/tap overlay opens without moving layout, and auto-layout jumps directly under `prefers-reduced-motion: reduce`. No new token is added to `_kit` or to this file.
+
 ### Approval Stamp
 A dashed box that says whose stamp will be placed ("Approved by Supervisor: Budi S."). On Approve, the box turns solid red on Pale Mist and the stamp is pressed in with the time (about 450ms, a slight scale and rotation settling flat); Reject dims. With reduced motion it simply fades in.
 

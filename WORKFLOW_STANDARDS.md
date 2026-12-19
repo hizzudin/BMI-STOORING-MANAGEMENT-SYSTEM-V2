@@ -106,7 +106,7 @@ When a task branch was started by another session or agent and does not meet the
 |--------|------|--------|----------|
 | **Acceptance Criteria** | `specs/acceptance-tests.md` | One+ test per AC ID (e.g., `AC-SPK-003`) | Every AC of task |
 | **User Flows** | `specs/tdd-user-journeys.md` | One E2E spec per FLW ID (e.g., `FLW-PLN-01.spec.ts`) | Every FLW of task |
-| **Rules & Transitions** | PRD §3, §5 | Unit/integration per transition (SM-SPK T1-T15, SM-STEP, BR-01..16) | Every rule/transition of task |
+| **Rules & Transitions** | PRD §3, §5 | Unit/integration per transition (SM-SPK T1-T15, SM-STEP, BR-01..17) | Every rule/transition of task |
 
 **Test Commands:**
 - Unit: `pnpm --filter @bmi/shared test -t "SM-SPK|AC-SPK-003"`

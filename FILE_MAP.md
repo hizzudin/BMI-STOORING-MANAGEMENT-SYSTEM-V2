@@ -57,8 +57,8 @@ docs/
 ├── prd/
 │   ├── areas/               [SRC]  One file per functional area (4.1 through 4.23 + 8.1)
 │   │   ├── 4.1-spk.md       [SRC]  SPK lifecycle requirements + ACs
-│   │   ├── 4.2-eng.md       [SRC]  Assignment engine (CRITICAL risk)
-│   │   ├── 4.3-reg.md       [SRC]  Module registry, step composer, SPK presets (CRITICAL risk)
+│   │   ├── 4.2-eng.md       [SRC]  Assignment engine: DAG graph, junctions, gateways, conditions and gates (CRITICAL risk)
+│   │   ├── 4.3-reg.md       [SRC]  Module registry, workflow composer, condition fields, SPK presets (CRITICAL risk)
 │   │   ├── 4.4-stk.md       [SRC]  Stock step (HIGH risk)
 │   │   ├── 4.4a-pur.md      [SRC]  Part Purchase step
 │   │   ├── 4.5-mec.md       [SRC]  Mechanic Action step
@@ -93,21 +93,22 @@ docs/
 ├── adr/                     [SRC]  Architecture Decision Records
 │   ├── 0001-staging-seed-from-canvas-values.md
 │   ├── 0002-interim-review-rule.md
-│   └── 0003-local-trial-seed.md
+│   ├── 0003-local-trial-seed.md
+│   └── 0004-workflow-graph-gateways-composer.md
 ├── dev-setup.md             [SRC]  Local development setup (WSL, PostgreSQL, Redis)
 └── dev-setup-wsl.sh         [SRC]  WSL setup script
 ```
 
 ---
 
-## Design Artifact/ — Visual Target (179 Pages, One Per Screen/Dialog/Panel)
+## Design Artifact/ — Visual Target (184 Pages listed in the index, One Per Screen/Dialog/Panel)
 
 ```
 Design Artifact/
-├── index.html               [SRC]  Entry point — screen map with links to all 179 artboards
+├── index.html               [SRC]  Entry point — screen map with links to all 184 artboards listed
 ├── _kit/                    [SRC]  Shared design kit (bmi.css, kit.js) — tokens, components, interactions
 ├── shell/                   [SRC]  App shell, sign-in, notification center, user menu, confirm dialogs
-├── spk/                     [SRC]  SPK screens (Create, List, Detail, Document, Revisions, etc.)
+├── spk/                     [SRC]  SPK screens (Create, List, Detail, Document, Revisions, WorkflowComposerList, GatewayCondition, etc.)
 ├── steps/                   [SRC]  Step execution screens (one per module)
 ├── approvals/               [SRC]  Approval inbox + review screens
 ├── fleet/                   [SRC]  Vehicles, documents, chassis, inspections, parts baseline
@@ -348,4 +349,4 @@ packages/
 
 ---
 
-*Last updated: 2026-11-14 | Matches actual directory structure as of this session*
+*Last updated: 2026-12-20 | Matches actual directory structure as of this session*

@@ -212,6 +212,8 @@ Enforced by `dependency-cruiser` rules in CI (TASK-008).
 
 ### 5.12 Approvals (REQ-SPK-005 to REQ-SPK-007, REQ-APR-001 to REQ-APR-007, BR-03, BR-04, DEC-128)
 
+**Amended by §5.43 (DEC-183, REQ-SPK-005, REQ-ENG-023).** Approve freezes the steps and gateway nodes, opens every start step (not only step 1), locks the other steps and every gateway, and notifies the executors of every start step.
+
 - `core/approvals/can-approve.ts`: one policy table (`APPROVAL_POLICIES`) for every approval kind (§8.3). An `ApprovalItem` carries:
   - the kind;
   - the owner (the creator, or the counter, BR-03);
@@ -230,9 +232,9 @@ Enforced by `dependency-cruiser` rules in CI (TASK-008).
   - Approve (T3, TX-02):
     - lock the SPK;
     - set Active at the version on screen;
-    - `openFirstStep`: step 1 Open with `opened_at`, the rest Locked;
+    - open every start step (`openFirstStep`, §5.43): every start step Open with `opened_at`; the other steps and every gateway Locked;
     - write the Approve row (`self_approved`) and `audit_logs.self_decision`;
-    - notify the users of step 1's executor roles.
+    - notify the users of every start step's executor roles.
   - Reject (T4):
     - a reason is required ("Give a reason to reject.");
     - set Rejected;
@@ -669,6 +671,8 @@ Critical tier (§8.4, area REG). Reviewed before code under ADR-0002: an indepen
   - `e2e/settings-modules.spec.ts` on the e2e seed: rename, reorder, deactivate and activate with a reason, as the System Admin and as a Planner.
 
 ### 5.28 Step time: design note after the ADR-0002 review (REQ-ENG-012 to REQ-ENG-017, DEC-87, DEC-95, DEC-140, DEC-152, DEC-153)
+
+**Amended by §5.43 (DEC-183, REQ-ENG-022, REQ-ENG-023).** The "next step" statements of this note describe the linear default `On_Submit` case; §5.43 generalises the opening to the successor step(s) selected by the step's `Next step opens` setting, its Split mode and the successors' Join modes, and opens every start step at approval.
 
 Critical tier (§8.4, area ENG). Reviewed before code under ADR-0002: an independent agent review in a separate session (`ecc:architect`, verdict "approve with changes", 1 blocking, 12 should-fix, 7 nits, every one folded in below; review numbers in brackets) and the product owner (DEC-152, DEC-153). The review is recorded in `specs/evidence/TASK-204.tdd.md`. No new table: `step_time_events` and `step_time_corrections` exist (migration 0014, append-only). The CorrectStepTime artboard is corrected to pick a recorded event (review 11).
 

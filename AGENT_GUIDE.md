@@ -129,8 +129,8 @@ workflow audit (§1 step 20) and tell the owner every step skipped or done diffe
 
 | Machine | Key States | Critical Rules |
 |---------|------------|----------------|
-| **SM-SPK** | Draft → Pending_Approval → Active → In_Progress → Pending_Verification → Completed/Cancelled | T3: approver ≠ creator (unless SA); T13: all steps Verified/Skipped |
-| **SM-STEP** | Locked → Open → In_Progress → Submitted → Verified/Returned | Next step opens on Submit; verification parallel, never blocks |
+| **SM-SPK** | Draft → Pending_Approval → Active → In_Progress → Pending_Verification → Completed/Cancelled | T3: approver ≠ creator (unless SA), every start step opens; T13: every active step Verified/Skipped, every active gateway `Done`, every step-node XOR/OR split decided |
+| **SM-STEP** | Locked → Open → In_Progress → Submitted → Verified/Returned | Next step opens per step: `On_Submit` (default) or `After_Verified`, with per-node AND/XOR/OR Split/Join modes; verification parallel, never blocks |
 | **SM-VEH** | Inactive > OFF > Blocked > Repair > Active (precedence) | OFF = Repair SPK overruns scheduled day (DEC-92) |
 | **SM-DOC** | Missing → Valid → Warning → Expired → Valid (on renewal) | Daily job at 00:30 WIB |
 | **SM-TYRE** | In_Stock → Issued → Mounted → (Needs_Retread/Worn_Out/Scrapped) → On_Retread → In_Stock | Every transition writes tyre_events |
@@ -182,6 +182,8 @@ ecc:architecture-decision-records  # Before any divergence
 | E2E spec for FLW-PLN-01 | `specs/tdd-user-journeys.md` |
 | UI controls for SPKList | `docs/prd/ui-action-map.md` (search SPKList) |
 | Decision DEC-96 | `PRD.md` §11.1 or `specs/decision-index.md` |
+| Workflow graph, gateways and Next step opens (DEC-183) | `specs/design.md` §5.43; `docs/prd/areas/4.2-eng.md` (REQ-ENG-018..025); `docs/adr/0004-workflow-graph-gateways-composer.md` |
+| Composer Flow/List and gateway editor (DEC-184) | `specs/design.md` §5.44; `docs/prd/areas/4.1-spk.md` (REQ-SPK-018..023); `CreateSPK`, `WorkflowComposerList`, `GatewayCondition` |
 | Agent action log | `AGENT_LOG.md` |
 
 ---
@@ -236,4 +238,4 @@ ecc:architecture-decision-records  # Before any divergence
 
 ---
 
-*Last updated: 2026-11-14 | Spec version: PRD v2.38 | This file is the single entry point — keep it current.*
+*Last updated: 2026-12-20 | Spec version: PRD v2.96 | This file is the single entry point — keep it current.*

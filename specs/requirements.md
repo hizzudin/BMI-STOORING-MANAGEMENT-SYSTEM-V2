@@ -1,6 +1,6 @@
 # Requirements index — BMI Stooring System v2
 
-> Spec version: PRD v2.24 (2026-11-09). The entity is SPK everywhere, in text, IDs and code (PRD §0.7, DEC-106).
+> Spec version: PRD v2.96 (2026-12-19). The entity is SPK everywhere, in text, IDs and code (PRD §0.7, DEC-106).
 > The text of every ID lives in [PRD.md](../PRD.md) and [docs/prd/](../docs/prd/); where they disagree with this file, the PRD wins.
 > Build order: data model (§9) and rules (§5) first, then requirements by release step (§10), then screens (§7).
 
@@ -31,7 +31,7 @@ Legend: **P0** = Release 1, built here. **Deferred** = P1/P2 IDs in the same are
 | Classes, layouts, map component | REQ-PLC-013, 017, 019, 020; map library for REQ-PLC-008, 010 | REQ-PLC-015, 016 (P1) | AC-PLC-007, AC-PLC-010 | DEC-68, DEC-69, DEC-73 | 9.3, 9.10 (part_positions) | FLW-SA-05 | TASK-116, TASK-117 |
 | Document master | REQ-DOC-001, 002 | — | — | SM-DOC (table only) | 9.4 (document_types) | FLW-SA-02 step 4 | TASK-118 |
 | Vehicles | REQ-VEH-001 to 004, REQ-PLC-018 | REQ-VEH-009 (P1) | AC-VEH-003 | SM-VEH (table only), DEC-17 | 9.3 | FLW-SA-01, FLW-SA-03 | TASK-119 |
-| SPK core, approvals and stamps | REQ-SPK-001, 002, 005 to 008, 010, 011, 013, 015; REQ-APR-001 to 007 | REQ-APR-008 (P1) | AC-SPK-001, 005, 006; AC-APR-001 to 004 | BR-01 to BR-04, SM-SPK T1 to T6, T15 | 9.6 (spks, spk_approvals) | FLW-PLN-01, 03, FLW-APR-01, 05 | TASK-120 to TASK-125 |
+| SPK core, approvals and stamps | REQ-SPK-001, 002, 005 to 008, 010, 011, 013, 015; REQ-APR-001 to 007 | REQ-APR-008 (P1) | AC-SPK-001, 002, 005, 006; AC-APR-001 to 004 | BR-01 to BR-04, BR-05, SM-SPK T1 to T6, T15, DEC-183 | 9.6 (spks, spk_approvals, spk_assignments, spk_gateways, spk_workflow_edges) | FLW-PLN-01, 03, FLW-APR-01, 05 | TASK-120 to TASK-125 |
 | Shell and navigation | 7.2, 7.5, 7.6 (NAV-*), NFR-09, NFR-10 | Indonesian translation (Q-05) | — | DEC-82, DEC-94, DEC-96 | — | every flow's first step | TASK-126 |
 | Mobile spike | §8.3 Mobile app practice | — | — | NFR-18 | — | — | TASK-127 |
 
@@ -39,7 +39,7 @@ Legend: **P0** = Release 1, built here. **Deferred** = P1/P2 IDs in the same are
 
 | Area | P0 requirements | Deferred | Acceptance criteria | Rules and machines | Data (§9) | Flows | Tasks |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ENG assignment engine (critical) | REQ-ENG-001 to 008, 010 to 025 | REQ-ENG-009 (P1) | AC-ENG-001 to 031 | BR-03, BR-05, BR-17, SM-STEP, SM-SPK T7, T11 to T14, TX-02, TX-13 | 9.6 | FLW-PLN-05, 07, 09, 12 to 14, FLW-MEC-04, 07, 12, FLW-APR-03 | TASK-201 to TASK-206, TASK-210, TASK-211, TASK-318 |
+| ENG assignment engine (critical) | REQ-ENG-001 to 008, 010 to 025 | REQ-ENG-009 (P1) | AC-ENG-001 to 031 | BR-03, BR-05, BR-17, DEC-183, SM-STEP, SM-SPK T3, T7, T11 to T14, TX-02, TX-13 | 9.6 | FLW-PLN-05, 07, 09, 12 to 14, FLW-MEC-04, 07, 12, FLW-APR-03 | TASK-201 to TASK-206, TASK-210, TASK-211, TASK-318 |
 | REG registry, composer, presets (critical) | REQ-REG-001 to 007, REQ-SPK-004, 017 to 023 | — | AC-REG-001 to 005; AC-SPK-002, 003, 007 to 017 | PR-6, DEC-85, DEC-184, BR-17 | 9.6 | FLW-PLN-01, 08, 12 to 14, FLW-MEC-12 | TASK-203, TASK-207 to TASK-209, TASK-319 |
 | SPKD SPK document | REQ-SPKD-001 to 005, 007, 008 | REQ-SPKD-006 (P1) | AC-SPKD-008, AC-MOB-001 (step 7) | BR-10, DEC-33 | 9.6, 9.10 (placement_map_snapshots) | FLW-PLN-07 | TASK-212 |
 
@@ -80,7 +80,7 @@ Part Check and Mobilisasi are placed here by DEC-99 (server and web); their phon
 | PM alerts and inspections | REQ-PM-001 to 004, 006 to 010; REQ-SPK-003, 012 | — | AC-PM-001 to 005 | TX-16, DEC-70, DEC-86 | 9.5 | FLW-PLN-02, FLW-SA-04 | TASK-607 to TASK-609 |
 | Report Breakdown | REQ-BRK-001 to 009; REQ-SPK-003 | — | AC-BRK-001 to 009 | RL-6, SM-BRK, TX-23, TX-24, DEC-91, DEC-109 | 9.5, 9.6 | FLW-PLN-11, FLW-FC-04, FLW-MEC-10, FLW-MEC-11, FLW-SA-04 | TASK-609, TASK-610, TASK-706, TASK-713 |
 | Part traceability (data R1, analysis R2) | REQ-PTR-001 to 005 | REQ-PTR-006, 007 (P1) | AC-PTR-001 to 006 | TX-25, TX-26, DEC-112 | 9.8, 9.9, 9.10 | FLW-WHM-01, FLW-PLN-05 | TASK-315, TASK-515, TASK-516 |
-| CR change request and amendment | REQ-CR-001 to 008 | — | AC-CR-001 to 005 | SM-CR, SM-SPK T8 to T10, TX-12, DEC-72 | 9.6 (spk_change_requests) | FLW-MEC-05, FLW-PLN-06, FLW-APR-02 | TASK-611 |
+| CR change request and amendment | REQ-CR-001 to 008 | — | AC-CR-001 to 006 | SM-CR, SM-SPK T8 to T10, TX-12, DEC-72, DEC-183 | 9.6 (spk_change_requests, spk_workflow_edges, spk_gateways) | FLW-MEC-05, FLW-PLN-06, FLW-PLN-13, FLW-APR-02 | TASK-611 |
 | SCH schedule | REQ-SCH-001 to 007 | — | AC-SCH-001 to 005 | BR-13, SM-SCH, DEC-92 | 9.11 | FLW-PLN-04, FLW-FC-02, FLW-APR-09 | TASK-612, TASK-613 |
 | NTF notifications (in-app) | REQ-NTF-001, 005 | REQ-NTF-002 for other roles, 003 (P1); 004 (P2) | AC-SCH-001 | §8.3 outbox | 9.12 | FLW-FC-02 | TASK-130 |
 | DSH dashboards | REQ-DSH-001 to 006, 008 | REQ-DSH-007, 010 (P1) | — (4.16 has none) | DEC-93 | views (§8.3) | first step of every flow | TASK-615 |
@@ -102,7 +102,7 @@ Part Check and Mobilisasi are placed here by DEC-99 (server and web); their phon
 | Release | IDs |
 | --- | --- |
 | Release 2 (P1) | REQ-MOB-005, 007 (Supervisor/GM menu); REQ-NTF-002 (Supervisor, GM and the web-only roles), 003; REQ-RPT-001 to 005; REQ-AI-001 to 004; REQ-VEH-009; REQ-ENG-009; REQ-SPKD-006; REQ-MEC-006; REQ-INV-012; REQ-TYR-014, 015; REQ-PLC-015, 016; REQ-APR-008; REQ-DSH-007, 010; REQ-FUP-011, 015; iOS build (DEC-66) |
-| Later (P2) | REQ-NTF-004, REQ-BIL-011; parallel steps; mechanic shift schedule |
+| Later (P2) | REQ-NTF-004, REQ-BIL-011; mechanic shift schedule |
 
 ## 9. NFR coverage
 

@@ -129,7 +129,6 @@ The company runs light delivery vans, medium trucks and heavy trucks. Breakdowns
 
 - A live WhatsApp gateway and email notifications (P2); the only email in Release 1 is the password reset link (DEC-102). Telematics is an adapter; Protrack is the first odometer provider (P1).
 - Procurement and purchase orders beyond a PO number on a Goods Receipt; cash advances and reimbursement for parts bought by the Field Coordinator (the system records only price and receipt).
-- Parallel steps inside one SPK (P2).
 - Driver payroll, tax filing and the accounting ledger (customer invoices are in scope, 4.23); video upload of any kind (DEC-31).
 
 ### 1.5 Glossary
@@ -686,7 +685,7 @@ Release 1 is built in seven steps; each step ends with its acceptance criteria p
 | R1 step 6 | Document management and renewal, PM engine and alerts, inspections and Report Breakdowns entered by the System Admin, manual odometer and void, change request and amendment, maintenance schedule, role dashboards, in-app notifications, Report Breakdown list, create SPK from a report and the urgent pop-up, bulk import of master data for go-live | DOC, PM, VEH-005 to VEH-008, CR, SCH, DSH, NTF-001, BRK, IAM-011, DOC-013, BSL-008 | P0 |
 | R1 step 7 (after steps 1 to 6 pass) | Customers and invoices with the Accounting role; one Android mobile app (APK) with push for Driver, Field Coordinator, Mechanic and the System Admin field menu, with the Mobilisasi route and location trail (DEC-98) | BIL, MOB-001 to 003, MOB-006, MOB-008, MOB-010, MBL-003 to 005 (phone), NTF-002 (those roles) | P0 |
 | Release 2 | iPhone (iOS) build of the mobile app (DEC-66); mobile menu for Supervisor/GM; reports and cost analytics, tyre CPK, part and retread vendor analysis (PTR-006, PTR-007), dead stock, tyre minimum per size; AI assistant; Protrack odometer adapter; amendment history attachment; optional step skip; photo labels | MOB-005, MOB-007, NTF-002/003, RPT, AI, VEH-009, ENG-009, SPKD-006 | P1 |
-| Later | WhatsApp and email notifications, invoice email, parallel steps, mechanic shift schedule | NTF-004, BIL-011 | P2 |
+| Later | WhatsApp and email notifications, invoice email, mechanic shift schedule | NTF-004, BIL-011 | P2 |
 
 **Go-live steps** (in Setup mode, REQ-IAM-010; every step by the System Admin except accounts): 1. accounts and roles by the Access Manager; 2. master data (classes and layouts, document types, part item types with normal life, services, stooring rates, customers, tax and markup); 3. vehicles with first documents; 4. tyres received with source Existing; 5. parts baseline per vehicle; 6. opening balance (REQ-INV-013); 7. a test restore of the backup (NFR-17); 8. Go live. From that moment the system runs normally with every approval; nothing is migrated from paper jobs.
 

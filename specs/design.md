@@ -1641,7 +1641,7 @@ Documentation first: DEC-183 (register R-01..R-09 and R-70, [ADR-0004](../docs/a
 
   | Node | Incoming edges | Outgoing edges | Join control | Split control | Work time |
   | --- | --- | --- | --- | --- | --- |
-  | Assignment step | 0 (start) | 0 (sink) or 1 | none; opens at approval / on revision | none; sink has no `Next step opens` setting | SM-STEP |
+  | Assignment step | 0 (start) | 0 (sink) or 1 | none; opens at approval / on revision | none; a sink hides `Next step opens`, keeps the default `On_Submit` and ignores it | SM-STEP |
   | Assignment step | 1 | 1 | single-predecessor rule, no selector | single-successor gate, no selector | SM-STEP |
   | Assignment step | 2 or more | any | `join_mode`: `AND` (default), `XOR`, `OR` | by outgoing count | SM-STEP |
   | Assignment step | any | 2 or more | by incoming count | `split_mode`: `AND` (default), `XOR`, `OR` | SM-STEP |
@@ -1649,7 +1649,7 @@ Documentation first: DEC-183 (register R-01..R-09 and R-70, [ADR-0004](../docs/a
   | Join gateway (`And_Join`, `Xor_Join`, `Or_Join`) | 2 or more | exactly 1 | its kind is the join mode; no separate selector | single output | none |
   | Any other gateway shape | — | — | refused at save (`GATEWAY_ARITY`) | refused at save | — |
 
-  A step's stored `join_mode`/`split_mode` is `AND` unless the node has two or more incoming/outgoing edges and the Planner chose `XOR` or `OR`; the validator refuses a non-`AND` mode where it does not apply (`INVALID_MODE`), so the stored value is always the effective mode. A node with fewer than two incoming or outgoing edges needs no mode and its selector is hidden in the composer (REQ-SPK-019).
+  A step's stored `join_mode`/`split_mode` is `AND` unless the node has two or more incoming/outgoing edges and the Planner chose `XOR` or `OR`; the validator refuses a non-`AND` mode where it does not apply (`INVALID_MODE`), so the stored value is always the effective mode. A node with fewer than two incoming or outgoing edges needs no mode and its selector is hidden in the composer (REQ-SPK-019). Likewise `next_unlock` is `On_Submit` or `After_Verified` on every assignment step; a sink step keeps the `next_unlock` column default `On_Submit`, the setting is hidden in the composer and the stored value is ignored for it (REQ-ENG-022).
 
 - **Branch attributes (R-03, R-04).** For every node with two or more outgoing edges (a split node) each outgoing edge carries a non-null `branch_key`, unique within the split owner and stable across edits (the branch's key in decisions and in the UI). `condition` and `is_default` exist only on the outgoing edges of an `XOR` or `OR` split (a step with `split_mode` `XOR`/`OR` and two or more outgoing edges, or a `Xor_Split`/`Or_Split` gateway): `condition` is `NULL` or a structured expression (below); `is_default` is `true` for at most one outgoing edge of the split and otherwise `false`. An `AND` split carries no condition and no default on any branch (`condition IS NULL`, `is_default = false`); a single outgoing edge of a step or a join gateway has neither. The runtime columns are: `condition_result` records the branch predicate's result at evaluation on an `XOR`/`OR` split branch (`true` for a branch with no condition; `NULL` on an `AND` split branch or a single outgoing edge, where there is no condition); `active` records the selection (`NULL` until the split decides, then `true` for a chosen/activated branch and `false` for a not-taken branch). A branch that is not chosen is inactive and skipped; the selection is never changed afterwards (finality).
 
@@ -1722,7 +1722,7 @@ Documentation first: DEC-183 (register R-01..R-09 and R-70, [ADR-0004](../docs/a
   - `CYCLE`: Kahn's sort does not visit every node (no loops or repeats in R1).
   - `GATEWAY_ARITY`: a split gateway must have in-degree exactly 1 and out-degree 2 or more; a join gateway must have out-degree exactly 1 and in-degree 2 or more; a gateway with both several incoming and several outgoing edges, or with zero incoming or zero outgoing edges, is refused.
   - `INVALID_MODE`: a mode is not `AND`/`XOR`/`OR`; a step with fewer than two incoming edges has a `join_mode` other than `AND`; a step with fewer than two outgoing edges has a `split_mode` other than `AND`; a gateway carries a step mode.
-  - `INVALID_NEXT_UNLOCK`: `next_unlock` is not `On_Submit`/`After_Verified`; a sink step does not keep `On_Submit` (the setting is hidden for a sink); a gateway carries no `next_unlock`.
+  - `INVALID_NEXT_UNLOCK`: `next_unlock` is not `On_Submit`/`After_Verified`; a gateway carries no `next_unlock`. A sink step keeps the column default `On_Submit` and is never a save violation for `next_unlock`; the setting is hidden for a sink and its stored value is ignored because a sink has no outgoing edge.
   - `BRANCH_KEY_MISSING` / `DUPLICATE_BRANCH_KEY`: a node with two or more outgoing edges has an outgoing edge without a `branch_key`, or two of its outgoing edges share one.
   - `CONDITION_NOT_ALLOWED` / `DEFAULT_NOT_ALLOWED`: a condition or a default flag appears on an edge whose source is not an `XOR`/`OR` split (an `AND` split, a single-successor step, a join gateway); an `AND` split branch must have `condition NULL` and `is_default false`.
   - `MULTIPLE_DEFAULTS`: more than one outgoing edge of the same `XOR`/`OR` split has `is_default = true`.

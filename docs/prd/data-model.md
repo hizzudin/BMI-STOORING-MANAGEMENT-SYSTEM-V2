@@ -30,6 +30,12 @@ CREATE TYPE report_kind_t      AS ENUM ('Breakdown','Inspection_Fail');   -- REQ
 CREATE TYPE report_status_t    AS ENUM ('New','Converted','Rejected');    -- SM-BRK
 CREATE TYPE spk_category_t     AS ENUM ('PM','Corrective','Tyre','Document','Other');   -- DEC-85
 CREATE TYPE asg_status_t      AS ENUM ('Locked','Open','In_Progress','Submitted','Verified','Skipped');
+CREATE TYPE next_unlock_t     AS ENUM ('On_Submit','After_Verified');   -- Next step opens of an assignment step (REQ-ENG-022, DEC-183)
+CREATE TYPE junction_mode_t   AS ENUM ('AND','XOR','OR');               -- per-node Join/Split mode (REQ-ENG-018, REQ-ENG-019, DEC-183)
+CREATE TYPE junction_kind_t   AS ENUM ('And_Split','Xor_Split','Or_Split','And_Join','Xor_Join','Or_Join');   -- gateway kind (REQ-ENG-019, DEC-183)
+CREATE TYPE gateway_status_t  AS ENUM ('Locked','Pending','Needs_Decision','Done');   -- gateway control status, never a step status (REQ-ENG-019, REQ-ENG-024, DEC-183)
+CREATE TYPE workflow_node_kind_t AS ENUM ('Step','Gateway');            -- a graph node reference: Step = spk_assignments, Gateway = spk_gateways
+CREATE TYPE junction_decision_source_t AS ENUM ('Auto','Manual','Default');   -- what decided an XOR/OR split (R-04, REQ-ENG-021, DEC-183)
 CREATE TYPE approval_stage_t  AS ENUM ('Creation','Completion','Amendment');
 CREATE TYPE approval_action_t AS ENUM ('Submit','Approve','Reject','Cancel','Request_Completion');
 CREATE TYPE cr_status_t       AS ENUM ('Submitted','In_Revision','Pending_Approval','Approved','Rejected');
@@ -413,7 +419,8 @@ CREATE TABLE assignment_modules (             -- OL (DEC-150); module registry (
   tracks_work_time BOOLEAN NOT NULL DEFAULT true, -- false: no Start, Pause or Resume and no work time; seeded false for Part_Replacement (DEC-95)
   is_active BOOLEAN NOT NULL DEFAULT true,
   sort_order INT NOT NULL DEFAULT 0,
-  icon VARCHAR(40)                             -- web kit icon name shown in the Create SPK palette and step cards; NULL = a generic icon (DEC-159)
+  icon VARCHAR(40),                            -- web kit icon name shown in the Create SPK palette and step cards; NULL = a generic icon (DEC-159)
+  condition_fields JSONB NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(condition_fields) = 'array')   -- module-declared typed condition fields (REQ-ENG-025, R-05, R-11): an array of ConditionFieldDeclaration objects { key, label, type, unit?, enumValues? } (design §5.44), every key under the module's own step.<Code>. prefix; read-only metadata, no query, script or code. The module's own migration writes it from declaresConditionFields() (DEC-148); a module without condition fields has '[]'
 );
 CREATE UNIQUE INDEX uq_assignment_modules_name ON assignment_modules (lower(name));   -- a name is unique regardless of case (DEC-150)
 CREATE TABLE spk_presets (                     -- SD; saved step sequences, a starting point only (DEC-85)
@@ -484,9 +491,11 @@ CREATE UNIQUE INDEX uq_spk_check ON spks (source_assignment_id) WHERE source_ass
 CREATE TABLE spk_assignments (         -- the SPK's steps, one row per step; edited in Create SPK while Draft or Rejected, frozen at approval (TX-02)
   spk_id BIGINT NOT NULL REFERENCES spks(id),
   sequence_no INT NOT NULL,
+  title VARCHAR(150),                         -- per-step Title: optional label shown on the node, banner and SPK document; NULL or blank = the module name (REQ-ENG-023, REQ-SPK-019, R-14)
   module VARCHAR(40) NOT NULL REFERENCES assignment_modules(code),
   step_config JSONB NOT NULL DEFAULT '{}',
   is_optional BOOLEAN NOT NULL DEFAULT false,
+  instructions TEXT,                          -- optional plain text for the executor (REQ-SPK-019, R-14); never evaluated as code
   executor_roles role_t[] NOT NULL,           -- set per step in Create SPK
   verifier_role role_t NOT NULL,
   status asg_status_t NOT NULL DEFAULT 'Locked',
@@ -497,7 +506,7 @@ CREATE TABLE spk_assignments (         -- the SPK's steps, one row per step; edi
   location_capture location_capture_t,
   stooring_rate_id BIGINT REFERENCES stooring_rates(id),   -- Mobilisasi step: region of the destination; Workshop = fee 0 (REQ-MBL-006)
   stooring_fee NUMERIC(14,2) NOT NULL DEFAULT 0,   -- snapshot of the region price at the Mobilisasi step submit (BR-07, REQ-MBL-006)
-  assigned_to BIGINT REFERENCES users(id),    -- REQ-ENG-011: named executor, set by Planner or System Admin or by the first claim
+  assigned_to BIGINT REFERENCES users(id),    -- REQ-ENG-011: named executor, set by Planner or System Admin or by the first claim; the Assignee general setting of REQ-SPK-019 (called assignee_id in the Plan A interface sheet: this existing column is the one assignee storage, no second assignee column is added)
   claimed_at TIMESTAMP,
   opened_at TIMESTAMP,                        -- Locked to Open; waiting to start counts from here (DEC-87)
   executed_by BIGINT REFERENCES users(id),
@@ -511,9 +520,76 @@ CREATE TABLE spk_assignments (         -- the SPK's steps, one row per step; edi
   self_verified BOOLEAN NOT NULL DEFAULT false,
   return_note TEXT,                           -- set when returned; shown as Returned
   skip_reason TEXT,
+  next_unlock next_unlock_t NOT NULL DEFAULT 'On_Submit',   -- Next step opens: applies to all outgoing edges; a sink step keeps this default and ignores it (REQ-ENG-022, §5.43)
+  join_mode junction_mode_t NOT NULL DEFAULT 'AND',          -- Join mode when the step has two or more incoming edges; AND where it does not apply (REQ-ENG-018, REQ-ENG-019, INVALID_MODE)
+  split_mode junction_mode_t NOT NULL DEFAULT 'AND',         -- Split mode when the step has two or more outgoing edges; AND where it does not apply (REQ-ENG-018, REQ-ENG-019, INVALID_MODE)
+  split_decider_role role_t,                  -- plan-time config of a step-node XOR/OR split only (R-04, R-08): the configured decider role; the composer writes 'Planner' by default (shown as 'Planner or System Admin'; the System Admin always passes the role check, RL-3); NULL on every other step
+  split_default_branch_key VARCHAR(40),       -- plan-time config of a step-node XOR/OR split only (R-04, R-08): branch_key of its one outgoing edge with is_default = true, or NULL; NULL on every other step
+  CHECK ((split_decider_role IS NULL AND split_default_branch_key IS NULL) OR split_mode IN ('XOR','OR')),   -- split config exists only on a step whose Split mode is XOR/OR
   UNIQUE (spk_id, sequence_no)
 );
 -- verifier <> executor is a service-layer rule (BR-03)
+CREATE TABLE spk_gateways (                   -- a dedicated control node of the plan; no work time, executor, assignee, next unlock or step status (REQ-ENG-019, DEC-183)
+  spk_id BIGINT NOT NULL REFERENCES spks(id),
+  kind junction_kind_t NOT NULL,              -- And_Split, Xor_Split, Or_Split, And_Join, Xor_Join, Or_Join (REQ-ENG-019)
+  status gateway_status_t NOT NULL DEFAULT 'Locked',   -- Locked, Pending, Needs_Decision, Done; engine-owned (REQ-ENG-024)
+  split_decider_role role_t,                  -- plan-time config of an Xor_Split/Or_Split gateway only (R-04, R-08): configured decider role, default 'Planner' (shown as 'Planner or System Admin'; System Admin always allowed, RL-3); NULL on And_Split and every join
+  split_default_branch_key VARCHAR(40),       -- plan-time config of an Xor_Split/Or_Split gateway only: branch_key of its one outgoing edge with is_default = true, or NULL; NULL otherwise
+  CHECK (kind IN ('Xor_Split','Or_Split') OR (split_decider_role IS NULL AND split_default_branch_key IS NULL))   -- no split config on AND splits or joins
+);
+CREATE INDEX ix_spk_gateways_spk ON spk_gateways (spk_id);
+CREATE TABLE spk_workflow_edges (             -- one row per directed dependency edge of the plan; the only storage of dependencies (REQ-ENG-018, REQ-ENG-019, REQ-ENG-020)
+  spk_id BIGINT NOT NULL REFERENCES spks(id),
+  from_kind workflow_node_kind_t NOT NULL,    -- source node: Step = spk_assignments, Gateway = spk_gateways
+  from_id BIGINT NOT NULL,                    -- spk_assignments.id or spk_gateways.id; same spk_id as this row (service guard)
+  to_kind workflow_node_kind_t NOT NULL,
+  to_id BIGINT NOT NULL,                      -- the single target node of the edge; same spk_id as this row (service guard)
+  branch_key VARCHAR(40),                     -- the branch identifier: NOT NULL on every outgoing edge of a split node (two or more outgoing edges), including an AND split; unique within the source node; NULL on a single-successor edge
+  condition JSONB CHECK (condition IS NULL OR jsonb_typeof(condition) = 'object'),   -- structured expression of §5.43; NULL unless the source is an XOR/OR split (validateDag: CONDITION_NOT_ALLOWED)
+  is_default BOOLEAN NOT NULL DEFAULT false,  -- TRUE on at most one outgoing edge of an XOR/OR split; always FALSE on an AND split branch or a single-successor edge (DEFAULT_NOT_ALLOWED, MULTIPLE_DEFAULTS)
+  active BOOLEAN,                             -- runtime, engine only: NULL undecided/not reached; TRUE activated or chosen; FALSE not taken (XOR/OR split branches only)
+  condition_result BOOLEAN,                   -- runtime, engine only: the branch predicate at evaluation on an XOR/OR split branch (TRUE/FALSE); NULL on an AND split branch or a single-successor edge
+  CHECK (from_kind <> to_kind OR from_id <> to_id),   -- no self-edge (SELF_EDGE)
+  CHECK (branch_key IS NULL OR length(branch_key) > 0),
+  CHECK (NOT is_default OR branch_key IS NOT NULL)
+);
+CREATE UNIQUE INDEX uq_spk_workflow_edges_pair ON spk_workflow_edges (from_kind, from_id, to_kind, to_id);   -- one edge per (from, to): DUPLICATE_EDGE
+CREATE UNIQUE INDEX uq_spk_workflow_edges_branch ON spk_workflow_edges (from_kind, from_id, branch_key) WHERE branch_key IS NOT NULL;   -- one branch_key per split owner: DUPLICATE_BRANCH_KEY
+CREATE INDEX ix_spk_workflow_edges_spk ON spk_workflow_edges (spk_id);
+CREATE INDEX ix_spk_workflow_edges_from ON spk_workflow_edges (from_kind, from_id);
+CREATE INDEX ix_spk_workflow_edges_to ON spk_workflow_edges (to_kind, to_id);
+CREATE TABLE spk_junction_decisions (         -- one row per evaluated XOR/OR split, at a gateway or a step node; the decision record and the held state (REQ-ENG-020, REQ-ENG-021, REQ-ENG-024)
+  spk_id BIGINT NOT NULL REFERENCES spks(id),
+  owner_kind workflow_node_kind_t NOT NULL,   -- Step or Gateway; only an XOR/OR split owner gets a row
+  owner_id BIGINT NOT NULL,                   -- spk_assignments.id or spk_gateways.id; same spk_id as this row (service guard)
+  decider_role role_t NOT NULL,               -- copy of the owning node's split_decider_role at evaluation (default Planner; System Admin by RL-3)
+  default_branch_key VARCHAR(40),             -- copy of the owning node's split_default_branch_key at evaluation; NULL = no default; pre-selected only, never activated by itself
+  decided_by BIGINT REFERENCES users(id),     -- NULL while open and for Auto; the decider for Manual/Default
+  decided_at TIMESTAMP,                       -- NULL while open; evaluation time for Auto, decision time for Manual/Default
+  decision_source junction_decision_source_t, -- NULL while open (held); Auto, Manual or Default once decided
+  condition_snapshot JSONB NOT NULL CHECK (jsonb_typeof(condition_snapshot) = 'object'),   -- { "values": { "<key>": <typed value> }, "missing": ["<key>", …] } read once at evaluation; immutable
+  active_branch_keys text[],                  -- NULL while open; the activated branch keys once decided; immutable
+  CHECK ((decision_source IS NULL) = (decided_at IS NULL)),
+  CHECK ((decision_source IS NULL) = (active_branch_keys IS NULL)),
+  CHECK ((decided_by IS NOT NULL) = coalesce(decision_source IN ('Manual','Default'), false))
+);
+CREATE UNIQUE INDEX uq_spk_junction_decisions_owner ON spk_junction_decisions (spk_id, owner_kind, owner_id);   -- one decision row per evaluated split; at most one open decision per split node
+CREATE INDEX ix_spk_junction_decisions_owner ON spk_junction_decisions (owner_kind, owner_id);
+CREATE TABLE spk_workflow_events (            -- AO; append-only history: every evaluation, decision, join readiness change and node/gateway event (REQ-ENG-019..024, BR-10); a trigger refuses UPDATE and DELETE
+  spk_id BIGINT NOT NULL REFERENCES spks(id),
+  event VARCHAR(40) NOT NULL,                 -- e.g. step_opened, split_evaluated, decision_recorded, join_readiness, gateway_pending, gateway_needs_decision, gateway_done
+  node_kind workflow_node_kind_t NOT NULL,    -- the step or gateway the event is about
+  node_id BIGINT NOT NULL,                    -- spk_assignments.id or spk_gateways.id of this SPK; historical id, no FK (a later approved revision may remove an undecided node)
+  edge_id BIGINT,                             -- the branch/edge the event is about, when any; historical id, no FK
+  decision_id BIGINT,                         -- the spk_junction_decisions row the event is about, when any; historical id, no FK
+  outcome VARCHAR(16),                        -- Active|Needs_Decision|Ambiguous for a split evaluation; Waiting|Ready for a join change; NULL otherwise
+  detail JSONB NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(detail) = 'object'),   -- reasons, missing field keys, branch keys, join mode, incoming states; log data, never executable code
+  actor_id BIGINT REFERENCES users(id),       -- NULL = System (automatic evaluation/event); the decider for a manual decision
+  at TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_spk_workflow_events_spk ON spk_workflow_events (spk_id, at);
+CREATE INDEX ix_spk_workflow_events_node ON spk_workflow_events (node_kind, node_id);
+CREATE INDEX ix_spk_workflow_events_decision ON spk_workflow_events (decision_id) WHERE decision_id IS NOT NULL;
 CREATE TABLE step_time_events (               -- AO, every Open, Start, Pause, Resume, Submit, Return, Verify of a step (DEC-87)
   assignment_id BIGINT NOT NULL REFERENCES spk_assignments(id),
   attempt_no SMALLINT NOT NULL,
@@ -629,6 +705,8 @@ CREATE TABLE document_renewals (              -- written by the Document step
   CHECK (new_expiry > old_expiry)
 );
 ```
+
+**Workflow graph: migration and backfill of existing plans (DEC-183; documentation only, no data code is written by Plan A).** Existing `spk_assignments` rows take the new column defaults: `next_unlock = 'On_Submit'`, `join_mode = 'AND'`, `split_mode = 'AND'`, `title` and `instructions` NULL, `split_decider_role` and `split_default_branch_key` NULL; their existing `assigned_to` is the assignee. Existing plans have no edges, gateways, decisions or workflow events. The backfill inserts, for every existing SPK, one `spk_workflow_edges` row between each step and the next one in its `sequence_no` order (from `Step:<step i>` to `Step:<step i+1>`, same `spk_id`), with `branch_key`, `condition` and `condition_result` NULL and `is_default = false`. `active` is set `true` on an edge whose target step has already opened (`opened_at IS NOT NULL`) and left NULL otherwise; this preserves the already-opened state of an in-flight SPK and the rule that an opened successor is never re-locked. The result is a linear chain preserving sequence order. No gateway, decision or event row is created and no split configuration is set, and no implicit "no edges means linear" reading remains: after the backfill every existing plan is represented by its edges. Plans in Draft or Rejected are then edited and validated as DAGs. The implementation task writes this migration; Plan A records it only.
 
 ## 9.7 SPK content: parts, tyres and services
 
@@ -1170,8 +1248,8 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
 | ID | Rule or transaction | Steps, all in one database transaction unless stated |
 | --- | --- | --- |
 | TX-01 | Creation order | Create enums, then tables in the order of 9.2 to 9.12, then 9.14 (customers before the foreign key vehicles.customer\_id). Add the circular foreign keys last: `vehicle_part_items` → `parts_catalog`, `spks`; `maintenance_alerts` → `tyres`, `spks`; `dvir_logs`, `breakdown_reports` → `spks`; `spk_attachments` → `spk_parts`, `spk_services`; `spk_parts` → `tyres`, `goods_issue_items`; `tyres.issued_spk_id`. |
-| TX-02 | Approve creation (T3) | Lock the SPK; check status Pending\_Approval, BR-03 and the step checks of REQ-REG-004; freeze the SPK's `spk_assignments` (module, order, `step_config`, roles); set step 1 Open, the rest Locked; write `spk_approvals` (`self_approved` when the System Admin approves its own SPK) and `audit_logs`; notify the executor of step 1. |
-| TX-03 | Stock step submit | Lock the SPK and the step; check the SPK is Active or In\_Progress, the step is Open or In\_Progress and each SKU and tyre size is on the SPK list; lock the part rows last (`SELECT … FOR NO KEY UPDATE`, in SKU order); check stock; insert `goods_issues` and `goods_issue_items`; decrease `parts_catalog.stock_qty`; insert `stock_cards` (GI); write `spk_parts` at the average cost; for each chosen tyre set Issued, `issued_spk_id`, write a `spk_parts` row at its purchase cost and a `tyre_events` row (Issued); set the step Submitted and open the next one; write `audit_logs`. Any failure rolls back everything. Take each line from its lots, oldest first or as chosen, and write `goods_issue_item_lots` (TX-25). |
+| TX-02 | Approve creation (T3) | Lock the SPK; check status Pending\_Approval, BR-03 and the step checks of REQ-REG-004; freeze the SPK's workflow plan — `spk_assignments` (module, order, `step_config`, roles, `title`, `instructions`, `next_unlock`, `join_mode`, `split_mode`, `split_decider_role`, `split_default_branch_key`), `spk_gateways` (kind, split config) and `spk_workflow_edges` (endpoints, `branch_key`, `condition`, `is_default`) — then open every start step (an assignment step with no incoming edge) and leave the rest Locked; write `spk_approvals` (`self_approved` when the System Admin approves its own SPK) and `audit_logs`; notify the assignee, or else the executor roles, of every start step. |
+| TX-03 | Stock step submit | Lock the SPK and the step; check the SPK is Active or In\_Progress, the step is Open or In\_Progress and each SKU and tyre size is on the SPK list; lock the part rows last (`SELECT … FOR NO KEY UPDATE`, in SKU order); check stock; insert `goods_issues` and `goods_issue_items`; decrease `parts_catalog.stock_qty`; insert `stock_cards` (GI); write `spk_parts` at the average cost; for each chosen tyre set Issued, `issued_spk_id`, write a `spk_parts` row at its purchase cost and a `tyre_events` row (Issued); set the step Submitted and run the workflow advance of §5.43 (outgoing gate, split activation, join readiness and gateways; inactive branches are not taken); write `audit_logs`. Any failure rolls back everything. Take each line from its lots, oldest first or as chosen, and write `goods_issue_item_lots` (TX-25). |
 | TX-05 | Issue reversal | On submit write the reversing `goods_issues` row with reason and no stock change; on verification increase `stock_qty` at the cost the issue would have had with the receipt lines as corrected since, recompute `average_cost` as for a receipt at that cost (DEC-177), insert `stock_cards` (GIR), write the reversing `spk_parts` line at the cost saved on the original line, and set any Issued tyre back to In\_Stock (event Released). On verification return the quantity to the lots of the original issue (TX-25). |
 | TX-06 | Post a Goods Receipt | Set Posted; a changed rack of a line becomes the rack of its part (DEC-179); for each line increase `stock_qty`, recompute `average_cost = (old_qty × old_cost + qty × unit_price) / (old_qty + qty)`, insert `stock_cards` (GR). A GR correction writes GRC with its signed change and recomputes `average_cost` as if the line had held the corrected quantity and price from the start, with every later movement of the SKU applied again (DEC-177). Create one `stock_lots` row per line (TX-25). |
 | TX-07 | Approve a stock opname | For each row with a variance add it to `stock_qty` as it is now, refused below zero or for a surplus of a part with no cost yet (DEC-177), and insert `stock_cards` (SA), the average cost unchanged; set Approved, `approved_by`, `approved_at`, `self_approved`; write `audit_logs`. Saving an opening balance does the same without approval, sets `average_cost` to the entered unit cost and writes OB (REQ-INV-013, DEC-176). Take a shortage from the oldest lots and put a surplus in a new lot (TX-25). |
@@ -1180,7 +1258,7 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
 | TX-10 | Approve a tyre count | For each Missing row write `tyre_events` (Missing, then Lost) and set status Lost; set Approved; write `audit_logs`. |
 | TX-11 | Baseline save | Write `vehicle_part_items`, set the chosen tyres Mounted, write `part_placements` (`is_baseline = true`), `part_placement_logs` (Baseline), `tyre_events` (document\_ref BASELINE) and `audit_logs`; no SPK. |
 | TX-12 | Change request decision | Approve: apply `revision` to the SPK content, increment `amendment_no`, restore `status_before_amendment`, write the previous content to `audit_logs`. Reject: discard `revision`, restore the status only. |
-| TX-13 | Completion request and approval | `completion_requested_at` is set only if every step is Verified or Skipped. Approval sets Completed, writes the completion approval, recalculates the vehicle status, resets linked `vehicle_part_items` \[A\], releases still-Issued tyres to In\_Stock (event Released), and, after the vehicle, part-item, tyre and billing effects, writes the `spk_documents` snapshot (model, template version, checksum, frozen\_at; DEC-172); a failure rolls the whole completion back. |
+| TX-13 | Completion request and approval | `completion_requested_at` is set only if every active assignment step is Verified or Skipped, every active gateway is `Done` and every step-node `XOR`/`OR` split is decided (inactive branches are excluded; REQ-ENG-024, §5.43). Approval sets Completed, writes the completion approval, recalculates the vehicle status, resets linked `vehicle_part_items` \[A\], releases still-Issued tyres to In\_Stock (event Released), and, after the vehicle, part-item, tyre and billing effects, writes the `spk_documents` snapshot (model, template version, checksum, frozen\_at; DEC-172); a failure rolls the whole completion back. |
 | TX-14 | Cancel | Reverse posted goods issues (TX-05 without verification \[A\]), release Issued tyres, set Cancelled with reason, remove the card from the open schedule lists, write `audit_logs`. |
 | TX-15 | Document first entry and renewal | First entry inserts `vehicle_documents` and `audit_logs` with no SPK and no `document_renewals` row. Correct entry writes `document_corrections`, refused once a `document_renewals` row exists. A verified Document step writes `document_renewals` (with `spk_id`), updates `vehicle_documents`, recalculates status and vehicle status, and adds the cost to `spks.document_cost`. A required type with no row counts as Missing and blocks trips. |
 | TX-16 | Daily job (NFR-12) | Document statuses and one Document SPK per Warning document; PM, part item and tyre alerts (one pending per subject); schedule Missed marks, the roll-forward of each Missed card to the next day with `spk_schedule.is_rolled_over` and a Moved row in `spk_schedule_log` (REQ-SCH-003), late alerts (REQ-SCH-007) and Today alerts; `spks.off_days` +1 once per WIB day for each SPK whose vehicle is OFF, guarded by `off_last_counted_date` (DEC-92); vehicle status recalculation. Each part is idempotent (NFR-12). Removes idempotency keys older than 30 days (TX-22). |
@@ -1194,6 +1272,15 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
 | TX-24 | Reject a Report Breakdown | Lock the report; refuse when its SPK has left Draft; with a linked Draft, Cancel it (T6) with the same reason; set the report Rejected with `rejected_by`, `rejected_at`, `rejected_reason`; write `audit_logs`; notify the reporter. Cancelling an SPK in any other way (T6, TX-14) sets its report back to New. |
 | TX-25 | Stock lots | Every change of `parts_catalog.stock_qty` changes `stock_lots.qty_remaining` by the same amount in the same transaction: a Goods Receipt or opening balance line creates a lot, a GR correction changes its own lot and takes what that lot no longer holds from the oldest other lots (DEC-177), an issue takes lots oldest first or as chosen, a reversal returns to the same lots, at most up to their corrected received quantity, and the rest to the lots that covered that correction (DEC-177), a stock opname shortage takes the oldest lots and a surplus creates a lot. A lot never goes below zero; the moving average is computed as before (TX-06). |
 | TX-26 | Part history at completion and verification | Inside TX-13, for each part item the SPK resets: close the open `part_installations` row (removed date, odometer, km and days used, end reason, early-failure event) and insert the new one with brand, vendor and cost from the lots of its issue lines or its Part Purchase line. On verification of a Mechanic Action step, write one `part_repairs` row per service line with a part item or a tyre. |
+
+**Workflow graph: constraints, locking and audit (DEC-183, DEC-184; semantics in `specs/design.md` §5.43/§5.44).**
+
+- **Defaults and domains.** `spk_assignments.next_unlock` is `next_unlock_t NOT NULL DEFAULT 'On_Submit'`; `join_mode` and `split_mode` are `junction_mode_t NOT NULL DEFAULT 'AND'`; `spk_gateways.status` is `gateway_status_t NOT NULL DEFAULT 'Locked'`; `spk_workflow_edges.is_default` defaults to `false`, and `branch_key`, `condition`, `active` and `condition_result` default to NULL; `assignment_modules.condition_fields` is `JSONB NOT NULL DEFAULT '[]'`. A gateway is a control node only: it has no executor, assignee, `next_unlock`, work time or step status. A sink step keeps `next_unlock = 'On_Submit'` and ignores it (being a sink is not itself a save violation; §5.43).
+- **Validation at save (service layer; the DB checks and unique indexes above are the second line of defence).** `validateDag` and `validateCondition` (§5.43) run in the same save/revision transaction as the plan write and refuse: a cycle (`CYCLE`), self-edge or duplicate edge (`SELF_EDGE`, `DUPLICATE_EDGE`), unknown or mismatched endpoint or a node of another SPK (`UNKNOWN_NODE`, `KIND_MISMATCH`), wrong gateway arity (`GATEWAY_ARITY`), a mode where it does not apply (`INVALID_MODE`), a missing or duplicate `branch_key` on a split branch (`BRANCH_KEY_MISSING`, `DUPLICATE_BRANCH_KEY`), a condition or `is_default` on an edge that is not a branch of an `XOR`/`OR` split (`CONDITION_NOT_ALLOWED`, `DEFAULT_NOT_ALLOWED`), more than one default on a split (`MULTIPLE_DEFAULTS`), an invalid, wrongly typed or unregistered condition (`CONDITION_INVALID`), an `AND` join that can receive a potentially inactive incoming edge (`AND_JOIN_CONDITIONAL_INPUT`) and a plan with no start step (`NO_START`, `EMPTY_GRAPH`). An `AND` split has no condition and no default on any branch (`condition IS NULL`, `is_default = false`), no decider and no default branch: the save clears `split_decider_role` and `split_default_branch_key` when a node is not an `XOR`/`OR` split (the table CHECKs also refuse them on `join_mode`/`split_mode = 'AND'` and on `And_Split`/join gateways). On an `XOR`/`OR` split the composer writes `split_decider_role` (default `'Planner'`, shown as `Planner or System Admin`; System Admin always passes the role rule, RL-3) and, when one branch is marked, `split_default_branch_key` = the `branch_key` of the one outgoing edge with `is_default = true`; otherwise it is NULL. `validateDag` is the only cycle check: a cycle cannot be expressed as a row CHECK, so it is enforced in every save path and tested (AC-ENG-011).
+- **Polymorphic references and deletes.** `(from_kind, from_id)`, `(to_kind, to_id)`, `(owner_kind, owner_id)` and the event node references are polymorphic: `Step` names `spk_assignments.id` and `Gateway` names `spk_gateways.id`, and every referenced node must belong to the same `spk_id` as the row. No foreign key is declared on those polymorphic columns; the service (`-- guard`) and `validateDag` enforce them. Edges, gateways and split configuration are written only by the plan save and an approved plan revision (`REQ-CR-003`, `REQ-CR-008`); a node removed by an approved revision removes its connected edges in the same transaction, and only while the plan is editable and the affected steps are not yet submitted. Gateways and edges of a frozen plan never change otherwise. A node or edge may be removed by an approved revision only while it has no recorded decision; a decided `spk_junction_decisions` row is final and is never updated or deleted, and `spk_workflow_events` rows are never updated or deleted. An undecided split's open `spk_junction_decisions` row is removed only through an approved plan revision that changes that split under the plan-edit rules (`REQ-CR-003`, `REQ-CR-008`), in the same transaction.
+- **Split evaluation, decisions and concurrency.** A split is evaluated once, in the transaction of the action that reaches it, under the fixed lock order of §5.43: `spks` row, `spk_assignments` in `id` order, files, `spk_gateways` in `id` order, `spk_workflow_edges` in `id` order, `spk_junction_decisions` in `id` order, then module rows. `uq_spk_junction_decisions_owner` on `(spk_id, owner_kind, owner_id)` guarantees one row per evaluated split owner, so there is at most one open decision per split node. An open (held) row has `decision_source`, `decided_by`, `decided_at` and `active_branch_keys` NULL and its snapshot set; the first accepted `decideSplit` closes it once (sets `decided_by`, `decided_at`, `decision_source` `Manual` or `Default` and `active_branch_keys`). An `Auto` row is inserted decided (`decision_source = 'Auto'`, `decided_at` = evaluation time, `decided_by` NULL, `active_branch_keys` set); a manual/default decision has `decided_by` = the decider. The `decider_role` and `default_branch_key` of the row are copies of the owning node's plan-time `split_decider_role`/`split_default_branch_key` at evaluation. The SPK row lock serializes concurrent triggers and deciders: the loser re-reads the decision and either does nothing (already evaluated) or gets 409 "This split is already decided."; a replay with the same Idempotency-Key returns the stored result (TX-22). The snapshot, `decider_role`, `default_branch_key` and `active_branch_keys` are written once and never re-evaluated; later source-value changes do not re-open the split (R-70).
+- **Plan-time configuration vs runtime records.** `split_decider_role` and `split_default_branch_key` on `spk_assignments`/`spk_gateways` are plan configuration written by the composer (save, Submit for approval, revision) while the split is undecided and the plan editable. The composer never writes `spk_junction_decisions`, `spk_workflow_events`, a gateway `status`, or an edge `active`/`condition_result`; those are engine-owned runtime fields (§5.43, §5.44).
+- **Audit and events.** Every evaluation, decision, join-readiness change and node/gateway event inserts one `spk_workflow_events` row and one `audit_logs` record in the same transaction (entity types `spk_workflow_edge`, `spk_gateway`, `spk_junction_decision`, `spk_assignment`; actor `System` for automatic events and the decider for manual ones). `spk_workflow_events` is append-only (`-- AO`, BR-10): a trigger refuses every UPDATE and DELETE. `detail` and `condition_snapshot` hold log/snapshot data only, never executable code.
 
 ## 9.14 Customers and invoices
 

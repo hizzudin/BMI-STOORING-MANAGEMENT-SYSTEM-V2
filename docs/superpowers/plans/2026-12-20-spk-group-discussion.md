@@ -43,39 +43,41 @@
 
 ### Task 1: ADR-0010, DEC-192 and version/numbering
 
-- [ ] **Step 1:** RED/GREEN: DEC-192 absent before; `next-numbers.mjs` gives DEC-192/v2.104. Add `docs/adr/0010-spk-group-discussion.md` (context, decisions incl. owner answers, alternatives, consequences), DEC-192 row in PRD §11 and PRD v2.104 history entry dated 2026-12-20 (session 2026-12-20), explicit DEC-31/NFR-06/§1.4 discussion-only exception cross-reference.
-- [ ] **Step 2:** Minimal CONTEXT placeholder; do not yet write requirements or bump further.
-- [ ] **Step 3:** Commit `docs(adr): SPK group discussion with media retention [DEC-192]`.
+- [x] **Step 1:** RED/GREEN: DEC-192 absent before; `next-numbers.mjs` gives DEC-192/v2.104. Add `docs/adr/0010-spk-group-discussion.md` (context, decisions incl. owner answers, alternatives, consequences), DEC-192 row in PRD §11 and PRD v2.104 history entry dated 2026-12-20 (session 2026-12-20), explicit DEC-31/NFR-06/§1.4 discussion-only exception cross-reference.
+- [x] **Step 2:** Minimal CONTEXT placeholder; do not yet write requirements or bump further.
+- [x] **Step 3:** Commit `docs(adr): SPK group discussion with media retention [DEC-192]`.
 
 ### Task 2: Requirements and cross-area rules
 
-- [ ] **Step 1:** Write `docs/prd/areas/4.25-dsc.md` with `REQ-DSC-001..010` covering thread continuity, report access, SPK access, messages/media, UI/actions, terminal closure, automatic media purge, archive readability, audit/immutability, and the DEC-31/8.1 exception; add AC-DSC rows.
-- [ ] **Step 2:** Amend 4.1-spk, 4.11a-brk, 8.1-fup, PRD §2/§4/§5/§7, design §5.52, ui/ui-action-map/flows/traceability/journeys, and NFR-06/DEC-31 text. Use existing journey path `specs/tdd-user-journeys.md`. Run content checks.
-- [ ] **Step 3:** Commit `docs(spec): SPK and Report Breakdown group discussion requirements [REQ-DSC-001..010, DEC-192]`.
+- [x] **Step 1:** Write `docs/prd/areas/4.25-dsc.md` with `REQ-DSC-001..010` covering thread continuity, report access, SPK access, messages/media, UI/actions, terminal closure, automatic media purge, archive readability, audit/immutability, and the DEC-31/8.1 exception; add AC-DSC rows.
+- [x] **Step 2:** Amend 4.1-spk, 4.11a-brk, 8.1-fup, PRD §2/§4/§5/§7, design §5.52, ui/ui-action-map/flows/traceability/journeys, and NFR-06/DEC-31 text. Use existing journey path `specs/tdd-user-journeys.md`. Run content checks.
+- [x] **Step 3:** Commit `docs(spec): SPK and Report Breakdown group discussion requirements [REQ-DSC-001..010, DEC-192]`.
 
 ### Task 3: Data model and invariants
 
-- [ ] **Step 1:** Add canonical DDL and migration notes for the three tables, `stored_files` extensions (profiles/type/status/purge fields) with guards, indexes and CHECKs; add TX rows (thread creation, conversion thread link, cancel-report-return-New unlink/keep open, terminal close, purge/retry, message insert immutability); make guards/triggers permit the required terminal/immutability actions. Define attachment metadata kept when media is purged.
-- [ ] **Step 2:** Align §9.13.2 with design §5.52 and account for existing `stored_files` NFR-06/8.1. Run data-model content checks.
-- [ ] **Step 3:** Commit `docs(data-model): discussion threads, messages, media and audit retention [DEC-192]`.
+- [x] **Step 1:** Add canonical DDL and migration notes for the three tables, `stored_files` extensions (profiles/type/status/purge fields) with guards, indexes and CHECKs; add TX rows (thread creation, conversion thread link, cancel-report-return-New unlink/keep open, terminal close, purge/retry, message insert immutability); make guards/triggers permit the required terminal/immutability actions. Define attachment metadata kept when media is purged.
+- [x] **Step 2:** Align §9.13.2 with design §5.52 and account for existing `stored_files` NFR-06/8.1. Run data-model content checks.
+- [x] **Step 3:** Commit `docs(data-model): discussion threads, messages, media and audit retention [DEC-192]`.
 
 ### Task 4: Artboards and visual checks
 
-- [ ] **Step 1:** Create `Design Artifact/spk/SPKDiscussion.html` and `Design Artifact/mobile/MobileSPKDiscussion.html` with states: Report phase, SPK phase, text/photo/video/voice messages, composer/permission/closed archive; update the existing report/SPK artboards and index to link the discussion; update ui.md/ui-action-map.md.
-- [ ] **Step 2:** Render at 1440×900 (mobile at phone viewport within the artboard) with repo serve-artifact and the primary-checkout Playwright; zero console/page/request errors; save evidence PNGs `2026-12-20-g-*.png`; preserve all Plan A–F states.
-- [ ] **Step 3:** Commit `docs(design): SPK and Report Breakdown group discussion artboards [TASK-330, TASK-331, DEC-192]`.
+- [x] **Step 1:** Create `Design Artifact/spk/SPKDiscussion.html` and `Design Artifact/mobile/MobileSPKDiscussion.html` with states: Report phase, SPK phase, text/photo/video/voice messages, composer/permission/closed archive; update the existing report/SPK artboards and index to link the discussion; update ui.md/ui-action-map.md.
+- [x] **Step 2:** Render at 1440×900 (mobile at phone viewport within the artboard) with repo serve-artifact and the primary-checkout Playwright; zero console/page/request errors; save evidence PNGs `2026-12-20-g-*.png`; preserve all Plan A–F states.
+- [x] **Step 3:** Commit `docs(design): SPK and Report Breakdown group discussion artboards [TASK-330, TASK-331, DEC-192]`.
 
 ### Task 5: Backlog and affected tasks
 
-- [ ] **Step 1:** Add TASK-330/331 (verify free) with `REQ-DSC-001..010`, DEC-192, ADR-0010, screens, tables, departments; split phase 6 server/web core and phase 7 mobile UI, with dependencies so each `_Verify_` is satisfiable by its phase and no table/screen is owned by a task that cannot build it.
-- [ ] **Step 2:** Update only affected unfinished tasks (e.g. report/SPK/upload/mobile tasks), record supersessions; regenerate `specs/tasks.md`, `acceptance-tests.md`, `decision-index.md`, `requirements.md`.
-- [ ] **Step 3:** Run build-tasks and `check-coverage --tests`; expected Coverage OK. Commit `docs(spec): SPK group discussion backlog and affected tasks [TASK-330, TASK-331, DEC-192]`.
+- [x] **Step 1:** Add TASK-330/331 (verify free) with `REQ-DSC-001..010`, DEC-192, ADR-0010, screens, tables, departments; split phase 6 server/web core and phase 7 mobile UI, with dependencies so each `_Verify_` is satisfiable by its phase and no table/screen is owned by a task that cannot build it.
+- [x] **Step 2:** Update only affected unfinished tasks (e.g. report/SPK/upload/mobile tasks), record supersessions; regenerate `specs/tasks.md`, `acceptance-tests.md`, `decision-index.md`, `requirements.md`.
+- [x] **Step 3:** Run build-tasks and `check-coverage --tests`; expected Coverage OK. Commit `docs(spec): SPK group discussion backlog and affected tasks [TASK-330, TASK-331, DEC-192]`.
 
 ### Task 6: Records, steering and final checks
 
-- [ ] **Step 1:** Audit DEC-192/ADR-0010, REQ-DSC-001..010, AC-DSC, TASK-330/331, links, coverage, no `TBD`, no code/SQL/tests; fix proven Plan G inconsistencies.
-- [ ] **Step 2:** Update CONTEXT final Resume/session row (next free; actual date 2026-12-20, decision dated 2026-12-20; next steps: Plan G complete, owner gate; no new plans), AGENT_LOG, AGENT_GUIDE, FILE_MAP, WORKFLOW_STANDARDS, DESIGN.md as relevant (new area/upload profiles/thread/retention).
-- [ ] **Step 3:** Run next-numbers/build-tasks/check-coverage --tests/content/link checks; clean tree; commit `docs(spec): SPK group discussion records and checks [DEC-192]`. Stop before push/PR/merge; report owner gates.
+- [x] **Step 1:** Audit DEC-192/ADR-0010, REQ-DSC-001..010, AC-DSC, TASK-330/331, links, coverage, no `TBD`, no code/SQL/tests; fix proven Plan G inconsistencies.
+- [x] **Step 2:** Update CONTEXT final Resume/session row (next free; actual date 2026-12-20, decision dated 2026-12-20; next steps: Plan G complete, owner gate; no new plans), AGENT_LOG, AGENT_GUIDE, FILE_MAP, WORKFLOW_STANDARDS, DESIGN.md as relevant (new area/upload profiles/thread/retention).
+- [x] **Step 3:** Run next-numbers/build-tasks/check-coverage --tests/content/link checks; clean tree; commit `docs(spec): SPK group discussion records and checks [DEC-192]`. Stop before push/PR/merge; report owner gates.
+
+> **Final-review fix wave (2026-12-20).** The independent whole-branch review returned **With fixes**; one fix-wave commit on top of `664effb` applies controller rulings R66–R70 and folds them into this plan: the reporter is `breakdown_reports.entered_by` (never the subject driver's user id); the migration order is create/extend tables and indexes → backfill the final rows while the final triggers are not yet enabled → install/enable the final guards (Completed link-then-close; a report-linked Cancelled SPK whose report returned to New stays unlinked on the Open report thread; multiple Cancelled SPKs tie-break to the rejection cancellation or go to the reconciliation list); R1 phone entries are `MobileReports` (TASK-707, AC-DSC-020) and `MechanicMobileStep` (TASK-712, AC-DSC-021), with TASK-331 the direct-route screen only; all discussion media is served/streamed only through the API (authenticated proxy or range stream) after a per-request participant + Open + Active/Ready check, never via a pre-signed object-store URL or redirect, and closure returns HTTP 410 immediately even before the purge worker deletes the object. Report: `.superpowers/sdd/2026-12-20-spk-group-discussion/final-fix-plan-g-report.md`.
 
 ## Acceptance focus (task plans must cover)
 

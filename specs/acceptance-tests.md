@@ -66,7 +66,7 @@
 | AC-DOC-010 | REQ-DOC-016 | `docs/prd/areas/4.7-doc.md` | TASK-325 | FLW-SA-12 | `AC-DOC-010 ` |
 | AC-DSC-001 | REQ-DSC-001 | `docs/prd/areas/4.25-dsc.md` | TASK-330 | FLW-PLN-21 | `AC-DSC-001 ` |
 | AC-DSC-002 | REQ-DSC-001 | `docs/prd/areas/4.25-dsc.md` | TASK-330 | FLW-PLN-21, FLW-FC-07 | `AC-DSC-002 ` |
-| AC-DSC-003 | REQ-DSC-002 | `docs/prd/areas/4.25-dsc.md` | TASK-330 | FLW-PLN-21, FLW-FC-07 | `AC-DSC-003 ` |
+| AC-DSC-003 | REQ-DSC-002 | `docs/prd/areas/4.25-dsc.md` | TASK-330 | FLW-PLN-21, FLW-FC-07, FLW-MEC-14 | `AC-DSC-003 ` |
 | AC-DSC-004 | REQ-DSC-003 | `docs/prd/areas/4.25-dsc.md` | TASK-330 | FLW-PLN-21, FLW-MEC-14 | `AC-DSC-004 ` |
 | AC-DSC-005 | REQ-DSC-003 | `docs/prd/areas/4.25-dsc.md` | TASK-330 | FLW-PLN-21, FLW-FC-07 | `AC-DSC-005 ` |
 | AC-DSC-006 | REQ-DSC-004 | `docs/prd/areas/4.25-dsc.md` | TASK-330 | FLW-PLN-21, FLW-MEC-14 | `AC-DSC-006 ` |
@@ -83,6 +83,8 @@
 | AC-DSC-017 | REQ-DSC-008, REQ-DSC-010 | `docs/prd/areas/4.25-dsc.md` | TASK-330 | FLW-PLN-21 | `AC-DSC-017 ` |
 | AC-DSC-018 | REQ-DSC-009 | `docs/prd/areas/4.25-dsc.md` | TASK-330 | FLW-PLN-21, FLW-FC-07 | `AC-DSC-018 ` |
 | AC-DSC-019 | REQ-DSC-010 | `docs/prd/areas/4.25-dsc.md` | TASK-330 | FLW-PLN-21 | `AC-DSC-019 ` |
+| AC-DSC-020 | REQ-DSC-006 | `docs/prd/areas/4.25-dsc.md` | TASK-707 | FLW-MEC-14 | `AC-DSC-020 ` |
+| AC-DSC-021 | REQ-DSC-006 | `docs/prd/areas/4.25-dsc.md` | TASK-712 | FLW-MEC-14 | `AC-DSC-021 ` |
 | AC-ENG-001 | REQ-ENG-002 | `docs/prd/areas/4.2-eng.md` | TASK-202 | FLW-MEC-01 | `AC-ENG-001 ` |
 | AC-ENG-002 | REQ-ENG-006 | `docs/prd/areas/4.2-eng.md` | TASK-210 | FLW-PLN-07 | `AC-ENG-002 ` |
 | AC-ENG-003 | REQ-ENG-004 | `docs/prd/areas/4.2-eng.md` | TASK-208 | FLW-PLN-08 | `AC-ENG-003 ` |

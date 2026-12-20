@@ -11,7 +11,7 @@
 <main class="stage">
 
 <div class="screen">
-<section class="variant" id="StockTransfer" data-label="Stock Transfer step — Planner selection (SPK Draft or Rejected): the SPK target is the source warehouse, the destination is step configuration, lines are parts with quantities and optional source lots or tyres In Stock in the source; saving moves no stock (REQ-INV-022, AC-INV-021)">
+<section class="variant" id="StockTransfer" data-label="Stock Transfer step — Planner selection (SPK Draft or Rejected; R49/R50): the SPK target is the source warehouse, the destination is step configuration, lines are parts with quantities and optional source lots or tyres In Stock in the source and not In Transit on an In_Transit Stock Transfer; a tyre may be claimed by several Sent transfers (a Sent claim is not a lock; first dispatch wins) and appears once per transfer; saving moves no stock; a Draft re-save rebinds the same transfer to the surviving step's new assignment id, removing the step cancels it with assignment_id NULL (REQ-INV-022, AC-INV-021)">
 <div class="head">
 <div class="crumb">SPK-2611210161 · WH-JKT-01 · Gudang Jakarta · Draft · Step 2 of 2</div>
 <h1>Stock Transfer</h1>
@@ -63,7 +63,7 @@
 <td>TY-2611030402<div class="small muted">Bridgestone BS2211-901 · 11R22.5 · In Stock in WH-JKT-01</div></td>
 <td class="num">1</td>
 <td><select class="input" aria-label="Tyre"><option selected>TY-2611030402 · In Stock in WH-JKT-01</option></select></td>
-<td class="small">In Stock in WH-JKT-01; on no other open transfer</td>
+<td class="small">In Stock in WH-JKT-01; not In Transit on an In_Transit transfer (another Sent claim is allowed; first dispatch wins)</td>
 <td><input class="input" value="Spare for Gudang Bekasi"></td>
 <td><button class="btn " type="button">Remove</button></td>
 </tr>
@@ -74,7 +74,7 @@
 <button class="btn " type="button"><i data-i="plus"></i>Add part line</button>
 <button class="btn " type="button"><i data-i="plus"></i>Add tyre line</button>
 </div>
-<div class="note " style="margin-top:12px"><i data-i="lock"></i><div>A part quantity above WH-JKT-01's on-hand is refused at save and again at dispatch (<code>TRANSFER_STOCK_SHORT</code>); a quantity of 0 or more than two decimals is refused. A tyre must be In Stock in WH-JKT-01 and on no other Sent or In Transit transfer (<code>TRANSFER_TYRE_INVALID</code>), and a lot must belong to WH-JKT-01 with enough remaining quantity (<code>TRANSFER_LOT_INVALID</code>). The lines and both warehouses freeze when the SPK is approved (T3), when the transfer becomes <b>Sent</b>.</div></div>
+<div class="note " style="margin-top:12px"><i data-i="lock"></i><div>A part quantity above WH-JKT-01's on-hand is refused at save and again at dispatch (<code>TRANSFER_STOCK_SHORT</code>); a quantity of 0 or more than two decimals is refused. A tyre must be In Stock in WH-JKT-01 and not In Transit on an In_Transit transfer; the same tyre may be claimed on another Sent transfer (a Sent claim is not a lock, R50) but appears on at most one line of this transfer. Dispatch refuses <code>TRANSFER_TYRE_INVALID</code> only when another transfer has already dispatched it and put it In Transit (first dispatch wins; the other Sent claim may be Cancelled). A lot must belong to WH-JKT-01 with enough remaining quantity (<code>TRANSFER_LOT_INVALID</code>). The lines, destination and assignment freeze when the SPK is approved (T3), when the transfer becomes <b>Sent</b>. A Draft re-save replaces the steps and rebinds the same transfer to the surviving Stock Transfer step's new assignment id in the same transaction; removing the step from the Draft SPK cancels it with <code>assignment_id</code> NULL and audit reason <code>step_removed</code> (R49).</div></div>
 </div>
 <div class="bar">
 <a class="btn " href="../spk/CreateSPK.html#CreateSPKWarehouse">Back to SPK draft</a>
@@ -123,7 +123,7 @@
 </div>
 <p class="small muted" style="margin:8px 0 0">The lines and both warehouses are frozen at approval. There is no quantity field, edit or Delete on this screen and no <b>Submit for approval</b>.</p>
 </div>
-<div class="note " style="margin-top:12px"><i data-i="swap"></i><div><b>Dispatch transfer</b> writes one <code>Transfer_Out</code> stock card per part line at WH-JKT-01's moving average cost and reduces only WH-JKT-01's <code>warehouse_parts.stock_qty</code> and named lots; a named tyre gets <code>Transferred_Out</code> and is In Transit. The dispatched quantity counts as In Stock in no warehouse until WH-BKS-02 receives it. WH-JKT-01's own Low Stock rule runs on this reduction. The transfer becomes <b>In Transit</b>, the step In Progress, the SPK follows T7, the dispatch is audited (<code>stock_transfer.dispatch</code>) and WH-BKS-02's Warehouse Managers are notified.</div></div>
+<div class="note " style="margin-top:12px"><i data-i="swap"></i><div><b>Dispatch transfer</b> writes one <code>Transfer_Out</code> stock card per part line at WH-JKT-01's moving average cost and reduces only WH-JKT-01's <code>warehouse_parts.stock_qty</code> and named lots; a named tyre gets <code>Transferred_Out</code> and is In Transit, excluded from every In Stock count, status card, tyre count and picker. The dispatched quantity counts as In Stock in no warehouse until WH-BKS-02 receives it. A tyre already In Transit on another transfer refuses the dispatch <code>TRANSFER_TYRE_INVALID</code>; the first dispatch wins and the other Sent transfer stays Sent and may be Cancelled (R50). WH-JKT-01's own Low Stock rule runs on this reduction. The transfer becomes <b>In Transit</b>, the step In Progress, the SPK follows T7, the dispatch is audited (<code>stock_transfer.dispatch</code>) and WH-BKS-02's Warehouse Managers are notified.</div></div>
 <div class="note " style="margin-top:10px"><i data-i="lock"></i><div><b>Dispatch transfer</b> is shown only to a Warehouse Manager assigned to WH-JKT-01 in <code>warehouse_users</code>, or the System Admin. A manager assigned only to WH-BKS-02 is refused with <code>WAREHOUSE_NOT_ASSIGNED</code> (403) and nothing is written. A line above WH-JKT-01's on-hand refuses with <code>TRANSFER_STOCK_SHORT</code> naming the warehouse and available quantity; the transfer stays Sent. A repeated request with the same Idempotency-Key writes no second card. There is no separate transfer approval.</div></div>
 <div class="bar">
 <a class="btn " href="../spk/SPKDetail.html#SPKDetailWarehouse">Back to SPK</a>

@@ -32,6 +32,7 @@
 .demostage .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .demostage .field{margin-bottom:10px}
 .demostage .field label{font-size:11.5px}
+.demostage .tbl td{white-space:normal}
 .hint{font-size:11.5px;line-height:1.45;color:var(--subtle);margin:-4px 0 10px}
 .demostage .note{font-size:12px;line-height:1.45}
 .demostage .checks{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--text);padding:7px 0 0}
@@ -137,9 +138,10 @@
   </div>
   <div class="field"><label>Vendor link</label><div class="muted">— only a Workshop can link a vendor</div></div>
   <div data-role-only="System Admin"><div class="field"><label>Main warehouse</label><div>WH-JKT-01 is the main warehouse (<code>app_settings.inventory_main_warehouse_id</code>). Only the System Admin sets or changes it; changing it writes one audit record and moves no stock. Use <b>Set as main warehouse</b> on another active Warehouse row.</div></div><div class="field"><label>Warehouse Managers (warehouse_users)</label><div class="tbl" style="margin:0"><table><thead><tr><th>Active Warehouse Manager</th><th>Assigned to WH-JKT-01</th></tr></thead><tbody><tr><td>Andi Pratama</td><td><input type="checkbox" checked aria-label="Andi Pratama assigned to WH-JKT-01"></td></tr><tr><td>Rudi Hartono</td><td><input type="checkbox" aria-label="Rudi Hartono assigned to WH-JKT-01"></td></tr></tbody></table></div><p class="small muted" style="margin:6px 0 0">Saving adds or removes <code>warehouse_users</code> rows with one audit record per change. Only active Warehouse Manager accounts and active Warehouse targets are offered; the checklist grants no capability.</p></div></div><div class="note"><div>Deactivating hides this target from new SPKs. Existing SPKs keep showing and resolving it. A target is never deleted. A Warehouse target that is the main warehouse, holds stock, is named by a Stock Transfer not Closed or Cancelled, or is named by a Draft Goods Receipt or an undecided stock opname or tyre count cannot be deactivated (<code>WAREHOUSE_DEACTIVATE_BLOCKED</code>).</div></div>
+  <p class="small muted" style="margin:8px 0 0">WH-JKT-01 is the main warehouse and holds stock, so Deactivate opens the blocked dialog <a href="#SettingsTargetsDeactivateBlocked"><code>SettingsTargetsDeactivateBlocked</code></a> (no Deactivate button). An active target with no blocker opens the ordinary confirmation <a href="#SettingsTargetsDeactivate"><code>SettingsTargetsDeactivate</code></a> (Plan B state preserved), which lists its open SPKs.</p>
   <div class="bar">
     <a class="btn" data-act="targets.manage" href="#SettingsTargetsEdit">Edit target</a>
-    <a class="btn dan" data-act="targets.manage" href="#SettingsTargetsDeactivate">Deactivate</a>
+    <a class="btn dan" data-act="targets.manage" href="#SettingsTargetsDeactivateBlocked">Deactivate</a>
   </div>
 </div>
 </div>
@@ -305,7 +307,32 @@
 </div>
 
 <div class="screen dialogscene">
-<section class="variant" id="SettingsTargetsDeactivate" data-label="Deactivate a Warehouse target that is blocked (DEC-186, REQ-INV-015, AC-INV-017): the main warehouse, holding stock, named by an open Stock Transfer or an undecided document or count refuses with WAREHOUSE_DEACTIVATE_BLOCKED naming the blocker; no Deactivate button. A Warehouse target with no blocker shows the ordinary confirmation listing its open SPKs (REQ-SPK-025)."><div class="overlay demostage"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="deactivate-target-title" style="width:min(620px,100%)"><h3 id="deactivate-target-title">Gudang Jakarta cannot be deactivated</h3><p class="muted sub"><b>Warehouse</b> · WH-JKT-01 · Gudang Jakarta</p><div class="note bad"><i data-i="lock"></i><div><b>WAREHOUSE_DEACTIVATE_BLOCKED</b> (409) — This warehouse cannot be deactivated: it is the main warehouse, it still holds stock, it is named by a Stock Transfer that is not Closed or Cancelled, and it is named by an undecided stock opname.</div></div><div class="field" style="margin-top:12px;margin-bottom:2px"><label>Why it is blocked</label></div><div class="tbl"><table><thead><tr><th>Blocker (REQ-INV-015)</th><th>Detail</th></tr></thead><tbody><tr><td>Main warehouse</td><td><code>app_settings.inventory_main_warehouse_id</code> = WH-JKT-01</td></tr><tr><td>Stock on hand</td><td>3 SKUs have a non-zero <code>warehouse_parts.stock_qty</code> in WH-JKT-01 (for example Oil filter 14 pcs)</td></tr><tr><td>Open Stock Transfer</td><td>ST-2611200001 is In Transit from WH-JKT-01 to WH-BKS-02 (not Closed or Cancelled)</td></tr><tr><td>Undecided stock opname</td><td>SA-2611020004 counts part of WH-JKT-01 and is not approved yet</td></tr></tbody></table></div><p class="small muted" style="margin:8px 0 0">The dialog names the blockers instead of offering the ordinary confirmation. A Warehouse target with no blocker shows the usual confirmation listing the open SPKs that name it; deactivating it lists those SPKs and keeps them resolving it. Only the System Admin sets another main warehouse; changing the main warehouse moves no stock.</p><div class="bar"><a class="btn" href="#SettingsTargets">Close</a></div></div></div></section>
+<section class="variant" id="SettingsTargetsDeactivate" data-label="Deactivate target (REQ-SPK-025, AC-SPK-023, C-58, BR-10): confirmation for an active target lists every open SPK naming it — any status other than Completed or Cancelled — by number; new SPKs can no longer choose it, existing SPKs keep resolving it, it is never deleted, and Deactivate writes one audit record; shown only with targets.manage">
+<div class="overlay demostage">
+<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="deactivate-target-title" style="width:min(580px,100%)">
+  <h3 id="deactivate-target-title">Deactivate Gudang Jakarta?</h3>
+  <p class="muted sub"><b>Warehouse</b> · WH-JKT-01 · Gudang Jakarta</p>
+  <p style="margin:0 0 10px">New SPKs can no longer choose this target. Existing SPKs keep showing and resolving it. The target is not deleted.</p>
+  <div class="field" style="margin-bottom:2px"><label>Open SPKs naming this target (1)</label></div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>SPK</th><th>Status</th><th>Current step</th></tr></thead>
+      <tbody><tr><td><a class="b" href="../spk/SPKDetail.html#SPKDetailWarehouse">SPK-2611040148</a></td><td><span class="pill info">In Progress</span></td><td>Step 2 Mechanic Action</td></tr></tbody>
+    </table>
+  </div>
+  <p class="small muted" style="margin:8px 0 0">Lists every SPK whose status is not Completed or Cancelled. After confirmation the target is Inactive, still resolved by its existing SPKs, and one audit record is written.</p>
+  <div class="bar">
+    <a class="btn" href="#SettingsTargets">Cancel</a>
+    <button class="btn dan" type="button" data-act="targets.manage">Deactivate target</button>
+  </div>
+</div>
+</div>
+</section>
+</div>
+
+<div class="screen dialogscene">
+<section class="variant" id="SettingsTargetsDeactivateBlocked" data-label="Blocked Warehouse deactivation dialog — SEPARATE variant (DEC-186, REQ-INV-015, AC-INV-017; added by Plan C, I9): the main warehouse, holding stock, named by an open Stock Transfer or an undecided document or count refuses with WAREHOUSE_DEACTIVATE_BLOCKED naming the blocker; no Deactivate button. A Warehouse target with no blocker shows the ordinary confirmation listing its open SPKs (REQ-SPK-025)."><div class="overlay demostage"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="deactivate-blocked-title" style="width:min(620px,100%)"><h3 id="deactivate-blocked-title">Gudang Jakarta cannot be deactivated</h3><p class="muted sub"><b>Warehouse</b> · WH-JKT-01 · Gudang Jakarta</p><div class="note bad"><i data-i="lock"></i><div><b>WAREHOUSE_DEACTIVATE_BLOCKED</b> (409) — This warehouse cannot be deactivated: it is the main warehouse, it still holds stock, it is named by a Stock Transfer that is not Closed or Cancelled, and it is named by an undecided stock opname.</div></div><div class="field" style="margin-top:12px;margin-bottom:2px"><label>Why it is blocked</label></div><div class="tbl"><table><thead><tr><th>Blocker (REQ-INV-015)</th><th>Detail</th></tr></thead><tbody><tr><td>Main warehouse</td><td><code>app_settings.inventory_main_warehouse_id</code> = WH-JKT-01</td></tr><tr><td>Stock on hand</td><td>3 SKUs have a non-zero <code>warehouse_parts.stock_qty</code> in WH-JKT-01 (for example Oil filter 14 pcs)</td></tr><tr><td>Open Stock Transfer</td><td>ST-2611200001 is In Transit from WH-JKT-01 to WH-BKS-02 (not Closed or Cancelled)</td></tr><tr><td>Undecided stock opname</td><td>SA-2611020004 counts part of WH-JKT-01 and is not approved yet</td></tr></tbody></table></div><p class="small muted" style="margin:8px 0 0">The dialog names the blockers instead of offering the ordinary confirmation. A Warehouse target with no blocker shows the usual confirmation listing the open SPKs that name it; deactivating it lists those SPKs and keeps them resolving it. Only the System Admin sets another main warehouse; changing the main warehouse moves no stock.</p><div class="bar"><a class="btn" href="#SettingsTargets">Close</a></div></div></div></section>
+</div>
 </div>
 </main>
 </body>

@@ -118,9 +118,9 @@
 | AC-INV-021 | REQ-INV-022 | `docs/prd/areas/4.13-inv.md` | TASK-322 | FLW-PLN-16 | `AC-INV-021 ` |
 | AC-INV-022 | REQ-INV-023 | `docs/prd/areas/4.13-inv.md` | TASK-322 | FLW-WHM-11 | `AC-INV-022 ` |
 | AC-INV-023 | REQ-INV-024, REQ-INV-016 | `docs/prd/areas/4.13-inv.md` | TASK-322 | FLW-WHM-11 | `AC-INV-023 ` |
-| AC-INV-024 | REQ-INV-024, REQ-INV-009 | `docs/prd/areas/4.13-inv.md` | TASK-322 | FLW-WHM-11 | `AC-INV-024 ` |
+| AC-INV-024 | REQ-INV-024, REQ-INV-009 | `docs/prd/areas/4.13-inv.md` | TASK-507 | FLW-WHM-11 | `AC-INV-024 ` |
 | AC-INV-025 | REQ-INV-025 | `docs/prd/areas/4.13-inv.md` | TASK-322 | FLW-PLN-16 | `AC-INV-025 ` |
-| AC-INV-026 | REQ-INV-026 | `docs/prd/areas/4.13-inv.md` | TASK-322 | FLW-WHM-11 | `AC-INV-026 ` |
+| AC-INV-026 | REQ-INV-026 | `docs/prd/areas/4.13-inv.md` | TASK-322 | FLW-PLN-16, FLW-WHM-11 | `AC-INV-026 ` |
 | AC-INV-027 | REQ-INV-026, REQ-INV-023 | `docs/prd/areas/4.13-inv.md` | TASK-322 | FLW-PLN-16, FLW-WHM-11 | `AC-INV-027 ` |
 | AC-MBL-001 | REQ-MBL-001 | `docs/prd/areas/4.5a-mbl.md` | TASK-405 | FLW-MEC-09 | `AC-MBL-001 ` |
 | AC-MBL-002 | REQ-MBL-004 | `docs/prd/areas/4.5a-mbl.md` | TASK-406 | FLW-MEC-09, FLW-SA-07 | `AC-MBL-002 ` |
@@ -161,6 +161,7 @@
 | AC-PUR-004 | REQ-PUR-009 | `docs/prd/areas/4.4a-pur.md` | TASK-513 | FLW-APR-03 | `AC-PUR-004 ` |
 | AC-PUR-005 | REQ-PUR-003 | `docs/prd/areas/4.4a-pur.md` | TASK-309 | FLW-FC-01 | `AC-PUR-005 ` |
 | AC-PUR-006 | REQ-PUR-002 | `docs/prd/areas/4.4a-pur.md` | TASK-309 | FLW-FC-01 | `AC-PUR-006 ` |
+| AC-PUR-007 | REQ-PUR-005, REQ-TYR-007 | `docs/prd/areas/4.4a-pur.md` | TASK-508 | FLW-MEC-03 | `AC-PUR-007 ` |
 | AC-REG-001 | REQ-REG-004 | `docs/prd/areas/4.3-reg.md` | TASK-207 | FLW-PLN-01 | `AC-REG-001 ` |
 | AC-REG-002 | REQ-REG-001 | `docs/prd/areas/4.3-reg.md` | TASK-207 | FLW-PLN-01 | `AC-REG-002 ` |
 | AC-REG-003 | REQ-REG-006 | `docs/prd/areas/4.3-reg.md` | TASK-212 | FLW-PLN-08 | `AC-REG-003 ` |

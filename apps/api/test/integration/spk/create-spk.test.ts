@@ -308,3 +308,220 @@ describe('Create SPK (REQ-SPK-001, REQ-SPK-002, REQ-SPK-013, REQ-SPK-015, DEC-12
     expect((await call('rina', 'POST', '/spks', fields({ description: '' }))).status).toBe(400);
   });
 });
+
+async function ensureDummyModule(): Promise<void> {
+  await testPool().query(
+    `INSERT INTO assignment_modules
+       (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind)
+     VALUES ('Dummy', 'Dummy', 'DummyStep', '{Mechanic}', '{}', '{"rows":[]}', 'None')
+     ON CONFLICT (code) DO NOTHING`,
+  );
+}
+
+const planStep = (key: string, change: Record<string, unknown> = {}) => ({
+  key,
+  module: 'Dummy',
+  executorRoles: ['Mechanic'],
+  verifierRole: 'Planner',
+  isOptional: false,
+  options: {},
+  details: {},
+  ...change,
+});
+
+describe('TASK-318 DAG plan save and read', () => {
+  it('AC-ENG-011/AC-ENG-013/AC-031 validates before writing and returns every violation', async () => {
+    await ensureDummyModule();
+    const count = async () =>
+      Number((await testPool().query<{ n: string }>(`SELECT count(*) AS n FROM spks`)).rows[0]?.n);
+    const before = await count();
+    const send = (body: Record<string, unknown>) => call('rina', 'POST', '/spks', fields(body));
+    const violations = async (body: Record<string, unknown>) => {
+      const response = await send(body);
+      expect(response.status).toBe(400);
+      return (await json<{ violations: { code: string }[] }>(response)).violations.map(
+        (one) => one.code,
+      );
+    };
+    const a = planStep('a');
+    const b = planStep('b');
+    expect(
+      await violations({
+        steps: [a, b],
+        gateways: [],
+        edges: [
+          { from: 'a', to: 'b' },
+          { from: 'b', to: 'a' },
+        ],
+      }),
+    ).toContain('CYCLE');
+    expect(
+      await violations({ steps: [a, b], gateways: [], edges: [{ from: 'a', to: 'a' }] }),
+    ).toContain('SELF_EDGE');
+    expect(await violations({ steps: [a], gateways: [] })).toContain('WORKFLOW_INPUT_INCOMPLETE');
+    expect(
+      await violations({
+        steps: [a, b],
+        gateways: [],
+        edges: [{ from: 'a', to: 'b', branchKey: 'x' }],
+      }),
+    ).toContain('BRANCH_KEY_NOT_ALLOWED');
+    const noKey = planStep('a') as Record<string, unknown>;
+    delete noKey.key;
+    expect(await violations({ steps: [noKey], gateways: [], edges: [] })).toContain('KEY_REQUIRED');
+    const splitA = planStep('a', { splitMode: 'XOR' });
+    const c = planStep('c');
+    expect(
+      await violations({
+        steps: [splitA, b, c],
+        gateways: [],
+        edges: [
+          {
+            from: 'a',
+            to: 'b',
+            branchKey: 'b',
+            condition: { field: 'spk.title', op: 'eq', value: 'not registered' },
+          },
+          {
+            from: 'a',
+            to: 'c',
+            branchKey: 'c',
+            condition: { field: 'spk.off_days', op: 'eq', value: 0 },
+          },
+        ],
+      }),
+    ).toContain('CONDITION_INVALID');
+    expect(
+      await violations({
+        steps: [planStep('a', { splitMode: 'XOR', splitDefaultBranchKey: 'c' }), b, c],
+        gateways: [],
+        edges: [
+          { from: 'a', to: 'b', branchKey: 'b', isDefault: true },
+          { from: 'a', to: 'c', branchKey: 'c' },
+        ],
+      }),
+    ).toContain('DEFAULT_BRANCH_MISMATCH');
+    expect(
+      (
+        await send({
+          steps: [planStep('a', { splitMode: 'XOR', splitDeciderRole: 'Approver' }), b, c],
+          gateways: [],
+          edges: [
+            { from: 'a', to: 'b', branchKey: 'b' },
+            { from: 'a', to: 'c', branchKey: 'c' },
+          ],
+        })
+      ).status,
+    ).toBe(400);
+    expect(await count()).toBe(before);
+  });
+
+  it('AC-ENG-011/AC-ENG-013/AC-ENG-019 saves a DAG with normalized split config and reads canonical keys', async () => {
+    await ensureDummyModule();
+    const steps = [
+      planStep('service', { splitMode: 'XOR' }),
+      planStep('brake'),
+      planStep('road-test'),
+    ];
+    const edges = [
+      {
+        from: 'service',
+        to: 'brake',
+        branchKey: 'brakes',
+        isDefault: true,
+        condition: { field: 'spk.off_days', op: 'eq', value: 0 },
+      },
+      {
+        from: 'service',
+        to: 'road-test',
+        branchKey: 'road-test',
+        condition: { field: 'spk.off_days', op: 'eq', value: 1 },
+      },
+    ];
+    const spk = await create('rina', { steps, gateways: [], edges });
+    const savedIds = (
+      await testPool().query<{ id: string }>(
+        `SELECT id FROM spk_assignments WHERE spk_id = $1 ORDER BY sequence_no`,
+        [spk.id],
+      )
+    ).rows.map((row) => Number(row.id));
+    expect(spk.steps.map((step) => step.key)).toEqual(savedIds.map((id) => `Step:${id}`));
+    expect(spk.steps[0]).toMatchObject({
+      splitMode: 'XOR',
+      splitDeciderRole: 'Planner',
+      splitDefaultBranchKey: 'brakes',
+    });
+    expect(spk.workflow?.edges).toHaveLength(2);
+    expect(spk.workflow?.edges[0]).toMatchObject({
+      fromKey: `Step:${savedIds[0]}`,
+      toKey: `Step:${savedIds[1]}`,
+      branchKey: 'brakes',
+      isDefault: true,
+      active: null,
+      conditionResult: null,
+    });
+    const { rows } = await testPool().query(
+      `SELECT split_decider_role, split_default_branch_key FROM spk_assignments WHERE id = $1`,
+      [savedIds[0]],
+    );
+    expect(rows[0]).toEqual({ split_decider_role: 'Planner', split_default_branch_key: 'brakes' });
+  });
+
+  it('AC-ENG-018/AC-ENG-019 round-trips gateway nodes with branch keys and reads the legacy linear chain', async () => {
+    await ensureDummyModule();
+    const steps = [planStep('one'), planStep('two'), planStep('three')];
+    const spk = await create('rina', {
+      steps,
+      gateways: [{ key: 'fork', kind: 'And_Split' }],
+      edges: [
+        { from: 'one', to: 'fork' },
+        { from: 'fork', to: 'two', branchKey: 'left' },
+        { from: 'fork', to: 'three', branchKey: 'right' },
+      ],
+    });
+    expect(spk.workflow?.gateways).toEqual([
+      expect.objectContaining({
+        key: expect.stringMatching(/^Gateway:\d+$/),
+        kind: 'And_Split',
+        status: 'Locked',
+      }),
+    ]);
+    const legacy = await create('rina', { steps: [planStep('first'), planStep('second')] });
+    expect(legacy.workflow?.edges).toHaveLength(1);
+    expect(legacy.workflow?.edges[0]).toMatchObject({
+      branchKey: null,
+      condition: null,
+      isDefault: false,
+      active: null,
+    });
+  });
+
+  it('AC-ENG-023/AC-ENG-028 T3 opens every start step and notices 1a/1b after the plan was saved', async () => {
+    await ensureDummyModule();
+    const steps = [planStep('one'), planStep('two')];
+    const spk = await create('rina', { steps, gateways: [], edges: [] });
+    const submitted = await call('rina', 'POST', `/spks/${spk.id}/submit`, {
+      ...fields(),
+      steps,
+      gateways: [],
+      edges: [],
+      version: spk.version,
+    });
+    expect(submitted.status).toBe(200);
+    const version = (await json<{ spk: { version: number } }>(submitted)).spk.version;
+    const approved = await call('budi', 'POST', `/approvals/spk/${spk.id}/approve`, { version });
+    expect(approved.status).toBe(200);
+    const { rows } = await testPool().query(
+      `SELECT status FROM spk_assignments WHERE spk_id = $1 ORDER BY sequence_no`,
+      [spk.id],
+    );
+    expect(rows.map((row) => row.status)).toEqual(['Open', 'Open']);
+    const titles = await notices('andi');
+    expect(titles.filter((title) => title.includes(spk.spkNumber))).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('step 1a is open'),
+        expect.stringContaining('step 1b is open'),
+      ]),
+    );
+  });
+});

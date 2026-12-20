@@ -8484,10 +8484,62 @@
                         ]
                       }
                     },
+                    "key": {
+                      "type": "string"
+                    },
                     "sequenceNo": {
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 9007199254740991
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "instructions": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "nextUnlock": {
+                      "type": "string"
+                    },
+                    "joinMode": {
+                      "type": "string"
+                    },
+                    "splitMode": {
+                      "type": "string"
+                    },
+                    "splitDeciderRole": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "Planner",
+                            "Mechanic",
+                            "Warehouse_Manager",
+                            "Supervisor",
+                            "GM",
+                            "System_Admin",
+                            "Access_Manager",
+                            "Driver",
+                            "Field_Coordinator",
+                            "Accounting"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "splitDefaultBranchKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -8501,6 +8553,148 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "workflow": {
+                "type": "object",
+                "properties": {
+                  "gateways": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "And_Split",
+                            "Xor_Split",
+                            "Or_Split",
+                            "And_Join",
+                            "Xor_Join",
+                            "Or_Join"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "Locked",
+                            "Pending",
+                            "Needs_Decision",
+                            "Done"
+                          ]
+                        },
+                        "splitDeciderRole": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "Planner",
+                                "Mechanic",
+                                "Warehouse_Manager",
+                                "Supervisor",
+                                "GM",
+                                "System_Admin",
+                                "Access_Manager",
+                                "Driver",
+                                "Field_Coordinator",
+                                "Accounting"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "splitDefaultBranchKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "kind",
+                        "status",
+                        "splitDeciderRole",
+                        "splitDefaultBranchKey"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "edges": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "fromKey": {
+                          "type": "string"
+                        },
+                        "toKey": {
+                          "type": "string"
+                        },
+                        "branchKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "condition": {
+                          "anyOf": [
+                            {},
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "isDefault": {
+                          "type": "boolean"
+                        },
+                        "active": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "conditionResult": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "fromKey",
+                        "toKey",
+                        "branchKey",
+                        "condition",
+                        "isDefault",
+                        "active",
+                        "conditionResult"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "gateways",
+                  "edges"
+                ],
+                "additionalProperties": false
               },
               "presetId": {
                 "anyOf": [
@@ -8679,6 +8873,90 @@
                       }
                     ]
                   }
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 150
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "instructions": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 4000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "nextUnlock": {
+                  "type": "string",
+                  "enum": [
+                    "On_Submit",
+                    "After_Verified"
+                  ]
+                },
+                "joinMode": {
+                  "type": "string",
+                  "enum": [
+                    "AND",
+                    "XOR",
+                    "OR"
+                  ]
+                },
+                "splitMode": {
+                  "type": "string",
+                  "enum": [
+                    "AND",
+                    "XOR",
+                    "OR"
+                  ]
+                },
+                "splitDeciderRole": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "Planner",
+                        "Mechanic",
+                        "Warehouse_Manager",
+                        "Supervisor",
+                        "GM",
+                        "System_Admin",
+                        "Access_Manager",
+                        "Driver",
+                        "Field_Coordinator",
+                        "Accounting"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "splitDefaultBranchKey": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -8688,6 +8966,115 @@
                 "isOptional",
                 "options",
                 "details"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "gateways": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "And_Split",
+                    "Xor_Split",
+                    "Or_Split",
+                    "And_Join",
+                    "Xor_Join",
+                    "Or_Join"
+                  ]
+                },
+                "splitDeciderRole": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "Planner",
+                        "Mechanic",
+                        "Warehouse_Manager",
+                        "Supervisor",
+                        "GM",
+                        "System_Admin",
+                        "Access_Manager",
+                        "Driver",
+                        "Field_Coordinator",
+                        "Accounting"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "splitDefaultBranchKey": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "kind"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "to": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "branchKey": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "condition": {
+                  "anyOf": [
+                    {},
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "isDefault": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "from",
+                "to"
               ],
               "additionalProperties": false
             }
@@ -8840,6 +9227,90 @@
                       }
                     ]
                   }
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 150
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "instructions": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 4000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "nextUnlock": {
+                  "type": "string",
+                  "enum": [
+                    "On_Submit",
+                    "After_Verified"
+                  ]
+                },
+                "joinMode": {
+                  "type": "string",
+                  "enum": [
+                    "AND",
+                    "XOR",
+                    "OR"
+                  ]
+                },
+                "splitMode": {
+                  "type": "string",
+                  "enum": [
+                    "AND",
+                    "XOR",
+                    "OR"
+                  ]
+                },
+                "splitDeciderRole": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "Planner",
+                        "Mechanic",
+                        "Warehouse_Manager",
+                        "Supervisor",
+                        "GM",
+                        "System_Admin",
+                        "Access_Manager",
+                        "Driver",
+                        "Field_Coordinator",
+                        "Accounting"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "splitDefaultBranchKey": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -8849,6 +9320,115 @@
                 "isOptional",
                 "options",
                 "details"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "gateways": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "And_Split",
+                    "Xor_Split",
+                    "Or_Split",
+                    "And_Join",
+                    "Xor_Join",
+                    "Or_Join"
+                  ]
+                },
+                "splitDeciderRole": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "Planner",
+                        "Mechanic",
+                        "Warehouse_Manager",
+                        "Supervisor",
+                        "GM",
+                        "System_Admin",
+                        "Access_Manager",
+                        "Driver",
+                        "Field_Coordinator",
+                        "Accounting"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "splitDefaultBranchKey": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "kind"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "to": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "branchKey": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "condition": {
+                  "anyOf": [
+                    {},
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "isDefault": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "from",
+                "to"
               ],
               "additionalProperties": false
             }
@@ -9005,6 +9585,90 @@
                       }
                     ]
                   }
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 150
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "instructions": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 4000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "nextUnlock": {
+                  "type": "string",
+                  "enum": [
+                    "On_Submit",
+                    "After_Verified"
+                  ]
+                },
+                "joinMode": {
+                  "type": "string",
+                  "enum": [
+                    "AND",
+                    "XOR",
+                    "OR"
+                  ]
+                },
+                "splitMode": {
+                  "type": "string",
+                  "enum": [
+                    "AND",
+                    "XOR",
+                    "OR"
+                  ]
+                },
+                "splitDeciderRole": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "Planner",
+                        "Mechanic",
+                        "Warehouse_Manager",
+                        "Supervisor",
+                        "GM",
+                        "System_Admin",
+                        "Access_Manager",
+                        "Driver",
+                        "Field_Coordinator",
+                        "Accounting"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "splitDefaultBranchKey": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -9014,6 +9678,115 @@
                 "isOptional",
                 "options",
                 "details"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "gateways": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "And_Split",
+                    "Xor_Split",
+                    "Or_Split",
+                    "And_Join",
+                    "Xor_Join",
+                    "Or_Join"
+                  ]
+                },
+                "splitDeciderRole": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "Planner",
+                        "Mechanic",
+                        "Warehouse_Manager",
+                        "Supervisor",
+                        "GM",
+                        "System_Admin",
+                        "Access_Manager",
+                        "Driver",
+                        "Field_Coordinator",
+                        "Accounting"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "splitDefaultBranchKey": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "kind"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "to": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "branchKey": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "condition": {
+                  "anyOf": [
+                    {},
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "isDefault": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "from",
+                "to"
               ],
               "additionalProperties": false
             }

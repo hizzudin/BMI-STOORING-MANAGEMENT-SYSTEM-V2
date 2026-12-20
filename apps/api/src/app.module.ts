@@ -64,6 +64,7 @@ import {
   CompletionErrorFilter,
   SpkErrorFilter,
   SpksController,
+  WorkflowPlanErrorFilter,
 } from './http/spks/spks.controller.js';
 import { SpkDocumentsController } from './http/spk-documents/spk-documents.controller.js';
 import { SpkListService } from './core/spk/spk-list-service.js';
@@ -259,6 +260,7 @@ const authHttpConfig = (): AuthHttpConfig => ({
     { provide: APP_FILTER, useClass: VehicleErrorFilter },
     { provide: APP_FILTER, useClass: NotificationErrorFilter },
     { provide: APP_FILTER, useClass: SpkErrorFilter },
+    { provide: APP_FILTER, useClass: WorkflowPlanErrorFilter },
     { provide: APP_FILTER, useClass: CompletionErrorFilter },
     { provide: APP_FILTER, useClass: ApprovalStepCheckFilter },
     { provide: APP_FILTER, useClass: StepErrorFilter },

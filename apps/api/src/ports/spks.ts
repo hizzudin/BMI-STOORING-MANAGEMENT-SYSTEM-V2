@@ -3,6 +3,10 @@ import type {
   ComposerStep,
   ApprovalStage,
   AsgStatus,
+  ConditionExpr,
+  ConditionFieldRegistry,
+  GatewayStatus,
+  JunctionKind,
   JunctionMode,
   NextUnlock,
   Role,
@@ -230,9 +234,76 @@ export interface SpkDetailRow extends SpkRow {
  */
 export type SavedStep = Omit<ComposerStep, 'verifierRole'> & {
   id: number;
+  /** Canonical node key `Step:<id>`. */
+  key: string;
   sequenceNo: number;
   verifierRole: Role;
+  title: string | null;
+  instructions: string | null;
+  nextUnlock: NextUnlock;
+  joinMode: JunctionMode;
+  splitMode: JunctionMode;
+  splitDeciderRole: Role | null;
+  splitDefaultBranchKey: string | null;
 };
+
+export interface SavedGateway {
+  id: number;
+  key: string;
+  kind: JunctionKind;
+  status: GatewayStatus;
+  splitDeciderRole: Role | null;
+  splitDefaultBranchKey: string | null;
+}
+
+export interface SavedEdge {
+  id: number;
+  fromKey: string;
+  toKey: string;
+  branchKey: string | null;
+  condition: ConditionExpr | null;
+  isDefault: boolean;
+  active: boolean | null;
+  conditionResult: boolean | null;
+}
+
+export interface SpkPlanRead {
+  steps: SavedStep[];
+  gateways: SavedGateway[];
+  edges: SavedEdge[];
+}
+
+export interface SpkPlanStepWrite extends ComposerStep {
+  key: string;
+  title: string | null;
+  instructions: string | null;
+  nextUnlock: NextUnlock;
+  joinMode: JunctionMode;
+  splitMode: JunctionMode;
+  splitDeciderRole: Role | null;
+  splitDefaultBranchKey: string | null;
+}
+
+export interface SpkGatewayWrite {
+  key: string;
+  kind: JunctionKind;
+  splitDeciderRole: Role | null;
+  splitDefaultBranchKey: string | null;
+}
+
+export interface SpkEdgeWrite {
+  from: string;
+  to: string;
+  branchKey: string | null;
+  condition: ConditionExpr | null;
+  isDefault: boolean;
+}
+
+export interface SpkPlanWrite {
+  steps: SpkPlanStepWrite[];
+  gateways: SpkGatewayWrite[];
+  edges: SpkEdgeWrite[];
+}
 
 /**
  * DEC-160: a replace met a step that carries data the composer does not write (a team, a location,
@@ -254,6 +325,10 @@ export interface SpkStepGateway {
   replace(spkId: number, steps: readonly ComposerStep[]): Promise<void>;
   /** DEC-167 [B4]: the step statuses the completion request checks, without the composer read. */
   statuses(spkId: number): Promise<{ sequenceNo: number; status: AsgStatus }[]>;
+  /** TASK-318: the steps plus their saved gateways and edges. */
+  readPlan(spkId: number): Promise<SpkPlanRead>;
+  /** TASK-318: replace steps, gateways and edges together inside the caller's transaction. */
+  replacePlan(spkId: number, plan: SpkPlanWrite): Promise<void>;
 }
 
 export interface SpkGateways {
@@ -278,6 +353,8 @@ export interface SpkGateways {
   completionEffects: CompletionEffects;
   /** TASK-212: the SPK document reads (creator/approver NIPs, attachments, costs, placement). */
   document: SpkDocumentSourceGateway;
+  /** TASK-318: core condition catalogue merged with the registered modules' declarations. */
+  conditionsRegistry: ConditionFieldRegistry;
   /** TASK-318: the tx-scoped workflow engine used by T3/T13 and completion requests. */
   workflow: WorkflowRuntime;
 }

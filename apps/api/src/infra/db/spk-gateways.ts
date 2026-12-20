@@ -48,6 +48,10 @@ import type {
   SpkGateway,
   SpkGateways,
   SpkListFilter,
+  SpkPlanRead,
+  SpkPlanWrite,
+  SavedEdge,
+  SavedGateway,
   SavedStep,
   SpkListRow,
   SpkRow,
@@ -82,6 +86,7 @@ import {
 } from './schema/index.js';
 import { NoCancelStepsYet } from './spk-cancel-steps.js';
 import { DrizzleCompletionEffects } from './completion-effects.js';
+import { CORE_CONDITION_REGISTRY } from './condition-providers.js';
 import { engineGateways } from './engine-gateways.js';
 import { readStepEvents, readStepTimeFacts } from './step-time-events.js';
 import { DrizzleWorkflowGateway } from './workflow-gateways.js';
@@ -627,6 +632,13 @@ export class DrizzleSpkStepGateway implements SpkStepGateway {
         verifierRole: spkAssignments.verifierRole,
         isOptional: spkAssignments.isOptional,
         stepConfig: spkAssignments.stepConfig,
+        title: spkAssignments.title,
+        instructions: spkAssignments.instructions,
+        nextUnlock: spkAssignments.nextUnlock,
+        joinMode: spkAssignments.joinMode,
+        splitMode: spkAssignments.splitMode,
+        splitDeciderRole: spkAssignments.splitDeciderRole,
+        splitDefaultBranchKey: spkAssignments.splitDefaultBranchKey,
       })
       .from(spkAssignments)
       .where(eq(spkAssignments.spkId, spkId))
@@ -635,12 +647,129 @@ export class DrizzleSpkStepGateway implements SpkStepGateway {
       const { options, details } = StepConfigSchema.parse(stepConfig);
       return {
         ...row,
+        key: `Step:${row.id}`,
         executorRoles: row.executorRoles as Role[],
         verifierRole: row.verifierRole as Role,
+        nextUnlock: row.nextUnlock as SavedStep['nextUnlock'],
+        joinMode: row.joinMode as SavedStep['joinMode'],
+        splitMode: row.splitMode as SavedStep['splitMode'],
+        splitDeciderRole: (row.splitDeciderRole as Role | null | undefined) ?? null,
         options,
         details,
       };
     });
+  }
+
+  async readPlan(spkId: number): Promise<SpkPlanRead> {
+    const steps = await this.list(spkId);
+    const gateways = await this.db
+      .select()
+      .from(spkGatewayRows)
+      .where(eq(spkGatewayRows.spkId, spkId))
+      .orderBy(asc(spkGatewayRows.id));
+    const edges = await this.db
+      .select()
+      .from(spkWorkflowEdges)
+      .where(eq(spkWorkflowEdges.spkId, spkId))
+      .orderBy(asc(spkWorkflowEdges.id));
+    return {
+      steps,
+      gateways: gateways.map((row) => ({
+        id: row.id,
+        key: `Gateway:${row.id}`,
+        kind: row.kind as SavedGateway['kind'],
+        status: row.status as SavedGateway['status'],
+        splitDeciderRole: (row.splitDeciderRole as Role | null) ?? null,
+        splitDefaultBranchKey: row.splitDefaultBranchKey,
+      })),
+      edges: edges.map((row) => ({
+        id: row.id,
+        fromKey: `${row.fromKind}:${row.fromId}`,
+        toKey: `${row.toKind}:${row.toId}`,
+        branchKey: row.branchKey,
+        condition: row.condition as SavedEdge['condition'],
+        isDefault: row.isDefault,
+        active: row.active,
+        conditionResult: row.conditionResult,
+      })),
+    };
+  }
+
+  async replacePlan(spkId: number, plan: SpkPlanWrite): Promise<void> {
+    if (await this.carriesData(spkId)) throw new StepReplaceDefectError(spkId);
+    await this.db.delete(spkWorkflowEdges).where(eq(spkWorkflowEdges.spkId, spkId));
+    await this.db.delete(spkGatewayRows).where(eq(spkGatewayRows.spkId, spkId));
+    await this.db.delete(spkAssignments).where(eq(spkAssignments.spkId, spkId));
+    const stepIds = new Map<string, number>();
+    if (plan.steps.length > 0) {
+      const inserted = await this.db
+        .insert(spkAssignments)
+        .values(
+          plan.steps.map((step, index) => ({
+            spkId,
+            sequenceNo: index + 1,
+            module: step.module,
+            title: step.title,
+            instructions: step.instructions,
+            nextUnlock: step.nextUnlock,
+            joinMode: step.joinMode,
+            splitMode: step.splitMode,
+            splitDeciderRole: step.splitDeciderRole,
+            splitDefaultBranchKey: step.splitDefaultBranchKey,
+            executorRoles: [...step.executorRoles],
+            verifierRole: step.verifierRole,
+            isOptional: step.isOptional,
+            stepConfig: { options: step.options, details: step.details },
+          })),
+        )
+        .returning({ id: spkAssignments.id, sequenceNo: spkAssignments.sequenceNo });
+      for (const row of inserted) {
+        const input = plan.steps[row.sequenceNo - 1];
+        if (input) stepIds.set(`Step:${input.key}`, row.id);
+      }
+    }
+    const gatewayIds = new Map<string, number>();
+    if (plan.gateways.length > 0) {
+      const inserted = await this.db
+        .insert(spkGatewayRows)
+        .values(
+          plan.gateways.map((gateway) => ({
+            spkId,
+            kind: gateway.kind,
+            splitDeciderRole: gateway.splitDeciderRole,
+            splitDefaultBranchKey: gateway.splitDefaultBranchKey,
+          })),
+        )
+        .returning({ id: spkGatewayRows.id });
+      const ordered = [...inserted].sort((a, b) => a.id - b.id);
+      plan.gateways.forEach((gateway, index) => {
+        const row = ordered[index];
+        if (row) gatewayIds.set(`Gateway:${gateway.key}`, row.id);
+      });
+    }
+    const nodeId = (key: string): number => {
+      const [kind, ...rest] = key.split(':');
+      const id = kind === 'Step' ? stepIds.get(key) : gatewayIds.get(key);
+      if (id === undefined)
+        throw new Error(`The plan edge target ${rest.join(':')} was not saved.`);
+      return id;
+    };
+    if (plan.edges.length > 0) {
+      await this.db.insert(spkWorkflowEdges).values(
+        plan.edges.map((edge) => ({
+          spkId,
+          fromKind: edge.from.startsWith('Step:') ? ('Step' as const) : ('Gateway' as const),
+          fromId: nodeId(edge.from),
+          toKind: edge.to.startsWith('Step:') ? ('Step' as const) : ('Gateway' as const),
+          toId: nodeId(edge.to),
+          branchKey: edge.branchKey,
+          condition: edge.condition,
+          isDefault: edge.isDefault,
+          active: null,
+          conditionResult: null,
+        })),
+      );
+    }
   }
 
   async replace(spkId: number, steps: readonly ComposerStep[]): Promise<void> {
@@ -749,5 +878,6 @@ export const spkGateways = (tx: DbTransaction, catalog?: ModuleCatalog): SpkGate
   presets: new DrizzleSpkPresetGateway(tx),
   completionEffects: new DrizzleCompletionEffects(tx, catalog),
   document: new DrizzleSpkDocumentSource(tx),
+  conditionsRegistry: CORE_CONDITION_REGISTRY,
   workflow: new WorkflowEngine(engineGateways(tx)),
 });

@@ -39,6 +39,7 @@ export * from './schemas/completion.js';
 export * from './schemas/audit.js';
 export * from './schemas/system-mode.js';
 export * from './schemas/vendors.js';
+export * from './schemas/workflow.js';
 export * from './storage/index.js';
 export * from './documents/spk-document.js';
 export * from './time/wib.js';

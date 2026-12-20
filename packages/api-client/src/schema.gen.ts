@@ -2478,8 +2478,38 @@ export interface components {
                     details: {
                         [key: string]: string | number | boolean;
                     };
+                    key?: string;
                     sequenceNo: number;
+                    title?: string | null;
+                    instructions?: string | null;
+                    nextUnlock?: string;
+                    joinMode?: string;
+                    splitMode?: string;
+                    splitDeciderRole?: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                    splitDefaultBranchKey?: string | null;
                 }[];
+                workflow?: {
+                    gateways: {
+                        id: number;
+                        key: string;
+                        /** @enum {string} */
+                        kind: "And_Split" | "Xor_Split" | "Or_Split" | "And_Join" | "Xor_Join" | "Or_Join";
+                        /** @enum {string} */
+                        status: "Locked" | "Pending" | "Needs_Decision" | "Done";
+                        splitDeciderRole: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                        splitDefaultBranchKey: string | null;
+                    }[];
+                    edges: {
+                        id: number;
+                        fromKey: string;
+                        toKey: string;
+                        branchKey: string | null;
+                        condition: unknown | null;
+                        isDefault: boolean;
+                        active: boolean | null;
+                        conditionResult: boolean | null;
+                    }[];
+                };
                 presetId: number | null;
                 version: number;
                 allowedActions: ("edit" | "submit" | "cancel" | "approverCancel")[];
@@ -2507,6 +2537,31 @@ export interface components {
                 details: {
                     [key: string]: string | number | boolean;
                 };
+                key?: string;
+                title?: string | null;
+                instructions?: string | null;
+                /** @enum {string} */
+                nextUnlock?: "On_Submit" | "After_Verified";
+                /** @enum {string} */
+                joinMode?: "AND" | "XOR" | "OR";
+                /** @enum {string} */
+                splitMode?: "AND" | "XOR" | "OR";
+                splitDeciderRole?: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                splitDefaultBranchKey?: string | null;
+            }[];
+            gateways?: {
+                key: string;
+                /** @enum {string} */
+                kind: "And_Split" | "Xor_Split" | "Or_Split" | "And_Join" | "Xor_Join" | "Or_Join";
+                splitDeciderRole?: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                splitDefaultBranchKey?: string | null;
+            }[];
+            edges?: {
+                from: string;
+                to: string;
+                branchKey?: string | null;
+                condition?: unknown | null;
+                isDefault?: boolean;
             }[];
             /** @default null */
             presetId: number | null;
@@ -2533,6 +2588,31 @@ export interface components {
                 details: {
                     [key: string]: string | number | boolean;
                 };
+                key?: string;
+                title?: string | null;
+                instructions?: string | null;
+                /** @enum {string} */
+                nextUnlock?: "On_Submit" | "After_Verified";
+                /** @enum {string} */
+                joinMode?: "AND" | "XOR" | "OR";
+                /** @enum {string} */
+                splitMode?: "AND" | "XOR" | "OR";
+                splitDeciderRole?: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                splitDefaultBranchKey?: string | null;
+            }[];
+            gateways?: {
+                key: string;
+                /** @enum {string} */
+                kind: "And_Split" | "Xor_Split" | "Or_Split" | "And_Join" | "Xor_Join" | "Or_Join";
+                splitDeciderRole?: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                splitDefaultBranchKey?: string | null;
+            }[];
+            edges?: {
+                from: string;
+                to: string;
+                branchKey?: string | null;
+                condition?: unknown | null;
+                isDefault?: boolean;
             }[];
             presetId?: number | null;
             version: number;
@@ -2559,6 +2639,31 @@ export interface components {
                 details: {
                     [key: string]: string | number | boolean;
                 };
+                key?: string;
+                title?: string | null;
+                instructions?: string | null;
+                /** @enum {string} */
+                nextUnlock?: "On_Submit" | "After_Verified";
+                /** @enum {string} */
+                joinMode?: "AND" | "XOR" | "OR";
+                /** @enum {string} */
+                splitMode?: "AND" | "XOR" | "OR";
+                splitDeciderRole?: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                splitDefaultBranchKey?: string | null;
+            }[];
+            gateways?: {
+                key: string;
+                /** @enum {string} */
+                kind: "And_Split" | "Xor_Split" | "Or_Split" | "And_Join" | "Xor_Join" | "Or_Join";
+                splitDeciderRole?: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                splitDefaultBranchKey?: string | null;
+            }[];
+            edges?: {
+                from: string;
+                to: string;
+                branchKey?: string | null;
+                condition?: unknown | null;
+                isDefault?: boolean;
             }[];
             presetId?: number | null;
             version: number;

@@ -284,6 +284,21 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 
 ---
 
+### FLW-PLN-16 Plan and verify a Stock Transfer
+> As a Planner, I want to plan a Stock Transfer inside a Warehouse-target SPK and verify the received step, so that stock moves between warehouses only through an approved SPK and is closed by the SPK cycle, with no separate transfer approval (DEC-187, REQ-INV-022, REQ-INV-025, REQ-INV-026).
+
+| Test | Layer | Ref |
+| --- | --- | --- |
+| the Steps palette offers `Stock_Transfer` only on a Warehouse-target SPK; the Stock Transfer step on WH-A takes an active Warehouse destination other than WH-A; choosing WH-A is refused `TRANSFER_SAME_WAREHOUSE`; a Pool, Workshop, Vehicle or inactive Warehouse is refused; the SPK target is the source and `step_config.destination_warehouse_id` is the destination | E+I | REQ-INV-022, REQ-REG-009, AC-INV-021 |
+| the Planner selects destination, part lines with quantities and optional source lots, or tyres In Stock in WH-A at quantity 1; a quantity of 0, more than two decimals or above WH-A's on-hand for the SKU is refused at the line, a lot of another warehouse or without enough remaining quantity is refused, a tyre not In Stock in WH-A or on another open transfer is refused; saving moves no stock and writes no card; the Draft is edited only with the SPK draft | I+E | REQ-INV-022, AC-INV-021 |
+| SPK approval (T3) freezes the source, destination and lines and sets the transfer `Sent`, and the step is Open; the Warehouse Managers assigned to WH-A receive `Stock transfer <transfer_no> is ready to dispatch` and no other manager does; no Submit for approval exists, dispatch does not move the SPK to Pending_Verification, and the destination's full receipt is what submits the step | I+E | REQ-INV-025, REQ-INV-026, AC-INV-025 |
+| the Planner or System Admin sees Verify and Return on the submitted `StockTransfer` step and on `StepVerify`, with no Approve transfer button, transfer approval row or transfer approval screen anywhere; Verify sets the step Verified and the transfer `Closed` and writes `stock_transfer.close`; Return needs a note, reopens the step as Returned with the transfer still `Received`, and the destination manager's resubmission writes no second stock card | E+I | REQ-INV-025, AC-INV-025 |
+| an `On_Submit` successor opens when the receipt submits the transfer; an `After_Verified` successor opens only when the Planner verifies; `Next step opens` is ignored for a sink step as for any step | I | BR-05, REQ-ENG-022, REQ-INV-025, AC-INV-025 |
+| `CompletionReview` shows the received transfer as step evidence (transfer number, source and destination warehouses, lines with quantities, dispatch and receipt stamps, verified step); Approve completion (T13) completes the SPK without any transfer-specific `spk_approvals` row; the Approvals Warehouse tab lists no transfer | E+I | REQ-INV-025, REQ-APR-009, AC-INV-025 |
+| cancelling the SPK while the transfer is Draft or Sent sets it `Cancelled` with `stock_transfer.cancel` and no stock card; while In Transit the cancel is refused `TRANSFER_IN_TRANSIT` with nothing written; while Received it closes the transfer without reversing the receipt; an optional transfer step skipped while Open cancels a Sent transfer; Closed and Cancelled are final | I+E | REQ-INV-026, AC-INV-027 |
+
+---
+
 ## 4. Mechanic (web/tablet in R1, mobile in P1)
 
 ### FLW-MEC-01 Mechanic Action, internal team
@@ -481,6 +496,25 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | Test | Layer | Ref |
 | --- | --- | --- |
 | GR type From cancelled SPK is prefilled from the Part Purchase items; each line maps to a SKU or is not kept | I+E | REQ-SPK-008 |
+
+---
+
+### FLW-WHM-11 Dispatch and receive a Stock Transfer
+> As a source Warehouse Manager I dispatch an approved transfer and as the destination Warehouse Manager I receive every line in full, so that stock leaves the source into In Transit and enters the destination at the carried source cost, each side only by a manager assigned to that warehouse (DEC-187, REQ-INV-022 to REQ-INV-026).
+
+| Test | Layer | Ref |
+| --- | --- | --- |
+| Inventory → Stock transfers lists only transfers whose source or destination is a warehouse assigned to the signed-in Warehouse Manager; the System Admin lists all; columns include transfer no, SPK, both warehouses, lines, status, In Transit and dispatch/receipt stamps; a row opens the Stock Transfer step; a Planner reaches the transfer through the SPK step | E | REQ-INV-022, REQ-INV-023 |
+| the source Warehouse Manager opens `StockTransfer` on a `Sent` transfer: source (WH-A, the SPK target) and destination are read-only, the lines are frozen, and only `Dispatch transfer` is offered (no edit, delete or Submit for approval); a manager assigned only to WH-B sees no Dispatch and is refused `WAREHOUSE_NOT_ASSIGNED` (403) with nothing written; a System Admin may dispatch | E+I | REQ-INV-023, AC-INV-022 |
+| `Dispatch transfer` on WH-A 10 pcs at Rp 80.000 sending 4 pcs to WH-B writes one `Transfer_Out` card at Rp 80.000 with balance 6 and WH-A's moving average unchanged; WH-B still holds its own quantity and average with no `Transfer_In` card; the 4 pcs are only In Transit and are in neither warehouse's `stock_qty`; the transfer is `In Transit` with dispatched by/at, the step In Progress and the SPK In Progress | E+I | REQ-INV-023, REQ-INV-024, AC-INV-009, AC-INV-023 |
+| a dispatch whose line exceeds WH-A's on-hand is refused `TRANSFER_STOCK_SHORT` naming WH-A and the available quantity, with no card, no stock change and the transfer still `Sent`; repeating a dispatch with the same Idempotency-Key returns the stored answer and writes no second card, audit or notification; a second dispatch with another key is refused 409 | I | REQ-INV-026, AC-INV-026 |
+| the destination Warehouse Manager (assigned to WH-B) or the System Admin opens the In Transit tracker: dispatched by/at, per line dispatched quantity, received 0 and derived In Transit quantity and the total; only they see the receive panel and `Receive transfer`; a manager assigned only to WH-A sees no Receive and is refused `WAREHOUSE_NOT_ASSIGNED`; a manager assigned to both, and the System Admin, may dispatch and receive | E+I | REQ-INV-023, AC-INV-022 |
+| the receive panel shows every line's received quantity equal to its dispatched quantity and not editable; a request that omits a line or sends any other quantity is refused `TRANSFER_PARTIAL_RECEIPT` with no card, lot, tyre change or status change; a receipt before dispatch is refused `TRANSFER_NOT_IN_TRANSIT`; there is no Cancel transfer, recall or Submit for approval on the screen | E+I | REQ-INV-023, REQ-INV-026, AC-INV-026 |
+| `Receive transfer` on 4 pcs into WH-B holding 10 pcs at Rp 100.000 writes one `Transfer_In` card at the carried Rp 80.000 with balance 14 and average Rp 94.285,7143; WH-A stays at 6 pcs and Rp 80.000; In Transit becomes 0; the status is `Received` with received by/at and the step is Submitted as the receiver; an empty destination takes the carried source cost as its average | E+I | REQ-INV-024, AC-INV-023 |
+| a lot-tracked line reduces the named source lot at dispatch and creates the destination lot at receipt with the carried cost, the source lot's vendor and received date; the destination's lots add up to its `warehouse_parts.stock_qty`; a tyre line records `Transferred_Out` at dispatch and `Transferred_In` at receipt, counts as In Stock in no warehouse while In Transit and in the destination only after receipt | I | REQ-INV-024, REQ-PTR-001, AC-INV-024 |
+| while Live with WH-A reorder point 5, a dispatch leaving WH-A at 6 raises no notice; a later dispatch leaving it at 3 raises one Low Stock notice for WH-A with key `low-stock:card:<WH-A id>:<SKU-1029>:<Transfer_Out card id>` to WH-A's managers only; the WH-B receipt raises no low-stock notice | I | REQ-INV-024, REQ-INV-009, AC-INV-024 |
+| at dispatch the destination warehouse's Warehouse Managers receive `Stock transfer <transfer_no> is on the way`; the receipt submits the step and the verifier receives the engine's submitted-step notice; a retry or resubmission sends no second transfer notice; dispatch and receipt each write one audit row (`stock_transfer.dispatch`, `stock_transfer.receive`) naming actor, warehouse, transfer number, lines and card ids | I | REQ-INV-026, AC-INV-026 |
+| a Warehouse target named by a Draft, Sent, In Transit or Received transfer refuses deactivation `WAREHOUSE_DEACTIVATE_BLOCKED`; after the transfer is Closed or Cancelled it no longer blocks deactivation | I+E | REQ-INV-015, REQ-INV-026, AC-INV-027 |
 
 ---
 

@@ -77,6 +77,7 @@ const source = (change: Partial<DocumentSource> = {}): DocumentSource => ({
       placement: null,
     },
   ],
+  stepLabels: new Map([[11, '1']]),
   costs: {
     parts: '250000.00',
     services: '0.00',

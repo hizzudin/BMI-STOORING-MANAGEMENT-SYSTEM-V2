@@ -239,6 +239,10 @@ export async function buildSpkDocument(
   const steps: DocumentStepV3[] = stepBodies.map((step, index) => ({
     ...step,
     title: source.steps[index]?.title?.trim() || step.name,
+    label:
+      (source.steps[index]?.id !== undefined
+        ? source.stepLabels.get(source.steps[index]?.id as number)
+        : undefined) ?? String(step.sequenceNo),
   }));
   const workflowDecisions: DocumentWorkflowDecision[] = source.workflowDecisions.map(
     (decision) => ({

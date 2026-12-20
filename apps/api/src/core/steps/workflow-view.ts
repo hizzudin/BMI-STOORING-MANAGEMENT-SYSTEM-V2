@@ -5,6 +5,7 @@ import type {
   WorkflowDecisionBranch,
   WorkflowEventView,
 } from '@bmi/shared';
+import { stepLabels } from '@bmi/shared';
 import type { Actor } from '../iam/actions.js';
 import { splitDecisionAllowed } from '../steps/split-policies.js';
 import type { PersonRow, SpkStepRow, WorkflowDetailState } from '../../ports/spks.js';
@@ -25,7 +26,10 @@ export interface WorkflowViewSource {
   people: ReadonlyMap<number, PersonRow>;
 }
 
-export type WorkflowViewStep = Pick<SpkStepRow, 'id' | 'title' | 'name' | 'splitMode'>;
+export type WorkflowViewStep = Pick<
+  SpkStepRow,
+  'id' | 'sequenceNo' | 'title' | 'name' | 'splitMode'
+>;
 
 function gatewayTitle(kind: JunctionKind): string {
   const mode = kind.startsWith('And_') ? 'AND' : kind.startsWith('Xor_') ? 'XOR' : 'OR';
@@ -129,6 +133,7 @@ function eventView(
   steps: readonly WorkflowViewStep[],
   gateways: readonly EngineGatewayRow[],
   people: ReadonlyMap<number, PersonRow>,
+  labels: ReadonlyMap<number, string>,
 ): WorkflowEventView {
   const detail = event.detail;
   const step = event.nodeKind === 'Step' ? steps.find((one) => one.id === event.nodeId) : undefined;
@@ -144,7 +149,11 @@ function eventView(
     event: event.event,
     nodeKind: event.nodeKind,
     nodeId: event.nodeId,
-    nodeTitle: stringValue(detail.displayName) ?? stringValue(detail.nodeTitle) ?? fallback,
+    nodeTitle: fallback,
+    label:
+      event.nodeKind === 'Step'
+        ? (stringValue(detail.label) ?? labels.get(event.nodeId) ?? null)
+        : null,
     edgeId: event.edgeId,
     decisionId: event.decisionId,
     actor: actorOf(event.actorId, people),
@@ -159,6 +168,13 @@ function eventView(
 
 export function workflowView(source: WorkflowViewSource, actor: Actor): SpkDetailWorkflow {
   const { steps, workflow, people } = source;
+  const labels = stepLabels({
+    steps: steps.map((step) => ({ id: step.id, sequenceNo: step.sequenceNo })),
+    edges: workflow.edges.map((edge) => ({
+      fromKey: `${edge.fromKind}:${edge.fromId}`,
+      toKey: `${edge.toKind}:${edge.toId}`,
+    })),
+  });
   return {
     gateways: workflow.gateways.map((gateway) => ({
       id: gateway.id,
@@ -193,6 +209,6 @@ export function workflowView(source: WorkflowViewSource, actor: Actor): SpkDetai
       }),
     events: [...source.events]
       .sort((a, b) => a.at.getTime() - b.at.getTime() || a.id - b.id)
-      .map((event) => eventView(event, steps, workflow.gateways, people)),
+      .map((event) => eventView(event, steps, workflow.gateways, people, labels)),
   };
 }

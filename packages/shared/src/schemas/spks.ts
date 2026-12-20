@@ -222,7 +222,13 @@ export type SpkListQuery = z.infer<typeof SpkListQuerySchema>;
 export const SpkListItemSchema = SpkHeaderSchema.extend({
   /** The first step that is not Verified or Skipped; null without steps or when all are done. */
   currentStep: z
-    .object({ sequenceNo: z.number().int(), name: z.string(), status: z.enum(ASG_STATUSES) })
+    .object({
+      sequenceNo: z.number().int(),
+      name: z.string(),
+      title: z.string().optional(),
+      label: z.string().optional(),
+      status: z.enum(ASG_STATUSES),
+    })
     .nullable(),
   /** A person (role and name), a role, or "Approvers"; null when nothing is waited on. */
   waitingOn: z.string().nullable(),
@@ -274,6 +280,10 @@ export type SpkApproverCancelRequest = SpkCancelRequest;
 export const SpkDetailStepSchema = z.object({
   id: z.number().int(),
   sequenceNo: z.number().int(),
+  /** TASK-318: derived start label (1a/1b) or the ordinary sequence number. */
+  label: z.string().optional(),
+  /** TASK-318: display name COALESCE(title, module name). */
+  title: z.string().optional(),
   name: z.string(),
   status: z.enum(ASG_STATUSES),
   executorRoles: z.array(z.enum(ROLES)),

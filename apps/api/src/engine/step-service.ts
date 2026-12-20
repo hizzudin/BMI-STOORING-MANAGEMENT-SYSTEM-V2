@@ -1,5 +1,6 @@
 import {
   STEP_MACHINE,
+  stepLabels,
   stepState,
   transition,
   type AsgStatus,
@@ -120,7 +121,7 @@ export class StepService {
     const fileIds = [...new Set(request.fileIds)].sort((a, b) => a - b);
     await this.checkFiles(gateways, actor, fileIds);
     const workflow = new WorkflowEngine(gateways);
-    await workflow.lockState(spkId);
+    const workflowState = await workflow.lockState(spkId);
 
     // DEC-149: the module's own hooks, on this transaction; a refusal or a throw rolls it all back.
     const bind = this.catalog.hooksOf(step.module);
@@ -173,7 +174,14 @@ export class StepService {
       claim: step.assignedTo === null ? { userId: actor.user.id, at: time.at } : null,
     });
     if (fileIds.length > 0) await gateways.steps.attachFiles(fileIds, now);
-    await this.notifySubmitted(gateways, spk, step);
+    const labels = stepLabels({
+      steps: workflowState.steps.map((row) => ({ id: row.id, sequenceNo: row.sequenceNo })),
+      edges: workflowState.edges.map((edge) => ({
+        fromKey: `${edge.fromKind}:${edge.fromId}`,
+        toKey: `${edge.toKind}:${edge.toId}`,
+      })),
+    });
+    await this.notifySubmitted(gateways, spk, step, labels.get(step.id) ?? String(step.sequenceNo));
 
     // 6. T7 stays here; the graph engine then opens the selected successors and runs T11.
     await startSpkIfActive(gateways, spk, actor, time.at);
@@ -246,12 +254,13 @@ export class StepService {
     gateways: EngineGateways,
     spk: EngineSpkRow,
     step: EngineStepRow,
+    label: string,
   ): Promise<void> {
     const recipients = await gateways.notifications.activeUsersWithRoles(VERIFIER_ROLES);
     await gateways.notifications.send(recipients, {
       kind: 'Step',
-      title: `${spk.spkNumber} step ${step.sequenceNo} was submitted`,
-      body: `${step.moduleName} · ${spk.licensePlate} · ${spk.title}`,
+      title: `${spk.spkNumber} step ${label} was submitted`,
+      body: `${step.title?.trim() || step.moduleName} · ${spk.licensePlate} · ${spk.title}`,
       linkRecord: `/spk/${spk.id}`,
       dedupeKey: `spk:${spk.id}:step:${step.id}:submitted:a${step.attemptNo}`,
     });

@@ -15,7 +15,7 @@ import type { IdempotencyGateway } from './idempotency.js';
 import type { NotificationGateway } from './notifications.js';
 import type { TxHandle } from './unit-of-work.js';
 import type { ConditionCatalog } from './conditions.js';
-import type { WorkflowDataGateway } from './workflow.js';
+import type { WorkflowDataGateway } from './workflow-data.js';
 
 /** §9.6 spks: what the engine reads of the SPK it holds. */
 export interface EngineSpkRow {

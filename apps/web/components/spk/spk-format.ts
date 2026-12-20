@@ -105,7 +105,7 @@ export const slotText = (slot: string) => {
 
 /** TASK-318: History reads one frozen workflow event with actor/time/source and branch outcome. */
 export function workflowEventText(event: WorkflowEventView): string {
-  const node = event.nodeTitle;
+  const node = event.label ? `${event.nodeTitle} · ${event.label}` : event.nodeTitle;
   const branches = [
     event.activeBranchKeys.length > 0 ? `taken ${event.activeBranchKeys.join(', ')}` : '',
     event.notTakenBranchKeys.length > 0 ? `not taken ${event.notTakenBranchKeys.join(', ')}` : '',
@@ -118,7 +118,7 @@ export function workflowEventText(event: WorkflowEventView): string {
   const suffix = meta.length > 0 ? ` · ${meta.join(' · ')}` : '';
   switch (event.event) {
     case 'step_opened':
-      return `Step ${node} opened`;
+      return `Step ${event.label ?? event.nodeTitle} opened${event.label ? ` · ${event.nodeTitle}` : ''}`;
     case 'split_evaluated':
       return `${node} evaluated${suffix}`;
     case 'decision_recorded':

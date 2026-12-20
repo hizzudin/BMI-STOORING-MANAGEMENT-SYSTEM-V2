@@ -2269,6 +2269,8 @@ export interface components {
                 currentStep: {
                     sequenceNo: number;
                     name: string;
+                    title?: string;
+                    label?: string;
                     /** @enum {string} */
                     status: "Locked" | "Open" | "In_Progress" | "Submitted" | "Verified" | "Skipped";
                 } | null;
@@ -2337,6 +2339,8 @@ export interface components {
                 steps: {
                     id: number;
                     sequenceNo: number;
+                    label?: string;
+                    title?: string;
                     name: string;
                     /** @enum {string} */
                     status: "Locked" | "Open" | "In_Progress" | "Submitted" | "Verified" | "Skipped";
@@ -2476,6 +2480,7 @@ export interface components {
                         nodeKind: "Step" | "Gateway";
                         nodeId: number;
                         nodeTitle: string;
+                        label?: string | null;
                         edgeId: number | null;
                         decisionId: number | null;
                         actor: {
@@ -2837,6 +2842,8 @@ export interface components {
             step: {
                 id: number;
                 sequenceNo: number;
+                label?: string;
+                title?: string;
                 name: string;
                 /** @enum {string} */
                 status: "Locked" | "Open" | "In_Progress" | "Submitted" | "Verified" | "Skipped";

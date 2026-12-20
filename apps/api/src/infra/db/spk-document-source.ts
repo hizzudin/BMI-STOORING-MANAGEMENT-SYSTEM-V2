@@ -7,6 +7,7 @@ import {
   type PauseReason,
   parseDecimal,
   type Role,
+  stepLabels,
 } from '@bmi/shared';
 import { and, asc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type {
@@ -257,6 +258,13 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
     }));
 
     const graph = await new DrizzleWorkflowGateway(this.tx).readGraph(spkId);
+    const labels = stepLabels({
+      steps: stepRows.map((row) => ({ id: row.id, sequenceNo: row.sequenceNo })),
+      edges: graph.edges.map((edge) => ({
+        fromKey: `${edge.fromKind}:${edge.fromId}`,
+        toKey: `${edge.toKind}:${edge.toId}`,
+      })),
+    });
     const decisionPeople = await this.people(graph.decisions.map((decision) => decision.decidedBy));
     const outgoing = (kind: 'Step' | 'Gateway', id: number) =>
       graph.edges.filter((edge) => edge.fromKind === kind && edge.fromId === id);
@@ -340,6 +348,7 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
       creationApproval: approvalOf(creation, 'Creation'),
       completionApproval: approvalOf(completion, 'Completion'),
       steps,
+      stepLabels: labels,
       workflowDecisions,
       costs: {
         parts: header.partsCost,

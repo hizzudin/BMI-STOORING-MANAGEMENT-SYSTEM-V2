@@ -305,7 +305,11 @@ const COST_COLUMNS = [
   ['document', 'Document'],
 ] as const;
 
-const costTableV2 = (model: Pick<SpkDocumentV2, 'steps' | 'costs'>): string => {
+type CostStep = SpkDocumentV2['steps'][number] | DocumentStepV3;
+const costTableV2 = (
+  model: Pick<SpkDocumentV2, 'costs'> & { steps: readonly CostStep[] },
+  stepCell: (step: CostStep) => string = (step) => `${step.sequenceNo} ${e(step.name)}`,
+): string => {
   const hasValue = (key: (typeof COST_COLUMNS)[number][0]): boolean =>
     model.steps.some((step) => step.costs[key] !== null) || model.costs[key] !== null;
   const columns = COST_COLUMNS.filter(([key]) => hasValue(key));
@@ -324,7 +328,7 @@ const costTableV2 = (model: Pick<SpkDocumentV2, 'steps' | 'costs'>): string => {
         : step.costs.stooring !== null
           ? ' · —'
           : '';
-      return `<tr><td>${step.sequenceNo} ${e(step.name)}${area}</td>${columns
+      return `<tr><td>${stepCell(step)}${area}</td>${columns
         .map(([key]) => `<td class="num">${money(step.costs[key])}</td>`)
         .join('')}<td class="num">${money(step.costs.total)}</td></tr>`;
     })
@@ -415,7 +419,10 @@ ${costTableV2(model)}
 /** TASK-318, DEC-193: v2 layout with each step's frozen Title and the Workflow decisions section. */
 function stepBlockV3(step: DocumentStepV3): string {
   const v2: DocumentStepV2 = { ...step, name: step.title };
-  return stepBlockV2(v2);
+  return stepBlockV2(v2).replace(
+    `<span class="spk-n">${step.sequenceNo}</span>`,
+    `<span class="spk-n">${e(step.label)}</span>`,
+  );
 }
 
 const workflowDecisionsV3 = (model: SpkDocumentV3): string => {
@@ -486,7 +493,10 @@ ${h.notFinal ? '<div class="spk-notfinal">NOT FINAL</div>' : `<div class="spk-fi
 <div class="spk-totals"><b>Total working</b> ${clock(model.execution.totalWorkingSeconds)} · <b>Paused</b> ${clock(model.execution.totalPausedSeconds)} · <b>Waiting</b> ${clock(model.execution.totalWaitingSeconds)} · <b>Lead time</b> ${lead(model.execution.leadSeconds)}</div>
 ${workflowDecisionsV3(model)}
 <h2 class="spk-section-h">COST</h2>
-${costTableV2(model)}
+${costTableV2(model, (step) => {
+  const v3 = step as DocumentStepV3;
+  return `${e(v3.label)} ${e(v3.title)}`;
+})}
 <section class="spk-approval-block">
   <h2 class="spk-section-h">APPROVAL</h2>
   <div class="spk-approval">${cap(model.creationCap, '— (not approved yet)')}${

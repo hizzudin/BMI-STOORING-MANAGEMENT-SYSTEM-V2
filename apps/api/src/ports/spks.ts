@@ -214,6 +214,8 @@ export interface SpkStepRow extends StepTimeFacts {
 export interface SpkListRow extends SpkRow {
   creator: PersonRow;
   currentStep: SpkStepRow | null;
+  /** TASK-318: derived start labels by step id, when the gateway read the graph. */
+  stepLabels?: Map<number, string>;
 }
 
 export interface SpkApprovalRow {

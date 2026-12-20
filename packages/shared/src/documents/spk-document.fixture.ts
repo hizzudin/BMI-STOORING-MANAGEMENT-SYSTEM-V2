@@ -665,6 +665,7 @@ const normalWorkflowDecisions: DocumentWorkflowDecision[] = [
 const normalV3Steps: DocumentStepV3[] = normalDocumentV2Fixture.steps.map((step, index) => ({
   ...step,
   title: index === 0 ? 'Stock check and parts' : step.name,
+  label: String(step.sequenceNo),
 }));
 
 /** TASK-318, DEC-193: the normal v3 document with frozen Titles and Workflow decisions. */
@@ -679,6 +680,7 @@ export const normalDocumentV3Fixture: SpkDocumentV3 = {
 const maximalV3Steps: DocumentStepV3[] = maximalDocumentV2Fixture.steps.map((step, index) => ({
   ...step,
   title: `Frozen step title ${index + 1}`,
+  label: String(step.sequenceNo),
 }));
 
 /** TASK-318, DEC-193: the maximal v3 document keeps 30 cost-bearing steps and adds decisions. */

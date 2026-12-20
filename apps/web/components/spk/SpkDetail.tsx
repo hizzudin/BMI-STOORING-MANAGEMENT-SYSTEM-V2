@@ -198,7 +198,11 @@ export function SpkDetail({
                         spkId={spk.id}
                         variant={verifying ? 'verify' : 'detail'}
                         log={logOf(timeEvents, step.id)}
-                        previousName={index === 0 ? null : (steps[index - 1]?.name ?? null)}
+                        previousName={
+                          index === 0
+                            ? null
+                            : steps[index - 1]?.title?.trim() || steps[index - 1]?.name || null
+                        }
                         now={now}
                         {...(assignApi ? { onAssign: () => setAssigning(step.id) } : {})}
                       />

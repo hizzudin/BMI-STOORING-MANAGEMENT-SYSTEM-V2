@@ -116,6 +116,8 @@ export const WorkflowEventViewSchema = z.object({
   nodeKind: z.enum(['Step', 'Gateway']),
   nodeId: z.number().int(),
   nodeTitle: z.string(),
+  /** TASK-318: derived step label, for example 1a/1b; null on gateway events. */
+  label: z.string().nullable().optional(),
   edgeId: z.number().int().nullable(),
   decisionId: z.number().int().nullable(),
   actor: WorkflowActorSchema.nullable(),

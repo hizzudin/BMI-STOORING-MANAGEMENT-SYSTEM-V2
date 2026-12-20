@@ -213,7 +213,7 @@ export function validateDag(
       if (node.splitDeciderRole !== undefined && node.splitDeciderRole !== null) {
         if (
           !node.gatewayKind ||
-          (!node.gatewayKind.startsWith('Xor_') && !node.gatewayKind.startsWith('Or_'))
+          (node.gatewayKind !== 'Xor_Split' && node.gatewayKind !== 'Or_Split')
         ) {
           add('INVALID_SPLIT_CONFIG', 'Only an XOR or OR split has a decider.', { node: node.key });
         }
@@ -221,7 +221,7 @@ export function validateDag(
       if (node.splitDefaultBranchKey !== undefined && node.splitDefaultBranchKey !== null) {
         if (
           !node.gatewayKind ||
-          (!node.gatewayKind.startsWith('Xor_') && !node.gatewayKind.startsWith('Or_'))
+          (node.gatewayKind !== 'Xor_Split' && node.gatewayKind !== 'Or_Split')
         ) {
           add('INVALID_SPLIT_CONFIG', 'Only an XOR or OR split has a default branch.', {
             node: node.key,

@@ -133,7 +133,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Stock check and parts"
+      "title": "Stock check and parts",
+      "label": "1"
     },
     {
       "sequenceNo": 2,
@@ -213,7 +214,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Part Purchase"
+      "title": "Part Purchase",
+      "label": "2"
     },
     {
       "sequenceNo": 3,
@@ -294,7 +296,8 @@
       "firstActionAt": null,
       "stooringArea": "Cikarang",
       "placement": null,
-      "title": "Transport"
+      "title": "Transport",
+      "label": "3"
     },
     {
       "sequenceNo": 4,
@@ -376,7 +379,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Mechanic Action"
+      "title": "Mechanic Action",
+      "label": "4"
     },
     {
       "sequenceNo": 5,
@@ -467,7 +471,8 @@
         ],
         "drawing": true
       },
-      "title": "Part Replacement"
+      "title": "Part Replacement",
+      "label": "5"
     }
   ],
   "completionRequestedAt": null,

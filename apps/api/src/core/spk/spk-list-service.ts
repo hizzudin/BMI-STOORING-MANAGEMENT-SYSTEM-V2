@@ -1,5 +1,6 @@
 import {
   SPK_TABS,
+  stepLabels,
   type CompletionAction,
   type CompletionBlock,
   type Role,
@@ -43,7 +44,7 @@ import {
   completionRefusal,
   type CompletionRecord,
 } from './completion-policies.js';
-import { workflowView } from './workflow-view.js';
+import { workflowView } from '../steps/workflow-view.js';
 import { SPK_POLICIES, SpkNotFoundError } from './spk-service.js';
 
 /** REQ-SPK-010: the statuses of each tab; My steps and All take every status. */
@@ -75,8 +76,13 @@ export class SpkListService {
     this.stepPolicies = stepPolicies(catalog.executeCapabilities());
   }
 
-  private step(actor: Actor, spkStatus: SpkStatus, row: SpkStepRow): SpkDetailStep {
-    return stepOf(this.stepPolicies, this.catalog, actor, spkStatus, row);
+  private step(
+    actor: Actor,
+    spkStatus: SpkStatus,
+    row: SpkStepRow,
+    label = String(row.sequenceNo),
+  ): SpkDetailStep {
+    return stepOf(this.stepPolicies, this.catalog, actor, spkStatus, row, label);
   }
 
   list(actor: Actor, query: SpkListQuery): Promise<SpkListResponse> {
@@ -123,6 +129,7 @@ export class SpkListService {
       if (!row) throw new SpkNotFoundError();
       const { labor, parts, document, stooring } = row.costs;
       const total = [labor, parts, document, stooring].reduce((sum, c) => sum + cents(c), 0);
+      const labels = taskStepLabels(row.steps, row.workflow.edges);
       return {
         spk: this.spk(actor, row),
         vehicle: {
@@ -133,14 +140,17 @@ export class SpkListService {
           currentOdometer: row.vehicleOdometer,
         },
         createdBy: row.creator,
-        steps: row.steps.map((one) => this.step(actor, row.status, one)),
+        steps: row.steps.map((one) => this.step(actor, row.status, one, labels.get(one.id))),
         // TASK-204 (DEC-152): the History tab's step events, correctable by step.correct_time.
         timeEvents: row.timeEvents.flatMap((event) => {
           const step = row.steps.find((one) => one.id === event.stepId);
           if (!step) return [];
-          const correctable = this.step(actor, row.status, step).allowedActions.includes(
-            'correctTime',
-          );
+          const correctable = this.step(
+            actor,
+            row.status,
+            step,
+            labels.get(step.id),
+          ).allowedActions.includes('correctTime');
           return [timeEventView(event, step, correctable)];
         }),
         // DEC-167 [N15]: the wire row carries the schema's fields only (no `actedById`).
@@ -227,7 +237,13 @@ export class SpkListService {
     return {
       ...this.spk(actor, row),
       currentStep: current
-        ? { sequenceNo: current.sequenceNo, name: current.name, status: current.status }
+        ? {
+            sequenceNo: current.sequenceNo,
+            label: row.stepLabels?.get(current.id) ?? String(current.sequenceNo),
+            title: current.title?.trim() || current.name,
+            name: current.name,
+            status: current.status,
+          }
         : null,
       // DEC-129: a Rejected SPK waits on its creator; SPKRejected shows the reason.
       waitingOn: waitingOn(row),
@@ -288,6 +304,7 @@ function stepOf(
   actor: Actor,
   spkStatus: SpkStatus,
   row: SpkStepRow,
+  label = String(row.sequenceNo),
 ): SpkDetailStep {
   const item: StepItem = {
     spkStatus,
@@ -305,6 +322,8 @@ function stepOf(
   return {
     id: row.id,
     sequenceNo: row.sequenceNo,
+    label,
+    title: row.title?.trim() || row.name,
     name: row.name,
     status: row.status,
     executorRoles: row.executorRoles,
@@ -320,4 +339,23 @@ function stepOf(
     icon: row.icon,
     allowedActions: allowedActions(policies, actor, item),
   };
+}
+
+/** TASK-318: derived start labels for a read row and its saved graph edges. */
+function taskStepLabels(
+  steps: readonly { id: number; sequenceNo: number }[],
+  edges: readonly {
+    fromKind: 'Step' | 'Gateway';
+    fromId: number;
+    toKind: 'Step' | 'Gateway';
+    toId: number;
+  }[],
+): Map<number, string> {
+  return stepLabels({
+    steps,
+    edges: edges.map((edge) => ({
+      fromKey: `${edge.fromKind}:${edge.fromId}`,
+      toKey: `${edge.toKind}:${edge.toId}`,
+    })),
+  });
 }

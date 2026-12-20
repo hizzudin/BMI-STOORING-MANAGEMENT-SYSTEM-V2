@@ -1,7 +1,7 @@
 import type { SplitDecisionRequest, SplitDecisionResponse } from '@bmi/shared';
 import type { Actor } from '../../core/iam/actions.js';
 import { runIdempotent, type IdempotentResponse } from '../../core/idempotency/run-idempotent.js';
-import { workflowView } from '../../core/spk/workflow-view.js';
+import { workflowView } from '../../core/steps/workflow-view.js';
 import type { ClockPort } from '../../ports/clock.js';
 import type { EngineGateways } from '../../ports/engine.js';
 import type { IdempotentRequest } from '../../ports/idempotency.js';
@@ -42,6 +42,7 @@ export class SplitDecisionService {
         {
           steps: result.state.steps.map((step) => ({
             id: step.id,
+            sequenceNo: step.sequenceNo,
             title: step.title,
             name: step.moduleName,
             splitMode: step.splitMode,

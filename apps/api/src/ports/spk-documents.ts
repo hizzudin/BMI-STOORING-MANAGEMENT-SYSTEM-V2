@@ -177,6 +177,8 @@ export interface DocumentSource {
   /** DEC-171: the last Completion/Request_Completion time, the start of the completion wait. */
   completionRequestedAt: Date | null;
   steps: DocumentStepSource[];
+  /** TASK-318: derived start labels (1a/1b) or ordinary sequence numbers, by step id. */
+  stepLabels: ReadonlyMap<number, string>;
   workflowDecisions: DocumentWorkflowDecisionSource[];
   costs: { parts: string; services: string; document: string; stooring: string };
 }

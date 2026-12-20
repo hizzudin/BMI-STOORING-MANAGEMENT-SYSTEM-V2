@@ -29,7 +29,14 @@ import type { ModuleCatalog, StoredModuleRow } from '../../ports/registry.js';
 import { composeSteps, SpkInvalidError, UNKNOWN_MODULE } from './compose-steps.js';
 
 export { SpkInvalidError } from './compose-steps.js';
-import type { SavedEdge, SavedGateway, SavedStep, SpkGateways, SpkRow } from '../../ports/spks.js';
+import type {
+  SavedEdge,
+  SavedGateway,
+  SavedStep,
+  SpkGateways,
+  SpkPlanWrite,
+  SpkRow,
+} from '../../ports/spks.js';
 import { PresetNotOfferedError, PresetUnknownError } from '../../ports/spk-presets.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
 import {
@@ -135,6 +142,40 @@ interface Snapshot {
 /** A saved step as the composer compares it; a stored verifier is read as it is. */
 const composed = ({ id: _id, sequenceNo: _no, key: _key, ...step }: SavedStep): ComposerStep =>
   step as ComposerStep;
+
+const legacyGraphUnchanged = (before: Snapshot): boolean => {
+  if (before.gateways.length > 0) return false;
+  if (before.edges.length !== Math.max(0, before.steps.length - 1)) return false;
+  return before.steps.slice(0, -1).every((from, index) => {
+    const to = before.steps[index + 1];
+    const edge = before.edges[index];
+    return (
+      to !== undefined &&
+      edge !== undefined &&
+      edge.fromKey === `Step:${from.id}` &&
+      edge.toKey === `Step:${to.id}` &&
+      edge.branchKey === null &&
+      edge.condition === null &&
+      !edge.isDefault
+    );
+  });
+};
+
+const sameStepSettings = (before: readonly SavedStep[], next: SpkPlanWrite['steps']): boolean =>
+  before.length === next.length &&
+  before.every((old, index) => {
+    const changed = next[index];
+    return (
+      changed !== undefined &&
+      (old.title ?? null) === (changed.title ?? null) &&
+      (old.instructions ?? null) === (changed.instructions ?? null) &&
+      old.nextUnlock === changed.nextUnlock &&
+      old.joinMode === changed.joinMode &&
+      old.splitMode === changed.splitMode &&
+      old.splitDeciderRole === changed.splitDeciderRole &&
+      old.splitDefaultBranchKey === changed.splitDefaultBranchKey
+    );
+  });
 
 const fieldsOf = (
   request: Pick<
@@ -290,13 +331,18 @@ export class SpkService {
     await gateways.workflow.lockState(before.row.id);
     const saved = before.steps.map(composed);
     const result = await composeSteps(gateways.modules, this.catalog, request.steps, saved);
-    const plan = this.planFor(gateways, result.steps, request);
+    const plan = this.planFor(gateways, result.steps, request, before.steps);
     await gateways.spks.update(before.row.id, request.version, {
       ...fieldsOf(request),
       presetId,
     });
     const explicit = request.gateways !== undefined || request.edges !== undefined;
-    if (explicit || !sameSteps(saved, result.steps)) {
+    if (
+      explicit ||
+      !sameSteps(saved, result.steps) ||
+      !sameStepSettings(before.steps, plan.write.steps) ||
+      !legacyGraphUnchanged(before)
+    ) {
       await gateways.steps.replacePlan(before.row.id, plan.write);
     }
     return result;
@@ -306,6 +352,7 @@ export class SpkService {
     gateways: SpkGateways,
     steps: readonly ComposerStep[],
     request: Pick<SpkRequest, 'gateways' | 'edges'>,
+    saved: readonly SavedStep[] = [],
   ) {
     const declared = new Map<string, ConditionField>();
     for (const step of steps) {
@@ -318,8 +365,27 @@ export class SpkService {
       list: () => [...base.list(), ...declared.values()],
       resolve: (key) => base.resolve(key) ?? declared.get(key),
     };
+    const explicit = request.gateways !== undefined || request.edges !== undefined;
+    const planned = (steps as readonly SpkPlanStep[]).map((step, index) => {
+      const old = explicit ? undefined : saved[index];
+      if (!old) return step;
+      return {
+        ...step,
+        title: step.title === undefined ? old.title : step.title,
+        instructions: step.instructions === undefined ? old.instructions : step.instructions,
+        nextUnlock: step.nextUnlock ?? old.nextUnlock,
+        joinMode: step.joinMode ?? old.joinMode,
+        splitMode: step.splitMode ?? old.splitMode,
+        splitDeciderRole:
+          step.splitDeciderRole === undefined ? old.splitDeciderRole : step.splitDeciderRole,
+        splitDefaultBranchKey:
+          step.splitDefaultBranchKey === undefined
+            ? old.splitDefaultBranchKey
+            : step.splitDefaultBranchKey,
+      };
+    });
     return buildWorkflowPlan({
-      steps: steps as readonly SpkPlanStep[],
+      steps: planned,
       gateways: request.gateways,
       edges: request.edges,
       registry,

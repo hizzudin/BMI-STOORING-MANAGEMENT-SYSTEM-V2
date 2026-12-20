@@ -23,14 +23,16 @@ export function StepTracker({ steps }: { steps: SpkDetailStep[] }) {
       {steps.map((step) => {
         const done = DONE.includes(step.status);
         const now = step === current && step.status !== 'Locked';
+        const label = step.label ?? String(step.sequenceNo);
+        const title = step.title?.trim() || step.name;
         return (
           <li
             key={step.id}
             className={done ? 's done' : now ? 's now' : 's'}
             aria-current={now ? 'step' : undefined}
           >
-            <span className="n">{done ? <span aria-hidden="true">✓</span> : step.sequenceNo}</span>
-            {step.name}
+            <span className="n">{done ? <span aria-hidden="true">✓</span> : label}</span>
+            {title}
             <small>{displayStatusText(displayStatusOf(step))}</small>
           </li>
         );
@@ -109,10 +111,14 @@ export function StepCard({
         .filter(Boolean)
         .join(' ')}
     >
-      <span className="num">{step.sequenceNo}</span>
+      <span className="num">{step.label ?? step.sequenceNo}</span>
       <ModuleIcon icon={step.icon} />
       <div className="grow">
-        <b>{variant === 'verify' ? step.name : `${step.name} · ${who}`}</b>
+        <b>
+          {variant === 'verify'
+            ? step.title?.trim() || step.name
+            : `${step.title?.trim() || step.name} · ${who}`}
+        </b>
         <div className="small muted">{line}</div>
       </div>
       <StatusPill tone={DISPLAY_TONES[display]}>{displayStatusText(display)}</StatusPill>

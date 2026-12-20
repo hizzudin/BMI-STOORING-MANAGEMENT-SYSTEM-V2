@@ -175,7 +175,7 @@ describe('TASK-318 workflow decision History', () => {
           outcome: 'Needs_Decision',
           source: null,
           activeBranchKeys: [],
-          notTakenBranchKeys: ['parts', 'skip'],
+          notTakenBranchKeys: [],
           detail: {},
         },
       ],
@@ -189,7 +189,7 @@ describe('TASK-318 workflow decision History', () => {
       '2026-11-03 10:00:00Planner SariPick parts decided · Manual · source Manual · taken parts · not taken skip',
     );
     expect(rows[1]?.textContent).toBe(
-      '2026-11-03 09:00:00SystemPick parts evaluated · Needs_Decision · not taken parts, skip',
+      '2026-11-03 09:00:00SystemPick parts evaluated · Needs_Decision',
     );
     expect(screen.queryByRole('button', { name: /Decide/i })).toBeNull();
   });

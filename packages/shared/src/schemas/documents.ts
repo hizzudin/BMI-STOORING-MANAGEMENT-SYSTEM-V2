@@ -240,6 +240,7 @@ export type SpkDocumentV2 = z.infer<typeof SpkDocumentSchemaV2>;
 /** TASK-318, DEC-193: the step Title frozen as its display name (`COALESCE(title, module name)`). */
 export const DocumentStepSchemaV3 = DocumentStepSchemaV2.extend({
   title: z.string().trim().min(1),
+  label: z.string().trim().min(1),
 });
 export type DocumentStepV3 = z.infer<typeof DocumentStepSchemaV3>;
 

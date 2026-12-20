@@ -555,7 +555,7 @@ describe('TASK-318 DAG plan save and read', () => {
 
   it('AC-ENG-023/AC-ENG-028 T3 opens every start step and notices 1a/1b after the plan was saved', async () => {
     await ensureDummyModule();
-    const steps = [planStep('one'), planStep('two')];
+    const steps = [planStep('one', { title: 'First step' }), planStep('two')];
     const spk = await create('rina', { steps, gateways: [], edges: [] });
     const submitted = await call('rina', 'POST', `/spks/${spk.id}/submit`, {
       ...fields(),
@@ -580,6 +580,35 @@ describe('TASK-318 DAG plan save and read', () => {
         expect.stringContaining('step 1b is open'),
       ]),
     );
+    const detail = await detailOf('rina', spk.id);
+    expect(
+      detail.steps.map((step) => ({ label: step.label, title: step.title, name: step.name })),
+    ).toEqual([
+      { label: '1a', title: 'First step', name: 'Dummy' },
+      { label: '1b', title: 'Dummy', name: 'Dummy' },
+    ]);
+    const openedEvents = detail.workflow.events.filter((event) => event.event === 'step_opened');
+    expect(
+      openedEvents.map((event) => ({ label: event.label, nodeTitle: event.nodeTitle })),
+    ).toEqual([
+      { label: '1a', nodeTitle: 'First step' },
+      { label: '1b', nodeTitle: 'Dummy' },
+    ]);
+    const listResponse = await call('rina', 'GET', '/spks?tab=active');
+    const { items } = await json<{
+      items: {
+        id: number;
+        currentStep: { label?: string; title?: string } | null;
+      }[];
+    }>(listResponse);
+    expect(items.find((item) => item.id === spk.id)?.currentStep).toMatchObject({
+      label: '1a',
+      title: 'First step',
+    });
+    const document = await call('rina', 'GET', `/spks/${spk.id}/document`);
+    const { document: page } = await json<{ document: { html: string } }>(document);
+    expect(page.html).toContain('<span class="spk-n">1a</span><b>First step</b>');
+    expect(page.html).toContain('<span class="spk-n">1b</span><b>Dummy</b>');
   });
 
   it("AC-ENG-017/AC-ENG-021/AC-ENG-026 exposes the held decision read model and each decider's action", async () => {
@@ -740,5 +769,41 @@ describe('TASK-318 DAG plan save and read', () => {
         : await json<{ decision: typeof decision }>(two);
     expect(winner.decision.source).toBe('Default');
     expect(winner.decision.status).toBe('Decided');
+  });
+
+  it('REQ-ENG-022/REQ-ENG-018 persists changed legacy general settings and keeps them on a fields-only save', async () => {
+    await ensureDummyModule();
+    const spk = await create('rina', {
+      steps: [planStep('ignored', { title: 'Old title' })],
+    });
+    const changed = await call('rina', 'PATCH', `/spks/${spk.id}`, {
+      ...fields(),
+      steps: [
+        planStep('ignored', {
+          title: 'New title',
+          instructions: 'Check torque',
+          nextUnlock: 'After_Verified',
+        }),
+      ],
+      version: spk.version,
+    });
+    expect(changed.status).toBe(200);
+    const updated = (await json<{ spk: Spk }>(changed)).spk;
+    expect(updated.steps[0]).toMatchObject({
+      title: 'New title',
+      instructions: 'Check torque',
+      nextUnlock: 'After_Verified',
+    });
+    const fieldsOnly = await call('rina', 'PATCH', `/spks/${spk.id}`, {
+      ...fields({ description: 'Changed fields only.' }),
+      steps: [planStep('ignored')],
+      version: updated.version,
+    });
+    expect(fieldsOnly.status).toBe(200);
+    expect((await json<{ spk: Spk }>(fieldsOnly)).spk.steps[0]).toMatchObject({
+      title: 'New title',
+      instructions: 'Check torque',
+      nextUnlock: 'After_Verified',
+    });
   });
 });

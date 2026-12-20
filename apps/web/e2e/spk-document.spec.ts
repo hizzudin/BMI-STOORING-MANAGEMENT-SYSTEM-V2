@@ -32,7 +32,7 @@ test('DEC-172 REQ-SPKD-001 SPKDetail opens the Not final document, Print and the
   await expect(frame.locator('body')).toContainText('STEP ASSIGNMENT');
   await expect(frame.locator('body')).toContainText('Waiting to start');
   await expect(frame.locator('body')).toContainText('APPROVAL');
-  await expect(frame.locator('body')).toContainText('Template v2');
+  await expect(frame.locator('body')).toContainText('Template v3');
   await expect(frame.locator('body')).not.toContainText('EXECUTION TIME');
   await expect(frame.locator('body')).not.toContainText('CREATION APPROVAL');
   await expect(page.getByRole('button', { name: 'Print' })).toBeEnabled();
@@ -128,7 +128,7 @@ test('DEC-172 a Completed SPK prints the 8 uppercase hex checksum', async ({ pag
   await expect(frame.locator('body')).toContainText('Final');
   // I4/C1/TASK-216: the Completed page is the frozen v2 artifact.
   await expect(frame.locator('body')).toContainText('FINAL — COMPLETED ON');
-  await expect(frame.locator('body')).toContainText('Template v2');
+  await expect(frame.locator('body')).toContainText('Template v3');
   await expect(frame.locator('body')).toContainText('APPROVAL');
   await expect(frame.locator('body')).not.toContainText('EXECUTION TIME');
   await expect(frame.locator('body')).not.toContainText('NOT FINAL — FINAL ONLY AFTER');

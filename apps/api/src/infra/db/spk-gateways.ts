@@ -1,5 +1,6 @@
 import {
   currentStepOf,
+  stepLabels,
   StepConfigSchema,
   type ComposerStep,
   formatDocumentNumber,
@@ -331,11 +332,40 @@ export class DrizzleSpkGateway implements SpkGateway {
       .offset(page.offset);
     const steps = await this.stepsOf(rows.map((row) => row.id));
     const creators = await this.people(rows.map((row) => row.createdBy));
-    return rows.map((row) => ({
-      ...toSpkRow(row),
-      creator: creators.get(row.createdBy) ?? UNKNOWN_PERSON,
-      currentStep: currentStepOf(steps.get(row.id) ?? []) ?? null,
-    }));
+    const pageIds = rows.map((row) => row.id);
+    const edgeRows =
+      pageIds.length === 0
+        ? []
+        : await this.db
+            .select({
+              spkId: spkWorkflowEdges.spkId,
+              fromKind: spkWorkflowEdges.fromKind,
+              fromId: spkWorkflowEdges.fromId,
+              toKind: spkWorkflowEdges.toKind,
+              toId: spkWorkflowEdges.toId,
+            })
+            .from(spkWorkflowEdges)
+            .where(inArray(spkWorkflowEdges.spkId, pageIds));
+    const edgesBySpk = new Map<number, typeof edgeRows>();
+    for (const edge of edgeRows) {
+      edgesBySpk.set(edge.spkId, [...(edgesBySpk.get(edge.spkId) ?? []), edge]);
+    }
+    return rows.map((row) => {
+      const rowSteps = steps.get(row.id) ?? [];
+      const labels = stepLabels({
+        steps: rowSteps,
+        edges: (edgesBySpk.get(row.id) ?? []).map((edge) => ({
+          fromKey: `${edge.fromKind}:${edge.fromId}`,
+          toKey: `${edge.toKind}:${edge.toId}`,
+        })),
+      });
+      return {
+        ...toSpkRow(row),
+        creator: creators.get(row.createdBy) ?? UNKNOWN_PERSON,
+        currentStep: currentStepOf(rowSteps) ?? null,
+        stepLabels: labels,
+      };
+    });
   }
 
   async countMatching(filter: SpkListFilter): Promise<number> {

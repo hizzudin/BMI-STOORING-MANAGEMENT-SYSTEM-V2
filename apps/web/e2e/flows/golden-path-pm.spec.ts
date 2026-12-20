@@ -172,7 +172,7 @@ test.describe('§6.9 Master journey on the dummy module', () => {
       await expect(frame.locator('body')).toContainText('Created by Planner E2E');
       // DEC-173/DEC-174: the creation approver lives in the bottom APPROVAL cap, not the summary.
       await expect(frame.locator('body')).toContainText('STEP ASSIGNMENT');
-      await expect(frame.locator('body')).toContainText('Template v2');
+      await expect(frame.locator('body')).toContainText('Template v3');
       await expect(frame.locator('body')).not.toContainText('EXECUTION TIME');
       await expect(frame.locator('body')).not.toContainText(
         'CREATION APPROVAL (ABOVE THE STEP ROWS)',

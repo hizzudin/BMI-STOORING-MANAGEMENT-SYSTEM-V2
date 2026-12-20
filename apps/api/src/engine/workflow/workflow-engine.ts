@@ -121,6 +121,16 @@ export class WorkflowEngine implements WorkflowRuntime {
         edge.active = null;
         edge.conditionResult = null;
       }
+      if (owner.kind === 'Gateway') {
+        const gatewayOwner = state.gateways.find((gateway) => gateway.id === owner.id);
+        if (gatewayOwner && gatewayOwner.status !== 'Locked') {
+          await this.setGateway(state, gatewayOwner, 'Locked');
+        }
+      }
+      const ownerMode =
+        owner.kind === 'Step'
+          ? state.steps.find((step) => step.id === owner.id)?.splitMode
+          : modeOf(state.gateways.find((gateway) => gateway.id === owner.id)?.kind ?? 'And_Split');
       const label =
         owner.kind === 'Step'
           ? this.nodeTitle(state, owner.kind, owner.id)
@@ -136,7 +146,7 @@ export class WorkflowEngine implements WorkflowRuntime {
           decisionId: open.id,
           outcome: 'Superseded',
           detail: {
-            mode: open.ownerKind === 'Step' ? 'XOR' : undefined,
+            mode: ownerMode,
             nodeTitle: label,
             retainedSnapshot: open.conditionSnapshot,
             source: null,
@@ -173,6 +183,9 @@ export class WorkflowEngine implements WorkflowRuntime {
     if (!target) throw new StepNotFoundError('The split decision was not found.');
     if (splitDecisionRefusal(actor, { deciderRole: target.deciderRole }) !== null) {
       throw new ActionRefusedError('decide', NOT_ALLOWED);
+    }
+    if (spk.status !== 'Active' && spk.status !== 'In_Progress') {
+      throw new StepConflictError('This SPK is no longer open for a split decision.');
     }
     if (target.supersededAt !== null || target.decisionSource !== null) {
       throw new StepConflictError('already decided or superseded — reload');
@@ -307,11 +320,15 @@ export class WorkflowEngine implements WorkflowRuntime {
         if (kind === 'Step') {
           const step = state.steps.find((candidate) => candidate.id === id);
           if (!step) continue;
-          if (required.has(nodeKey) && step.status === 'Locked') {
+          if (
+            required.has(nodeKey) &&
+            step.status === 'Locked' &&
+            (spk.status === 'Active' || spk.status === 'In_Progress')
+          ) {
             const incoming = this.incoming(state, nodeKey);
             const shouldOpen =
               incoming.length === 0
-                ? spk.status === 'Active' || spk.status === 'In_Progress'
+                ? true
                 : evaluateJoin(
                     joinModeOf(step, incoming.length),
                     this.incomingStates(state, required, nodeKey, order),
@@ -540,6 +557,7 @@ export class WorkflowEngine implements WorkflowRuntime {
     at: Date,
     actor: Actor | null,
   ): Promise<boolean> {
+    if (spk.status !== 'Active' && spk.status !== 'In_Progress') return false;
     const nodeKey = key('Gateway', gateway.id);
     if (!required.has(nodeKey)) return false;
     const incoming = this.incoming(state, nodeKey);
@@ -565,7 +583,10 @@ export class WorkflowEngine implements WorkflowRuntime {
           }
         }
         await this.setGateway(state, gateway, 'Done');
-        await this.gatewayEvent(spk, gateway, 'gateway_done', at, actor, { kind: gateway.kind });
+        await this.gatewayEvent(spk, gateway, 'gateway_done', at, actor, {
+          kind: gateway.kind,
+          source: 'Auto',
+        });
         return true;
       }
       const live = state.decisions.find(
@@ -597,7 +618,7 @@ export class WorkflowEngine implements WorkflowRuntime {
           evaluation.outcome === 'Active' ? 'gateway_done' : 'gateway_needs_decision',
           at,
           null,
-          { kind: gateway.kind, outcome: evaluation.outcome },
+          { kind: gateway.kind, outcome: evaluation.outcome, source: 'Auto' },
         );
         return true;
       }
@@ -637,7 +658,10 @@ export class WorkflowEngine implements WorkflowRuntime {
         outcome: 'Ready',
         incomingStates: states,
       });
-      await this.gatewayEvent(spk, gateway, 'gateway_done', at, null, { kind: gateway.kind });
+      await this.gatewayEvent(spk, gateway, 'gateway_done', at, null, {
+        kind: gateway.kind,
+        source: 'Auto',
+      });
       return true;
     }
     if (gateway.status === 'Locked' && anyActive) {
@@ -777,9 +801,9 @@ export class WorkflowEngine implements WorkflowRuntime {
       edge.conditionResult = result;
     }
     const activeBranchKeys = evaluation.activeBranchKeys;
-    const notTaken = branches
-      .map((branch) => branch.branchKey)
-      .filter((branchKey) => !activeKeys.has(branchKey));
+    const notTaken = active
+      ? branches.map((branch) => branch.branchKey).filter((branchKey) => !activeKeys.has(branchKey))
+      : [];
     const branchView = outgoing.map((edge) => ({
       branchKey: edge.branchKey,
       toKind: edge.toKind,

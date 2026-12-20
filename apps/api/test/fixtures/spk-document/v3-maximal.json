@@ -115,7 +115,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 1"
+      "title": "Frozen step title 1",
+      "label": "1"
     },
     {
       "sequenceNo": 2,
@@ -181,7 +182,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 2"
+      "title": "Frozen step title 2",
+      "label": "2"
     },
     {
       "sequenceNo": 3,
@@ -247,7 +249,8 @@
       "firstActionAt": null,
       "stooringArea": "Workshop",
       "placement": null,
-      "title": "Frozen step title 3"
+      "title": "Frozen step title 3",
+      "label": "3"
     },
     {
       "sequenceNo": 4,
@@ -318,7 +321,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 4"
+      "title": "Frozen step title 4",
+      "label": "4"
     },
     {
       "sequenceNo": 5,
@@ -384,7 +388,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 5"
+      "title": "Frozen step title 5",
+      "label": "5"
     },
     {
       "sequenceNo": 6,
@@ -450,7 +455,8 @@
       "firstActionAt": null,
       "stooringArea": "Workshop",
       "placement": null,
-      "title": "Frozen step title 6"
+      "title": "Frozen step title 6",
+      "label": "6"
     },
     {
       "sequenceNo": 7,
@@ -521,7 +527,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 7"
+      "title": "Frozen step title 7",
+      "label": "7"
     },
     {
       "sequenceNo": 8,
@@ -587,7 +594,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 8"
+      "title": "Frozen step title 8",
+      "label": "8"
     },
     {
       "sequenceNo": 9,
@@ -653,7 +661,8 @@
       "firstActionAt": null,
       "stooringArea": "Workshop",
       "placement": null,
-      "title": "Frozen step title 9"
+      "title": "Frozen step title 9",
+      "label": "9"
     },
     {
       "sequenceNo": 10,
@@ -724,7 +733,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 10"
+      "title": "Frozen step title 10",
+      "label": "10"
     },
     {
       "sequenceNo": 11,
@@ -790,7 +800,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 11"
+      "title": "Frozen step title 11",
+      "label": "11"
     },
     {
       "sequenceNo": 12,
@@ -856,7 +867,8 @@
       "firstActionAt": null,
       "stooringArea": "Workshop",
       "placement": null,
-      "title": "Frozen step title 12"
+      "title": "Frozen step title 12",
+      "label": "12"
     },
     {
       "sequenceNo": 13,
@@ -927,7 +939,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 13"
+      "title": "Frozen step title 13",
+      "label": "13"
     },
     {
       "sequenceNo": 14,
@@ -993,7 +1006,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 14"
+      "title": "Frozen step title 14",
+      "label": "14"
     },
     {
       "sequenceNo": 15,
@@ -1059,7 +1073,8 @@
       "firstActionAt": null,
       "stooringArea": "Workshop",
       "placement": null,
-      "title": "Frozen step title 15"
+      "title": "Frozen step title 15",
+      "label": "15"
     },
     {
       "sequenceNo": 16,
@@ -1130,7 +1145,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 16"
+      "title": "Frozen step title 16",
+      "label": "16"
     },
     {
       "sequenceNo": 17,
@@ -1196,7 +1212,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 17"
+      "title": "Frozen step title 17",
+      "label": "17"
     },
     {
       "sequenceNo": 18,
@@ -1262,7 +1279,8 @@
       "firstActionAt": null,
       "stooringArea": "Workshop",
       "placement": null,
-      "title": "Frozen step title 18"
+      "title": "Frozen step title 18",
+      "label": "18"
     },
     {
       "sequenceNo": 19,
@@ -1333,7 +1351,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 19"
+      "title": "Frozen step title 19",
+      "label": "19"
     },
     {
       "sequenceNo": 20,
@@ -1399,7 +1418,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 20"
+      "title": "Frozen step title 20",
+      "label": "20"
     },
     {
       "sequenceNo": 21,
@@ -1465,7 +1485,8 @@
       "firstActionAt": null,
       "stooringArea": "Workshop",
       "placement": null,
-      "title": "Frozen step title 21"
+      "title": "Frozen step title 21",
+      "label": "21"
     },
     {
       "sequenceNo": 22,
@@ -1536,7 +1557,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 22"
+      "title": "Frozen step title 22",
+      "label": "22"
     },
     {
       "sequenceNo": 23,
@@ -1602,7 +1624,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 23"
+      "title": "Frozen step title 23",
+      "label": "23"
     },
     {
       "sequenceNo": 24,
@@ -1668,7 +1691,8 @@
       "firstActionAt": null,
       "stooringArea": "Workshop",
       "placement": null,
-      "title": "Frozen step title 24"
+      "title": "Frozen step title 24",
+      "label": "24"
     },
     {
       "sequenceNo": 25,
@@ -1739,7 +1763,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 25"
+      "title": "Frozen step title 25",
+      "label": "25"
     },
     {
       "sequenceNo": 26,
@@ -1805,7 +1830,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 26"
+      "title": "Frozen step title 26",
+      "label": "26"
     },
     {
       "sequenceNo": 27,
@@ -1871,7 +1897,8 @@
       "firstActionAt": null,
       "stooringArea": "Workshop",
       "placement": null,
-      "title": "Frozen step title 27"
+      "title": "Frozen step title 27",
+      "label": "27"
     },
     {
       "sequenceNo": 28,
@@ -1942,7 +1969,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 28"
+      "title": "Frozen step title 28",
+      "label": "28"
     },
     {
       "sequenceNo": 29,
@@ -2008,7 +2036,8 @@
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
-      "title": "Frozen step title 29"
+      "title": "Frozen step title 29",
+      "label": "29"
     },
     {
       "sequenceNo": 30,
@@ -2074,7 +2103,8 @@
       "firstActionAt": null,
       "stooringArea": "Workshop",
       "placement": null,
-      "title": "Frozen step title 30"
+      "title": "Frozen step title 30",
+      "label": "30"
     }
   ],
   "completionRequestedAt": null,

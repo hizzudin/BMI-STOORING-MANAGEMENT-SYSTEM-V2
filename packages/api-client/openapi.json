@@ -7077,6 +7077,12 @@
                         "name": {
                           "type": "string"
                         },
+                        "title": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
                         "status": {
                           "type": "string",
                           "enum": [
@@ -7489,6 +7495,12 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
                     },
                     "name": {
                       "type": "string"
@@ -8412,6 +8424,12 @@
                         },
                         "nodeTitle": {
                           "type": "string"
+                        },
+                        "label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "edgeId": {
                           "anyOf": [
@@ -10763,6 +10781,12 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "label": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
               },
               "name": {
                 "type": "string"

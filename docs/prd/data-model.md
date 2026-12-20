@@ -47,7 +47,8 @@ CREATE TYPE team_t            AS ENUM ('Internal','External');
 CREATE TYPE attachment_t      AS ENUM ('Invoice','Repair_Photo','Document_Scan','Receipt','DVIR_Photo','Check_Photo');
 CREATE TYPE tyre_type_t       AS ENUM ('Tube','Tubeless');
 CREATE TYPE placement_act_t   AS ENUM ('Baseline','Mount','Rotate','Demount','Scrap');
-CREATE TYPE stock_tx_t        AS ENUM ('OB','GR','GRC','GI','GIR','SA');   -- opening balance, receipt, receipt correction, issue, issue reversal, stock opname
+CREATE TYPE stock_tx_t        AS ENUM ('OB','GR','GRC','GI','GIR','SA','Transfer_Out','Transfer_In');   -- opening balance, receipt, receipt correction, issue, issue reversal, stock opname, Stock Transfer dispatch at the source, Stock Transfer receipt at the destination (DEC-187)
+CREATE TYPE stock_transfer_status_t AS ENUM ('Draft','Sent','In_Transit','Received','Closed','Cancelled');   -- SM-XT of PRD 3.7 (DEC-187, REQ-INV-022 to REQ-INV-026)
 CREATE TYPE reason_t          AS ENUM ('Damaged','Entry_Error','Lost','Found');
 CREATE TYPE ai_provider_t     AS ENUM ('OpenAI','Anthropic');
 -- Guard of assignment_modules.allowed_target_types (REQ-REG-009, REQ-SPK-028): non-empty, no NULL entry, a subset of the four target kinds and no duplicate. Immutable so it can be used in a column CHECK.
@@ -839,22 +840,18 @@ CREATE TABLE spk_services (
 ## 9.8 Parts inventory and stock ledger
 
 ```sql
-CREATE TABLE parts_catalog (                  -- SD, OL; parts only, never tyres
+CREATE TABLE parts_catalog (                  -- SD, OL; parts only, never tyres; the global part master only after DEC-186 — no stock, average cost, reorder point, rack or last-movement column exists (stock lives in warehouse_parts below)
   sku VARCHAR(40) NOT NULL UNIQUE,            -- never reused: foreign keys refer to it, so deleted rows count (DEC-176, TX-18); capitals, digits and hyphens, locked once a line names it (DEC-178, guard)
   part_name VARCHAR(150) NOT NULL,
   category VARCHAR(60),
   unit VARCHAR(10) NOT NULL DEFAULT 'pcs' CHECK (unit IN ('pcs','set','L','mL','kg','g','m','cm','mm','m2','cm2')),   -- locked with the SKU (DEC-178); pcs and set: whole quantities only (DEC-177, guard)
   brand VARCHAR(80),
   description TEXT,
-  stock_qty NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (stock_qty >= 0),
-  reorder_point NUMERIC(10,2) NOT NULL DEFAULT 0,   -- 0: none is set (DEC-178)
-  average_cost NUMERIC(14,4) NOT NULL DEFAULT 0,   -- moving average
-  rack_location VARCHAR(30),
   part_item_type_id BIGINT REFERENCES part_item_types(id),
-  last_movement_at TIMESTAMP,                 -- dead stock after 180 days (P1)
-  is_active BOOLEAN NOT NULL DEFAULT true,    -- deactivate only when stock_qty = 0 and no open SPK, draft receipt or open opname names it (REQ-INV-003)
+  is_active BOOLEAN NOT NULL DEFAULT true,    -- deactivate only when every warehouse_parts.stock_qty is 0, no dispatch of a Stock Transfer line naming the part is in transit and no other REQ-INV-003 blocker exists (open SPK list, Draft Goods Receipt, unapproved stock opname, return to stock waiting for verification)
   version INT NOT NULL DEFAULT 1
 );
+-- The former stock_qty, reorder_point, average_cost, rack_location and last_movement_at columns are copied to warehouse_parts(main warehouse, sku) and then dropped by the TASK-321 migration (9.13.1); no query or write reads them from parts_catalog.
 CREATE TABLE vendors (                        -- SD, REQ-INV-014; every vendor_name column below becomes vendor_id REFERENCES vendors(id)
   code VARCHAR(20) NOT NULL UNIQUE,
   name VARCHAR(150) NOT NULL,
@@ -866,6 +863,7 @@ ALTER TABLE spk_targets ADD FOREIGN KEY (vendor_id) REFERENCES vendors(id);   --
 CREATE SEQUENCE gr_number_seq;                 -- running part of GR-yymmddNNNN (DEC-110)
 CREATE TABLE goods_receipts (                 -- SD, OL; posted without approval (BR-12)
   gr_number VARCHAR(30) NOT NULL UNIQUE,      -- GR-yymmddNNNN (NFR-15, DEC-110)
+  warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id),   -- the one receiving warehouse (DEC-186, REQ-INV-004, REQ-INV-018); kind Warehouse and active at insert (warehouse_target_guard); immutable after posting
   po_number VARCHAR(40),
   vendor_id BIGINT REFERENCES vendors(id),    -- the supplier (REQ-INV-014); may be empty only in a draft (DEC-179) or with source_spk_id (DEC-177)
   vendor_other VARCHAR(150),                  -- the typed shop of the purchase, only with source_spk_id (DEC-177)
@@ -879,18 +877,21 @@ CREATE TABLE goods_receipts (                 -- SD, OL; posted without approval
   CHECK (status = 'Draft' OR (posted_by IS NOT NULL AND posted_at IS NOT NULL)),
   CHECK (status = 'Draft' OR source_spk_id IS NOT NULL OR (vendor_id IS NOT NULL AND invoice_number IS NOT NULL AND vendor_other IS NULL))
 );
-CREATE TABLE stock_lots (                     -- REQ-PTR-001; the remaining quantities of a SKU add up to parts_catalog.stock_qty (TX-25)
+CREATE TABLE stock_lots (                     -- REQ-PTR-001; the remaining quantities of a SKU in a warehouse add up to that warehouse's warehouse_parts.stock_qty (TX-25)
   sku VARCHAR(40) NOT NULL REFERENCES parts_catalog(sku),
-  source VARCHAR(10) NOT NULL CHECK (source IN ('GR','Opening','Opname')),
+  warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id),   -- the warehouse holding the lot (DEC-186, REQ-INV-018); kind Warehouse and active at insert; a destination lot created by a transfer receipt is source 'Transfer' (REQ-INV-024)
+  source VARCHAR(10) NOT NULL CHECK (source IN ('GR','Opening','Opname','Transfer')),
   goods_receipt_item_id BIGINT REFERENCES goods_receipt_items(id),   -- source GR
   stock_adjustment_item_id BIGINT REFERENCES stock_adjustment_items(id),   -- source Opening or an Opname surplus
+  stock_transfer_item_id BIGINT,              -- source Transfer: the transfer line whose destination receipt created this lot; FK added after stock_transfer_items below; NULL for GR, Opening and Opname lots
   vendor_id BIGINT REFERENCES vendors(id),    -- NULL for Opening and Opname
-  unit_price NUMERIC(14,4) NOT NULL CHECK (unit_price >= 0),
+  unit_price NUMERIC(14,4) NOT NULL CHECK (unit_price >= 0),   -- a Transfer lot carries the carried source_cost, not the source lot's purchase price
   qty_received NUMERIC(10,2) NOT NULL CHECK (qty_received >= 0),
   qty_remaining NUMERIC(10,2) NOT NULL CHECK (qty_remaining >= 0),
-  received_at TIMESTAMP NOT NULL,              -- the oldest lot is issued first
+  received_at TIMESTAMP NOT NULL,              -- the oldest lot is issued first; a Transfer lot keeps the source lot's received_at (its age carries over)
   CHECK (qty_remaining <= qty_received),
-  CHECK ((source = 'GR') = (goods_receipt_item_id IS NOT NULL))
+  CHECK ((source = 'GR') = (goods_receipt_item_id IS NOT NULL)),
+  CHECK ((source = 'Transfer') = (stock_transfer_item_id IS NOT NULL))
 );
 CREATE TABLE goods_issue_item_lots (          -- which lots an issue line took (REQ-PTR-002)
   goods_issue_item_id BIGINT NOT NULL REFERENCES goods_issue_items(id),
@@ -904,7 +905,7 @@ CREATE TABLE goods_receipt_items (
   qty NUMERIC(10,2) CHECK (qty > 0),          -- empty only in a draft (DEC-179, guard); at most 1.000.000 (guard)
   unit_price NUMERIC(14,4) CHECK (unit_price >= 0),   -- empty only in a draft (DEC-179, guard); at most Rp 1.000.000.000 (guard)
   expiry_date DATE,
-  rack_location VARCHAR(30),                  -- becomes the rack of the part when posted; empty changes nothing (DEC-179)
+  rack_location VARCHAR(30),                  -- becomes the rack of that warehouse's position (warehouse_parts.rack_location of the receipt's warehouse) when posted; empty changes nothing (DEC-179, DEC-186)
   UNIQUE (id, sku)                            -- so a stock card can only name a line of its own part
 );
 CREATE SEQUENCE grc_number_seq;                -- running part of GRC-yymmddNNNN (DEC-110)
@@ -922,6 +923,7 @@ CREATE TABLE gr_corrections (                 -- fixes a posted receipt line; no
 CREATE SEQUENCE gi_number_seq;                 -- running part of GI-yymmddNNNN (DEC-110)
 CREATE TABLE goods_issues (                   -- Warehouse source only
   gi_number VARCHAR(30) NOT NULL UNIQUE,      -- GI-yymmddNNNN
+  warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id),   -- the source warehouse of the Stock step (step_config.source_warehouse_id, DEC-186, REQ-STK-003, REQ-INV-018); copied to a reversal row; kind Warehouse and active at insert; immutable
   spk_id BIGINT NOT NULL REFERENCES spks(id),          -- guard (BR-01)
   assignment_id BIGINT NOT NULL REFERENCES spk_assignments(id),
   target_type target_kind_t NOT NULL DEFAULT 'Vehicle',   -- the SPK's target kind (REQ-SPK-026, BR-02); existing rows take 'Vehicle'
@@ -949,6 +951,7 @@ CREATE SEQUENCE ob_number_seq;                 -- running part of OB-yymmddNNNN 
 CREATE TABLE stock_adjustments (              -- stock opname document, or the opening balance
   kind VARCHAR(8) NOT NULL DEFAULT 'Opname' CHECK (kind IN ('Opname','Opening')),   -- Opening: REQ-INV-013, Setup mode only, saved without approval
   sa_number VARCHAR(30) NOT NULL UNIQUE,      -- SA-yymmddNNNN; OB-yymmddNNNN when kind is Opening (DEC-111)
+  warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id),   -- the one warehouse the sheet counts or opens (DEC-186, REQ-INV-010, REQ-INV-011, REQ-INV-013); kind Warehouse and active at insert; immutable once submitted/saved
   adjustment_date DATE NOT NULL,
   rack_filter VARCHAR(30),
   status VARCHAR(16) NOT NULL DEFAULT 'Draft' CHECK (status IN ('Draft','Pending_Approval','Approved')),
@@ -961,6 +964,7 @@ CREATE TABLE stock_adjustments (              -- stock opname document, or the o
 );
 CREATE TABLE stock_adjustment_items (
   stock_adjustment_id BIGINT NOT NULL REFERENCES stock_adjustments(id),
+  warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id),   -- equals the warehouse_id of its stock_adjustments sheet (trigger, 9.13.1); an opening-balance line names its warehouse here (REQ-INV-013)
   sku VARCHAR(40) NOT NULL REFERENCES parts_catalog(sku),
   system_qty NUMERIC(10,2) NOT NULL,
   physical_qty NUMERIC(10,2) NOT NULL CHECK (physical_qty >= 0),
@@ -975,26 +979,119 @@ CREATE TABLE stock_adjustment_items (
 );
 CREATE TABLE stock_cards (                    -- AO ledger
   sku VARCHAR(40) NOT NULL REFERENCES parts_catalog(sku),
-  transaction_type stock_tx_t NOT NULL,
-  reference_doc_id VARCHAR(30) NOT NULL,      -- OB, GR, GRC, GI or SA number: no movement without a document (BR-06)
-  spk_id BIGINT REFERENCES spks(id),          -- the SPK whose movement this is; the stock card's consumer target is read through this link (its target_type/target_id/vehicle_id)
-  vehicle_id BIGINT REFERENCES vehicles(id),  -- the consumer vehicle of a GI or GIR of a Vehicle-target SPK only; NULL for a Warehouse, Pool or Workshop SPK's goods issue and for GR, GRC, SA and OB. Never set for a non-vehicle target (REQ-INV-007, REQ-SPK-026, REQ-SPK-027). Already nullable: no column change in the migration
+  warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id),   -- the one warehouse this movement belongs to (DEC-186, REQ-INV-017); kind Warehouse and active at insert; immutable
+  transaction_type stock_tx_t NOT NULL,      -- OB, GR, GRC, GI, GIR, SA, Transfer_Out, Transfer_In (DEC-187)
+  reference_doc_id VARCHAR(30) NOT NULL,      -- OB, GR, GRC, GI, GIR, SA or stock_transfers.transfer_no (ST-yymmddNNNN) number: no movement without a document (BR-06)
+  spk_id BIGINT REFERENCES spks(id),          -- the SPK whose movement this is; the stock card's consumer target is read through this link (its target_type/target_id/vehicle_id); set on a transfer card (the transfer's SPK)
+  vehicle_id BIGINT REFERENCES vehicles(id),  -- the consumer vehicle of a GI or GIR of a Vehicle-target SPK only; NULL for a Warehouse, Pool or Workshop SPK's goods issue and for GR, GRC, SA, OB and Transfer_Out/Transfer_In. Never set for a non-vehicle target (REQ-INV-007, REQ-SPK-026, REQ-SPK-027, REQ-INV-024)
   goods_receipt_item_id BIGINT REFERENCES goods_receipt_items(id),   -- GR and GRC: the receipt line (DEC-177)
   goods_issue_item_id BIGINT REFERENCES goods_issue_items(id),       -- GI: its line; GIR: the line of the original issue (DEC-177)
+  stock_transfer_item_id BIGINT,              -- Transfer_Out and Transfer_In: the transfer line; FK added after stock_transfer_items below (REQ-INV-024)
   qty_in NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (qty_in >= 0),
   qty_out NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (qty_out >= 0),
   balance_after NUMERIC(10,2) NOT NULL CHECK (balance_after >= 0),
-  unit_cost NUMERIC(14,4) NOT NULL CHECK (unit_cost >= 0),          -- cost of this movement (DEC-176)
-  average_after NUMERIC(14,4) NOT NULL CHECK (average_after >= 0),  -- average cost of the SKU after it (DEC-176)
-  user_id BIGINT NOT NULL REFERENCES users(id),
+  unit_cost NUMERIC(14,4) NOT NULL CHECK (unit_cost >= 0),          -- cost of this movement (DEC-176); Transfer_Out = source average at dispatch, Transfer_In = the carried source_cost
+  average_after NUMERIC(14,4) NOT NULL CHECK (average_after >= 0),  -- average cost of the SKU in this warehouse after it (DEC-176, REQ-INV-017)
+  user_id BIGINT NOT NULL REFERENCES users(id),                    -- the actor of the movement (dispatcher or receiver for a transfer card)
   tx_at TIMESTAMP NOT NULL DEFAULT now(),
   FOREIGN KEY (goods_receipt_item_id, sku) REFERENCES goods_receipt_items (id, sku),   -- the line is of the same part
   CHECK ((transaction_type IN ('GR','GRC')) = (goods_receipt_item_id IS NOT NULL)),
   CHECK ((transaction_type IN ('GI','GIR')) = (goods_issue_item_id IS NOT NULL)),
+  CHECK ((transaction_type IN ('Transfer_Out','Transfer_In')) = (stock_transfer_item_id IS NOT NULL)),
+  CHECK (transaction_type <> 'Transfer_Out' OR (qty_out > 0 AND qty_in = 0)),
+  CHECK (transaction_type <> 'Transfer_In' OR (qty_in > 0 AND qty_out = 0)),
+  CHECK (transaction_type NOT IN ('Transfer_Out','Transfer_In') OR (spk_id IS NOT NULL AND vehicle_id IS NULL)),
   CHECK (qty_in = 0 OR qty_out = 0)           -- both are 0 only when a correction or opening balance changes the cost alone
 );
--- One GR card per receipt line and one GI card per issue line: partial unique indexes (DEC-177).
--- At commit, stock_qty and average_cost of a part equal balance_after and average_after of its last stock_cards row, or 0 when it has none (BR-06).
+-- One GR card per receipt line, one GI card per issue line and one Transfer card per transfer line and side: partial unique indexes (DEC-177, REQ-INV-024, REQ-INV-026).
+-- At commit, warehouse_parts.stock_qty and average_cost of a (warehouse_id, sku) equal balance_after and average_after of its last stock_cards row of that warehouse, or 0 when it has none (BR-06, per-warehouse trigger below).
+CREATE TABLE warehouse_parts (                -- the per-warehouse stock ledger position (DEC-186, REQ-INV-016); replaces the former stock columns of parts_catalog
+  warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id),   -- kind Warehouse (warehouse_target_guard)
+  sku VARCHAR(40) NOT NULL REFERENCES parts_catalog(sku),
+  stock_qty NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (stock_qty >= 0),   -- DEC-177 precision: at most two decimals, whole for pcs and set; never below 0
+  average_cost NUMERIC(14,4) NOT NULL DEFAULT 0 CHECK (average_cost >= 0),   -- this warehouse's own moving average, rounded half up to 4 decimals after each movement (NFR-16)
+  reorder_point NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (reorder_point >= 0),   -- 0 means none is set (DEC-178); judged per (warehouse_id, sku)
+  rack_location VARCHAR(30),                  -- this warehouse's rack of the SKU
+  updated_at TIMESTAMP NOT NULL DEFAULT now(),
+  PRIMARY KEY (warehouse_id, sku)
+);
+CREATE TABLE warehouse_users (                -- the warehouses a Warehouse Manager account is assigned to (DEC-186, REQ-INV-015); a data-scope rule, not a capability
+  user_id BIGINT NOT NULL REFERENCES users(id),
+  warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id),   -- kind Warehouse (trigger warehouse_user_guard); active at insert/change
+  created_at TIMESTAMP NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, warehouse_id)
+);
+CREATE SEQUENCE st_number_seq;                -- running part of ST-yymmddNNNN (DEC-110 pattern, DEC-187)
+CREATE TABLE stock_transfers (                -- the Stock Transfer inventory document (DEC-187, REQ-INV-022 to REQ-INV-026); part of inventory, not a second stock entity
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  transfer_no VARCHAR(30) NOT NULL UNIQUE,    -- ST-yymmddNNNN from st_number_seq; immutable
+  spk_id BIGINT NOT NULL REFERENCES spks(id),
+  assignment_id BIGINT NOT NULL UNIQUE REFERENCES spk_assignments(id),   -- one transfer per assignment (REQ-INV-022)
+  source_warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id),   -- equals the SPK's Warehouse target (trigger stock_transfer_guard); the source
+  destination_warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id),   -- step_config.destination_warehouse_id; an active Warehouse target different from the source
+  status stock_transfer_status_t NOT NULL DEFAULT 'Draft',   -- SM-XT: Draft, Sent, In_Transit, Received, Closed, Cancelled
+  dispatched_by BIGINT REFERENCES users(id),
+  dispatched_at TIMESTAMP,
+  received_by BIGINT REFERENCES users(id),
+  received_at TIMESTAMP,
+  note TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT now(),
+  updated_at TIMESTAMP NOT NULL DEFAULT now(),
+  CONSTRAINT ck_stock_transfers_warehouses CHECK (source_warehouse_id <> destination_warehouse_id),
+  CONSTRAINT ck_stock_transfers_dispatch CHECK ((status IN ('Draft','Sent','Cancelled')) = (dispatched_by IS NULL AND dispatched_at IS NULL)),
+  CONSTRAINT ck_stock_transfers_receipt CHECK ((status IN ('Received','Closed')) = (received_by IS NOT NULL AND received_at IS NOT NULL)),
+  CONSTRAINT ck_stock_transfers_received_dispatched CHECK (status NOT IN ('Received','Closed') OR (dispatched_by IS NOT NULL AND dispatched_at IS NOT NULL))
+);
+CREATE TABLE stock_transfer_items (           -- one line of a Stock Transfer: a part line (sku, qty, lot_id optional) or a tyre line (tyre_id, qty 1, sku NULL)
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  transfer_id BIGINT NOT NULL REFERENCES stock_transfers(id) ON DELETE CASCADE,
+  sku VARCHAR(40) REFERENCES parts_catalog(sku),   -- part line: the SKU; NULL for a tyre line
+  qty NUMERIC(10,2) NOT NULL CHECK (qty > 0),   -- DEC-177 precision (at most two decimals; whole for pcs and set); tyre line: qty = 1
+  source_cost NUMERIC(14,4) CHECK (source_cost >= 0),   -- NULL until dispatch; at dispatch = the source warehouse's average_cost for a part line (carried to the destination on receipt); for a tyre line = the tyre's purchase_cost at dispatch; immutable after dispatch
+  lot_id BIGINT REFERENCES stock_lots(id),   -- part line: the chosen source lot, of the source warehouse and the line's SKU; NULL means the dispatch takes the source warehouse's oldest lots first
+  tyre_id BIGINT REFERENCES tyres(id),        -- tyre line: one tyre In_Stock in the source warehouse at planning/dispatch; NULL for a part line
+  received_qty NUMERIC(10,2) CHECK (received_qty >= 0),   -- NULL until receipt; in R1 at receipt it equals qty (no partial receipt)
+  line_note TEXT,
+  CONSTRAINT ck_stock_transfer_items_one_kind CHECK ((sku IS NOT NULL) <> (tyre_id IS NOT NULL)),
+  CONSTRAINT ck_stock_transfer_items_lot_part_only CHECK (lot_id IS NULL OR (sku IS NOT NULL AND tyre_id IS NULL)),
+  CONSTRAINT ck_stock_transfer_items_tyre_qty CHECK (tyre_id IS NULL OR qty = 1),
+  CONSTRAINT ck_stock_transfer_items_full_receive CHECK (received_qty IS NULL OR received_qty = qty)
+);
+CREATE TABLE stock_transfer_item_lots (       -- which source lots a part line took (written at dispatch; the counterpart of goods_issue_item_lots, REQ-PTR-001, REQ-INV-024)
+  transfer_item_id BIGINT NOT NULL REFERENCES stock_transfer_items(id) ON DELETE CASCADE,
+  stock_lot_id BIGINT NOT NULL REFERENCES stock_lots(id),   -- a source lot, of the source warehouse
+  qty NUMERIC(10,2) NOT NULL CHECK (qty > 0),
+  PRIMARY KEY (transfer_item_id, stock_lot_id)
+);
+ALTER TABLE stock_lots
+  ADD CONSTRAINT fk_stock_lots_transfer_item FOREIGN KEY (stock_transfer_item_id) REFERENCES stock_transfer_items(id);   -- a Transfer lot is created only by a transfer receipt
+ALTER TABLE stock_cards
+  ADD CONSTRAINT fk_stock_cards_transfer_item FOREIGN KEY (stock_transfer_item_id) REFERENCES stock_transfer_items(id);   -- a Transfer card names its transfer line
+CREATE INDEX ix_warehouse_users_warehouse ON warehouse_users (warehouse_id);
+CREATE INDEX ix_warehouse_parts_sku ON warehouse_parts (sku);   -- the PK (warehouse_id, sku) serves the per-warehouse read; this reverse index serves part deactivation and "zero in every warehouse"
+CREATE INDEX ix_stock_cards_warehouse_sku_date ON stock_cards (warehouse_id, sku, tx_at);   -- the stock card of a warehouse and SKU, newest first
+CREATE INDEX ix_stock_cards_warehouse_date ON stock_cards (warehouse_id, tx_at);   -- reports and dead stock per warehouse by date
+CREATE INDEX ix_goods_receipts_warehouse_date ON goods_receipts (warehouse_id, received_date);
+CREATE INDEX ix_goods_issues_warehouse_date ON goods_issues (warehouse_id, issued_date);
+CREATE INDEX ix_stock_adjustments_warehouse_date ON stock_adjustments (warehouse_id, adjustment_date);
+CREATE INDEX ix_stock_lots_warehouse_sku ON stock_lots (warehouse_id, sku, received_at, id) WHERE qty_remaining > 0;   -- oldest-first lots of one warehouse and SKU
+CREATE INDEX ix_tyres_warehouse_status ON tyres (warehouse_id, status_id);
+CREATE INDEX ix_stock_transfers_spk ON stock_transfers (spk_id);
+CREATE INDEX ix_stock_transfers_source_status ON stock_transfers (source_warehouse_id, status);   -- In Transit by source warehouse; deactivation blocker
+CREATE INDEX ix_stock_transfers_destination_status ON stock_transfers (destination_warehouse_id, status);
+CREATE INDEX ix_stock_transfer_items_transfer ON stock_transfer_items (transfer_id);
+CREATE INDEX ix_stock_transfer_items_tyre ON stock_transfer_items (tyre_id) WHERE tyre_id IS NOT NULL;
+CREATE INDEX ix_stock_transfer_items_lot ON stock_transfer_items (lot_id) WHERE lot_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_stock_cards_transfer_out ON stock_cards (stock_transfer_item_id) WHERE transaction_type = 'Transfer_Out';   -- one Transfer_Out card per transfer line
+CREATE UNIQUE INDEX uq_stock_cards_transfer_in ON stock_cards (stock_transfer_item_id) WHERE transaction_type = 'Transfer_In';     -- one Transfer_In card per transfer line
+-- warehouse_target_guard() (trigger on every table carrying warehouse_id: stock_cards, goods_receipts, goods_issues, stock_adjustments, stock_adjustment_items, stock_lots, tyres, warehouse_parts, warehouse_users, stock_transfers.source_warehouse_id and destination_warehouse_id): BEFORE INSERT OR UPDATE OF the warehouse column, the named spk_targets row must exist with kind = 'Warehouse' (SQLSTATE 23514, message "warehouse_id must name a Warehouse target (REQ-INV-015/021)"), and on INSERT or on a changed warehouse_id it must be active (23514, "warehouse_id must name an active Warehouse target"). Existing rows of an inactive warehouse stay readable and other columns of a posted document can still be updated.
+-- warehouse_user_guard() (trigger on warehouse_users): the user is an active Warehouse_Manager account and the warehouse is an active Warehouse target (23514/400 at service); each change is audited by the service.
+-- stock_transfer_guard() (trigger on stock_transfers): BEFORE INSERT OR UPDATE: source_warehouse_id equals the SPK's target_id and the SPK's target_type = 'Warehouse'; destination_warehouse_id is an active Warehouse target; at INSERT status = 'Draft' and both dispatched/received stamps are NULL; source and destination never change; transfer_no, spk_id and assignment_id never change. The per-transition guards (only Sent dispatches, only In_Transit receives, only Submitted verifies, receipts set every line received in full) are enforced by TransferService in the same transaction and by the checks below.
+-- stock_transfer_item_guard() (trigger on stock_transfer_items): items may be inserted, changed or deleted only while the transfer is Draft (delivery of an approved transfer never changes its lines); a lot_id names a stock_lots row with warehouse_id = source_warehouse_id and sku = the line's sku and qty_remaining >= qty at insert; a tyre_id names a tyre with warehouse_id = source_warehouse_id and status In_Stock and appears on no line of another transfer in ('Sent','In_Transit'); a tyre line has qty = 1 and sku NULL; source_cost is NULL while Draft/Sent and set at dispatch; received_qty is set only at receipt and equals qty. Dispatch/receipt run under an Idempotency-Key (idempotency_keys) and lock the transfer row.
+-- per-warehouse commit trigger (replaces the single-stock trigger on parts_catalog): DEFERRABLE INITIALLY DEFERRED constraint trigger on warehouse_parts and stock_cards: for every changed (warehouse_id, sku), warehouse_parts.stock_qty and average_cost must equal balance_after and average_after of the last stock_cards row of that (warehouse_id, sku) in id order, or 0 and 0 when it has none; a direct change of warehouse_parts without its card is refused (BR-06, REQ-INV-016, REQ-INV-021). stock_cards is append-only (BR-10).
+-- Inventory invariant (checked daily job and tests): for every (warehouse_id, sku) the sum of stock_lots.qty_remaining in that warehouse equals warehouse_parts.stock_qty; the in-transit quantity of a warehouse W and SKU = SUM(sti.qty - COALESCE(sti.received_qty,0)) over stock_transfer_items sti JOIN stock_transfers st of status 'In_Transit' with st.source_warehouse_id = W; it is never part of any warehouse_parts.stock_qty or stock_lots.qty_remaining.
+-- Destination lots: a transfer receipt inserts one stock_lots row per source lot taken (stock_transfer_item_lots) with warehouse_id = destination, source = 'Transfer', vendor_id and received_at copied from the source lot, unit_price = source_cost, qty_received = qty_remaining = that lot's taken quantity and stock_transfer_item_id = the transfer line; the source lot keeps its row with qty_remaining reduced by the dispatched quantity. A source lot with 0 remaining is kept.
+-- Tyres: dispatch and receipt keep the tyre's status and change nothing on tyres at dispatch; the tyre is In Transit while a line of a transfer in 'In_Transit' names it and is excluded from every In Stock count and picker; the receipt sets tyres.warehouse_id = destination_warehouse_id and writes tyre_events 'Transferred_In' (dispatch wrote 'Transferred_Out', document_ref = transfer_no). tyre_events.event therefore allows Received, Issued, Released, Mounted, Rotated, Demounted, Returned_To_Stock, Retread_Sent, Retread_Accepted, Retread_Rejected, Worn_Out, Scrapped, Missing, Lost, Transferred_Out, Transferred_In.
 ```
 
 ## 9.9 Tyres, tyre documents and retread
@@ -1042,6 +1139,7 @@ CREATE TABLE tyres (                          -- SD; individual assets, never in
   size VARCHAR(30) NOT NULL,
   tyre_type tyre_type_t NOT NULL,
   status_id BIGINT NOT NULL REFERENCES tyre_statuses(id),
+  warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id),   -- the owning warehouse, set by Receive tyres; kept while Issued, Mounted or On_Retread; restored on Back to stock and retread acceptance; changed only by a full Stock Transfer receipt (DEC-186, DEC-187, REQ-INV-024); kind Warehouse and active at insert
   source VARCHAR(20) NOT NULL CHECK (source IN ('Supplier','Existing','External_Workshop')),
   tyre_receipt_id BIGINT REFERENCES tyre_receipts(id),   -- the receipt that created it
   supplier_name VARCHAR(150),
@@ -1060,7 +1158,7 @@ CREATE TABLE tyres (                          -- SD; individual assets, never in
 );
 CREATE TABLE tyre_events (                    -- AO history
   tyre_id BIGINT NOT NULL REFERENCES tyres(id),
-  event VARCHAR(30) NOT NULL,                 -- Received, Issued, Released, Mounted, Rotated, Demounted, Returned_To_Stock, Retread_Sent, Retread_Accepted, Retread_Rejected, Worn_Out, Scrapped, Missing, Lost
+  event VARCHAR(30) NOT NULL,                 -- Received, Issued, Released, Mounted, Rotated, Demounted, Returned_To_Stock, Retread_Sent, Retread_Accepted, Retread_Rejected, Worn_Out, Scrapped, Missing, Lost, Transferred_Out, Transferred_In (the last two: Stock Transfer dispatch and receipt; document_ref = the transfer number, REQ-INV-024)
   from_status_id BIGINT REFERENCES tyre_statuses(id),
   to_status_id BIGINT REFERENCES tyre_statuses(id),
   document_ref VARCHAR(30) NOT NULL,          -- SPK, TR, RD or tyre count number; BASELINE for the parts baseline
@@ -1200,7 +1298,7 @@ CREATE TABLE schedule_alerts (                -- shown to the Field Coordinator;
 
 ```sql
 CREATE TABLE app_settings (
-  setting_key VARCHAR(60) NOT NULL UNIQUE,   -- dead_stock_days = 180, odometer_jump_km_per_day = 1500, storage_budget_gb = 50, storage_alert_pct = 80, storage_ia_after_months = 12, planner_approval_until = null, planner_approval_kinds = [] (REQ-IAM-008, DEC-93), system_mode = 'Setup' then 'Live', switchable both ways (REQ-IAM-010, DEC-132), went_live_at (the latest Go live), tyre_early_failure_pct = 80, numbering_formats (NFR-15, DEC-111: one format per code, seeded with NUMBERING_CONFIG of @bmi/shared and checked with NumberingConfigSchema), invoice_tax_pct = 11, invoice_part_markup_pct = 50, off_unit_daily_rate = 0 (a single global daily rate for the Off_Unit invoice line, maintained by the System Admin in Settings like the other rates; global, not per vehicle_class, to match invoice_tax_pct / invoice_part_markup_pct, REQ-BIL-003, DEC-92), invoice_bank_details
+  setting_key VARCHAR(60) NOT NULL UNIQUE,   -- dead_stock_days = 180, odometer_jump_km_per_day = 1500, storage_budget_gb = 50, storage_alert_pct = 80, storage_ia_after_months = 12, planner_approval_until = null, planner_approval_kinds = [] (REQ-IAM-008, DEC-93), system_mode = 'Setup' then 'Live', switchable both ways (REQ-IAM-010, DEC-132), went_live_at (the latest Go live), tyre_early_failure_pct = 80, numbering_formats (NFR-15, DEC-111: one format per code, seeded with NUMBERING_CONFIG of @bmi/shared and checked with NumberingConfigSchema), invoice_tax_pct = 11, invoice_part_markup_pct = 50, inventory_main_warehouse_id = the id of the one active Warehouse target that is the main warehouse (DEC-186, REQ-INV-015: one row, setting_value a JSON number, changed only by the System Admin, audited, moves no stock; the migration writes it), off_unit_daily_rate = 0 (a single global daily rate for the Off_Unit invoice line, maintained by the System Admin in Settings like the other rates; global, not per vehicle_class, to match invoice_tax_pct / invoice_part_markup_pct, REQ-BIL-003, DEC-92), invoice_bank_details
   setting_value JSONB NOT NULL               -- triggers that draft SPKs are in alert_rules, document warning days on document_types (DEC-86)
 );
 CREATE TABLE stored_files (                   -- every uploaded file (8.1); file columns elsewhere hold its storage_key
@@ -1303,18 +1401,18 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
 | ID | Rule or transaction | Steps, all in one database transaction unless stated |
 | --- | --- | --- |
 | TX-01 | Creation order | Create enums, then tables in the order of 9.2 to 9.12, then 9.14 (customers before the foreign key vehicles.customer\_id). Add the circular foreign keys last: `vehicle_part_items` → `parts_catalog`, `spks`; `maintenance_alerts` → `tyres`, `spks`; `dvir_logs`, `breakdown_reports` → `spks`; `spk_attachments` → `spk_parts`, `spk_services`; `spk_parts` → `tyres`, `goods_issue_items`; `tyres.issued_spk_id`; the forward key `spk_targets.vendor_id` → `vendors` (added after `vendors` in 9.8; not circular); create the function `target_kinds_valid` (9.1) before `assignment_modules`. |
-| TX-02 | Approve creation (T3) | Lock the SPK; check status Pending\_Approval, BR-03, the target checks of §5.45 and the step checks of REQ-REG-004; the target columns (`target_type`, `target_id`, `vehicle_id`) are frozen with the SPK content at approval and do not change afterwards; freeze the SPK's workflow plan — `spk_assignments` (module, order, `step_config`, roles, `title`, `instructions`, `next_unlock`, `join_mode`, `split_mode`, `split_decider_role`, `split_default_branch_key`), `spk_gateways` (kind, split config) and `spk_workflow_edges` (endpoints, `branch_key`, `condition`, `is_default`) — then open every start step (an assignment step with no incoming edge) and leave the rest Locked; write `spk_approvals` (`self_approved` when the System Admin approves its own SPK) and `audit_logs`; notify the assignee, or else the executor roles, of every start step. |
-| TX-03 | Stock step submit | Lock the SPK and the step; check the SPK is Active or In\_Progress, the step is Open or In\_Progress and each SKU and tyre size is on the SPK list (tyre lines exist only on a Vehicle-target SPK); lock the part rows last (`SELECT … FOR NO KEY UPDATE`, in SKU order); check stock; insert `goods_issues` with the SPK's target (`target_type`, `target_id` and `vehicle_id` copied from the SPK: `vehicle_id` only for a Vehicle SPK, `target_id` only for a non-vehicle SPK; trigger `trg_goods_issues_target_guard` checks it) and `goods_issue_items`; decrease `parts_catalog.stock_qty`; insert `stock_cards` (GI; `spk_id` set and `vehicle_id` only for a Vehicle-target SPK, NULL for a non-vehicle target); write `spk_parts` at the average cost; for each chosen tyre (Vehicle-target SPK only) set Issued, `issued_spk_id`, write a `spk_parts` row at its purchase cost and a `tyre_events` row (Issued); set the step Submitted and run the workflow advance of §5.43 (outgoing gate, split activation, join readiness and gateways; inactive branches are not taken); write `audit_logs`. Any failure rolls back everything. Take each line from its lots, oldest first or as chosen, and write `goods_issue_item_lots` (TX-25). |
+| TX-02 | Approve creation (T3) | Lock the SPK; check status Pending\_Approval, BR-03, the target checks of §5.45 and the step checks of REQ-REG-004; the target columns (`target_type`, `target_id`, `vehicle_id`) are frozen with the SPK content at approval and do not change afterwards; freeze the SPK's workflow plan — `spk_assignments` (module, order, `step_config`, roles, `title`, `instructions`, `next_unlock`, `join_mode`, `split_mode`, `split_decider_role`, `split_default_branch_key`), `spk_gateways` (kind, split config) and `spk_workflow_edges` (endpoints, `branch_key`, `condition`, `is_default`) — then open every start step (an assignment step with no incoming edge) and leave the rest Locked; write `spk_approvals` (`self_approved` when the System Admin approves its own SPK) and `audit_logs`; notify the assignee, or else the executor roles, of every start step. For a `Stock_Transfer` step of the SPK, move its `stock_transfers` row `Draft` → `Sent` in the same transaction (X2 of SM-XT; the `Draft` row is written with the step when the SPK is edited), freezing its lines, and notify the Warehouse Managers assigned to the source warehouse (`stock-transfer:ready:<transfer id>:<user id>`); no stock moves. |
+| TX-03 | Stock step submit | Lock the SPK and the step; check the SPK is Active or In\_Progress, the step is Open or In\_Progress and each SKU and tyre size is on the SPK list (tyre lines exist only on a Vehicle-target SPK); read the one source warehouse from `step_config.source_warehouse_id` (active Warehouse target, assigned to the actor or System Admin; DEC-186); lock that warehouse's `warehouse_parts` rows last (`SELECT … FOR NO KEY UPDATE`, in SKU order); check `stock_qty` of that warehouse only; insert `goods_issues` with `warehouse_id` = the source and the SPK's target (`target_type`, `target_id` and `vehicle_id` copied from the SPK: `vehicle_id` only for a Vehicle SPK, `target_id` only for a non-vehicle SPK; trigger `trg_goods_issues_target_guard` checks it) and `goods_issue_items`; decrease only that warehouse's `warehouse_parts.stock_qty`; insert `stock_cards` (GI; `warehouse_id` = the source; `spk_id` set and `vehicle_id` only for a Vehicle-target SPK, NULL for a non-vehicle target); write `spk_parts` at that warehouse's moving average cost; for each chosen tyre In\_Stock in that source warehouse (Vehicle-target SPK only) set Issued, `issued_spk_id`, write a `spk_parts` row at its purchase cost and a `tyre_events` row (Issued); set the step Submitted and run the workflow advance of §5.43 (outgoing gate, split activation, join readiness and gateways; inactive branches are not taken); write `audit_logs`; run the source warehouse's low-stock rule. Any failure rolls back everything. Take each line from that warehouse's lots, oldest first or as chosen, and write `goods_issue_item_lots` (TX-25). |
 | TX-05 | Issue reversal | On submit write the reversing `goods_issues` row with reason, the same target as the original issue and its SPK, and no stock change; on verification increase `stock_qty` at the cost the issue would have had with the receipt lines as corrected since, recompute `average_cost` as for a receipt at that cost (DEC-177), insert `stock_cards` (GIR; `vehicle_id` only when the SPK is a Vehicle target), write the reversing `spk_parts` line at the cost saved on the original line, and set any Issued tyre back to In\_Stock (event Released). On verification return the quantity to the lots of the original issue (TX-25). |
-| TX-06 | Post a Goods Receipt | Set Posted; a changed rack of a line becomes the rack of its part (DEC-179); for each line increase `stock_qty`, recompute `average_cost = (old_qty × old_cost + qty × unit_price) / (old_qty + qty)`, insert `stock_cards` (GR). A GR correction writes GRC with its signed change and recomputes `average_cost` as if the line had held the corrected quantity and price from the start, with every later movement of the SKU applied again (DEC-177). Create one `stock_lots` row per line (TX-25). |
-| TX-07 | Approve a stock opname | For each row with a variance add it to `stock_qty` as it is now, refused below zero or for a surplus of a part with no cost yet (DEC-177), and insert `stock_cards` (SA), the average cost unchanged; set Approved, `approved_by`, `approved_at`, `self_approved`; write `audit_logs`. Saving an opening balance does the same without approval, sets `average_cost` to the entered unit cost and writes OB (REQ-INV-013, DEC-176). Take a shortage from the oldest lots and put a surplus in a new lot (TX-25). |
+| TX-06 | Post a Goods Receipt | The receipt names one active Warehouse target in `warehouse_id` (assigned to the actor or System Admin; DEC-186). Set Posted; a changed rack of a line becomes that warehouse's `warehouse_parts.rack_location` (DEC-179); for each line increase only that warehouse's `warehouse_parts.stock_qty` and recompute its `average_cost = (old warehouse qty × old warehouse avg + qty × unit_price) / (old warehouse qty + qty)`, insert `stock_cards` (GR; `warehouse_id` = the receipt's warehouse). A GR correction writes GRC in the receipt's warehouse with its signed change and recomputes that warehouse's `average_cost` as if the line had held the corrected quantity and price from the start, with every later movement of that warehouse and SKU applied again (DEC-177); a document of another warehouse neither blocks nor changes. Create one `stock_lots` row per line in the receipt's warehouse (TX-25). |
+| TX-07 | Approve a stock opname | For each row with a variance add it to the `stock_qty` of the statement's one warehouse (`stock_adjustments.warehouse_id`) as it is now, refused below zero or for a surplus of a part with no cost yet in that warehouse (DEC-177), and insert `stock_cards` (SA; `warehouse_id` = the sheet's warehouse), that warehouse's average cost unchanged; set Approved, `approved_by`, `approved_at`, `self_approved`; write `audit_logs`. Saving an opening balance of one warehouse does the same without approval, sets that warehouse's `average_cost` to the entered unit cost and writes OB (REQ-INV-013, DEC-176). Take a shortage from the oldest lots of that warehouse and put a surplus in a new lot of that warehouse (TX-25). |
 | TX-08 | Confirm Receive tyres | New: one `tyres` row per tyre with `tyre_code` from `tyre_code_seq`, status In\_Stock, a `tyre_events` row (Received) and the invoice in `tyre_attachments`. Retread return: per tyre update `retread_order_items`, set In\_Stock (+1 `retread_count`, cost added, `last_retread_vendor`) or Scrapped, write `tyre_events`; set the dispatch Partial or Closed. Never writes `goods_receipts`, `parts_catalog` or `stock_cards`. |
 | TX-09 | Mount, demount, rotate | Mount only a tyre with status Issued and `issued_spk_id` = this SPK, not Active in `part_placements`, at a position of the vehicle's layout; mount sets Mounted and clears `issued_spk_id`. Demount sets the chosen status. Each writes `part_placements`, `part_placement_logs` and `tyre_events`. |
 | TX-10 | Approve a tyre count | For each Missing row write `tyre_events` (Missing, then Lost) and set status Lost; set Approved; write `audit_logs`. |
 | TX-11 | Baseline save | Write `vehicle_part_items`, set the chosen tyres Mounted, write `part_placements` (`is_baseline = true`), `part_placement_logs` (Baseline), `tyre_events` (document\_ref BASELINE) and `audit_logs`; no SPK. |
 | TX-12 | Change request decision | Approve: apply `revision` to the SPK content, increment `amendment_no`, restore `status_before_amendment`, write the previous content to `audit_logs`. Reject: discard `revision`, restore the status only. |
 | TX-13 | Completion request and approval | `completion_requested_at` is set only if every active assignment step is Verified or Skipped, every active gateway is `Done` and every step-node `XOR`/`OR` split is decided (inactive branches are excluded; REQ-ENG-024, §5.43). Approval sets Completed and writes the completion approval for every target. The common effects run for every target: status and stamps, cost totals, and the `spk_documents` snapshot (model, template version, checksum, frozen\_at; DEC-172) whose target header is frozen as `{ kind, code, name }` for a Warehouse, Pool or Workshop target and the vehicle plate and class for a Vehicle target (template version 4, TASK-320; §5.45). The vehicle-only effects run only when `target_type = 'Vehicle'`: vehicle status recalculation, reset of linked `vehicle_part_items` \[A\], release of still-Issued tyres to In\_Stock (event Released), part-item life, downtime/OFF effects and the billing effect of TX-19 (invoices are Vehicle-only in R1, ruling R36). A Warehouse, Pool or Workshop SPK changes no vehicle status, part item or tyre and generates no invoice. A failure rolls the whole completion back. |
-| TX-14 | Cancel | Reverse posted goods issues (TX-05 without verification \[A\]) for the SPK's target, release Issued tyres (Vehicle targets only; a non-vehicle SPK has none), set Cancelled with reason, remove the card from the open schedule lists, write `audit_logs`. |
+| TX-14 | Cancel | Reverse posted goods issues (TX-05 without verification \[A\]) for the SPK's target, release Issued tyres (Vehicle targets only; a non-vehicle SPK has none), set Cancelled with reason, remove the card from the open schedule lists, write `audit_logs`. For a `Stock_Transfer` of the SPK (SM-XT X7–X9, DEC-187): a transfer still `Draft` or `Sent` becomes `Cancelled` with `stock_transfer.cancel` and no stock card; a transfer `In_Transit` refuses the whole cancel with `TRANSFER_IN_TRANSIT` (409) and nothing is written; a `Received` transfer becomes `Closed` with `stock_transfer.close` (reason SPK cancelled) without reversing the receipt, so the goods stay in the destination warehouse. |
 | TX-15 | Document first entry and renewal | First entry inserts `vehicle_documents` and `audit_logs` with no SPK and no `document_renewals` row. Correct entry writes `document_corrections`, refused once a `document_renewals` row exists. On a Vehicle-target SPK, a verified Document step (vehicle-document renewal) writes `document_renewals` (with `spk_id`), updates `vehicle_documents`, recalculates status and vehicle status, and adds the cost to `spks.document_cost`. On a Warehouse, Pool or Workshop SPK, a verified Document step is the target-evidence upload (ruling R34): it verifies the step's `spk_attachments` rows (`requirement_key` set, `attachment_type` 'Document_Scan') and writes no `document_renewals`, `vehicle_documents`, `document_types`, `spks.document_cost` or vehicle status and no SM-DOC transition. For a Vehicle-target Document step, a required type with no row counts as Missing and blocks trips. |
 | TX-16 | Daily job (NFR-12) | Document statuses and one Document SPK per Warning document; PM, part item and tyre alerts (one pending per subject); schedule Missed marks, the roll-forward of each Missed card to the next day with `spk_schedule.is_rolled_over` and a Moved row in `spk_schedule_log` (REQ-SCH-003), late alerts (REQ-SCH-007) and Today alerts; `spks.off_days` +1 once per WIB day for each Vehicle-target SPK whose vehicle is OFF, guarded by `off_last_counted_date` (DEC-92); a Warehouse, Pool or Workshop SPK stays 0; vehicle status recalculation. Each part is idempotent (NFR-12). Removes idempotency keys older than 30 days (TX-22). |
 | TX-17 | Shared map data | The Vehicles tab and the Part Replacement step both read `part_positions` of the vehicle's layout and the Active `part_placements`; there is no second copy of a layout. |
@@ -1325,7 +1423,7 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
 | TX-22 | Idempotent request (NFR-01) | Inside the transaction of the action: insert the `idempotency_keys` row first. A concurrent request with the same key waits for the first to finish. A row that already exists returns its stored response and the action does not run; the same key with another request hash is refused. The response is stored before the commit. A rollback removes the row with the action, so a retry runs again. Rows older than 30 days [A] are removed by the daily job (DEC-108). |
 | TX-23 | Send a Report Breakdown | Take the number from `report_number_seq`; insert `breakdown_reports` and its photos; for an Urgent report of kind Breakdown also insert the Draft SPK (number from `spk_number_seq`, source `Breakdown_Report`, priority Urgent, `finding_note`, `target_type` 'Vehicle', `vehicle_id` the report's vehicle, `target_id` NULL) and its one Mobilisasi `spk_assignments` row with the captured location, and set the report Converted; write `audit_logs` and the notifications. An inspection Fail inserts `dvir_logs` and its report in the same transaction. |
 | TX-24 | Reject a Report Breakdown | Lock the report; refuse when its SPK has left Draft; with a linked Draft, Cancel it (T6) with the same reason; set the report Rejected with `rejected_by`, `rejected_at`, `rejected_reason`; write `audit_logs`; notify the reporter. Cancelling an SPK in any other way (T6, TX-14) sets its report back to New. |
-| TX-25 | Stock lots | Every change of `parts_catalog.stock_qty` changes `stock_lots.qty_remaining` by the same amount in the same transaction: a Goods Receipt or opening balance line creates a lot, a GR correction changes its own lot and takes what that lot no longer holds from the oldest other lots (DEC-177), an issue takes lots oldest first or as chosen, a reversal returns to the same lots, at most up to their corrected received quantity, and the rest to the lots that covered that correction (DEC-177), a stock opname shortage takes the oldest lots and a surplus creates a lot. A lot never goes below zero; the moving average is computed as before (TX-06). |
+| TX-25 | Stock lots | Every change of a `(warehouse_id, sku)` `warehouse_parts.stock_qty` changes `stock_lots.qty_remaining` of that warehouse and SKU by the same amount in the same transaction, so the remaining quantities of a warehouse's lots always add up to its `warehouse_parts.stock_qty` (REQ-PTR-001): a Goods Receipt or opening balance line creates a lot in its warehouse, a GR correction changes its own lot of that warehouse and takes what that lot no longer holds from the oldest other lots of that warehouse (DEC-177), an issue takes lots of its source warehouse oldest first or as chosen, a reversal returns to the same lots, at most up to their corrected received quantity, and the rest to the lots that covered that correction (DEC-177), a stock opname shortage takes the oldest lots of the sheet's warehouse and a surplus creates a lot there. A Stock Transfer dispatch reduces the source lot(s) taken (named `lot_id` or oldest first; `stock_transfer_item_lots`) and its receipt creates one destination lot per source lot taken, at the carried `source_cost` with the source lot's vendor and `received_at` (`source = 'Transfer'`, `stock_transfer_item_id`); the dispatched quantity is in no lot between dispatch and receipt. A lot never goes below zero and a lot of another warehouse is never used; the moving average is computed as before (TX-06) per warehouse. |
 | TX-26 | Part history at completion and verification | Inside TX-13, for a Vehicle-target SPK only, for each part item the SPK resets: close the open `part_installations` row (removed date, odometer, km and days used, end reason, early-failure event) and insert the new one with brand, vendor and cost from the lots of its issue lines or its Part Purchase line. On verification of a Mechanic Action step of a Vehicle-target SPK, write one `part_repairs` row per service line with a part item or a tyre (a non-vehicle target has no `vehicle_part_item_id` or `tyre_id`). |
 
 **Workflow graph: constraints, locking and audit (DEC-183, DEC-184; semantics in `specs/design.md` §5.43/§5.44).**
@@ -1572,6 +1670,45 @@ CREATE TABLE ai_query_logs (                  -- P1, AO
   DROP TYPE target_kind_t;
   COMMIT;
   ```
+
+### 9.13.1 Multi-warehouse stock ledger and Stock Transfer: tables, invariants and migration (DEC-186, DEC-187, ADR-0006; documentation only)
+
+Plan C Task 4 records the final schema above in prose; **no application code, SQL migration, seed or test is written by Plan C**. The future **TASK-321** migration implements the multi-warehouse tables, guards, triggers and backfill, and **TASK-322** adds the `Stock_Transfer` module row and the transfer code. Where this subsection and an earlier summary (ADR-0006, DEC-186/187, design §5.46/§5.47) differ in detail, this subsection and the SQL of §9.8/§9.9/§9.12 win.
+
+- **Objects added or changed (names shared with `specs/design.md` §5.46/§5.47 and the requirements).**
+
+  | Object | Kind | Change |
+  | --- | --- | --- |
+  | `warehouse_parts` | new table | `(warehouse_id, sku)` position: `stock_qty NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (stock_qty >= 0)`, `average_cost NUMERIC(14,4) NOT NULL DEFAULT 0`, `reorder_point NUMERIC(10,2) NOT NULL DEFAULT 0` (0 = none is set), `rack_location VARCHAR(30) NULL`, `updated_at`; PK `(warehouse_id, sku)`; FKs to `spk_targets(id)` and `parts_catalog(sku)`. Quantities keep the DEC-177 precision (two decimals; whole for pcs and set) and costs the 4-decimal NFR-16 precision; the plan's generic `numeric(18,3)`/`numeric(18,4)` illustrations are read with that precision and with `reorder_point` 0 = none, as §5.46 and REQ-INV-016 state. |
+  | `warehouse_users` | new table | `(user_id, warehouse_id)` PK; FKs to `users(id)` and `spk_targets(id)`; only active Warehouse Managers and active Warehouse targets; one audit record per change; the `warehouse_users` data scope of REQ-INV-015. |
+  | `stock_transfers` | new table | `id`, `transfer_no` unique (`ST-yymmddNNNN`), `spk_id`, `assignment_id` unique, `source_warehouse_id`, `destination_warehouse_id`, `status` (`stock_transfer_status_t`: `Draft`, `Sent`, `In_Transit`, `Received`, `Closed`, `Cancelled`), `dispatched_by`, `dispatched_at`, `received_by`, `received_at`, `note`, `created_at`, `updated_at`; CHECKs of §9.8 including `source_warehouse_id <> destination_warehouse_id` and the stamp/status checks; `stock_transfer_guard()` trigger (source = the SPK's Warehouse target, destination an active Warehouse target, identity columns immutable). |
+  | `stock_transfer_items` | new table | `id`, `transfer_id`, `sku NULL` (part line), `qty CHECK (qty > 0)`, `source_cost NULL until dispatch`, `lot_id NULL`, `tyre_id NULL`, `received_qty NULL until receipt`, `line_note`; CHECK exactly one of `sku`/`tyre_id`, a lot only on a part line, a tyre line `qty = 1`, and `received_qty IS NULL OR received_qty = qty` (no partial receipt in R1). A tyre line has `sku` NULL because tyres are never `parts_catalog` rows; `qty` is `NUMERIC(10,2)` per DEC-177. |
+  | `stock_transfer_item_lots` | new table | `(transfer_item_id, stock_lot_id, qty > 0)`: the source lots a part line took at dispatch (oldest first when no `lot_id` is named); the counterpart of `goods_issue_item_lots`. |
+  | `stock_transfers` enums | enum changes | `stock_tx_t` gains `Transfer_Out` and `Transfer_In`; new `stock_transfer_status_t`. No other enum changes. |
+  | `stock_cards` | changed | `warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id)`; `stock_transfer_item_id BIGINT NULL REFERENCES stock_transfer_items(id)`; CHECKs tying `Transfer_Out`/`Transfer_In` to that link, to `spk_id NOT NULL`, `vehicle_id IS NULL`, and to `qty_out > 0` / `qty_in > 0`; partial unique indexes one Transfer card per line and side. `reference_doc_id` may be a `transfer_no`. |
+  | `goods_receipts`, `goods_issues`, `stock_adjustments`, `stock_adjustment_items` | changed | `warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id)` on each; `stock_adjustment_items.warehouse_id` must equal its sheet's (trigger); `goods_issues.warehouse_id` is the Stock step's `step_config.source_warehouse_id` and is copied to a reversal row; the warehouse of a posted or confirmed document is immutable. |
+  | `stock_lots` | changed | `warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id)`; `source` adds `Transfer`; `stock_transfer_item_id BIGINT NULL REFERENCES stock_transfer_items(id)` set for a `Transfer` lot; CHECK `(source = 'Transfer') = (stock_transfer_item_id IS NOT NULL)`; a Transfer lot copies the source lot's `vendor_id` and `received_at` and takes `unit_price = source_cost`. |
+  | `tyres`, `tyre_events` | changed | `tyres.warehouse_id BIGINT NOT NULL REFERENCES spk_targets(id)` (the owning warehouse); `tyre_events.event` gains `Transferred_Out` and `Transferred_In` (`document_ref` = the transfer number). No new tyre status. |
+  | `app_settings` | changed row | `setting_key = 'inventory_main_warehouse_id'`, `setting_value` = the JSON number of the one active Warehouse target that is the main warehouse; only the System Admin changes it, with one audit record, and a change moves no stock. |
+  | `parts_catalog` | changed | loses `stock_qty`, `average_cost`, `reorder_point`, `rack_location` and `last_movement_at` after the backfill; the global part master only, never read or written for stock. |
+  | `assignment_modules` | new row | `Stock_Transfer` (TASK-322's migration): `code = 'Stock_Transfer'`, `name = 'Stock Transfer'`, `ui_component = 'StockTransfer'`, `executor_roles = '{Warehouse_Manager}'`, `allowed_target_types = '{Warehouse}'`, `cost_kind = 'None'`, `tracks_work_time = false`, `is_active = true`, `icon = 'transfer'`, `condition_fields = '[]'`, `config_schema` requiring `destination_warehouse_id`, `creation_schema` NULL, `scope_rules` limiting the step to its own transfer lines; `completion_section` rows for the transfer number, source, destination and lines as TASK-322 writes them. The module contract declares `executeCapability = 'inventory.manage'` (an existing capability; it is not a new column or capability). |
+
+- **Ledger invariants (each is enforced by the service in the transaction of the action and, where the table says so, by the database).**
+  1. **Quantity conservation.** For every dispatched part line of quantity D: the source warehouse `stock_qty` after dispatch = before − D, and the destination warehouse after receipt = before + R with R = D in R1; the transfer's In Transit quantity = Σ(`qty` − COALESCE(`received_qty`, 0)) over its lines while `In_Transit` = D − R, 0 after receipt. No row of `warehouse_parts`, `stock_lots.qty_remaining` or an In Stock tyre count contains a dispatched-not-received quantity (REQ-INV-016, AC-INV-009, AC-INV-023).
+  2. **In Transit is derived, never stored.** `in_transit(source_warehouse_id, sku)` = Σ(`sti.qty` − COALESCE(`sti.received_qty`, 0)) over `stock_transfer_items sti` join `stock_transfers st` on `st.id = sti.transfer_id` where `st.status = 'In_Transit'` and `st.source_warehouse_id` = that warehouse and `sti.sku` = that SKU. A tyre is In Transit while a line of an `In_Transit` transfer names its `tyre_id` (REQ-INV-024, REQ-INV-026).
+  3. **One transfer per assignment, unique transfer number.** `stock_transfers.assignment_id` is UNIQUE and `transfer_no` is UNIQUE; an assignment has at most one transfer row in any status (REQ-INV-022).
+  4. **Warehouse targets.** Source and destination are active Warehouse targets at save, approval, dispatch and receipt, and differ; the source equals the SPK's `target_id` and `spks.target_type = 'Warehouse'` (`stock_transfer_guard()`); a Warehouse target named by a transfer that is `Draft`, `Sent`, `In_Transit` or `Received` blocks deactivation (`WAREHOUSE_DEACTIVATE_BLOCKED`), while `Closed` and `Cancelled` do not (REQ-INV-015, REQ-INV-022).
+  5. **No negative on-hand.** `CHECK (stock_qty >= 0)` on `warehouse_parts`, `CHECK (balance_after >= 0)` on `stock_cards`, the dispatch's available-quantity check (`TRANSFER_STOCK_SHORT`) and the ledger lock in SKU order are the four guards (REQ-INV-024, REQ-INV-026, AC-INV-008, AC-INV-026).
+  6. **Full receipt only.** `stock_transfer_items.received_qty` is either NULL or equal to `qty` (`ck_stock_transfer_items_full_receive`); the receipt sets it on every line in the same transaction as the cards, otherwise it is refused `TRANSFER_PARTIAL_RECEIPT` and nothing is written. `Received` and `Closed` require `received_by`/`received_at` and every line received; `In_Transit` has every `received_qty` NULL (REQ-INV-023, REQ-INV-026).
+  7. **Average cost changes only at a received receipt.** The source average is unchanged by dispatch; `Transfer_In` is the only movement that may change the destination average besides the existing GR, GRC, GIR and OB rules; its unit cost is the carried `stock_transfer_items.source_cost` saved at dispatch, never the source's current average or a destination-supplied cost. Destination average = (old destination qty × old destination average + received qty × source_cost) / (old destination qty + received qty), rounded half up to 4 decimals; an empty destination takes `source_cost`. The per-warehouse commit trigger compares `(warehouse_id, sku)` positions with that warehouse's last card (REQ-INV-016, REQ-INV-024, NFR-16).
+  8. **Lots reconcile per warehouse.** At dispatch the source lots taken lose the dispatched quantity (`stock_transfer_item_lots` records which); at receipt one destination lot per source lot taken is created at the carried cost with the source vendor and received date, and the sum of `stock_lots.qty_remaining` of a `(warehouse_id, sku)` equals `warehouse_parts.stock_qty`; TX-25 is read per warehouse (REQ-PTR-001, REQ-INV-018, REQ-INV-024).
+  9. **Tyres move only on a full receipt.** A tyre named on a transfer line stays In_Stock with the source `warehouse_id` while `Sent`/`In_Transit`, is excluded from the In Stock count and pickers of every warehouse while In Transit, is on no other open (`Sent`/`In_Transit`) transfer, and moves its `tyres.warehouse_id` to the destination only when the transfer is received in full; `Transferred_Out` and `Transferred_In` record the two events. A tyre line writes no `warehouse_parts` or `stock_cards` row (REQ-INV-024, BR-11).
+  10. **Idempotent, audited and immutable history.** Dispatch and receipt are `runIdempotent` actions under the Idempotency-Key; one card per part line and side (partial unique indexes), one `audit_logs` row each (`stock_transfer.dispatch`, `stock_transfer.receive`) plus `stock_transfer.close`/`stock_transfer.cancel`; cards, lots and audit rows are append-only; a `Sent`, `In_Transit`, `Received`, `Closed` or `Cancelled` transfer never changes its source, destination or lines; no transition reverses a receipt (REQ-INV-025, REQ-INV-026, BR-10, NFR-01, NFR-02).
+  11. **Part deactivation.** A part is deactivated only when its `warehouse_parts.stock_qty` is 0 in every warehouse and no dispatched line naming it is in transit (plus the other REQ-INV-003 blockers); a `warehouse_parts` row of an inactive part still blocks while its quantity is non-zero (REQ-INV-003, REQ-INV-020).
+
+- **Guards and triggers to implement with TASK-321/TASK-322 (names shared with §5.46/§5.47).** `warehouse_target_guard()` on every table carrying `warehouse_id` (kind `Warehouse`, active on insert or changed warehouse); `warehouse_user_guard()` on `warehouse_users`; the per-warehouse commit trigger on `warehouse_parts` and `stock_cards` (last card of the same `(warehouse_id, sku)` or zero); `stock_transfer_guard()` and `stock_transfer_item_guard()` on the transfer tables; `stock_adjustment_items.warehouse_id` equals its sheet's warehouse; `goods_issues` warehouse copied to its reversal; a trigger on `app_settings` for `inventory_main_warehouse_id` (an active Warehouse target; no delete while stock exists). The service is the first line of defence and returns the codes and sentences of §5.46/§5.47; the database checks are the second. Direct SQL that violates a trigger raises SQLSTATE 23514 with the guard's message.
+
+- **Migration `0026_multi_warehouse_stock.sql` (TASK-321; forward, one migration; documentation only).** The number is indicative and assigned when written. In one transaction: (1) add the two `stock_tx_t` values and create `stock_transfer_status_t`; (2) create `warehouse_parts`, `warehouse_users`, `stock_transfers`, `stock_transfer_items`, `stock_transfer_item_lots` and `st_number_seq` (guards and the transfer tables are created here; the transfer tables stay empty until TASK-322 writes a transfer); (3) read `app_settings.inventory_main_warehouse_id`; when it is absent create one active `spk_targets` row of kind `Warehouse` with `code = 'WH-MAIN'` and `name = 'Main Warehouse'` (other fields NULL; a clash on that code with an existing target stops the migration for manual resolution) and write the setting as the new id; (4) copy every `parts_catalog` row's `stock_qty`, `average_cost`, `reorder_point` and `rack_location` into `warehouse_parts` for the main warehouse (one row per part, including all-zero rows; `updated_at = now()`); (5) add `warehouse_id` as NULL to `stock_cards`, `goods_receipts`, `goods_issues`, `stock_adjustments`, `stock_adjustment_items`, `stock_lots` and `tyres`; backfill every existing row with the main warehouse id; (6) verify before tightening: for every SKU the main warehouse's `stock_lots.qty_remaining` sum equals its `warehouse_parts.stock_qty`, and its last `stock_cards` row (`balance_after`, `average_after`) equals the position (or both zero when it has none); a mismatch aborts the migration; (7) set every `warehouse_id` NOT NULL, add the foreign keys, CHECKs and indexes of §9.8, and install `warehouse_target_guard`, the `stock_adjustment_items` equal-warehouse trigger and the per-warehouse commit trigger; (8) drop `stock_qty`, `reorder_point`, `average_cost`, `rack_location` and `last_movement_at` from `parts_catalog`. After it, every stock write names one active Warehouse target and no global stock column exists; an old client that sends no warehouse is refused `WAREHOUSE_REQUIRED` (no compatibility default). A correction or reversal of a pre-migration document posts to the main warehouse, the warehouse of the document it corrects or reverses (REQ-INV-021, AC-INV-019, AC-INV-020). Existing documents, cards and history remain readable. Rollback notes: a down migration would restore the former columns from the main warehouse's `warehouse_parts` rows and the single-stock commit trigger on `parts_catalog`, and drop the new tables; it is not part of the forward release. TASK-322 adds the `Stock_Transfer` row to `assignment_modules` in its own migration (`0027_stock_transfer_module.sql`, indicative), the `stock_transfer_guard`/`stock_transfer_item_guard` triggers and the module code; it changes no existing module row. No seed, OpenAPI file or application test is written by Plan C.
 
 ## 9.14 Customers and invoices
 

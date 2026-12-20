@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared step detail · BMI Stooring System</title>
+<link rel="stylesheet" href="../_kit/bmi.css">
+<script src="../_kit/kit.js"></script>
+<style>
+/* Plan D Task 5 (DEC-188, DEC-189): SharedStepDetail. Existing kit tokens only. */
+.stage{max-width:1360px}
+.sslead{margin:6px 0 12px;font-size:12px;color:var(--muted)}
+.sscols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:12px}
+.metricrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
+.metricrow .m{border:1px solid var(--line);border-radius:16px;padding:8px 10px;background:#fff}
+.metricrow .m small{display:block;font-size:10.5px;color:var(--muted)}
+.metricrow .m b{font-size:14px}
+.slicecard{border:1px solid var(--line);border-radius:18px;padding:12px 14px;background:#fff}
+.slicecard + .slicecard{margin-top:10px}
+.slicehead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.slicehead .spkno{font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--frost);border:1px solid var(--line);font-size:11px;font-weight:600;white-space:nowrap}
+.chip.lock{background:#fff;color:var(--muted)}
+.smalltbl th,.smalltbl td{padding:6px 5px;font-size:11.5px;line-height:1.35;white-space:normal}
+.smalltbl th{font-size:10.5px}
+.hint{font-size:10.5px;color:var(--muted);margin:4px 0 0}
+.unalloc{border:1px solid #e6c36a;background:#fff8e6;border-radius:14px;padding:8px 10px;font-size:12px;display:flex;gap:8px;align-items:flex-start;margin-top:8px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.audit{font-size:11px;line-height:1.55;color:var(--muted)}
+.audit b{color:var(--text)}
+.nofoot{font-size:11px;color:var(--muted);margin:8px 0 0}
+.actbar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+</style>
+</head>
+<body data-nav="spk" data-roles="Planner:verify,return,edit|System Admin:verify,return,edit|Warehouse Manager:start,pause,resume,submit_slice,upload_invoice|Field Coordinator:entry,allocate,unable" data-root="../">
+<main class="stage">
+<div class="screen">
+<div class="head">
+  <div><div class="crumb">SPK workspace · Shared step · DEC-188 / DEC-189 · TASK-323 / TASK-324 / TASK-325</div><h1>Shared step detail</h1></div>
+  <span class="pill neu">SHARED</span><span class="pill info">Stock</span><span class="pill warn">In Progress</span>
+  <span class="grow"></span><span class="circle-ic r"><i data-i="box"></i></span>
+</div>
+<p class="sslead"><b>One header, one run, many SPKs.</b> The shared header holds the one executor run and its active clock, the shared settings and the shared records. Each connected SPK has one ordinary slice in its own workflow — its own status, gates, stamps and verification. A Fulfilled slice is locked; after the header is <code>Submitted</code> everything is fixed; a connected SPK cannot be cancelled while the step is <code>In Progress</code> or <code>Submitted</code> (<code>SHARED_STEP_ACTIVE</code>).</p>
+
+<section class="variant" id="SharedStepDetail" data-label="SharedStepDetail — shared Stock: header run clock, shared invoice on the header, per-SPK slices with own Goods Issue and tyres, per-slice Verify/Return, uneven progress (REQ-STK-013..016, REQ-ENG-027..030)">
+<div class="card white">
+  <div class="slicehead"><span class="pill neu">SHARED</span><span class="spkno" style="font-size:15px">Oil, filters and tyres — November fleet service</span><span class="pill info">Stock</span><span class="pill warn">In Progress</span><span class="grow"></span><span class="muted small">2 SPKs connected · source warehouse WH-JKT-01 — Gudang Jakarta</span></div>
+  <div class="metricrow">
+    <div class="m"><small>One run · executor</small><b>Andi Pratama</b><br><span class="hint">claimed at Start (unassigned header)</span></div>
+    <div class="m"><small>Started · active worked time</small><b>08:05 · 42 min</b><br><span class="hint">one clock on the header</span></div>
+    <div class="m"><small>Paused</small><b>0 min</b><br><span class="hint">Pause needs a reason</span></div>
+    <div class="m"><small>Header status</small><b>In Progress</b><br><span class="hint">Submitted → Closed when all Verified</span></div>
+  </div>
+  <div class="actbar"><button class="btn" type="button"><i data-i="pause"></i>Pause run</button><button class="btn" type="button"><i data-i="play"></i>Resume</button><button class="btn" type="button"><i data-i="check"></i>Submit shared step (enabled when every slice is submitted)</button><span class="grow"></span><button class="btn ghost" type="button"><i data-i="plus"></i>Add SPK</button><button class="btn ghost" type="button"><i data-i="edit"></i>Edit shared step</button></div>
+  <p class="hint">Run actions belong to the header only — the slices below have no Start, Pause, Resume or work-time bar of their own. <code>Edit</code> / <code>Add SPK</code> are offered only while the header is not <code>Submitted</code> and the affected slices are not Fulfilled (a Fulfilled slice is locked <code>SHARED_SLICE_LOCKED</code>).</p>
+</div>
+
+<div class="sscols" style="margin-top:12px">
+  <div class="stack">
+    <div class="card">
+      <h3><i data-i="users"></i>Connected SPKs · per-slice status <span class="grow"></span><span class="pill neu">1 of 2 verified</span></h3>
+
+      <div class="slicecard">
+        <div class="slicehead"><span class="pill ok">Verified</span><span class="spkno">SPK-2612010001</span><span class="muted small">B 1234 ABC · Vehicle · slice 1 of 2</span><span class="grow"></span><span class="chip lock"><i data-i="lock"></i>Fulfilled — locked</span></div>
+        <p class="hint" style="margin:0 0 6px">Opened 07:50 · Fulfilled / Submitted 08:31 · Verified 09:05 by Rina (Planner) · Goods Issue <b>GI-2611210007</b> · its successor Mechanic Action opened at submit (<code>On_Submit</code>) and SPK-2612010001 may request completion on its own.</p>
+        <div class="tbl"><table class="smalltbl"><thead><tr><th>This slice's own issue line</th><th>SKU</th><th class="num">Qty</th><th class="num">Unit cost · WH-JKT-01</th></tr></thead><tbody>
+          <tr><td>Oil filter</td><td>FLT-OIL-01</td><td class="num">1 pcs</td><td class="num">Rp 42.000</td></tr>
+          <tr><td>Engine oil 15W-40</td><td>OIL-1540</td><td class="num">18 L</td><td class="num">Rp 21.500</td></tr>
+        </tbody></table></div>
+        <p class="hint"><b>Tyres chosen for this SPK:</b> TY-2611210031 · 11R22.5 · serial SN-4471 · Issued to SPK-2612010001 (owning warehouse WH-JKT-01 kept) · TY-2611210032 · serial SN-4472. One Goods Issue number, one stock card set, one low-stock run — only for this SPK.</p>
+      </div>
+
+      <div class="slicecard">
+        <div class="slicehead"><span class="pill info">In Progress</span><span class="spkno">SPK-2612010002</span><span class="muted small">B 9012 KX · Vehicle · slice 2 of 2</span><span class="grow"></span><span class="chip">served by the same run</span></div>
+        <p class="hint" style="margin:0 0 6px">Open from approval · no Goods Issue yet. Its own <code>Next step opens: After_Verified</code>; its successor stays Locked until this slice is verified. Header stays <b>In Progress</b> for this slice; no global wait on SPK-2612010001.</p>
+        <div class="tbl"><table class="smalltbl"><thead><tr><th>This slice's lines</th><th>SKU</th><th class="num">Planned</th><th class="num">In stock · WH-JKT-01</th><th class="num">Actual qty</th><th>Tyres for this SPK</th></tr></thead><tbody>
+          <tr><td>Oil filter</td><td>FLT-OIL-01</td><td class="num">2 pcs</td><td class="num">9</td><td class="num"><input class="input" value="2" style="width:56px"></td><td>—</td></tr>
+          <tr><td>Engine oil 15W-40</td><td>OIL-1540</td><td class="num">24 L</td><td class="num">77 L</td><td class="num"><input class="input" value="24" style="width:56px"></td><td>— (no tyre line)</td></tr>
+        </tbody></table></div>
+        <div class="actbar"><button class="btn pri" type="button"><i data-i="check"></i>Submit slice and post Goods Issue</button><button class="btn ghost" type="button"><i data-i="alert"></i>Declare unable…</button><button class="btn ghost" type="button"><i data-i="alert"></i>Confirm shortfall for this SPK</button></div>
+        <p class="hint">Its own Goods Issue (own number, own target, warehouse WH-JKT-01, its own stock card and cost) is posted only when this slice is submitted. Its successor opens per its own gate; verified separately.</p>
+      </div>
+      <div class="note"><i data-i="lock"></i><div><b>No Optional, no Skip, no shared Stock Request.</b> A Stock slice of a Warehouse, Pool or Workshop SPK carries parts only. Each SPK gets its own Goods Issue; the header keeps one run clock; a connected SPK cannot be cancelled now (<code>SHARED_STEP_ACTIVE</code>).</div></div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card white">
+      <h3><i data-i="documents"></i>Shared records on the header <span class="grow"></span><span class="pill neu">invoice on the shared header</span></h3>
+      <label class="lbl">Supplier invoice images — one shared set for the run</label>
+      <div class="thumbs"><span class="thumb"><i data-i="documents"></i><span class="st ok"><i data-i="check"></i></span></span><span class="thumb"><i data-i="documents"></i><span class="st ok"><i data-i="check"></i></span></span></div>
+      <p class="hint"><code>shared_step_files</code> · Invoice · INV-SJ-88120 · two images uploaded by Andi Pratama (Warehouse Manager). Shown read-only on every connected SPK's Shared step panel; never copied into a slice's attachments and never deleted by a slice return. The SPK document and invoice show only that SPK's slice — never this header or another SPK's lines (R-76).</p>
+      <div class="actbar"><button class="btn" type="button"><i data-i="upload"></i>Upload supplier invoice</button></div>
+    </div>
+    <div class="card">
+      <h3><i data-i="history"></i>Shared audit — <code>shared_step_events</code></h3>
+      <p class="audit"><b>08:05</b> run_started · Andi Pratama (claimed) · slices 1 and 2 Open → In Progress<br>
+      <b>08:31</b> slice_submitted · slice 1 · GI-2611210007 posted · 2 lines · 2 tyres<br>
+      <b>08:44</b> slice_opened · slice 2 joins the same run (no second Start, same run clock)<br>
+      <b>09:05</b> slice_verified · slice 1 · Rina (Planner) · successor opened<br>
+      <b>09:12</b> slice_opened · slice 2 still In Progress · header In Progress</p>
+      <p class="hint">Every connection, requirement change, entry, allocation, unfulfil, edit, run action, verify and close appends one row and the affected SPK's audit.</p>
+    </div>
+    <div class="card">
+      <h3><i data-i="alert"></i>Verifier actions — per slice</h3>
+      <p class="sskey">On a <code>Submitted</code> slice, that SPK's Planner or System Admin sees <b>Verify</b> and <b>Return with note</b> (BR-03: not the executor who submitted it while Live). Verify stamps only that slice and opens its <code>After_Verified</code> successors; Return reopens only that slice as <b>Returned</b> and the header shows In Progress again until it is resubmitted. SPK-2612010001's slice is already Verified; SPK-2612010002's slice will show these buttons when submitted.</p>
+      <div class="actbar"><button class="btn" type="button"><i data-i="check"></i>Verify slice</button><button class="btn dan" type="button"><i data-i="back"></i>Return with note</button></div>
+      <p class="hint">These buttons appear only on a <code>Submitted</code> slice (not on the Verified slice above).</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="variant" id="SharedStepDetailPartPurchase" data-label="SharedStepDetail — Part Purchase: buyer entries at the binding actual price, free allocation within each SPK need and the stock target, over-target flagged Unallocated for the Planner (REQ-PUR-011, REQ-PUR-013, AC-PUR-010, AC-PUR-014)" data-note="one header, no separate Purchase Document or Purchase Run; Warehouse stock is received through the normal Goods Receipt">
+<div class="card white">
+  <div class="slicehead"><span class="pill neu">SHARED</span><span class="spkno" style="font-size:15px">Oil for the Bekasi fleet — market run</span><span class="pill info">Part Purchase</span><span class="pill warn">In Progress</span><span class="grow"></span><span class="muted small">SPK-2612010001 · SPK-2612010002 and Warehouse stock target</span></div>
+  <div class="metricrow">
+    <div class="m"><small>One run · executor</small><b>Dedi (Field Coordinator)</b></div>
+    <div class="m"><small>Started · worked</small><b>10:10 · 25 min</b></div>
+    <div class="m"><small>Bought</small><b>12 L · Rp 216.000</b></div>
+    <div class="m"><small>Unallocated for the Planner</small><b>3 L · Rp 54.000</b></div>
+  </div>
+</div>
+<div class="sscols" style="margin-top:12px">
+  <div class="stack">
+    <div class="card">
+      <h3><i data-i="cart"></i>Entries · actual bought lines <span class="grow"></span><button class="btn ghost" type="button"><i data-i="plus"></i>Add bought line</button></h3>
+      <div class="tbl"><table class="smalltbl"><thead><tr><th>Part</th><th>Vendor</th><th>Receipt no.</th><th>Receipt date</th><th class="num">Qty bought</th><th class="num">Unit price (binding)</th><th class="num">Line total</th></tr></thead><tbody>
+        <tr><td>Engine oil 15W-40 · OIL-1540</td><td>Toko Sinar Jaya</td><td>SJ-88120 (optional)</td><td>2026-11-21</td><td class="num"><input class="input" value="12" style="width:56px"> L</td><td class="num"><input class="input" value="18.000" style="width:84px"></td><td class="num">Rp 216.000</td></tr>
+      </tbody></table></div>
+      <p class="hint">Recorded by the shared executor (Field Coordinator; Warehouse Manager as the module allows; System Admin). The actual price typed from the receipt is saved as a snapshot (BR-07) and binds every allocation from this entry. Receipt photos are on the shared header below.</p>
+      <label class="lbl" style="margin-top:8px">Receipt photos · shared header</label>
+      <div class="thumbs"><span class="thumb"><i data-i="camera"></i><span class="st ok"><i data-i="check"></i></span></span></div>
+    </div>
+    <div class="card">
+      <h3><i data-i="swap"></i>Allocation of the bought quantity <span class="grow"></span><button class="btn ghost" type="button"><i data-i="edit"></i>Allocate…</button></h3>
+      <div class="tbl"><table class="smalltbl"><thead><tr><th>Destination (requirement)</th><th>Kind</th><th class="num">Target qty</th><th class="num">Allocated</th><th class="num">Remaining target</th><th>Status</th></tr></thead><tbody>
+        <tr><td>SPK-2612010001 · B 1234 ABC</td><td><code>SPK_Slice</code></td><td class="num">3 L</td><td class="num">3 L</td><td class="num">0 L</td><td><span class="pill ok">Fulfilled</span></td></tr>
+        <tr><td>SPK-2612010002 · B 9012 KX</td><td><code>SPK_Slice</code></td><td class="num">4 L</td><td class="num">4 L</td><td class="num">0 L</td><td><span class="pill ok">Fulfilled</span></td></tr>
+        <tr><td>WH-JKT-01 · Gudang Jakarta <span class="hint">(receiving warehouse chosen on this allocation)</span></td><td><code>Stock</code></td><td class="num">2 L</td><td class="num">2 L</td><td class="num">0 L</td><td><span class="pill info">Pending · awaiting Goods Receipt</span></td></tr>
+      </tbody></table></div>
+      <div class="unalloc"><i data-i="alert"></i><div><b>Unallocated — Planner decides: 3 L · Rp 54.000.</b> Bought 12 L against targets 3 + 4 + 2 = 9 L. The excess is never silently absorbed: it is on no SPK's cost and on no Goods Receipt line. The buyer may allocate freely within each SPK's remaining need and the stock target — not limited to the Planner's split — and a chosen quantity above a target is capped there, the excess returned here.</div></div>
+      <p class="hint">Each allocation carries the entry's binding unit price: SPK 1 Rp 54.000, SPK 2 Rp 72.000, warehouse stock Rp 36.000. <code>Σ allocations ≤ entry.qty</code>; no vendor return or credit note exists in R1.</p>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h3><i data-i="users"></i>Per-slice result and verification</h3>
+      <div class="slicecard">
+        <div class="slicehead"><span class="pill info">Submitted</span><span class="spkno">SPK-2612010001</span><span class="grow"></span><span class="chip lock"><i data-i="lock"></i>Fulfilled — locked</span></div>
+        <p class="hint">Its own allocated line: Engine oil 15W-40 · 3 L × Rp 18.000 = <b>Rp 54.000</b>, added once to SPK-2612010001's purchase cost and printed on its own SPK document/invoice only. Shared run printed once. <b>Verify</b> compares this slice's lines, price and total with the shared receipt photos; <b>Return with note</b> would reopen only this slice.</p>
+        <div class="actbar"><button class="btn pri" type="button"><i data-i="check"></i>Verify slice</button><button class="btn dan" type="button"><i data-i="back"></i>Return with note</button></div>
+      </div>
+      <div class="slicecard">
+        <div class="slicehead"><span class="pill info">Submitted</span><span class="spkno">SPK-2612010002</span><span class="grow"></span><span class="chip lock"><i data-i="lock"></i>Fulfilled — locked</span></div>
+        <p class="hint">Its own allocated line: Engine oil 15W-40 · 4 L × Rp 18.000 = <b>Rp 72.000</b>. Its successor opens under its own <code>Next step opens</code>; SPK-2612010001's verification never waits for this one.</p>
+        <div class="actbar"><button class="btn pri" type="button"><i data-i="check"></i>Verify slice</button><button class="btn dan" type="button"><i data-i="back"></i>Return with note</button></div>
+      </div>
+      <div class="slicecard">
+        <div class="slicehead"><span class="pill info">Warehouse stock</span><span class="spkno">WH-JKT-01</span><span class="grow"></span><span class="pill info">GR Draft · GR-2611210012</span></div>
+        <p class="hint">The 2 L allocation at Rp 18.000 created WH-JKT-01's Draft Goods Receipt (vendor Toko Sinar Jaya, invoice from the entry, line linked by <code>shared_step_allocation_id</code>). The Warehouse Manager assigned to WH-JKT-01 posts it through the ordinary Goods Receipt → one <code>GR</code> stock card, WH-JKT-01's quantity and moving average recalculated, its lot created, then the Stock requirement is Fulfilled. No part of this receipt touches an SPK cost.</p>
+        <div class="actbar"><a class="btn" href="../inventory/GoodsReceiptDetail.html"><i data-i="box"></i>Open Goods Receipt GR-2611210012</a></div>
+      </div>
+    </div>
+    <div class="note"><i data-i="lock"></i><div><b>No separate Purchase Document or Purchase Run</b> exists: this header, its entries/allocations and the two SPK slices are the record. One shared run clock; each slice its own fulfilment and verification stamps; the SPK document and invoice stay per SPK (R-76).</div></div>
+  </div>
+</div>
+</section>
+
+<section class="variant" id="SharedStepDetailUnable" data-label="SharedStepDetail — partial unable and residual: SPK A allocated 2 of 3 L, 1 L declared unable; the slice stays unfulfilled; Planner Revise or Close and add residual step; SPK B continues (REQ-ENG-029, REQ-PUR-012, AC-PUR-011, AC-ENG-037)">
+<div class="card white">
+  <div class="slicehead"><span class="pill neu">SHARED</span><span class="spkno" style="font-size:15px">Oil for the Bekasi fleet — market run</span><span class="pill info">Part Purchase</span><span class="pill warn">In Progress</span><span class="grow"></span><span class="muted small">2 SPKs connected · run clock 10:10 · worked 31 min</span></div>
+  <div class="tbl" style="margin-top:8px"><table class="smalltbl"><thead><tr><th>Destination</th><th class="num">Target</th><th class="num">Allocated · Fulfilled</th><th class="num">Declared unable</th><th>Status</th><th>Action</th></tr></thead><tbody>
+    <tr><td>SPK-2612010001 · engine oil 15W-40</td><td class="num">3 L</td><td class="num">2 L · Rp 36.000</td><td class="num"><b>1 L</b></td><td><span class="pill warn">Unable — remainder 1 L</span></td><td><div class="actbar" style="margin:0"><button class="btn" type="button"><i data-i="edit"></i>Revise target</button><button class="btn pri" type="button"><i data-i="route"></i>Close and add residual step…</button></div></td></tr>
+    <tr><td>SPK-2612010002 · engine oil 15W-40</td><td class="num">4 L</td><td class="num">4 L · Rp 72.000</td><td class="num">—</td><td><span class="pill ok">Fulfilled</span></td><td><span class="hint">its slice continues and may complete</span></td></tr>
+  </tbody></table></div>
+  <p class="hint">The buyer pressed <code>Declare unable</code> for the 1 L remainder with the note "Shop only had 7 L in total; 1 L not available today". The 2 L already allocated to SPK-2612010001 stay fulfilled on this step; the Planner is notified. SPK-2612010001's slice is <b>not</b> Submitted/Verified and its successor stays Locked. <b>Revise</b> is offered only while editing is allowed (header not <code>Submitted</code>, slice not Fulfilled). <b>Close and add residual step…</b> creates a new Part Purchase step for 1 L — single-SPK in SPK-2612010001, or shared with other affected SPKs each with its residual quantity — in the old slice's place (its incoming and outgoing edges move to the new step); the requirement becomes <code>Replaced</code> with <code>replaced_by_step_id</code>; the new step is the gate for SPK-2612010001. No vendor return or credit note exists.</p>
+</div>
+</section>
+</div>
+</main>
+</body>
+</html>

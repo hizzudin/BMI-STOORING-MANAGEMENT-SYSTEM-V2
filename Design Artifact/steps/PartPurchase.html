@@ -13,7 +13,34 @@
   <p class="muted" style="margin:6px 0 14px">Executor: Field Coordinator, Warehouse Manager or System Admin · never changes warehouse stock</p><div class="grid g2"><div class="card white"><h3><span class="circle-ic"><i data-i="cart"></i></span>Purchase lines<span class="grow"></span></h3><div class="tbl"><table><thead><tr><th>Part</th><th>Vendor</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr></thead><tbody><tr><td>Air filter</td><td>Toko Sinar Jaya</td><td class="num"><input class="input" value="1" style="width:60px"></td><td class="num"><input class="input" value="285.000" style="width:110px"></td><td class="num">Rp 285.000</td></tr></tbody></table></div><div class="row"><div class="grow b">Grand total</div><b>Rp 285.000</b></div></div><div class="card "><h3><span class="circle-ic"><i data-i="camera"></i></span>Receipt<span class="grow"></span></h3><div class="thumbs"><span class="thumb"><i data-i="camera"></i><span class="st ok"><i data-i="check"></i></span></span><span class="thumb"><i data-i="camera"></i><span class="st run"></span></span></div><p class="small muted">The verifier checks the lines against this photo.</p></div></div>
   <div class="bar" style="justify-content:flex-start"><a class="btn ghost" href="NothingBought.html">Submit with no lines and a reason</a></div><div class="bar"><a class="btn ghost" href="../spk/ChangeRequest.html" data-act="raise_cr"><i data-i="edit"></i>Raise change request</a><span class="grow"></span>
   <a class="btn " data-act="pause" href="PauseStep.html"><i data-i="pause"></i>Pause</a><button class="btn pri" data-act="start" type="button"><i data-i="play"></i>Start</button><button class="btn " data-act="submit" type="button">Save draft</button><a class="btn pri" data-act="submit" href="../spk/SPKDetail.html">Submit step · Rp 1.240.000</a>
-  <a class="btn dan" data-act="verify" href="../spk/SPKDetailVerify.html">Return with note</a><a class="btn pri" data-act="verify" href="../spk/SPKDetailVerify.html">Verify</a></div></section></div>
+  <a class="btn dan" data-act="verify" href="../spk/SPKDetailVerify.html">Return with note</a><a class="btn pri" data-act="verify" href="../spk/SPKDetailVerify.html">Verify</a></div></section>
+<section class="variant" id="PartPurchaseShared" data-label="Part Purchase — shared slice: this SPK's own allocated lines at the binding actual price, receipt photos and unallocated on the shared header, per-slice Verify/Return (DEC-189, REQ-PUR-011, REQ-PUR-014, AC-PUR-010, AC-PUR-013)">
+<div class="head"><div class="crumb">SPK-2612010001 · B 1234 ABC · shared slice 1 of 2 connected</div><h1>Part Purchase</h1> <span class="pill neu">SHARED</span> <span class="pill info">Submitted</span><span class="grow"></span><span class="circle-ic r"><i data-i="cart"></i></span></div>
+<p class="muted" style="margin:6px 0 10px"><b>Shared step · Oil for the Bekasi fleet — market run.</b> One buyer run for SPK-2612010001 and SPK-2612010002 plus a Warehouse-stock target. This screen is <b>this SPK's slice only</b>; the vendor, invoice and price were recorded once on the shared header. <a href="../spk/SharedStepDetail.html#SharedStepDetailPartPurchase">Open shared step</a>.</p>
+<div class="note"><i data-i="cart"></i><div><b>The shared header holds the actual purchase.</b> Entry: Toko Sinar Jaya · receipt SJ-88120 · 2026-11-21 · engine oil 15W-40 · <b>12 L bought at Rp 18.000 actual unit price (binding)</b> · total Rp 216.000. Allocated: SPK-2612010001 <b>3 L</b> · SPK-2612010002 4 L · Warehouse stock WH-JKT-01 2 L. <b>Unallocated — Planner decides: 3 L</b> (never on this SPK's cost, never on a Goods Receipt). Receipt photos are on the shared header.</div></div>
+<div style="height:12px"></div>
+<div class="grid g2">
+  <div class="card white"><h3><span class="circle-ic"><i data-i="cart"></i></span>This slice's allocated lines<span class="grow"></span><span class="pill neu">locked · Fulfilled</span></h3>
+    <div class="tbl"><table><thead><tr><th>Part</th><th>SKU</th><th class="num">Allocated qty</th><th class="num">Unit price (binding)</th><th class="num">Line total</th></tr></thead><tbody>
+      <tr><td>Engine oil 15W-40</td><td>OIL-1540</td><td class="num">3 L</td><td class="num">Rp 18.000</td><td class="num">Rp 54.000</td></tr>
+    </tbody></table></div>
+    <div class="row"><div class="grow b">This slice's total</div><b>Rp 54.000</b></div>
+    <p class="small muted">Added once to SPK-2612010001's parts cost at its slice submit and printed only on this SPK's document/invoice (R-76). The price is a snapshot: a later vendor or catalog price change never alters it (BR-07). The buyer cannot add a part outside this SPK's planned "parts to buy" lines.</p>
+    <div class="bar"><a class="btn dan" data-act="verify" href="../spk/SPKDetailVerify.html"><i data-i="back"></i>Return with note</a><a class="btn pri" data-act="verify" href="../spk/SPKDetailVerify.html"><i data-i="check"></i>Verify slice</a></div>
+    <p class="small muted" style="margin:6px 0 0">Verify/Return are per slice: SPK-2612010001's Planner or System Admin (not the buyer who submitted it while Live, BR-03). Return reopens only this slice and its lines as a draft; a resubmission writes no duplicate purchase line or cost.</p>
+  </div>
+  <div class="card"><h3><span class="circle-ic"><i data-i="users"></i></span>Shared run and other slices<span class="grow"></span><span class="pill info">In Progress</span></h3>
+    <div class="tbl"><table><thead><tr><th>Slice</th><th>SPK</th><th>Status</th><th class="num">Own cost</th></tr></thead><tbody>
+      <tr><td>1</td><td>SPK-2612010001 · B 1234 ABC</td><td><span class="pill info">Submitted</span></td><td class="num">Rp 54.000</td></tr>
+      <tr><td>2</td><td>SPK-2612010002 · B 9012 KX</td><td><span class="pill ok">Fulfilled</span></td><td class="num">Rp 72.000</td></tr>
+      <tr><td>Stock</td><td>Warehouse stock · WH-JKT-01</td><td><span class="pill info">Pending Goods Receipt</span></td><td class="num">— not SPK cost</td></tr>
+    </tbody></table></div>
+    <p class="small muted">One shared run clock (the header's only clock); each slice its own fulfilment and verification stamps. Its successors open under <b>this slice's own</b> <code>Next step opens</code>; no edge joins this SPK to another. Warehouse stock is received only through WH-JKT-01's normal Goods Receipt (R-75): one GR stock card, that warehouse's moving average and lot.</p>
+    <p class="small muted"><b>No separate Purchase Document, Purchase Run or purchase approval; no vendor return or credit note in R1.</b> No Optional toggle and no Skip action on a shared step. An unfilled remainder is declared unable per line and the Planner revises it or adds a residual step.</p>
+    <div class="bar"><a class="btn ghost" href="NothingBought.html">Declare unable / residual…</a><a class="btn ghost" href="../spk/CreateSPK.html#CreateSPK">Back to SPK plan</a></div>
+  </div>
+</div>
+</section></div>
 </main>
 </body>
 </html>

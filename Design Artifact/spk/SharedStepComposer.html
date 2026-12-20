@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared step composer · BMI Stooring System</title>
+<link rel="stylesheet" href="../_kit/bmi.css">
+<script src="../_kit/kit.js"></script>
+<style>
+/* Plan D Task 5 (DEC-188, DEC-189): SharedStepComposer. Existing kit tokens only. */
+.stage{max-width:1360px}
+.sslead{margin:6px 0 12px;font-size:12px;color:var(--muted)}
+.ssgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:12px;align-items:start}
+.ssgrid .stack{display:flex;flex-direction:column;gap:12px}
+.sskey{font-size:11px;color:var(--muted);line-height:1.5}
+.sskey b{color:var(--text)}
+.slicecard{border:1px solid var(--line);border-radius:18px;padding:12px 14px;background:#fff}
+.slicecard + .slicecard{margin-top:10px}
+.slicehead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.slicehead .spkno{font-weight:700}
+.slicegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:8px 0}
+.slicegrid .full{grid-column:1/-1}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--frost);border:1px solid var(--line);font-size:11px;font-weight:600;white-space:nowrap}
+.chip.lock{background:#fff;color:var(--muted)}
+.smalltbl th,.smalltbl td{padding:6px 5px;font-size:11.5px;line-height:1.35;white-space:normal}
+.smalltbl th{font-size:10.5px}
+.smalltbl input{width:64px}
+.pick{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hint{font-size:10.5px;color:var(--muted);margin:4px 0 0}
+.nofoot{font-size:11px;color:var(--muted);margin:8px 0 0}
+</style>
+</head>
+<body data-nav="spk" data-roles="Planner:add_shared_step,save,submit|System Admin:add_shared_step,save,submit" data-root="../">
+<main class="stage">
+<div class="screen">
+<div class="head">
+  <div><div class="crumb">Create SPK · Steps palette · `Add shared step` · TASK-323 / TASK-324</div><h1>Shared step composer</h1></div>
+  <span class="pill neu">SHARED</span><span class="pill info">Stock</span><span class="pill info">Draft</span>
+  <span class="grow"></span><span class="circle-ic r"><i data-i="box"></i></span>
+</div>
+<p class="sslead"><b>One shared step across SPKs.</b> Connect two or more live SPKs (not Cancelled, not Completed) to one shared header; each connected SPK gets exactly one ordinary slice node in its own workflow. The shared header holds the one executor run, its title, roles, assignee, instructions, shared config and — for Stock — the one source warehouse. Every slice inherits those read-only and keeps its own <code>Next step opens</code>, Join/Split modes and edges (never to another SPK). <b>There is no Optional control on a shared step.</b></p>
+
+<section class="variant" id="SharedStepComposer" data-label="SharedStepComposer — Stock: one source warehouse, per-SPK parts and tyres, shared executor settings, per-slice position (REQ-ENG-026..030, REQ-STK-013, AC-STK-007)">
+<p class="sskey" style="margin:0 0 8px"><b>Flow → shared step settings.</b> Module fixed by the palette entry <code>Add shared step</code> (Part Purchase, Stock, Mechanic Action or DocStep only — never Placement or any other module). Editing on an already approved SPK is the audited Planner / System Admin R-24 connection edit; no extra approval.</p>
+<div class="ssgrid">
+  <div class="stack">
+    <div class="card white">
+      <h3><i data-i="users"></i>Shared settings <span class="grow"></span><span class="pill neu">one run</span></h3>
+      <div class="grid g2">
+        <div class="field"><label>Module</label><input class="input" value="Stock" readonly></div>
+        <div class="field"><label>Title (shown on every slice)</label><input class="input" value="Oil, filters and tyres — November fleet service"></div>
+        <div class="field full"><label>Executor role(s)</label><div class="pick"><span class="chip">Warehouse Manager <i data-i="check"></i></span><span class="chip lock">System Admin always allowed</span><span class="hint">Non-empty subset of the module's executor roles</span></div></div>
+        <div class="field"><label>Assignee (optional)</label><select class="input"><option selected>Unassigned — the first executor who acts claims the run</option><option>Andi Pratama · Warehouse Manager · WH-JKT-01</option></select></div>
+        <div class="field"><label>Verified by</label><select class="input"><option selected>Planner (this SPK's verifier)</option><option>System Admin</option></select></div>
+        <div class="field full"><label>Source warehouse — exactly one for the whole shared step</label><select class="input"><option selected>WH-JKT-01 — Gudang Jakarta</option><option>WH-BKS-02 — Gudang Bekasi</option></select><p class="hint">Every slice inherits this one source warehouse read-only. Its in-stock figures, lots and tyres are the only ones offered; another warehouse never counts (<code>SHARED_SOURCE_WAREHOUSE_LOCKED</code>).</p></div>
+        <div class="field full"><label>Instructions / notes (optional plain text)</label><textarea class="input" rows="2">Issue the parts per SPK and pick each vehicle's tyres separately. Upload the supplier invoice once on this shared step.</textarea></div>
+      </div>
+      <p class="nofoot"><i data-i="lock"></i> No <b>Optional</b> toggle and no Skip action exist here. <code>is_optional = true</code> is refused <code>SHARED_NOT_OPTIONAL</code> (REQ-ENG-030).</p>
+    </div>
+
+    <div class="card">
+      <h3><i data-i="alert"></i>Per-slice progress <span class="grow"></span><span class="pill neu">3 SPKs connected</span></h3>
+      <div class="tbl"><table class="smalltbl"><thead><tr><th>Slice</th><th>SPK</th><th>Target</th><th>Status</th><th>Its own gate</th></tr></thead><tbody>
+        <tr><td>1</td><td>SPK-2612010001</td><td>B 1234 ABC · Vehicle</td><td><span class="pill info">Open</span></td><td>Start step · tyres in stock</td></tr>
+        <tr><td>2</td><td>SPK-2612010002</td><td>B 9012 KX · Vehicle</td><td><span class="pill info">Open</span></td><td>Start step · after Inspection</td></tr>
+        <tr><td>3</td><td>SPK-2612010003</td><td>WH-BKS-02 · Warehouse</td><td><span class="pill neu">Locked</span></td><td>After Service request (verified first)</td></tr>
+      </tbody></table></div>
+      <p class="hint">One header status (<code>Draft → In Progress → Submitted → Closed</code>; <code>Cancelled</code> only before the run starts). A slice is a normal step: its successor opens under its own <code>Next step opens</code>; no edge joins two SPKs.</p>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card white">
+      <h3><i data-i="users"></i>Connected SPKs <span class="grow"></span><a class="btn ghost" href="#SharedStepComposer"><i data-i="plus"></i>Add SPK</a></h3>
+      <p class="hint" style="margin:0 0 8px">Picker lists only your live SPKs with number, target label and status. Saving with fewer than two is refused <code>SHARED_MIN_SPKS</code>; a Cancelled or Completed SPK is refused <code>SHARED_SPK_NOT_ELIGIBLE</code>; a second slice for the same SPK is refused <code>SHARED_DUPLICATE_SPK</code>.</p>
+
+      <div class="slicecard">
+        <div class="slicehead"><span class="pill neu">SLICE 1</span><span class="spkno">SPK-2612010001</span><span class="muted small">B 1234 ABC · Vehicle · Active</span><span class="grow"></span><span class="pill info">Open</span></div>
+        <div class="slicegrid">
+          <div><label class="lbl">Predecessor</label><div class="pick"><span class="chip lock">— none · start step</span></div></div>
+          <div><label class="lbl">Successor (this SPK only)</label><div class="pick"><span class="chip">Mechanic Action · SVC tune-up</span></div></div>
+          <div><label class="lbl">Next step opens (slice's own)</label><select class="input"><option selected>On_Submit (default)</option><option>After_Verified</option></select></div>
+          <div><label class="lbl">Join / Split mode</label><div class="pick"><span class="chip lock">single in / single out — no mode</span></div></div>
+        </div>
+        <label class="lbl">Per-SPK slice requirement — parts and tyres planned for this SPK only</label>
+        <div class="tbl"><table class="smalltbl"><thead><tr><th>Part</th><th>SKU</th><th class="num">Planned qty</th><th>Tyres (Vehicle target only)</th></tr></thead><tbody>
+          <tr><td>Oil filter</td><td>FLT-OIL-01</td><td class="num">1 pcs</td><td>—</td></tr>
+          <tr><td>Engine oil 15W-40</td><td>OIL-1540</td><td class="num">18 L</td><td>—</td></tr>
+          <tr><td>Tyre 11R22.5</td><td>—</td><td class="num">2</td><td><select class="input"><option selected>2 × 11R22.5 — pick per unit on issue</option></select></td></tr>
+        </tbody></table></div>
+        <p class="hint">The Warehouse Manager picks one tyre per unit for <b>this SPK</b> from tyres In Stock in WH-JKT-01 only; the picker is mandatory on submit and never shared with another SPK.</p>
+      </div>
+
+      <div class="slicecard">
+        <div class="slicehead"><span class="pill neu">SLICE 2</span><span class="spkno">SPK-2612010002</span><span class="muted small">B 9012 KX · Vehicle · Active</span><span class="grow"></span><span class="pill info">Open</span></div>
+        <div class="slicegrid">
+          <div><label class="lbl">Predecessor</label><div class="pick"><span class="chip">Inspection · step 1</span></div></div>
+          <div><label class="lbl">Successor (this SPK only)</label><div class="pick"><span class="chip">Mechanic Action · brake check</span></div></div>
+          <div><label class="lbl">Next step opens (slice's own)</label><select class="input"><option>On_Submit (default)</option><option selected>After_Verified</option></select></div>
+          <div><label class="lbl">Join / Split mode</label><div class="pick"><span class="chip lock">single in / single out — no mode</span></div></div>
+        </div>
+        <label class="lbl">Per-SPK slice requirement</label>
+        <div class="tbl"><table class="smalltbl"><thead><tr><th>Part</th><th>SKU</th><th class="num">Planned qty</th><th>Tyres (Vehicle target only)</th></tr></thead><tbody>
+          <tr><td>Oil filter</td><td>FLT-OIL-01</td><td class="num">2 pcs</td><td>—</td></tr>
+          <tr><td>Engine oil 15W-40</td><td>OIL-1540</td><td class="num">24 L</td><td>—</td></tr>
+        </tbody></table></div>
+        <p class="hint">No tyre line on this SPK's list → no tyre picker for this slice. Its successor waits for this slice's verification (<code>After_Verified</code>).</p>
+      </div>
+
+      <div class="slicecard">
+        <div class="slicehead"><span class="pill neu">SLICE 3</span><span class="spkno">SPK-2612010003</span><span class="muted small">WH-BKS-02 · Warehouse target · In Progress</span><span class="grow"></span><span class="pill neu">Locked</span></div>
+        <div class="slicegrid">
+          <div><label class="lbl">Predecessor</label><div class="pick"><span class="chip">Service request · step 2</span></div></div>
+          <div><label class="lbl">Successor (this SPK only)</label><div class="pick"><span class="chip">DocStep · handover sheet</span></div></div>
+          <div><label class="lbl">Next step opens (slice's own)</label><select class="input"><option selected>On_Submit (default)</option><option>After_Verified</option></select></div>
+          <div><label class="lbl">Join / Split mode</label><div class="pick"><span class="chip lock">single in — Join AND applies if a second incoming edge is added</span></div></div>
+        </div>
+        <label class="lbl">Per-SPK slice requirement — Warehouse, Pool or Workshop target: parts only</label>
+        <div class="tbl"><table class="smalltbl"><thead><tr><th>Part</th><th>SKU</th><th class="num">Planned qty</th><th>Tyres</th></tr></thead><tbody>
+          <tr><td>Oil filter</td><td>FLT-OIL-01</td><td class="num">1 pcs</td><td><span class="pill neu">not offered</span></td></tr>
+        </tbody></table></div>
+        <p class="hint">Its slice opens only when SPK-2612010003's own predecessor gate is met (Locked now). <b>Remove connection</b> is available only while a slice is Locked/Open with no work; otherwise <code>SHARED_SLICE_HAS_WORK</code>.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="note" style="margin-top:12px"><i data-i="lock"></i><div><b>What this composer never offers:</b> an Optional toggle or Skip action; a per-slice title, executor, assignee, verifier or instructions of its own; a second source warehouse for a Stock slice; a Purchase Run, Purchase Document or Stock Request tab; a vendor return or credit note. After the shared step is <code>Submitted</code> every edit is refused <code>SHARED_STEP_SUBMITTED</code>; a Fulfilled slice is locked <code>SHARED_SLICE_LOCKED</code>.</div></div>
+<div class="bar" style="margin-top:10px">
+  <a class="btn ghost" href="CreateSPK.html#CreateSPK"><i data-i="back"></i>Back to plan</a>
+  <span class="grow"></span>
+  <button class="btn" type="button">Save draft</button>
+  <button class="btn pri" type="button"><i data-i="check"></i>Save shared step · 3 SPKs connected</button>
+</div>
+</section>
+
+<section class="variant" id="SharedStepComposerPartPurchase" data-label="SharedStepComposer — Part Purchase: per-SPK needs and Warehouse-stock target, shared buyer run (REQ-PUR-010..014, AC-PUR-009)" data-note="the buyer allocates actuals later, freely within each need and the stock target; anything beyond is unallocated for the Planner">
+<div class="ssgrid">
+  <div class="stack">
+    <div class="card white">
+      <h3><i data-i="cart"></i>Shared settings <span class="grow"></span><span class="pill neu">SHARED</span></h3>
+      <div class="grid g2">
+        <div class="field"><label>Module</label><input class="input" value="Part Purchase" readonly></div>
+        <div class="field"><label>Title</label><input class="input" value="Oil for the Bekasi fleet — market run"></div>
+        <div class="field full"><label>Executor role(s)</label><div class="pick"><span class="chip">Field Coordinator <i data-i="check"></i></span><span class="chip">Warehouse Manager</span><span class="chip lock">System Admin always allowed</span></div></div>
+        <div class="field"><label>Assignee (optional)</label><select class="input"><option selected>Unassigned — the first executor who acts claims the run</option></select></div>
+        <div class="field"><label>Verified by</label><select class="input"><option selected>Planner (this SPK's verifier)</option><option>System Admin</option></select></div>
+        <div class="field full"><label>Instructions / notes</label><textarea class="input" rows="2">Buy the oil at the actual price, keep the receipt, allocate what was bought per SPK need and the warehouse stock target.</textarea></div>
+      </div>
+      <p class="nofoot"><i data-i="lock"></i> No Optional toggle. No per-slice vendor, invoice or price: the actual entry is recorded once on the shared header.</p>
+    </div>
+    <div class="card">
+      <h3><i data-i="cart"></i>Per-SPK slice requirement panel</h3>
+      <div class="tbl"><table class="smalltbl"><thead><tr><th>Part</th><th>SKU</th><th>Destination</th><th class="num">Target qty</th><th>Kind</th></tr></thead><tbody>
+        <tr><td>Engine oil 15W-40</td><td>OIL-1540</td><td>SPK-2612010001 · B 1234 ABC</td><td class="num"><input class="input" value="3"> L</td><td><code>SPK_Slice</code></td></tr>
+        <tr><td>Engine oil 15W-40</td><td>OIL-1540</td><td>SPK-2612010002 · B 9012 KX</td><td class="num"><input class="input" value="4"> L</td><td><code>SPK_Slice</code></td></tr>
+        <tr><td>Engine oil 15W-40</td><td>OIL-1540</td><td><b>Warehouse stock</b> — target (receiving warehouse chosen per allocation)</td><td class="num"><input class="input" value="2"> L</td><td><code>Stock</code></td></tr>
+      </tbody></table></div>
+      <p class="hint">Every destination needs a target quantity above zero (<code>SHARED_REQUIREMENT_INVALID</code> otherwise). A Stock destination is Warehouse stock and has a stock target; it is never a tyre SKU. The buyer cannot add a part outside each SPK's planned "parts to buy" lines.</p>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card white">
+      <h3><i data-i="users"></i>Connected SPKs and slice positions</h3>
+      <div class="slicecard">
+        <div class="slicehead"><span class="pill neu">SLICE 1</span><span class="spkno">SPK-2612010001</span><span class="muted small">B 1234 ABC · Vehicle</span><span class="grow"></span><span class="pill info">Open</span></div>
+        <div class="slicegrid"><div><label class="lbl">Predecessor</label><div class="pick"><span class="chip lock">— none · start step</span></div></div><div><label class="lbl">Successor</label><div class="pick"><span class="chip">Stock · oil and filter service</span></div></div><div><label class="lbl">Next step opens</label><select class="input"><option selected>On_Submit (default)</option><option>After_Verified</option></select></div><div><label class="lbl">Planned "parts to buy" lines</label><div class="pick"><span class="chip">Engine oil 15W-40</span></div></div></div>
+      </div>
+      <div class="slicecard">
+        <div class="slicehead"><span class="pill neu">SLICE 2</span><span class="spkno">SPK-2612010002</span><span class="muted small">B 9012 KX · Vehicle</span><span class="grow"></span><span class="pill info">Open</span></div>
+        <div class="slicegrid"><div><label class="lbl">Predecessor</label><div class="pick"><span class="chip">Shortfall of Stock slice · step 1</span></div></div><div><label class="lbl">Successor</label><div class="pick"><span class="chip">Mechanic Action · oil change</span></div></div><div><label class="lbl">Next step opens</label><select class="input"><option selected>On_Submit (default)</option><option>After_Verified</option></select></div><div><label class="lbl">Planned "parts to buy" lines</label><div class="pick"><span class="chip">Engine oil 15W-40</span></div></div></div>
+      </div>
+      <div class="note" style="margin-top:10px"><i data-i="alert"></i><div><b>Shared Part Purchase:</b> one header, one run clock, one set of entries and receipt photos; each SPK's slice gets only its own allocated purchase lines and cost once verified. Warehouse-stock allocations become a normal per-warehouse Goods Receipt the Warehouse Manager posts. There is <b>no separate Purchase Document or Purchase Run</b> and no vendor return in R1.</div></div>
+    </div>
+    <div class="card">
+      <h3><i data-i="history"></i>Editing rules shown here</h3>
+      <p class="sskey"><b>Editable</b> by a Planner with access to every connected SPK or the System Admin while the header is not <code>Submitted</code> and the affected slice is not Fulfilled. <b>Adding a connected SPK</b> is allowed while editing is allowed. <b>Locked:</b> a Fulfilled slice, and everything after the header is Submitted. Every connection, requirement change and edit is written to <code>shared_step_events</code> with actor and before/after values.</p>
+    </div>
+  </div>
+</div>
+<div class="bar" style="margin-top:10px"><a class="btn ghost" href="CreateSPK.html#CreateSPK"><i data-i="back"></i>Back to plan</a><span class="grow"></span><button class="btn" type="button">Save draft</button><button class="btn pri" type="button"><i data-i="check"></i>Save shared step · 2 SPKs + Warehouse stock</button></div>
+</section>
+</div>
+</main>
+</body>
+</html>

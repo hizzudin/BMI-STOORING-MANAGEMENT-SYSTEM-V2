@@ -151,7 +151,15 @@ export class SpkListService {
             step,
             labels.get(step.id),
           ).allowedActions.includes('correctTime');
-          return [timeEventView(event, step, correctable)];
+          return [
+            timeEventView(
+              event,
+              step,
+              correctable,
+              labels.get(step.id),
+              step.title?.trim() || step.name,
+            ),
+          ];
         }),
         // DEC-167 [N15]: the wire row carries the schema's fields only (no `actedById`).
         approvals: row.approvals.map((approval) => ({

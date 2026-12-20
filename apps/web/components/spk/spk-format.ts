@@ -64,7 +64,8 @@ const EVENT_VERBS: Record<StepTimeEventView['event'], string> = {
 };
 
 const clock = (iso: string) => formatTimeWib(new Date(iso));
-const stepOf = (event: StepTimeEventView) => `step ${event.sequenceNo} ${event.stepName}`;
+const stepOf = (event: StepTimeEventView) =>
+  `step ${event.label ?? event.sequenceNo} ${event.title?.trim() || event.stepName}`;
 
 /**
  * TASK-204, DEC-153: the History tab's What of one step time event. TASK-205: a Verify reads

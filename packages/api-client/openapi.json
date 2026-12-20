@@ -7797,6 +7797,12 @@
                     "stepName": {
                       "type": "string"
                     },
+                    "label": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
                     "attemptNo": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -12110,6 +12116,12 @@
                   "maximum": 9007199254740991
                 },
                 "stepName": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "title": {
                   "type": "string"
                 },
                 "attemptNo": {

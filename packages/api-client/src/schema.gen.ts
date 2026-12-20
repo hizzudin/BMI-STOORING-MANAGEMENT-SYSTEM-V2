@@ -2380,6 +2380,8 @@ export interface components {
                     stepId: number;
                     sequenceNo: number;
                     stepName: string;
+                    label?: string;
+                    title?: string;
                     attemptNo: number;
                     /** @enum {string} */
                     event: "Open" | "Start" | "Pause" | "Resume" | "Submit" | "Return" | "Verify" | "Skip";
@@ -3058,6 +3060,8 @@ export interface components {
                 stepId: number;
                 sequenceNo: number;
                 stepName: string;
+                label?: string;
+                title?: string;
                 attemptNo: number;
                 /** @enum {string} */
                 event: "Open" | "Start" | "Pause" | "Resume" | "Submit" | "Return" | "Verify" | "Skip";

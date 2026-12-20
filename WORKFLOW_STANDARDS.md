@@ -299,6 +299,7 @@ IamService           →  IamGateway              →  IamGatewayPg
 
 **Never edit generated files directly.** They will be overwritten.
 
+**Generated files and checks (Plan D, DEC-188/DEC-189).** `node specs/tools/build-tasks.mjs` regenerates `specs/tasks.md`, `specs/decision-index.md` and `specs/acceptance-tests.md` from `specs/tools/tasks.source.mjs`; run `node specs/tools/check-coverage.mjs --tests` after it and expect `Coverage OK`. The PRD, not the task file, is the authority for a shared step: `assignment_modules.shareable` is true only for `Part_Purchase`, `Stock`, `Mechanic_Action` and `Document` (screen `DocStep`), a shared step is one `shared_steps` header plus one ordinary `spk_assignments` slice per connected SPK (`shared_step_id`), and it is never Optional. Its tables and guard triggers are documented in `docs/prd/data-model.md` §9.6/§9.13.2 (`shared_step*`, `spk_assignments.shared_step_id`, `goods_issues.shared_step_id`, `goods_receipts.shared_step_id`, `goods_receipt_items.shared_step_allocation_id`, `tyres.shared_step_id`); the module rules are `specs/design.md` §5.49; the backlog entries are TASK-323, TASK-324 and TASK-325 (unchecked). Do not add a Purchase Run, Purchase Document or Stock Request module, do not mark a shared slice Optional, and do not let a task source assign a tyre table to a phase before TASK-501 creates the tyres schema (R52).
 ---
 
 ## 11. Session End Protocol (Every Session)

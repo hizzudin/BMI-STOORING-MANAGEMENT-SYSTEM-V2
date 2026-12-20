@@ -28,7 +28,7 @@
 | File | Purpose | When to Read |
 |------|---------|--------------|
 | `PRD.md` | Core spec (SDD Spec v2) — **always wins** on behaviour, rules, data, IDs | Always; every task |
-| `Design Artifact/index.html` | Visual target — 179 artboards, one per screen/dialog/panel | Building/changing any screen |
+| `Design Artifact/index.html` | Visual target — 185 artboards, one per screen/dialog/panel | Building/changing any screen |
 | `specs/design.md` | Architecture, file structure, skill map, ADR index | Every session start |
 
 **Supporting specs (load only what your task needs):**
@@ -121,7 +121,7 @@ workflow audit (§1 step 20) and tell the owner every step skipped or done diffe
 | **L2 Record Rule** | May this user take this action on this record now? | One policy function per action (scope lock, BR-03, state machine) |
 | **L3 Interface** | Which menu items, tabs, buttons does this user see? | Effective capability set (menu) + record's `allowedActions` (buttons) |
 
-**Never decide from role name.** The `permission_code` catalogue is in PRD §2.4 (44 codes).
+**Never decide from role name.** The `permission_code` catalogue is in PRD §2.4 (47 codes, including the target-master pair `targets.manage` / `targets.read`; no other new permission is added by DEC-185).
 
 ---
 
@@ -131,7 +131,7 @@ workflow audit (§1 step 20) and tell the owner every step skipped or done diffe
 |---------|------------|----------------|
 | **SM-SPK** | Draft → Pending_Approval → Active → In_Progress → Pending_Verification → Completed/Cancelled | T3: approver ≠ creator (unless SA), every start step opens; T13: every active step Verified/Skipped, every active gateway `Done`, every step-node XOR/OR split decided |
 | **SM-STEP** | Locked → Open → In_Progress → Submitted → Verified/Returned | Next step opens per step: `On_Submit` (default) or `After_Verified`, with per-node AND/XOR/OR Split/Join modes; verification parallel, never blocks |
-| **SM-VEH** | Inactive > OFF > Blocked > Repair > Active (precedence) | OFF = Repair SPK overruns scheduled day (DEC-92) |
+| **SM-VEH** | Inactive > OFF > Blocked > Repair > Active (precedence) | OFF = Repair SPK overruns scheduled day (DEC-92). Vehicle targets only: a Warehouse, Pool or Workshop SPK shows no vehicle status and changes no vehicle (DEC-185, REQ-SPK-027) |
 | **SM-DOC** | Missing → Valid → Warning → Expired → Valid (on renewal) | Daily job at 00:30 WIB |
 | **SM-TYRE** | In_Stock → Issued → Mounted → (Needs_Retread/Worn_Out/Scrapped) → On_Retread → In_Stock | Every transition writes tyre_events |
 | **SM-SCH** | Not_planned → Planned → Missed → Planned (rolled over, no limit) | Daily job moves card forward each day until Completed/Cancelled |
@@ -144,10 +144,10 @@ workflow audit (§1 step 20) and tell the owner every step skipped or done diffe
 |-------|-------|-----------|
 | **R1 Step 1** | Setup/Go live, auth, roles, vendors, audit, files, vehicles, chassis, documents, SPK core | TASK-101 to TASK-131 |
 | **R1 Step 2** | Assignment engine, registry, SPK presets, SPK document | TASK-201 to TASK-212 |
-| **R1 Step 3** | Stock step, Part Purchase, parts inventory | TASK-301 to TASK-313 |
+| **R1 Step 3** | Stock step, Part Purchase, parts inventory, SPK targets and target master | TASK-301 to TASK-313, TASK-320 |
 | **R1 Step 4** | Mechanic Action, Part Check, Mobilisasi (web) | TASK-401 to TASK-406, TASK-708 |
 | **R1 Step 5** | Tyres, Part Replacement + map, baseline, part age | TASK-501 to TASK-516 |
-| **R1 Step 6** | Documents, PM, odometer, CR, schedule, dashboards, notifications, import | TASK-601 to TASK-616 |
+| **R1 Step 6** | Documents, PM, odometer, CR, schedule, dashboards, notifications, import, target-aware module acceptance | TASK-601 to TASK-616, TASK-329 |
 | **R1 Step 7** | Invoices, mobile app (Driver, FC, Mechanic, SA), push | TASK-701 to TASK-713 |
 | **Release 2** | iOS, Supervisor/GM mobile, reports, AI, Protrack | P1 items |
 
@@ -184,6 +184,7 @@ ecc:architecture-decision-records  # Before any divergence
 | Decision DEC-96 | `PRD.md` §11.1 or `specs/decision-index.md` |
 | Workflow graph, gateways and Next step opens (DEC-183) | `specs/design.md` §5.43; `docs/prd/areas/4.2-eng.md` (REQ-ENG-018..025); `docs/adr/0004-workflow-graph-gateways-composer.md` |
 | Composer Flow/List and gateway editor (DEC-184) | `specs/design.md` §5.44; `docs/prd/areas/4.1-spk.md` (REQ-SPK-018..023); `CreateSPK`, `WorkflowComposerList`, `GatewayCondition` |
+| SPK targets and target master (DEC-185) | `specs/design.md` §5.45; `docs/prd/areas/4.1-spk.md` (REQ-SPK-024..029, AC-SPK-020..030), `4.3-reg.md` (REQ-REG-009); `docs/adr/0005-spk-targets-and-master.md`; `docs/prd/data-model.md` §9.13; artboards `SettingsTargets`, `CreateSPK`, `SPKList`, `SPKDetail`, `SPKDocument`; permissions `targets.manage` / `targets.read`; backlog TASK-320, TASK-329 |
 | Agent action log | `AGENT_LOG.md` |
 
 ---
@@ -238,4 +239,4 @@ ecc:architecture-decision-records  # Before any divergence
 
 ---
 
-*Last updated: 2026-12-20 | Spec version: PRD v2.96 | This file is the single entry point — keep it current.*
+*Last updated: 2026-12-20 | Spec version: PRD v2.97 | This file is the single entry point — keep it current.*

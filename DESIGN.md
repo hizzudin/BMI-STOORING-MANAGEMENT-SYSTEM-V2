@@ -334,6 +334,17 @@ The composer (`CreateSPK` Flow, `WorkflowComposerList` List and `GatewayConditio
 - **List rows** use the existing ruled rows and status pills with the same badges; display-only row drag and the dependency-chip editors follow §5.44.
 - **Motion** follows the existing reduced-motion rule: the hover/focus/tap overlay opens without moving layout, and auto-layout jumps directly under `prefers-reduced-motion: reduce`. No new token is added to `_kit` or to this file.
 
+### SPK Targets (Plan B, DEC-185)
+
+The target selector, target label and target master (`CreateSPK`, `SPKList`, `SPKDetail`, `SPKDocument`, `SettingsTargets`; REQ-SPK-024 to REQ-SPK-029, §5.45) reuse the existing tokens: Plan B introduces no new colour, type, spacing, radius, shadow or motion token.
+
+- **Target type and picker.** On `CreateSPK` the target is one choice of exactly `Vehicle`, `Warehouse`, `Pool` or `Workshop` (no `Other`, no free text). The type selector uses the existing field style; the picker lists only active rows of the chosen kind (Vehicle: plate and class; Warehouse, Pool or Workshop: code and name) and carries the active-only hint with a `Manage targets` link to SettingsTargets. A target already named by an SPK keeps its label when it is deactivated.
+- **Target label.** The list column, detail header, step banner and approval previews show the plate (and class where shown) for a Vehicle target, and the target type, code and name for another kind (C-55). The SPK document prints the target header in the summary slot the vehicle plate and class occupied: plate and class for a Vehicle target; type, code and name for a Warehouse, Pool or Workshop target. A new completed document carries template **v4** in the footer; stored v1–v3 snapshots stay readable.
+- **Vehicle-only facts.** Odometer, vehicle downtime and status, the workshop flag, the part-age card and the placement block show only for a Vehicle target. A Warehouse, Pool or Workshop SPK shows none of them, generates no invoice in R1 (invoices stay Vehicle-only, ruling R36), and its completion evidence is the step photos.
+- **Target master (`SettingsTargets`).** A list with search, kind and active filters and columns for kind, code, name, address, geopoint, PIC, vendor and status; the selected row opens a side panel with `Edit target` and `Deactivate` (active) or `Activate` (inactive). `New target` and `Edit target` use the existing form card and field styles, with kind limited to Warehouse, Pool or Workshop (a Vehicle stays in Vehicles) and the vendor link optional for a Workshop only. The deactivate dialog (`role="alertdialog"`) lists the open SPKs naming the target and states that the target is never deleted. Active and Inactive use the existing status pills; write controls show only for `targets.manage`, the master is read-only for `targets.read`.
+- **Permissions and menu.** `targets.manage` and `targets.read` are capability codes of PRD §2.4; the Settings item shows for either. Buttons follow `allowedActions`, never the role name.
+- **No new tokens.** Colours, type, spacing, radii, status pills and the outlined danger button for `Deactivate` are the existing system. Plan B evidence is `docs/superpowers/plans/evidence/2026-12-19-b-*.png`.
+
 ### Approval Stamp
 A dashed box that says whose stamp will be placed ("Approved by Supervisor: Budi S."). On Approve, the box turns solid red on Pale Mist and the stamp is pressed in with the time (about 450ms, a slight scale and rotation settling flat); Reject dims. With reduced motion it simply fades in.
 

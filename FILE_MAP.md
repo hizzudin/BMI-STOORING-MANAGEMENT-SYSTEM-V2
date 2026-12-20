@@ -43,7 +43,7 @@ specs/
 └── tools/                   [SRC]  Build scripts
     ├── tasks.source.mjs     [SRC]  **EDIT THIS** to add/change tasks — then run build-tasks.mjs
     ├── build-tasks.mjs      [SRC]  Generates tasks.md from tasks.source.mjs + PRD
-    ├── check-coverage.mjs   [SRC]  Proves nothing in PRD is left out (must print "Coverage OK")
+    ├── check-coverage.mjs   [SRC]  Proves nothing in PRD is left out (must print "Coverage OK"); dependency order uses the declared `phase` in tasks.source.mjs (number hundreds only a fallback, e.g. TASK-329 is phase 6)
     ├── next-numbers.mjs     [SRC]  Lists claimed tasks + next free DEC/PRD version/migration/CONTEXT row
     └── serve-artifact.mjs   [SRC]  Serves Design Artifact for local viewing
 ```
@@ -94,18 +94,19 @@ docs/
 │   ├── 0001-staging-seed-from-canvas-values.md
 │   ├── 0002-interim-review-rule.md
 │   ├── 0003-local-trial-seed.md
-│   └── 0004-workflow-graph-gateways-composer.md
+│   ├── 0004-workflow-graph-gateways-composer.md
+│   └── 0005-spk-targets-and-master.md
 ├── dev-setup.md             [SRC]  Local development setup (WSL, PostgreSQL, Redis)
 └── dev-setup-wsl.sh         [SRC]  WSL setup script
 ```
 
 ---
 
-## Design Artifact/ — Visual Target (184 Pages listed in the index, One Per Screen/Dialog/Panel)
+## Design Artifact/ — Visual Target (185 Pages listed in the index, One Per Screen/Dialog/Panel)
 
 ```
 Design Artifact/
-├── index.html               [SRC]  Entry point — screen map with links to all 184 artboards listed
+├── index.html               [SRC]  Entry point — screen map with links to all 185 artboards listed
 ├── _kit/                    [SRC]  Shared design kit (bmi.css, kit.js) — tokens, components, interactions
 ├── shell/                   [SRC]  App shell, sign-in, notification center, user menu, confirm dialogs
 ├── spk/                     [SRC]  SPK screens (Create, List, Detail, Document, Revisions, WorkflowComposerList, GatewayCondition, etc.)
@@ -113,7 +114,7 @@ Design Artifact/
 ├── approvals/               [SRC]  Approval inbox + review screens
 ├── fleet/                   [SRC]  Vehicles, documents, chassis, inspections, parts baseline
 ├── inventory/               [SRC]  Parts, tyres, stock, retread, goods receipts
-├── settings/                [SRC]  All master data screens
+├── settings/                [SRC]  All master data screens (incl. SettingsTargets: Warehouse/Pool/Workshop target master, DEC-185)
 ├── access/                  [SRC]  Users, roles, permissions, audit
 ├── dashboard/               [SRC]  Role dashboards
 ├── schedule/                [SRC]  Maintenance schedule
@@ -317,6 +318,7 @@ packages/
 |-------------------------|------------------|
 | **SPK API** | `apps/api/src/ports/spks.ts` → `apps/api/src/core/spk/` → `apps/api/src/http/spks/` → `packages/shared/src/schemas/spk.ts` |
 | **SPK Web UI** | `Design Artifact/spk/` → `apps/web/components/spk/` → `apps/web/app/(app)/spk/` → `apps/web/lib/spks-api.ts` |
+| **SPK targets (Plan B, backlog TASK-320/TASK-329)** | `docs/adr/0005-spk-targets-and-master.md` → `specs/design.md` §5.45 → `docs/prd/data-model.md` §9.6/§9.13 (`spk_targets`; `spks.target_type`/`target_id`; `goods_issues.target_type`/`target_id`; `assignment_modules.allowed_target_types`) → target master permissions `targets.read`/`targets.manage` (PRD §2.4) → `Design Artifact/settings/SettingsTargets.html` plus the target-aware `spk/CreateSPK.html`, `SPKList.html`, `SPKDetail.html`, `SPKDocument.html`. No application code exists yet; DEC-185 is spec only. |
 | **Parts API** | `apps/api/src/ports/parts.ts` → `apps/api/src/core/inventory/part-service.ts` → `apps/api/src/infra/db/part-gateways.ts` (with `holdActive` for the document tasks) → `apps/api/src/http/parts/` → `packages/shared/src/{parts/index.ts,schemas/parts.ts}` |
 | **Parts Web UI** | `Design Artifact/inventory/` → `apps/web/components/inventory/` → `apps/web/app/(app)/inventory/` → `apps/web/lib/parts-api.ts` |
 | **Goods Receipt API** | `apps/api/src/ports/goods-receipts.ts` → `apps/api/src/core/inventory/{receipt,correction}-service.ts` → `apps/api/src/infra/db/receipt-gateways.ts` → `apps/api/src/http/goods-receipts/` → `packages/shared/src/{receipts/index.ts,schemas/goods-receipts.ts}` |

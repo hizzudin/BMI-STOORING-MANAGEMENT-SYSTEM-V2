@@ -107,6 +107,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | refuses submit with no step | I | AC-REG-001 |
 | refuses submit when a Stock step has no part line, with a message | I | AC-SPK-003 |
 | saves the Stock module in two steps of one SPK or preset | I | AC-REG-002 |
+| a Stock step requires its source warehouse — one active Warehouse target stored in `step_config.source_warehouse_id` — in its module details, for every target kind; Save draft or Submit is refused while it is empty; at execution the issue uses that stored warehouse and never a global setting | E+I | REQ-STK-003, REQ-INV-015, DEC-186 |
 | renumbers steps after drag / Move up / Move down and keeps each step's details | U+E | AC-REG-004 |
 | refuses an SPK for an Inactive vehicle; allows one for an OFF vehicle | I | T1 guard, REQ-SPK-013, DEC-92 |
 | refuses every `spk.*` action in Setup mode | I | REQ-IAM-010, AC-IAM-006 |
@@ -227,6 +228,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | the Steps palette offers only active modules whose `allowed_target_types` includes the selected target type; changing the target type on a draft re-filters the palette and flags a now-disallowed step so plan save is refused until it is removed; applying a preset containing a module not allowed for the target type is refused, names the module and changes nothing | E+I | AC-SPK-027, AC-SPK-028, AC-REG-008, REQ-SPK-028, REQ-REG-009 |
 | applying a preset whose stored workshop flag is true to a Warehouse, Pool or Workshop SPK ignores the flag: `spks.requires_downtime` stays false, is never stored as true, never displayed and used for no downtime/SM-VEH/OFF; the same preset on a Vehicle-target SPK sets the workshop flag from the preset; preset steps are still filtered by `allowed_target_types` | I+E | AC-REG-010, REQ-REG-003, REQ-SPK-017, REQ-SPK-027 |
 | removing edges/nodes down to one outgoing edge clears `branch_key`, `condition`, `is_default` and the split config and saves `AND`; an explicit `AND` switch clears conditions/defaults and the split config but keeps each `AND` branch's `branch_key` | E | REQ-SPK-022, REQ-REG-006 |
+| a Stock step's module section in the detail overlay requires its source warehouse (one active Warehouse target) and stores it on the step; the plan cannot be saved or submitted while it is empty, and the source is not copied from the main-warehouse setting | E+I | REQ-STK-003, REQ-INV-015, DEC-186 |
 
 ### FLW-PLN-13 Revise the workflow graph in a change request (owner: TASK-611; controller ruling R29)
 > As a Planner, once `CreateSPKRevision` adopts the DAG composer (TASK-611), I want to change the graph of an SPK only where the plan is still editable, so that recorded decisions and verified work are never disturbed.
@@ -397,38 +399,51 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 
 | Test | Layer | Ref |
 | --- | --- | --- |
-| Start → quantity per line → In Stock tyre by code/serial → Submit; stock down, tyre Issued, cost on the SPK | E | REQ-STK-001 to 006 |
+| Start shows the step's source warehouse from `step_config.source_warehouse_id`; `In stock` per line and the tyre picker are that warehouse's only; a Warehouse Manager not assigned to it gets no Execute action and the submit is refused with `WAREHOUSE_NOT_ASSIGNED`, the System Admin may execute | E+I | AC-INV-018, REQ-STK-003, REQ-INV-015 |
+| Start → quantity per line → In Stock tyre by code/serial of the source warehouse → Submit; that warehouse's stock down at its moving average cost, tyre Issued, cost on the SPK | E | REQ-STK-001 to 006, AC-INV-011 |
+| issuing from WH-A writes `goods_issues.warehouse_id` = WH-A and the Goods Issue still carries the SPK's target (`target_type`, `target_id`, `vehicle_id` exactly as REQ-SPK-026 requires); only WH-A's `warehouse_parts` row and stock card rows change; WH-B is unchanged | I | AC-INV-007, AC-INV-011, REQ-STK-003, REQ-SPK-026 |
 | a part not on the SPK list is not selectable | I | AC-STK-003, BR-02 |
-| 8 needed, 5 in stock → submit refused, stock stays 5, no Goods Issue | I | AC-STK-001 |
-| issue 5 L and confirm a 3 L shortfall → one GI of 5 L and a Part Purchase step after it | I | AC-STK-006 |
-| TY-2611030110 chosen → Issued with `issued_spk_id` = this SPK | I | AC-STK-004 |
+| 8 needed, WH-A (the source) holds 5 and WH-B holds 10 → submit refused (short 3), WH-A stays 5, WH-B stays 10, no Goods Issue and no stock card written | I+E | AC-INV-008, AC-STK-001, REQ-STK-004 |
+| issue 5 L from the source warehouse and confirm a 3 L shortfall → one GI of 5 L from that warehouse, the other warehouse unchanged, a Part Purchase step after it with the 3 L hint | I+E | AC-STK-006, REQ-PUR-008 |
+| TY-2611030110 In Stock in the source warehouse is chosen → Issued with `issued_spk_id` = this SPK and keeps `warehouse_id`; a tyre In Stock in another warehouse is not offered | I+E | AC-STK-004, AC-INV-012, REQ-STK-006 |
 | issue, stock card and SPK line commit or roll back together; a retry is idempotent | I | NFR-01, TX-* |
-| two concurrent issues of one SKU never take stock below 0 | I | §8.3 lock per SKU, BR-06 |
+| two concurrent issues of the last 5 pcs of one SKU from WH-A leave WH-A at 0, never below 0, and WH-B unchanged; a lock on one warehouse's `warehouse_parts` row does not block a document of another warehouse | I | AC-INV-008, §5.46, BR-06 |
 | a goods issue for another vehicle is refused | I | BR-02 trigger |
 
 ### FLW-WHM-02 Reverse an issue after submit
 | Test | Layer | Ref |
 | --- | --- | --- |
-| reversal with lines, quantities and reason → stock unchanged until verified → then returned | I+E | AC-STK-005 |
+| reversal with lines, quantities and reason → stock unchanged until verified → then returned to the source warehouse of the original issue (`goods_issues.warehouse_id`) at the issue's unit cost, that warehouse's stock card written; WH-B unchanged; an Issued tyre returns to In Stock in that warehouse | I+E | AC-STK-005, REQ-STK-008, REQ-INV-018 |
+| a Warehouse Manager not assigned to the original source warehouse cannot submit the reversal (`WAREHOUSE_NOT_ASSIGNED`); the System Admin may | I | AC-INV-018, REQ-INV-015 |
 
 ### FLW-WHM-03 Goods Receipt, no approval
 | Test | Layer | Ref |
 | --- | --- | --- |
-| posting updates stock and moving average at once (10 @ 80.000 + 10 @ 100.000 → 20 @ 90.000) | U+I | AC-INV-001 |
+| GoodsReceiptForm requires a warehouse (active, assigned to the actor): missing → `WAREHOUSE_REQUIRED`, inactive → `WAREHOUSE_INACTIVE`, unassigned → `WAREHOUSE_NOT_ASSIGNED`, nothing written; the main warehouse is only pre-selected when the actor is assigned to it | I+E | AC-INV-018, AC-INV-020, REQ-INV-004, REQ-INV-015 |
+| posting into WH-A updates WH-A's stock and moving average at once (10 @ 80.000 + 10 @ 100.000 → 20 @ 90.000) and writes WH-A's stock card rows; WH-B's stock and average are unchanged; a changed rack becomes WH-A's rack | U+I+E | AC-INV-001, AC-INV-007, AC-INV-011, REQ-INV-016 |
 | editing a posted receipt is refused and GR correction offered | I+E | AC-INV-002 |
-| a GR correction posts directly and links to the original | I | REQ-INV-005, SM-GR |
-| a GR correction that brings the part to or below its reorder point raises a Low Stock alert; the bell shows it, the Alerts tab lists it and a click opens the part page | E | REQ-INV-009, DEC-181, DEC-182 |
+| a GR correction posts directly, links to the original, and changes only the receipt's warehouse's stock, average cost and card | I | REQ-INV-005, REQ-INV-018, SM-GR |
+| a GR correction of a WH-A receipt is refused for a quantity change while a WH-A opname or WH-A opening balance naming the part is undecided or later than the receipt, naming the document; a WH-B opname or opening balance does not block it; a price correction still posts | I | REQ-INV-005, AC-INV-011 |
+| a GR correction that brings WH-A/SKU below WH-A's reorder point raises one Low Stock alert to the Warehouse Managers assigned to WH-A: the bell shows `Low stock: <part name>`, the body names WH-A, the SKU, the quantity and WH-A's reorder point, the click opens the part page with WH-A selected; WH-B is not evaluated | E+I | REQ-INV-009, REQ-INV-019, AC-INV-013, AC-INV-014, DEC-181, DEC-182 |
 | the GR form offers no tyre | E | AC-TYR-007, DEC-12 |
 
 ### FLW-WHM-04 Parts master and stock card
 | Test | Layer | Ref |
 | --- | --- | --- |
-| deactivating a part with quantity 3 is refused; quantity 0 is allowed | I | AC-INV-005 |
+| Inventory, PartDetail and PartEdit show one selected warehouse at a time; the warehouse selector lists the active warehouses assigned to the Warehouse Manager (all active ones for the System Admin) and starts on the main warehouse when it is listed; it is remembered per user | E | REQ-INV-015, REQ-INV-020, NAV-7 |
+| Inventory stock table, summary cards and PartDetail show the selected warehouse's quantity, average cost, reorder point, rack and status from its `warehouse_parts` row; no screen shows a summed on-hand or averaged cost; a missing row reads as 0 on hand and average cost 0 | E+I | AC-INV-007, AC-INV-016, REQ-INV-016 |
+| PartEdit edits the reorder point and rack of the chosen warehouse only; a raise that leaves that warehouse/SKU low raises one notice for that warehouse's assigned managers with key `low-stock:reorder:<warehouse id>:<sku>:<audit id>`; other warehouses are not evaluated | I+U | AC-INV-013, AC-INV-014, REQ-INV-002, REQ-INV-019 |
+| activating an inactive part sends one notice for each warehouse in which it is low, keyed per warehouse and SKU, only to that warehouse's assigned managers; a new part at 0 sends none | I | AC-INV-014, REQ-INV-019, DEC-181 |
+| deactivating a part with quantity 3 in any warehouse (WH-A 0, WH-B 3) is refused and the message names WH-B; 0 in every warehouse with no other blocker is allowed | I+E | AC-INV-005, AC-INV-015, REQ-INV-003, REQ-INV-020 |
+| a part at 0 in every warehouse is still refused deactivation while a stock opname naming it is not approved, a Draft Goods Receipt, an open SPK list or a waiting return exists, or a dispatched Stock Transfer line of it is in transit | I | AC-INV-015, REQ-INV-020 |
+| the stock card and its export for WH-A contain only WH-A's movements with WH-A's running balance, average cost and opening/closing balance; WH-B movements are absent | I+E | AC-INV-010, REQ-INV-007, REQ-INV-008, REQ-INV-017 |
 | stock card export produces xlsx and CSV | I+E | REQ-INV-008, DEC-74, DEC-180 |
 
 ### FLW-WHM-05 Stock opname
 | Test | Layer | Ref |
 | --- | --- | --- |
+| a stock opname names one active warehouse (required, assigned to the counter); its rows show that warehouse's system quantity only; a Warehouse Manager not assigned to that warehouse is refused with `WAREHOUSE_NOT_ASSIGNED` and nothing is written | I+E | REQ-INV-010, REQ-INV-015, AC-INV-018 |
+| approving a WH-B opname adds its variance to WH-B's `warehouse_parts` rows and writes WH-B's cards only; WH-A's stock and cards are unchanged; the lots of WH-B follow oldest-first and a surplus lot belongs to WH-B | I | AC-INV-011, REQ-INV-011, REQ-PTR-001 |
 | a variance row without a reason code blocks submit with an error under the sheet | I+E | AC-INV-003 |
 | the counter cannot approve while Live, the System Admin included; in Setup mode it can, Self-approved | I | AC-INV-004, BR-03, DEC-133 |
 | reject → Draft marked Returned with the reason → fix → submit again | E | SM-SA |
@@ -436,27 +451,31 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 ### FLW-WHM-06 Receive tyres
 | Test | Layer | Ref |
 | --- | --- | --- |
-| New / Supplier needs an invoice; each tyre In_Stock with a generated TY code | I+E | REQ-TYR-006, NFR-15 |
-| source Existing is accepted | I | REQ-TYR-006 |
+| New / Supplier needs an invoice; the receipt requires a warehouse (active, assigned); each tyre becomes In_Stock in that warehouse with a generated TY code and `tyres.warehouse_id` = that warehouse | I+E | REQ-TYR-006, AC-INV-012, NFR-15 |
+| source Existing is accepted, placed In_Stock in the warehouse chosen on the receipt | I | REQ-TYR-006 |
+| tyres received into WH-B are In_Stock in WH-B and SHALL NOT be offered by a Stock step whose source warehouse is WH-A; a WH-A user not assigned to WH-B cannot receive into WH-B (`WAREHOUSE_NOT_ASSIGNED`) | I+E | AC-INV-012, AC-INV-018, REQ-STK-006 |
 
 ### FLW-WHM-07 Retread
 | Test | Layer | Ref |
 | --- | --- | --- |
-| dispatch confirmed → tyres On_Retread and not selectable in a Stock step | I | AC-TYR-002 |
-| Accepted → In_Stock, retread count +1 | I | AC-TYR-003 |
+| dispatch of WH-B tyres confirmed → tyres On_Retread, keep `warehouse_id` WH-B and are not selectable in a Stock step | I | AC-TYR-002, REQ-TYR-008 |
+| Accepted → In_Stock in WH-B, retread count +1 | I | AC-TYR-003 |
 | Rejected without a reason is refused | I | AC-TYR-004 |
 | one tyre Not returned yet → dispatch Partial | I | AC-TYR-005 |
+| WH-A's tyres In_Stock and its counts are unchanged by a WH-B retread dispatch and return | I | AC-INV-012, REQ-INV-018 |
 
 ### FLW-WHM-08 Tyre condition and list
 | Test | Layer | Ref |
 | --- | --- | --- |
-| Worn out and Scrap follow SM-TYRE; Scrap is final and needs a reason | U+I | SM-TYRE, REQ-TYR-010 |
+| the Tyres tab lists and counts only the selected warehouse's tyres; its eight status cards and open-dispatch strip are that warehouse's; the warehouse column is offered in the column chooser | E | AC-INV-012, REQ-TYR-004, REQ-TYR-005 |
+| Worn out and Scrap follow SM-TYRE; Scrap is final and needs a reason; the tyre's owning warehouse stays recorded | U+I | SM-TYRE, REQ-TYR-010 |
 
 ### FLW-WHM-09 Tyre count
 | Test | Layer | Ref |
 | --- | --- | --- |
-| an approved count with one Missing tyre sets it Lost and out of In Stock | I | AC-TYR-006 |
+| a WH-B count names WH-B and lists only tyres whose owning warehouse is WH-B; an approved count with one Missing tyre sets it Lost and out of In Stock in WH-B only; WH-A's tyres and count are unchanged | I | AC-TYR-006, AC-INV-012, REQ-TYR-011, REQ-TYR-012 |
 | the counter cannot approve | I | REQ-TYR-012, BR-03 |
+| a WH-A Warehouse Manager not assigned to WH-B cannot count WH-B (`WAREHOUSE_NOT_ASSIGNED`) | I | AC-INV-018, REQ-INV-015 |
 
 ### FLW-WHM-10 Receive parts of a cancelled SPK
 | Test | Layer | Ref |
@@ -497,8 +516,10 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 ### FLW-APR-04 Approve warehouse documents
 | Test | Layer | Ref |
 | --- | --- | --- |
-| an approved stock opname adjusts stock; an approved tyre count sets Lost | I | SM-SA, SM-TC, AC-TYR-006 |
+| the Warehouse tab lists standalone stock opname sheets and tyre counts, each row naming its warehouse (code and name); the preview and review show that warehouse; Goods Receipts never appear | E+I | REQ-APR-003, REQ-APR-004, REQ-INV-011 |
+| an approved stock opname adjusts the stock of the warehouse it names and no other; an approved tyre count sets Lost only for tyres of the warehouse it names | I | SM-SA, SM-TC, AC-TYR-006, AC-INV-011, REQ-TYR-012 |
 | reject → Draft marked Returned | I | SM-SA |
+| an Approver decides a warehouse's sheet without a `warehouse_users` row for it; the data scope binds Warehouse Manager actions and views, not the Approver inbox | I | REQ-INV-015 |
 
 ### FLW-APR-05 Cancel an SPK
 | Test | Layer | Ref |
@@ -597,9 +618,10 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | Test | Layer | Ref |
 | --- | --- | --- |
 | in Setup mode only the System Admin and Access Managers sign in; a Planner gets "The system is being set up" | I+E | AC-IAM-006, DEC-56 |
-| opening balance 420 L @ Rp 76.500 → one OB row, no approval; refused after Go live | I | AC-INV-006 |
+| an opening balance names one warehouse; 420 L @ Rp 76.500 for WH-A → one OB row for WH-A, no approval, WH-A 420 L at that cost, WH-B unchanged; refused after Go live | I | AC-INV-006, AC-INV-011, REQ-INV-013 |
 | a bulk import with 2 invalid rows imports nothing and lists them; fixed → 100 created; refused when Live | I | AC-IAM-007 |
 | a reason and GO LIVE switch to Live; a reason and BACK TO SETUP switch back and end the other roles' sessions; each switch is audited | I+E | REQ-IAM-010, DEC-132 |
+| Go live raises one Low Stock notice per low active warehouse/SKU to the Warehouse Managers assigned to that warehouse, keyed `low-stock:go-live:<audit id>:<warehouse id>:<sku>`; a SKU low in two warehouses gives two notices; a warehouse with no assigned Warehouse Manager gets none; a back to Setup and second Go live raises them again | I | AC-INV-014, REQ-INV-009, REQ-INV-019 |
 
 ### FLW-SA-09 Maintain vendors
 | Test | Layer | Ref |
@@ -622,6 +644,9 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | the target kind form offers Warehouse, Pool, Workshop only — never Vehicle, which stays in Vehicles under `vehicle.manage` | E | AC-SPK-024, REQ-SPK-025 |
 | deactivating a target shows every open SPK (Draft, Pending_Approval, Rejected, Active, In_Progress, Pending_Verification, Pending_Amendment) naming it by number and omits Completed and Cancelled ones; on confirm the target is Inactive, still shown and resolved by those SPKs, not offered for new SPKs, with one audit record; Activate returns it | E+I | AC-SPK-023, REQ-SPK-025 |
 | only `targets.manage` writes (Planner, System Admin); every role that can view or create an SPK has `targets.read` (Planner, Mechanic, Warehouse Manager, Supervisor, GM, System Admin, Field Coordinator) and sees the master read-only and gets picker options (a target label carried by an SPK is read with `spk.view`); Access Manager, Driver and Accounting have neither and are refused | I | AC-SPK-024, REQ-SPK-025, DEC-93 |
+| the Warehouse row whose id is `app_settings.inventory_main_warehouse_id` shows the `Main warehouse` badge; only the System Admin sees `Set as main warehouse` on another active Warehouse row (the Planner holding only `targets.manage` and every other role do not), and setting it writes one audit record without moving stock; a missing warehouseId write is refused | E+I | AC-INV-017, AC-INV-018, REQ-INV-015 |
+| only the System Admin sees and saves the `Warehouse Managers` checklist of a Warehouse row; it accepts only active Warehouse Manager accounts and active Warehouse targets, adds or removes `warehouse_users` rows and writes one audit record per change; a Warehouse Manager sees and acts only on assigned warehouses; the System Admin acts on all; assigning both warehouses lets one person act on both; removing an assignment removes access | E+I | AC-INV-018, REQ-INV-015, DEC-93 |
+| a Warehouse target that is the main warehouse, holds any non-zero stock, is named by a Stock Transfer not Closed or Cancelled, or is named by a Draft Goods Receipt or an undecided stock opname or tyre count refuses deactivation with `WAREHOUSE_DEACTIVATE_BLOCKED` naming the blocker; any other Warehouse target deactivates after listing its open SPKs and is then not offered as main, for a new document, Stock step source, transfer or assignment, while existing SPKs and documents keep resolving it; reactivating returns it | E+I | AC-INV-017, REQ-INV-015 |
 
 ---
 

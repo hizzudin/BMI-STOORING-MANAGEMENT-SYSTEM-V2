@@ -43,6 +43,64 @@
 </div>
 </section>
 </div>
+<div class="screen">
+<section class="variant" id="CompletionReviewStockOpname" data-label="Completion review with a Stock Opname via SPK step, normal Approver (DEC-191, REQ-INV-029, REQ-INV-031, REQ-APR-009, AC-INV-033, AC-APR-006; C-212): a Warehouse-target SPK whose Stock_Opname step is Verified; the 'Stock Opname — SA-2612200101' card shows the counted/uncounted summary and every counted line's system quantity, physical quantity, variance, reason code and note (uncounted rows Not counted — not adjusted), and states 'Approving this completion posts the counted variances to WH-JKT-01 · Gudang Jakarta.'; Approve completion runs T13 and posts each counted non-zero variance once to that warehouse; Reject posts nothing; there is no separate stock-opname approval action">
+<div class="head"><div class="crumb">Approvals / SPK-2612200201</div><h1>Completion review</h1><span class="pill warn">Pending Verification</span><span class="pill neu">Completion</span><span class="grow"></span><a class="btn ghost" href="../spk/SPKDocument.html">Open SPK document</a><a class="btn" href="Approvals.html">Back to inbox</a></div>
+<p class="muted" style="margin:8px 0 4px"><b>SPK-2612200201 · Cycle count — Rack A</b> · Warehouse target <b>WH-JKT-01 · Gudang Jakarta</b> · requested completion by Planner Sari 2026-12-20 10:20 WIB</p>
+<p class="small muted" style="margin:0 0 10px">Step 1 <b>Stock Opname</b> — executed by Warehouse Manager Andi · <span class="pill ok">Verified</span> by Planner Sari 10:05:00 (verify posted nothing). Warehouse target: no vehicle, plate, odometer, invoice or part-age card.</p>
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="inventory"></i></span>Stock Opname — SA-2612200101<span class="grow"></span><span class="pill warn">Pending SPK completion</span></h3>
+<div class="note ok"><i data-i="eye"></i><div><b>Partially counted — 2 of 3 parts counted.</b> Counted by Warehouse Manager Andi · submitted 2026-12-20 09:42 WIB · counted quantities are locked · not posted yet.</div></div>
+<div class="tbl" style="margin-top:10px"><table><thead><tr><th>Part</th><th>Unit</th><th class="num">System</th><th class="num">Physical</th><th class="num">Variance</th><th>Reason code</th><th>Note</th></tr></thead><tbody>
+<tr><td><b>FLT-OIL-01</b> · Oil filter</td><td>pcs</td><td class="num">14</td><td class="num">13</td><td class="num"><b style="color:var(--bad)">−1</b> <span class="small muted">short</span></td><td><span class="pill bad">Damaged</span></td><td>One filter dented at the rack</td></tr>
+<tr><td><b>OIL-1540</b> · Engine oil 15W-40</td><td>L</td><td class="num">120</td><td class="num">120</td><td class="num">0</td><td><span class="small muted">No reason needed</span></td><td><span class="small muted">—</span></td></tr>
+<tr><td><b>BRK-PAD-02</b> · Brake pad set</td><td>set</td><td class="num">—</td><td class="num">Not counted</td><td class="num">—</td><td colspan="2"><span class="pill neu">Not counted</span> <span class="small muted">Not counted — not adjusted · no quantity, reason or note</span></td></tr>
+</tbody></table></div>
+<p class="b" style="margin:10px 0 4px">Approving this completion posts the counted variances to WH-JKT-01 · Gudang Jakarta.</p>
+<p class="small muted" style="margin:0">Only counted non-zero variances post, once, as <code>SA</code> stock adjustments at WH-JKT-01's current stock and average cost (the per-warehouse ledger, with the Low Stock alert on a negative adjustment). Zero-variance and Not counted rows adjust nothing. Nothing posts on a rejection, cancellation or return. No separate stock-opname approval exists; the Warehouse tab lists standalone sheets and tyre counts only.</p>
+</div>
+<div class="grid g2" style="margin-top:12px">
+<div class="card">
+<h3><span class="circle-ic"><i data-i="stamp"></i></span>Decision<span class="grow"></span></h3>
+<p class="small muted" style="margin:0 0 6px">Signed in as Supervisor Budi S. — Approver, not the counter. Approve completion runs T13: SPK <b>Completed</b>, opname <b>Approved</b> (<code>approved_by</code>, <code>approved_at</code>) and the variance posted to <b>WH-JKT-01 · Gudang Jakarta</b> in one transaction; a retry posts nothing more.</p>
+<div class="note"><i data-i="lock"></i><div><b>Anti-self-approval (BR-03, DEC-133).</b> The counter (<code>counted_by</code>, a System Admin who counted on behalf included) cannot approve while Live: the action is not offered and the decision is refused <code>STOCK_OPNAME_SELF_APPROVAL</code>. In Setup mode the counter may approve, marked <b>Self-approved</b>. <a href="#CompletionReviewStockOpnameCounter">Counter view</a>.</div></div>
+<div class="field"><label>Reason (required to reject)</label><textarea class="input" rows="1"></textarea></div>
+<div class="bar"><button class="btn dan" type="button"><i data-i="x"></i>Reject</button><button class="btn pri" type="button"><i data-i="check"></i>Approve completion</button></div>
+<p class="small muted" style="margin:6px 0 0"><b>Reject</b> needs a reason, posts nothing and leaves the opname pending (a later approval may post once). No separate Approve stock opname button exists for this route.</p>
+</div>
+<div class="card"><h3><span class="circle-ic"><i data-i="alert"></i></span>Rules<span class="grow"></span></h3><p class="small muted">Completion needs every active assignment step Verified or Skipped, every active gateway Done and every step-node XOR/OR split decided. The SPK's target warehouse must be WH-JKT-01; no other warehouse is read or changed. A Completed SPK is never reopened; a later stock mistake is a new count.</p></div>
+</div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="CompletionReviewStockOpnameCounter" data-label="Completion review of a Stock Opname via SPK step when the signed-in Approver is the counter while Live (DEC-191, REQ-INV-029, AC-INV-004, AC-INV-034; C-212): the Stock Opname variance card is shown but the Approve action is NOT offered — 'You counted this stock opname; another Approver must approve the completion.'; in Setup mode the same user sees the action with the Self-approved note; nothing posts from this view">
+<div class="head"><div class="crumb">Approvals / SPK-2612200201</div><h1>Completion review</h1><span class="pill warn">Pending Verification</span><span class="pill neu">Completion</span><span class="grow"></span><a class="btn ghost" href="../spk/SPKDocument.html">Open SPK document</a><a class="btn" href="Approvals.html">Back to inbox</a></div>
+<p class="muted" style="margin:8px 0 0"><b>SPK-2612200201 · Cycle count — Rack A</b> · Warehouse target <b>WH-JKT-01 · Gudang Jakarta</b> · created by Planner Sari · requested completion by Planner Sari 2026-12-20 10:20 WIB</p>
+<p class="small muted" style="margin:4px 0 10px">Step 1 <b>Stock Opname · Cycle count — Rack A</b> — executed by Warehouse Manager Andi · <span class="pill ok">Verified</span> by Planner Sari 2026-12-20 10:05:00. Signed in as System Admin Rina, recorded as <code>counted_by</code> on SA-2612200101, system mode <b>Live</b>.</p>
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="inventory"></i></span>Stock Opname — SA-2612200101<span class="grow"></span><span class="pill warn">Pending SPK completion</span></h3>
+<div class="note ok"><i data-i="eye"></i><div><b>Partially counted — 2 of 3 parts counted.</b> Counted by System Admin Rina on behalf of the Warehouse Manager · submitted 2026-12-20 09:42 WIB.</div></div>
+<div class="tbl" style="margin-top:10px"><table><thead><tr><th>Part</th><th>Unit</th><th class="num">System</th><th class="num">Physical</th><th class="num">Variance</th><th>Reason code</th><th>Note</th></tr></thead><tbody>
+<tr><td><b>FLT-OIL-01</b> · Oil filter</td><td>pcs</td><td class="num">14</td><td class="num">13</td><td class="num"><b style="color:var(--bad)">−1</b> <span class="small muted">short</span></td><td><span class="pill bad">Damaged</span></td><td>One filter dented at the rack</td></tr>
+<tr><td><b>OIL-1540</b> · Engine oil 15W-40</td><td>L</td><td class="num">120</td><td class="num">120</td><td class="num">0</td><td><span class="small muted">No reason needed</span></td><td><span class="small muted">—</span></td></tr>
+<tr><td><b>BRK-PAD-02</b> · Brake pad set</td><td>set</td><td class="num">—</td><td class="num">Not counted</td><td class="num">—</td><td colspan="2"><span class="pill neu">Not counted</span> <span class="small muted">Not counted — not adjusted · no quantity, reason or note</span></td></tr>
+</tbody></table></div>
+<p class="b" style="margin:10px 0 4px">Approving this completion posts the counted variances to WH-JKT-01 · Gudang Jakarta.</p>
+<p class="small muted" style="margin:0">Nothing posts from this view. No separate stock-opname approval exists.</p>
+</div>
+<div class="grid g2" style="margin-top:12px">
+<div class="card">
+<h3><span class="circle-ic"><i data-i="lock"></i></span>Decision<span class="grow"></span><span class="pill neu">Not available to the counter</span></h3>
+<div class="stamp">Completion stamp: Approver</div>
+<div class="note bad"><i data-i="lock"></i><div><b>You counted this stock opname; another Approver must approve the completion.</b> Signed in as System Admin Rina, recorded as <code>counted_by</code> on SA-2612200101, in Live mode. The Approve completion action is not offered and the decision is refused <code>STOCK_OPNAME_SELF_APPROVAL</code> (403), whatever the role — the System Admin included (BR-03). Nothing is written.</div></div>
+<p class="small muted" style="margin:8px 0 0">Another eligible Approver — a Supervisor or GM, or a Planner when Planner approval for completion is switched on — decides in their own view. The counter may not reject in place of that Approver either.</p>
+<p class="small muted" style="margin:8px 0 0"><b>Setup mode only:</b> the same counter sees <b>Approve completion</b>; approving marks the opname <code>self_approved = true</code> and the stamp <b>Self-approved</b> (DEC-133). That is the only counter self-approval path.</p>
+</div>
+<div class="card"><h3><span class="circle-ic"><i data-i="alert"></i></span>Rules<span class="grow"></span></h3><p class="small muted">The counter is <code>stock_adjustments.counted_by</code>: the executor whose count submission is recorded. If the step was returned and another Warehouse Manager submits the corrected count, that submitter becomes <code>counted_by</code>. The existing SPK creator and step verifier rules (BR-03) stay.</p></div>
+</div>
+</section>
+</div>
 </main>
 </body>
 </html>

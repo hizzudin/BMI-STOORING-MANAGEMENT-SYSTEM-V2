@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step: Stock Opname via SPK · BMI Stooring System</title>
+<link rel="stylesheet" href="../_kit/bmi.css">
+<script src="../_kit/kit.js"></script>
+</head>
+<body data-nav="spk" data-roles="Warehouse Manager:saveCount,stopCounting,submitCount,submit,open|Planner:editConfig,verify,return,open|System Admin:saveCount,stopCounting,submitCount,submit,editConfig,verify,return,open|Supervisor:approveCompletion|GM:approveCompletion" data-root="../">
+<main class="stage">
+
+<div class="screen">
+<section class="variant" id="StockOpnameSPK" data-label="Stock Opname via SPK, executor blind count (DEC-191, REQ-INV-028, AC-INV-029): a Warehouse-target SPK step opened by the Warehouse Manager assigned to WH-JKT-01; the Planner selected the parts and wrote the instructions; each row has only the physical entry and the Counted / Not counted pill — NO system quantity, NO variance, NO average cost and no value derived from them before the count is submitted; Save count, Stop counting and Submit count">
+<div class="head">
+<div class="crumb">SPK-2612200201 · WH-JKT-01 · Gudang Jakarta · Step 2 of 3</div>
+<h1>Stock Opname</h1>
+<span class="pill info">In Progress</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="inventory"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Title: <b>Cycle count — Rack A</b> · Warehouse target <b>WH-JKT-01 · Gudang Jakarta</b> · Executor: Warehouse Manager Andi (assigned to WH-JKT-01) · Verifier: Planner or System Admin · module <code>Stock_Opname</code> · blind count · no separate stock-opname approval</p>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="inventory"></i></span>Parts to count<span class="grow"></span><span class="small muted">3 parts selected by Planner Sari</span></h3>
+<div class="note"><i data-i="lock"></i><div><b>System quantity and variance are hidden until you submit the count.</b> Enter the quantity you physically count on the rack. Nothing on this screen shows stock on hand or a difference.</div></div>
+<div class="tbl" style="margin-top:10px"><table><thead><tr><th>Part</th><th>Unit</th><th class="num">Physical quantity</th><th>Count status</th></tr></thead><tbody>
+<tr><td><b>FLT-OIL-01</b> · Oil filter</td><td>pcs</td><td class="num"><input class="input" aria-label="Physical quantity of FLT-OIL-01 Oil filter" value="13" inputmode="decimal" style="width:110px;text-align:right"></td><td><span class="pill ok">Counted</span></td></tr>
+<tr><td><b>OIL-1540</b> · Engine oil 15W-40</td><td>L</td><td class="num"><input class="input" aria-label="Physical quantity of OIL-1540 Engine oil 15W-40" value="120" inputmode="decimal" style="width:110px;text-align:right"></td><td><span class="pill ok">Counted</span></td></tr>
+<tr><td><b>BRK-PAD-02</b> · Brake pad set</td><td>set</td><td class="num"><input class="input" aria-label="Physical quantity of BRK-PAD-02 Brake pad set" placeholder="Enter quantity" inputmode="decimal" style="width:110px;text-align:right"></td><td><span class="pill neu">Not counted</span></td></tr>
+</tbody></table></div>
+<p class="small muted" style="margin:8px 0 0">Two decimals at most, never below 0; whole numbers for <code>pcs</code> and <code>set</code>. A part you do not reach stays <b>Not counted</b> — it is never stored as zero and never adjusted.</p>
+<div class="bar">
+<button class="btn" type="button"><i data-i="check"></i>Save count</button>
+<button class="btn ghost" type="button"><i data-i="pause"></i>Stop counting</button>
+<button class="btn pri" type="button"><i data-i="check"></i>Submit count</button>
+</div>
+<p class="small muted" style="margin:8px 0 0">The first <b>Save count</b> claims the step and moves it to <code>In Progress</code> (this step does not track work time: no Start, Pause or Resume). <b>Submit count</b> reveals the system quantity and variance; the counted quantities are then locked.</p>
+</div>
+<div>
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="doc"></i></span>Instructions for the counter<span class="grow"></span></h3>
+<p style="margin:0 0 8px">Count Rack A in <b>WH-JKT-01 · Gudang Jakarta</b> only. Count every selected part physically and write the quantity you see on the rack. If you cannot finish, press <b>Stop counting</b> — the parts you did not reach stay <b>Not counted</b> and are not adjusted.</p>
+<p class="small muted" style="margin:0">Written by Planner Sari in the step's instructions · 2026-12-20 08:10 WIB · the SPK's target warehouse is the only warehouse counted.</p>
+</div>
+<div style="height:14px"></div>
+<div class="card">
+<h3><span class="circle-ic"><i data-i="lock"></i></span>Blind count<span class="grow"></span></h3>
+<div class="row"><i data-i="user"></i><div class="grow">Counted by you</div><b>Warehouse Manager Andi</b></div>
+<div class="row"><i data-i="inventory"></i><div class="grow">Warehouse counted</div><b>WH-JKT-01 · Gudang Jakarta</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Selected parts</div><b>3 · entered 2 · not counted 1</b></div>
+<div class="note"><i data-i="eye"></i><div>Before the count is submitted the step responses and this screen carry <b>no</b> <code>system_qty</code>, <code>variance</code>, average cost or stock balance. After <b>Submit count</b> the system quantity and variance of the counted rows are shown; a counted non-zero variance then needs a reason code (Damaged, Entry_Error, Lost, Found) and a note. A zero variance needs no reason.</div></div>
+</div>
+</div>
+</div>
+<p class="small muted" style="margin-top:10px">State: <code>In Progress</code> · opname <code>Draft</code>, <code>counted_at</code> NULL · the executor's payload is <code>BlindCountView</code> only · no stock, card, lot or alert changes before SPK completion approval.</p>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="StockOpnameSPKConfig" data-label="Stock Opname via SPK, Planner configuration (DEC-191, REQ-INV-027, AC-INV-028; C-207): in the Warehouse-target SPK composer the planner selects the parts to count (non-empty ordered list of unique active SKUs, step_config.partSkus) and writes the instructions; no warehouse selector — the SPK target warehouse is the only warehouse counted; offered on a Warehouse target only and never as a shared step">
+<div class="head">
+<div class="crumb">Create SPK · Draft · Warehouse target WH-JKT-01 · Step 2 of 3</div>
+<h1>Stock Opname · module settings</h1>
+<span class="pill info">Planner configuration</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="inventory"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Warehouse target <b>WH-JKT-01 · Gudang Jakarta</b> · module <code>Stock_Opname</code> · allowed target types <code>{Warehouse}</code> · <code>shareable = false</code> · executor role Warehouse Manager (the System Admin always allowed) · verifier Planner or System Admin · no new capability, no approval setting</p>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="edit"></i></span>General settings<span class="grow"></span></h3>
+<div class="field"><label>Title</label><input class="input" value="Cycle count — Rack A"></div>
+<div class="grid g2">
+<div class="field"><label>Executor role(s)</label><select class="input" aria-label="Executor role(s)"><option selected>Warehouse Manager</option></select><p class="small muted" style="margin:4px 0 0">The acting Warehouse Manager must be assigned to <b>WH-JKT-01</b> in <code>warehouse_users</code>; the System Admin may act on all warehouses (audited on behalf).</p></div>
+<div class="field"><label>Verified by</label><select class="input" aria-label="Verified by"><option selected>Planner</option><option>System Admin</option></select></div>
+</div>
+<div class="field"><label>Instructions for the counter</label><textarea class="input" rows="3">Count Rack A in WH-JKT-01 only. Count every selected part physically and write the quantity you see on the rack. If you cannot finish, press Stop counting — the parts you did not reach stay Not counted and are not adjusted.</textarea></div>
+<div class="row"><i data-i="lock"></i><div class="grow">Optional step</div><span class="muted">No · skipping is offered only when Optional is ticked (REQ-ENG-009)</span></div>
+<div class="row"><i data-i="route"></i><div class="grow">Next step opens</div><b>On submit (default)</b></div>
+<div class="note"><i data-i="inventory"></i><div><b>The SPK's target warehouse is the only warehouse counted.</b> There is no warehouse selector, no rack filter and no stock-opname approval setting on this step; the variance posts only at SPK completion approval (T13).</div></div>
+</div>
+<div class="card">
+<h3><span class="circle-ic"><i data-i="inventory"></i></span>Parts to count <span class="pill bad">required</span><span class="grow"></span></h3>
+<div class="field"><label>Find a part in the parts catalogue (active SKUs)</label><div class="search"><i data-i="search"></i><input class="input" placeholder="Search SKU or part name"></div></div>
+<p class="small muted" style="margin:6px 0">Chosen parts, in order — at least one, each SKU once:</p>
+<div class="row" style="padding:6px 0"><div class="grow"><b>FLT-OIL-01</b> · Oil filter · pcs</div><button class="btn ghost" type="button" aria-label="Remove FLT-OIL-01 Oil filter"><i data-i="x"></i>Remove</button></div>
+<div class="row" style="padding:6px 0"><div class="grow"><b>OIL-1540</b> · Engine oil 15W-40 · L</div><button class="btn ghost" type="button" aria-label="Remove OIL-1540 Engine oil 15W-40"><i data-i="x"></i>Remove</button></div>
+<div class="row" style="padding:6px 0"><div class="grow"><b>BRK-PAD-02</b> · Brake pad set · set</div><button class="btn ghost" type="button" aria-label="Remove BRK-PAD-02 Brake pad set"><i data-i="x"></i>Remove</button></div>
+<div class="bar" style="justify-content:flex-start"><button class="btn" type="button"><i data-i="plus"></i>Add another part</button></div>
+<p class="small muted" style="margin:8px 0 0">An empty list is refused under the field: "Select at least one part to count." A repeated SKU is refused: "This part is already selected." An unknown or inactive SKU is refused <code>STOCK_OPNAME_PART_INVALID</code>. The list is stored as <code>step_config.partSkus</code>; the parts are the count's <code>stock_adjustment_items</code> rows when the step opens.</p>
+<p class="small muted" style="margin:8px 0 0">Offered in the palette only on a Warehouse-target SPK — never on Vehicle, Pool or Workshop (<code>MODULE_TARGET_NOT_ALLOWED</code>) and never in <code>Add shared step</code> (<code>MODULE_NOT_SHAREABLE</code>). A revision may change these fields only while the step is Open and its count is not yet submitted.</p>
+</div>
+</div>
+<p class="small muted" style="margin-top:10px">State: Draft plan · <code>step_config.partSkus</code> = [FLT-OIL-01, OIL-1540, BRK-PAD-02] · the same fields appear in the Flow and List views of the composer.</p>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="StockOpnameSPKStopped" data-label="Stock Opname via SPK, stopped early (DEC-191, REQ-INV-028, AC-INV-030; C-209): the executor stops before counting every selected part; the uncounted row is shown Not counted with its entry disabled and is never treated as zero; the summary reads 'Counting stopped — 2 of 3 parts counted · uncounted parts are not adjusted.'; the screen still shows no system quantity or variance">
+<div class="head">
+<div class="crumb">SPK-2612200201 · WH-JKT-01 · Gudang Jakarta · Step 2 of 3</div>
+<h1>Stock Opname</h1>
+<span class="pill info">In Progress</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="inventory"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Title: <b>Cycle count — Rack A</b> · Warehouse target <b>WH-JKT-01 · Gudang Jakarta</b> · Executor: Warehouse Manager Andi · Verifier: Planner or System Admin · blind count</p>
+<div class="note warn"><i data-i="pause"></i><div><b>Counting stopped — 2 of 3 parts counted · uncounted parts are not adjusted.</b> BRK-PAD-02 · Brake pad set is recorded as <b>Not counted</b> (never zero). You can keep counting or submit the count of the parts you counted.</div></div>
+<div class="grid g2" style="margin-top:12px">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="inventory"></i></span>Parts to count<span class="grow"></span><span class="small muted">2 counted · 1 not counted</span></h3>
+<div class="tbl"><table><thead><tr><th>Part</th><th>Unit</th><th class="num">Physical quantity</th><th>Count status</th></tr></thead><tbody>
+<tr><td><b>FLT-OIL-01</b> · Oil filter</td><td>pcs</td><td class="num"><input class="input" aria-label="Physical quantity of FLT-OIL-01 Oil filter" value="13" disabled style="width:110px;text-align:right"></td><td><span class="pill ok">Counted</span></td></tr>
+<tr><td><b>OIL-1540</b> · Engine oil 15W-40</td><td>L</td><td class="num"><input class="input" aria-label="Physical quantity of OIL-1540 Engine oil 15W-40" value="120" disabled style="width:110px;text-align:right"></td><td><span class="pill ok">Counted</span></td></tr>
+<tr><td><b>BRK-PAD-02</b> · Brake pad set</td><td>set</td><td class="num"><input class="input" aria-label="Physical quantity of BRK-PAD-02 Brake pad set (not counted)" value="" placeholder="Not counted" disabled style="width:110px;text-align:right"></td><td><span class="pill neu">Not counted</span></td></tr>
+</tbody></table></div>
+<p class="small muted" style="margin:8px 0 0">The uncounted row stays <code>is_counted = false</code>, <code>physical_qty</code> NULL, <code>variance</code> NULL and no reason. It is never adjusted and never produces a stock card.</p>
+<div class="bar">
+<button class="btn ghost" type="button"><i data-i="edit"></i>Keep counting</button>
+<button class="btn pri" type="button"><i data-i="check"></i>Submit count</button>
+</div>
+<p class="small muted" style="margin:8px 0 0"><b>Submit count</b> opens the confirmation: "Submit the count? 1 part is not counted; it will be recorded as not counted and is not adjusted. After submitting, the system quantity and variance are shown and the counted quantities cannot be edited."</p>
+</div>
+<div>
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="pause"></i></span>Stop counting<span class="grow"></span></h3>
+<p style="margin:0 0 8px">Pressing <b>Stop counting</b> opened this confirmation:</p>
+<div class="note bad"><i data-i="alert"></i><div><b>Stop counting?</b> 1 part is not counted yet. It will be recorded as not counted and will not be adjusted. <span class="nowrap"><b>Stop and submit count</b> · <b>Keep counting</b></span></div></div>
+<div class="row"><i data-i="inventory"></i><div class="grow">Will be recorded Not counted</div><b>BRK-PAD-02 · Brake pad set</b></div>
+<div class="row"><i data-i="check"></i><div class="grow">Counted</div><b>FLT-OIL-01 13 pcs · OIL-1540 120 L</b></div>
+<p class="small muted" style="margin:8px 0 0">Stopping early is allowed: the count is reported as <b>partially counted</b>, never as a full count. The system quantity and variance remain hidden until <b>Submit count</b>.</p>
+</div>
+<div style="height:14px"></div>
+<div class="card">
+<h3><span class="circle-ic"><i data-i="lock"></i></span>Blind count<span class="grow"></span></h3>
+<p class="small muted" style="margin:0">This screen still carries no system quantity, variance, average cost or stock balance. The partial count becomes a <code>Pending_SPK_Completion</code> opname only when the executor finishes after the reveal and the required reasons.</p>
+</div>
+</div>
+</div>
+<p class="small muted" style="margin-top:10px">State: <code>In Progress</code> · counting stopped · opname <code>Draft</code>, <code>counted_at</code> NULL · 2 counted, 1 <code>Not_Counted</code> · still blind.</p>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="StockOpnameSPKRevealed" data-label="Stock Opname via SPK, count revealed and reasons needed (DEC-191, REQ-INV-028, AC-INV-029..031; C-209, C-210): after Submit count the system quantity and variance of the counted rows are revealed; the counted quantities and Counted pills are locked; a counted non-zero variance needs an existing reason code and a non-blank note — here FLT-OIL-01 is missing both and Submit step is refused with the error under the row; a zero-variance row needs no reason; the uncounted row is Not counted — not adjusted with no quantities">
+<div class="head">
+<div class="crumb">SPK-2612200201 · WH-JKT-01 · Gudang Jakarta · Step 2 of 3</div>
+<h1>Stock Opname</h1>
+<span class="pill info">In Progress</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="inventory"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 8px">Title: <b>Cycle count — Rack A</b> · Warehouse target <b>WH-JKT-01 · Gudang Jakarta</b> · Executor: Warehouse Manager Andi · Verifier: Planner or System Admin · count revealed</p>
+<div class="note"><i data-i="eye"></i><div><b>Partially counted — 2 of 3 parts counted.</b> System quantity and variance are now shown for the counted rows. Counted quantities and the Counted pills are locked; uncounted parts stay not counted and are not adjusted.</div></div>
+<div class="card white" style="margin-top:12px">
+<h3><span class="circle-ic"><i data-i="inventory"></i></span>Count result<span class="grow"></span><span class="small muted">Step 2 · opname SA-2612200101 · Draft (revealed)</span></h3>
+<div class="tbl"><table><thead><tr><th>Part</th><th>Unit</th><th class="num">System</th><th class="num">Physical</th><th class="num">Variance</th><th>Reason code</th><th>Note</th></tr></thead><tbody>
+<tr><td><b>FLT-OIL-01</b> · Oil filter</td><td>pcs</td><td class="num">14</td><td class="num">13 <i data-i="lock"></i></td><td class="num"><b style="color:var(--bad)">−1</b> <span class="small muted">short</span></td><td><select class="input" aria-label="Reason code for FLT-OIL-01 Oil filter" aria-invalid="true" aria-describedby="reason-error-flt"><option selected value="">Choose reason…</option><option>Damaged</option><option>Entry_Error</option><option>Lost</option><option>Found</option></select><div class="small" id="reason-error-flt" role="alert" style="color:var(--bad);font-weight:600">Choose a reason code and add a note for this variance.</div></td><td><input class="input" aria-label="Note for FLT-OIL-01 Oil filter" placeholder="Required note" aria-invalid="true" style="width:190px"></td></tr>
+<tr><td><b>OIL-1540</b> · Engine oil 15W-40</td><td>L</td><td class="num">120</td><td class="num">120 <i data-i="lock"></i></td><td class="num">0</td><td><span class="small muted">No reason needed</span></td><td><span class="small muted">—</span></td></tr>
+<tr><td><b>BRK-PAD-02</b> · Brake pad set</td><td>set</td><td class="num">—</td><td class="num">Not counted</td><td class="num">—</td><td colspan="2"><span class="pill neu">Not counted</span> <span class="small muted">Not counted — not adjusted · no quantity, reason or note</span></td></tr>
+</tbody></table></div>
+<p class="small muted" style="margin:8px 0 0">Reason codes are the existing list: <code>Damaged</code>, <code>Entry_Error</code>, <code>Lost</code>, <code>Found</code>. A counted row with variance 0 needs and stores no reason or note; a reason or note on it is refused. The uncounted row always has <code>physical_qty</code>, <code>variance</code>, <code>reason_code</code> and <code>explanation</code> NULL.</p>
+<div class="bar">
+<button class="btn" type="button"><i data-i="check"></i>Save reasons</button>
+<button class="btn pri" type="button"><i data-i="check"></i>Submit step</button>
+</div>
+<p class="small muted" style="margin:8px 0 0"><b>Submit step</b> is refused <code>STOCK_OPNAME_REASON_REQUIRED</code> (422) while FLT-OIL-01 lacks its reason code and note — the error stays under that row and the step remains <code>In Progress</code>, opname <code>Draft</code>. Once the row has e.g. <code>Damaged</code> and "One filter dented at the rack", Submit step sets the step <code>Submitted</code> and the opname <code>Pending_SPK_Completion</code>; nothing posts to stock.</p>
+</div>
+<p class="small muted" style="margin-top:10px">State: <code>In Progress</code> · count revealed (<code>counted_at</code> set, <code>counted_by</code> = Warehouse Manager Andi) · reasons needed · no stock change.</p>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="StockOpnameSPKSubmitted" data-label="Stock Opname via SPK, submitted and read-only (DEC-191, REQ-INV-029, REQ-INV-031, AC-INV-032; C-210): every counted non-zero variance carries its reason code and note; the step is Submitted and the opname Pending_SPK_Completion; the screen states that no stock has been adjusted yet — the variance posts only when the Approver approves SPK completion; no further executor action">
+<div class="head">
+<div class="crumb">SPK-2612200201 · WH-JKT-01 · Gudang Jakarta · Step 2 of 3</div>
+<h1>Stock Opname</h1>
+<span class="pill ok">Submitted</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="inventory"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 8px">Title: <b>Cycle count — Rack A</b> · Warehouse target <b>WH-JKT-01 · Gudang Jakarta</b> · Executor: Warehouse Manager Andi · Verifier: Planner or System Admin · read only</p>
+<div class="note ok"><i data-i="check"></i><div><b>Partially counted — 2 of 3 parts counted.</b> The step is <code>Submitted</code>; the opname is <code>Pending SPK completion</code>. <b>Waiting for the Planner to verify. No stock has been adjusted yet — the variance posts only when the Approver approves SPK completion.</b></div></div>
+<div class="card white" style="margin-top:12px">
+<h3><span class="circle-ic"><i data-i="inventory"></i></span>Count result<span class="grow"></span><span class="small muted">SA-2612200101 · read only</span></h3>
+<div class="tbl"><table><thead><tr><th>Part</th><th>Unit</th><th class="num">System</th><th class="num">Physical</th><th class="num">Variance</th><th>Reason code</th><th>Note</th></tr></thead><tbody>
+<tr><td><b>FLT-OIL-01</b> · Oil filter</td><td>pcs</td><td class="num">14</td><td class="num">13</td><td class="num"><b style="color:var(--bad)">−1</b> <span class="small muted">short</span></td><td><span class="pill bad">Damaged</span></td><td>One filter dented at the rack</td></tr>
+<tr><td><b>OIL-1540</b> · Engine oil 15W-40</td><td>L</td><td class="num">120</td><td class="num">120</td><td class="num">0</td><td><span class="small muted">No reason needed</span></td><td><span class="small muted">—</span></td></tr>
+<tr><td><b>BRK-PAD-02</b> · Brake pad set</td><td>set</td><td class="num">—</td><td class="num">Not counted</td><td class="num">—</td><td colspan="2"><span class="pill neu">Not counted</span> <span class="small muted">Not counted — not adjusted · no quantity, reason or note</span></td></tr>
+</tbody></table></div>
+<p class="small muted" style="margin:8px 0 0">No Save, Submit or reason input is shown to the executor after submission. A Planner's Return with a note reopens the step as Returned and the opname as <code>Draft</code>, and shows that note above the blind rows again.</p>
+</div>
+<div class="grid g2" style="margin-top:12px">
+<div class="card">
+<h3><span class="circle-ic"><i data-i="clock"></i></span>Status<span class="grow"></span><span class="pill warn">Pending SPK completion</span></h3>
+<div class="row"><i data-i="inventory"></i><div class="grow">Opname</div><b>SA-2612200101</b></div>
+<div class="row"><i data-i="box"></i><div class="grow">Warehouse</div><b>WH-JKT-01 · Gudang Jakarta</b></div>
+<div class="row"><i data-i="user"></i><div class="grow">Counted by</div><b>Warehouse Manager Andi</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Submitted</div><b>2026-12-20 09:42 WIB</b></div>
+<div class="row"><i data-i="eye"></i><div class="grow">Variance posted</div><b>None yet — posts at T13</b></div>
+</div>
+<div class="card">
+<h3><span class="circle-ic"><i data-i="lock"></i></span>What happens next<span class="grow"></span></h3>
+<p class="small muted" style="margin:0 0 6px">No separate stock-opname approval exists. The Planner or System Admin verifies the step; the Approver approves SPK completion. A part on this pending opname cannot be deactivated; a GR quantity correction naming a counted part is refused as on the standalone route.</p>
+<p class="small muted" style="margin:0 0 6px"><b>Verify</b> posts nothing. The variance posts once only when the Approver approves SPK completion (T13) to WH-JKT-01 · Gudang Jakarta. A rejection leaves the opname pending with nothing posted; cancelling the SPK cancels the opname with no posting. The counter cannot approve the completion while Live (System Admin included).</p>
+</div>
+</div>
+<p class="small muted" style="margin-top:10px">State: assignment <code>Submitted</code> · opname <code>Pending_SPK_Completion</code> · no stock card, lot movement or Low Stock alert until T13 commits.</p>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="StockOpnameSPKVerify" data-label="Stock Opname via SPK, Planner verify (DEC-191, REQ-INV-029, REQ-INV-031, AC-INV-032; C-211): a Planner or System Admin with step.verify — never the executor who submitted it while Live (BR-03) — sees the full count result (system, physical, variance, reason code, note; uncounted rows Not counted — not adjusted) and the actions Verify and Return with note; the card states 'Verifying does not change stock. The variance posts only at SPK completion approval.'; there is no approve, adjust or post control here">
+<div class="head">
+<div class="crumb">SPK-2612200201 · WH-JKT-01 · Gudang Jakarta · Step 2 of 3</div>
+<h1>Verify Stock Opname</h1>
+<span class="pill warn">Submitted</span>
+<span class="grow"></span>
+<a class="btn ghost" href="../spk/SPKDetail.html#SPKDetailStockOpname">Back to SPK</a>
+</div>
+<p class="muted" style="margin:6px 0 8px">Title: <b>Cycle count — Rack A</b> · Warehouse target <b>WH-JKT-01 · Gudang Jakarta</b> · Executor: Warehouse Manager Andi · Verifier view: Planner Sari (<code>step.verify</code>; the executor who submitted cannot verify while Live, BR-03) · opname SA-2612200101</p>
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="inventory"></i></span>Stock Opname result<span class="grow"></span><span class="pill warn">Pending SPK completion</span></h3>
+<div class="note"><i data-i="eye"></i><div><b>Partially counted — 2 of 3 parts counted.</b> Submitted count of the SPK's target warehouse WH-JKT-01 · counted by Warehouse Manager Andi · 2026-12-20 09:42 WIB.</div></div>
+<div class="tbl" style="margin-top:10px"><table><thead><tr><th>Part</th><th>Unit</th><th class="num">System</th><th class="num">Physical</th><th class="num">Variance</th><th>Reason code</th><th>Note</th></tr></thead><tbody>
+<tr><td><b>FLT-OIL-01</b> · Oil filter</td><td>pcs</td><td class="num">14</td><td class="num">13</td><td class="num"><b style="color:var(--bad)">−1</b> <span class="small muted">short</span></td><td><span class="pill bad">Damaged</span></td><td>One filter dented at the rack</td></tr>
+<tr><td><b>OIL-1540</b> · Engine oil 15W-40</td><td>L</td><td class="num">120</td><td class="num">120</td><td class="num">0</td><td><span class="small muted">No reason needed</span></td><td><span class="small muted">—</span></td></tr>
+<tr><td><b>BRK-PAD-02</b> · Brake pad set</td><td>set</td><td class="num">—</td><td class="num">Not counted</td><td class="num">—</td><td colspan="2"><span class="pill neu">Not counted</span> <span class="small muted">Not counted — not adjusted · no quantity, reason or note</span></td></tr>
+</tbody></table></div>
+<p class="small muted" style="margin:8px 0 0">The selected parts and instructions are the Planner's configuration; the counted lines are the opname's <code>stock_adjustment_items</code> rows; uncounted rows have no quantities and are never adjusted.</p>
+<p class="b" style="margin:6px 0 0">Verifying does not change stock. The variance posts only at SPK completion approval.</p>
+</div>
+<div class="grid g2" style="margin-top:12px">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="stamp"></i></span>Decision<span class="grow"></span></h3>
+<div class="field"><label>Note (required to return)</label><textarea class="input" rows="3" placeholder="Tell the Warehouse Manager what to correct"></textarea></div>
+<div class="bar">
+<button class="btn dan" type="button"><i data-i="x"></i>Return with note</button>
+<button class="btn pri" type="button"><i data-i="check"></i>Verify</button>
+</div>
+<p class="small muted" style="margin:8px 0 0"><b>Verify</b> stamps the step <code>Verified</code> and leaves the opname <code>Pending_SPK_Completion</code> — no stock, card, lot or alert is written. <b>Return with note</b> needs a non-blank note, reopens the step as Open shown <code>Returned</code> and moves the opname back to <code>Draft</code> with <code>returned_reason</code> = the note and <code>counted_at</code> NULL; the executor corrects the blind counts and the next reveal recomputes the system quantity against the stock at that moment. Neither posts anything.</p>
+<div class="note bad"><i data-i="lock"></i><div><b>No approve, adjust or post action here.</b> The variance is approved and posted only by the Approver in SPK completion approval (T13) in <a href="../approvals/CompletionReview.html#CompletionReviewStockOpname">CompletionReview</a> — the Warehouse tab and <code>StockOpnameApproval</code> never list an SPK-route opname.</div></div>
+</div>
+<div class="card">
+<h3><span class="circle-ic"><i data-i="clock"></i></span>Step facts<span class="grow"></span></h3>
+<div class="row"><i data-i="inventory"></i><div class="grow">Module</div><b>Stock_Opname · no work time</b></div>
+<div class="row"><i data-i="user"></i><div class="grow">Executor</div><b>Warehouse Manager Andi</b></div>
+<div class="row"><i data-i="box"></i><div class="grow">Next step opens</div><b>On submit (default)</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Submitted</div><b>2026-12-20 09:42 WIB</b></div>
+<div class="row"><i data-i="lock"></i><div class="grow">Deactivation</div><b>Blocked while pending</b></div>
+<p class="small muted" style="margin:8px 0 0">Assigned Warehouse Manager: Andi (WH-JKT-01); the System Admin may act on all warehouses, audited on behalf. The step tracks no work time (no Start, Pause or Resume).</p>
+</div>
+</div>
+<p class="small muted" style="margin-top:10px">State: assignment <code>Submitted</code>, verifier sees the full result · opname <code>Pending_SPK_Completion</code> · no posting on Verify or Return.</p>
+</section>
+</div>
+
+</main>
+</body>
+</html>

@@ -1,4 +1,9 @@
-import { ModuleRowSchema, type PermissionCode } from '@bmi/shared';
+import {
+  CONDITION_FIELD_TYPES,
+  ModuleRowSchema,
+  type ConditionFieldDeclaration,
+  type PermissionCode,
+} from '@bmi/shared';
 import type { BoundHooksFactory, DocumentRowsHook, ModuleCatalog } from '../../ports/registry.js';
 import type { ModuleContract, RegisteredModule } from '../module-contract.js';
 
@@ -8,6 +13,7 @@ import type { ModuleContract, RegisteredModule } from '../module-contract.js';
  */
 export class ModuleCatalogService implements ModuleCatalog {
   private readonly byCode = new Map<string, RegisteredModule>();
+  private readonly fieldsByCode = new Map<string, readonly ConditionFieldDeclaration[]>();
   private readonly codes: readonly PermissionCode[];
 
   constructor(modules: readonly RegisteredModule[]) {
@@ -19,6 +25,24 @@ export class ModuleCatalogService implements ModuleCatalog {
         const why = parsed.success ? `its row code is ${row.code}` : parsed.error.message;
         throw new Error(`The registry row of module ${code} is invalid: ${why}`);
       }
+      const fields = module.contract.declaresConditionFields?.() ?? [];
+      const seen = new Set<string>();
+      for (const field of fields) {
+        if (!field.key.startsWith(`step.${code}.`) || field.key.length > 160) {
+          throw new Error(`Module ${code} declared field ${field.key} outside its own prefix.`);
+        }
+        if (seen.has(field.key)) throw new Error(`Module ${code} declared ${field.key} twice.`);
+        if (!field.label.trim())
+          throw new Error(`Module ${code} field ${field.key} needs a label.`);
+        if (!CONDITION_FIELD_TYPES.includes(field.type)) {
+          throw new Error(`Module ${code} field ${field.key} has an unknown type.`);
+        }
+        if (field.type === 'enum' && (field.enumValues?.length ?? 0) === 0) {
+          throw new Error(`Module ${code} enum field ${field.key} needs values.`);
+        }
+        seen.add(field.key);
+      }
+      this.fieldsByCode.set(code, fields);
       this.byCode.set(code, module);
     }
     this.codes = [...new Set(modules.map((m) => m.contract.executeCapability))].sort();
@@ -49,5 +73,9 @@ export class ModuleCatalogService implements ModuleCatalog {
 
   isImplemented(code: string): boolean {
     return this.byCode.has(code);
+  }
+
+  conditionFieldsOf(code: string): readonly ConditionFieldDeclaration[] {
+    return this.fieldsByCode.get(code) ?? [];
   }
 }

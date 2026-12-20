@@ -1,6 +1,8 @@
 import type {
   AsgStatus,
   AttachmentType,
+  JunctionMode,
+  NextUnlock,
   PauseReason,
   PermissionCode,
   Role,
@@ -12,6 +14,8 @@ import type { FileStatus } from './files.js';
 import type { IdempotencyGateway } from './idempotency.js';
 import type { NotificationGateway } from './notifications.js';
 import type { TxHandle } from './unit-of-work.js';
+import type { ConditionCatalog } from './conditions.js';
+import type { WorkflowDataGateway } from './workflow.js';
 
 /** §9.6 spks: what the engine reads of the SPK it holds. */
 export interface EngineSpkRow {
@@ -51,6 +55,13 @@ export interface EngineStepRow extends StepTimeFacts {
   /** TASK-205 (§9.6): the note of the last Return, and the role that verifies (information only). */
   returnNote: string | null;
   verifierRole: Role;
+  /** TASK-318: the per-step general settings and plan-time split configuration. */
+  title: string | null;
+  nextUnlock: NextUnlock;
+  joinMode: JunctionMode;
+  splitMode: JunctionMode;
+  splitDeciderRole: Role | null;
+  splitDefaultBranchKey: string | null;
 }
 
 /** TASK-204: what the step time log says of a step now (specs/design.md 5.28). */
@@ -219,4 +230,6 @@ export interface EngineGateways {
   audit: AuditGateway;
   notifications: NotificationGateway;
   idempotency: IdempotencyGateway;
+  workflow: WorkflowDataGateway;
+  conditions: ConditionCatalog;
 }

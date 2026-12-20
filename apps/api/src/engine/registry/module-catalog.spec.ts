@@ -156,4 +156,45 @@ describe('TASK-203 module contract (REQ-REG-006, DEC-148, DEC-149)', () => {
       () => new ModuleCatalogService([plain(contract('Other', { row: row('Different') }))]),
     ).toThrow('The registry row of module Other is invalid');
   });
+
+  it('REQ-ENG-025 declared condition fields stay under the module prefix and are unique and typed', () => {
+    const plain = (c: ModuleContract) => defineModule({ contract: c, gateways: () => undefined });
+    const catalog = new ModuleCatalogService([
+      plain(
+        contract('Fields', {
+          declaresConditionFields: () => [
+            { key: 'step.Fields.qty', label: 'Quantity', type: 'quantity' },
+            { key: 'step.Fields.mode', label: 'Mode', type: 'enum', enumValues: ['A', 'B'] },
+          ],
+        }),
+      ),
+    ]);
+    expect(catalog.conditionFieldsOf('Fields')).toHaveLength(2);
+    expect(catalog.conditionFieldsOf('Missing')).toEqual([]);
+    expect(
+      () =>
+        new ModuleCatalogService([
+          plain(
+            contract('Bad', {
+              declaresConditionFields: () => [
+                { key: 'step.Other.qty', label: 'Quantity', type: 'quantity' },
+              ],
+            }),
+          ),
+        ]),
+    ).toThrow('outside its own prefix');
+    expect(
+      () =>
+        new ModuleCatalogService([
+          plain(
+            contract('Bad', {
+              declaresConditionFields: () => [
+                { key: 'step.Bad.qty', label: 'Quantity', type: 'quantity' },
+                { key: 'step.Bad.qty', label: 'Again', type: 'quantity' },
+              ],
+            }),
+          ),
+        ]),
+    ).toThrow('twice');
+  });
 });

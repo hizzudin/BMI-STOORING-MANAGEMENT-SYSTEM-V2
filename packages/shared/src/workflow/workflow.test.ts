@@ -467,6 +467,7 @@ describe('workflow obligations and start labels', () => {
         joinMode: 'AND',
         splitMode: 'XOR',
       },
+      ...extraSteps(),
     ],
     gateways: [],
     edges: [
@@ -501,7 +502,6 @@ describe('workflow obligations and start labels', () => {
 
   it('AC-026/AC-029/AC-030 holds T11 and T13 for an open evaluated split, and excludes inactive branches', () => {
     const open = state({
-      steps: [...state().steps, ...extraSteps()],
       decisions: [
         {
           id: 9,

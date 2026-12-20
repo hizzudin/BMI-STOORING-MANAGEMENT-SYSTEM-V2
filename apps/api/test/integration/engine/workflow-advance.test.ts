@@ -1,0 +1,413 @@
+import type { ConditionExpr } from '@bmi/shared';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { WorkflowEngine } from '../../../src/engine/workflow/workflow-engine.js';
+import { DrizzleUnitOfWork } from '../../../src/infra/db/unit-of-work.js';
+import { engineGateways } from '../../../src/infra/db/engine-gateways.js';
+import { testPool } from '../harness/database.js';
+import { seedRolePermissions } from '../harness/role-permissions.js';
+import { insertAccount } from '../iam/auth-harness.js';
+
+// TASK-318 (DEC-183, DEC-198): the real-transaction WorkflowEngine fixed point, conditions,
+// gateway/step splits, notifications, repeated advance and the R12 supersede action.
+
+const query = (sql: string, params: unknown[] = []) => testPool().query(sql, params);
+const at = new Date('2026-12-20T03:00:00.000Z');
+const at2 = new Date('2026-12-20T04:00:00.000Z');
+let mechanic = 0;
+let planner = 0;
+let admin = 0;
+let vehicleId = 0;
+let run = 0;
+
+async function draft(overrides: { partsCost?: string } = {}): Promise<number> {
+  run += 1;
+  const { rows } = await query(
+    `INSERT INTO spks
+       (spk_number, vehicle_id, title, category, request_source, description, status, created_by, parts_cost)
+     VALUES ($1, $2, 'Workflow engine', 'Corrective', 'Manual_Planner', '', 'Draft', $3, $4) RETURNING id`,
+    [`SPK-E${Date.now().toString(36)}${run}`, vehicleId, planner, overrides.partsCost ?? '0'],
+  );
+  return Number(rows[0]?.id);
+}
+
+async function setStatus(spkId: number, status: string): Promise<void> {
+  await query(`UPDATE spks SET status = $2 WHERE id = $1`, [spkId, status]);
+}
+
+async function addStep(
+  spkId: number,
+  sequenceNo: number,
+  values: {
+    status?: string;
+    title?: string | null;
+    nextUnlock?: string;
+    splitMode?: string;
+    joinMode?: string;
+    deciderRole?: string | null;
+    defaultKey?: string | null;
+    openedAt?: Date | null;
+    assignedTo?: number | null;
+  } = {},
+): Promise<number> {
+  const { rows } = await query(
+    `INSERT INTO spk_assignments
+       (spk_id, sequence_no, module, executor_roles, verifier_role, status, title, next_unlock,
+        split_mode, join_mode, split_decider_role, split_default_branch_key, opened_at, assigned_to)
+     VALUES ($1, $2, 'Dummy', '{Mechanic}', 'Planner', $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+    [
+      spkId,
+      sequenceNo,
+      values.status ?? 'Locked',
+      values.title ?? null,
+      values.nextUnlock ?? 'On_Submit',
+      values.splitMode ?? 'AND',
+      values.joinMode ?? 'AND',
+      values.deciderRole ?? null,
+      values.defaultKey ?? null,
+      values.openedAt ?? null,
+      values.assignedTo ?? null,
+    ],
+  );
+  return Number(rows[0]?.id);
+}
+
+async function addGateway(
+  spkId: number,
+  kind: string,
+  deciderRole: string | null = null,
+  defaultKey: string | null = null,
+): Promise<number> {
+  const { rows } = await query(
+    `INSERT INTO spk_gateways (spk_id, kind, split_decider_role, split_default_branch_key)
+     VALUES ($1, $2, $3, $4) RETURNING id`,
+    [spkId, kind, deciderRole, defaultKey],
+  );
+  return Number(rows[0]?.id);
+}
+
+async function addEdge(
+  spkId: number,
+  fromKind: 'Step' | 'Gateway',
+  fromId: number,
+  toKind: 'Step' | 'Gateway',
+  toId: number,
+  values: { branchKey?: string; condition?: ConditionExpr; isDefault?: boolean } = {},
+): Promise<number> {
+  const { rows } = await query(
+    `INSERT INTO spk_workflow_edges
+       (spk_id, from_kind, from_id, to_kind, to_id, branch_key, condition, is_default)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+    [
+      spkId,
+      fromKind,
+      fromId,
+      toKind,
+      toId,
+      values.branchKey ?? null,
+      values.condition ? JSON.stringify(values.condition) : null,
+      values.isDefault ?? false,
+    ],
+  );
+  return Number(rows[0]?.id);
+}
+
+const unitOfWork = new DrizzleUnitOfWork(testPool(), engineGateways);
+const advance = (spkId: number, when = at) =>
+  unitOfWork.run(async (gateways) => {
+    const engine = new WorkflowEngine(gateways);
+    return engine.advance(spkId, when, null);
+  });
+const supersede = (spkId: number, owners: { kind: 'Step' | 'Gateway'; id: number }[]) =>
+  unitOfWork.run(async (gateways) => {
+    const engine = new WorkflowEngine(gateways);
+    return engine.supersedeForRevision(spkId, owners, at2, null);
+  });
+
+const stepRow = async (id: number) => {
+  const { rows } = await query(`SELECT status, opened_at FROM spk_assignments WHERE id = $1`, [id]);
+  return rows[0] as { status: string; opened_at: Date | null };
+};
+const gatewayRow = async (id: number) => {
+  const { rows } = await query(`SELECT status FROM spk_gateways WHERE id = $1`, [id]);
+  return rows[0]?.status as string;
+};
+const decisionRows = async (spkId: number) => {
+  const { rows } = await query(
+    `SELECT id, decision_source, active_branch_keys, condition_snapshot, superseded_at
+     FROM spk_junction_decisions WHERE spk_id = $1 ORDER BY id`,
+    [spkId],
+  );
+  return rows as {
+    id: number;
+    decision_source: string | null;
+    active_branch_keys: string[] | null;
+    condition_snapshot: { values: Record<string, unknown>; missing: string[] };
+    superseded_at: Date | null;
+  }[];
+};
+const eventNames = async (spkId: number) => {
+  const { rows } = await query(
+    `SELECT event FROM spk_workflow_events WHERE spk_id = $1 ORDER BY id`,
+    [spkId],
+  );
+  return rows.map((row) => row.event as string);
+};
+
+beforeAll(async () => {
+  await seedRolePermissions();
+  mechanic = (await insertAccount({ role: 'Mechanic' })).id;
+  planner = (await insertAccount({ role: 'Planner' })).id;
+  admin = (await insertAccount({ role: 'System_Admin' })).id;
+  const tag = Date.now().toString(36).toUpperCase();
+  const { rows: layout } = await query(
+    `INSERT INTO chassis_layouts (code, name, definition, axle_count, tyre_count)
+     VALUES ($1, $1, '{"frontDrawing":"None","spareCount":0,"axles":[{"role":"Steer","tyresPerSide":1}]}', 1, 2)
+     RETURNING id`,
+    [`LE_${tag}`],
+  );
+  const { rows: klass } = await query(
+    `INSERT INTO vehicle_classes (code, name, default_chassis_layout_id) VALUES ($1, $1, $2) RETURNING id`,
+    [`CE_${tag}`, layout[0]?.id],
+  );
+  const { rows: vehicle } = await query(
+    `INSERT INTO vehicles (license_plate, vehicle_class_id, chassis_layout_id, current_odometer)
+     VALUES ($1, $2, $3, 1200) RETURNING id`,
+    [`B E${tag}`, klass[0]?.id, layout[0]?.id],
+  );
+  vehicleId = Number(vehicle[0]?.id);
+  await query(
+    `INSERT INTO assignment_modules
+       (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind)
+     VALUES ('Dummy', 'Dummy', 'DummyStep', '{Mechanic}', '{}', '{"rows":[]}', 'None')
+     ON CONFLICT (code) DO NOTHING`,
+  );
+});
+
+describe('WorkflowEngine starts, joins and conditions', () => {
+  it('REQ-ENG-023/AC-028 opens every start step at T3, labels 1a/1b and notifies once per step', async () => {
+    const spkId = await draft();
+    const first = await addStep(spkId, 1, { title: 'Brake pads', assignedTo: mechanic });
+    const second = await addStep(spkId, 2, { title: null, assignedTo: mechanic });
+    const third = await addStep(spkId, 3);
+    await addEdge(spkId, 'Step', first, 'Step', third);
+    await addEdge(spkId, 'Step', second, 'Step', third);
+    await setStatus(spkId, 'Active');
+    await advance(spkId);
+    expect((await stepRow(first)).status).toBe('Open');
+    expect((await stepRow(second)).status).toBe('Open');
+    expect((await stepRow(first)).opened_at?.toISOString()).toBe(at.toISOString());
+    expect((await stepRow(third)).status).toBe('Locked');
+    const { rows: notices } = await query(
+      `SELECT title, body, dedupe_key FROM notifications WHERE user_id = $1 AND dedupe_key LIKE $2 ORDER BY id`,
+      [mechanic, `spk:${spkId}:step:%`],
+    );
+    expect(notices).toHaveLength(2);
+    expect(notices.map((row) => row.title)).toEqual([
+      expect.stringContaining('step 1a is open'),
+      expect.stringContaining('step 1b is open'),
+    ]);
+    expect(new Set(notices.map((row) => row.dedupe_key)).size).toBe(2);
+    expect(await eventNames(spkId)).toEqual(['step_opened', 'step_opened']);
+  });
+
+  it('DEC-198 After_Verified: Submit moves T11, Verify evaluates the held XOR split, repeated advance does not duplicate', async () => {
+    const spkId = await draft();
+    const gate = await addStep(spkId, 1, {
+      status: 'Submitted',
+      nextUnlock: 'After_Verified',
+      splitMode: 'XOR',
+      openedAt: at,
+    });
+    const b = await addStep(spkId, 2);
+    const c = await addStep(spkId, 3);
+    await addEdge(spkId, 'Step', gate, 'Step', b, {
+      branchKey: 'b',
+      condition: { field: 'spk.off_days', op: 'eq', value: 99 },
+    });
+    await addEdge(spkId, 'Step', gate, 'Step', c, {
+      branchKey: 'c',
+      condition: { field: 'spk.off_days', op: 'eq', value: 98 },
+    });
+    await setStatus(spkId, 'In_Progress');
+    const afterSubmit = await advance(spkId);
+    expect(afterSubmit.spk.status).toBe('Pending_Verification');
+    expect(await decisionRows(spkId)).toEqual([]);
+    await query(
+      `UPDATE spk_assignments SET status = 'Verified', verified_by = $2, verified_at = $3 WHERE id = $1`,
+      [gate, planner, at],
+    );
+    await advance(spkId, at2);
+    const decisions = await decisionRows(spkId);
+    expect(decisions).toHaveLength(1);
+    expect(decisions[0]?.decision_source).toBeNull();
+    expect(decisions[0]?.active_branch_keys).toBeNull();
+    const { rows: edges } = await query(
+      `SELECT active, condition_result FROM spk_workflow_edges WHERE spk_id = $1 ORDER BY id`,
+      [spkId],
+    );
+    expect(edges).toEqual([
+      { active: null, condition_result: false },
+      { active: null, condition_result: false },
+    ]);
+    const eventsBefore = await eventNames(spkId);
+    await advance(spkId, at2);
+    expect(await eventNames(spkId)).toEqual(eventsBefore);
+    expect(await decisionRows(spkId)).toHaveLength(1);
+  });
+
+  it('REQ-019/REQ-020 reads a real cost total and a missing warehouse key at split evaluation', async () => {
+    const spkId = await draft({ partsCost: '100.00' });
+    const s = await addStep(spkId, 1, { status: 'Submitted', splitMode: 'XOR', openedAt: at });
+    const cheap = await addStep(spkId, 2);
+    const missingStock = await addStep(spkId, 3);
+    await addEdge(spkId, 'Step', s, 'Step', cheap, {
+      branchKey: 'cost',
+      condition: { field: 'cost.parts_total', op: 'eq', value: '100.00' },
+      isDefault: true,
+    });
+    await addEdge(spkId, 'Step', s, 'Step', missingStock, {
+      branchKey: 'stock',
+      condition: { field: 'stock.12.BRK-001.qty_on_hand', op: 'gt', value: 0 },
+    });
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    const [decision] = await decisionRows(spkId);
+    expect(decision?.decision_source).toBe('Auto');
+    expect(decision?.active_branch_keys).toEqual(['cost']);
+    expect(decision?.condition_snapshot.missing).toEqual(['stock.12.BRK-001.qty_on_hand']);
+    expect(decision?.condition_snapshot.values['cost.parts_total']).toMatchObject({
+      type: 'money',
+      value: '100.00',
+    });
+    expect((await stepRow(missingStock)).status).toBe('Locked');
+    const { rows: edges } = await query(
+      `SELECT branch_key, active, condition_result FROM spk_workflow_edges WHERE spk_id = $1 ORDER BY id`,
+      [spkId],
+    );
+    expect(edges).toEqual([
+      { branch_key: 'cost', active: true, condition_result: true },
+      { branch_key: 'stock', active: false, condition_result: false },
+    ]);
+  });
+
+  it('REQ-019 joins a split gateway and waits at an AND join until both active branches submit', async () => {
+    const spkId = await draft();
+    const s = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+    const split = await addGateway(spkId, 'Or_Split');
+    const left = await addStep(spkId, 2);
+    const right = await addStep(spkId, 3);
+    const join = await addGateway(spkId, 'And_Join');
+    const after = await addStep(spkId, 4);
+    await addEdge(spkId, 'Step', s, 'Gateway', split);
+    await addEdge(spkId, 'Gateway', split, 'Step', left, { branchKey: 'left' });
+    await addEdge(spkId, 'Gateway', split, 'Step', right, { branchKey: 'right' });
+    await addEdge(spkId, 'Step', left, 'Gateway', join);
+    await addEdge(spkId, 'Step', right, 'Gateway', join);
+    await addEdge(spkId, 'Gateway', join, 'Step', after);
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    expect(await gatewayRow(split)).toBe('Done');
+    expect(await gatewayRow(join)).toBe('Locked');
+    expect((await stepRow(left)).status).toBe('Open');
+    expect((await stepRow(right)).status).toBe('Open');
+    expect((await stepRow(after)).status).toBe('Locked');
+    expect(await decisionRows(spkId)).toHaveLength(1);
+    expect((await decisionRows(spkId))[0]?.decision_source).toBe('Auto');
+    await query(
+      `UPDATE spk_assignments SET status = 'Submitted', submitted_at = $2 WHERE id = $1`,
+      [left, at],
+    );
+    await advance(spkId, at2);
+    expect(await gatewayRow(join)).toBe('Pending');
+    expect((await stepRow(after)).status).toBe('Locked');
+    await query(
+      `UPDATE spk_assignments SET status = 'Submitted', submitted_at = $2 WHERE id = $1`,
+      [right, at],
+    );
+    await advance(spkId, at2);
+    expect(await gatewayRow(join)).toBe('Done');
+    expect((await stepRow(after)).status).toBe('Open');
+  });
+
+  it('DEC-195 gives one held-split notice to the configured Planner and System Admin only', async () => {
+    const spkId = await draft();
+    const s = await addStep(spkId, 1, {
+      status: 'Submitted',
+      splitMode: 'XOR',
+      deciderRole: 'Planner',
+      openedAt: at,
+    });
+    const a = await addStep(spkId, 2);
+    const b = await addStep(spkId, 3);
+    await addEdge(spkId, 'Step', s, 'Step', a, {
+      branchKey: 'a',
+      condition: { field: 'spk.off_days', op: 'eq', value: 1 },
+    });
+    await addEdge(spkId, 'Step', s, 'Step', b, {
+      branchKey: 'b',
+      condition: { field: 'spk.off_days', op: 'eq', value: 2 },
+    });
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    const [decision] = await decisionRows(spkId);
+    const { rows: notices } = await query(
+      `SELECT user_id, title, body, link_record, dedupe_key, kind
+       FROM notifications WHERE dedupe_key = $1 ORDER BY user_id`,
+      [`spk:${spkId}:split:${decision?.id}:needs-decision`],
+    );
+    expect(notices.map((row) => Number(row.user_id)).sort()).toEqual([planner, admin].sort());
+    expect(notices[0]).toMatchObject({
+      kind: 'Step',
+      link_record: `/spk/${spkId}`,
+      title: expect.stringContaining('needs a split decision'),
+      body: expect.stringContaining('Dummy'),
+    });
+    await advance(spkId, at2);
+    const { rows: again } = await query(
+      `SELECT count(*)::int AS n FROM notifications WHERE dedupe_key = $1`,
+      [`spk:${spkId}:split:${decision?.id}:needs-decision`],
+    );
+    expect(again[0]?.n).toBe(2);
+    expect((await decisionRows(spkId))[0]?.decision_source).toBeNull();
+  });
+
+  it('R12 supersedes an open evaluation once, keeps its snapshot and records a new live row', async () => {
+    const spkId = await draft();
+    const s = await addStep(spkId, 1, {
+      status: 'Submitted',
+      splitMode: 'XOR',
+      deciderRole: 'Planner',
+      openedAt: at,
+    });
+    const a = await addStep(spkId, 2);
+    const b = await addStep(spkId, 3);
+    await addEdge(spkId, 'Step', s, 'Step', a, {
+      branchKey: 'a',
+      condition: { field: 'spk.off_days', op: 'eq', value: 1 },
+    });
+    await addEdge(spkId, 'Step', s, 'Step', b, {
+      branchKey: 'b',
+      condition: { field: 'spk.off_days', op: 'eq', value: 2 },
+    });
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    const [old] = await decisionRows(spkId);
+    expect(old?.superseded_at).toBeNull();
+    await supersede(spkId, [{ kind: 'Step', id: s }]);
+    const rows = await decisionRows(spkId);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.id).toBe(old?.id);
+    expect(rows[0]?.superseded_at).not.toBeNull();
+    expect(rows[0]?.decision_source).toBeNull();
+    expect(rows[0]?.condition_snapshot).toEqual(old?.condition_snapshot);
+    expect(rows[1]?.id).not.toBe(old?.id);
+    expect(rows[1]?.superseded_at).toBeNull();
+    expect(rows[1]?.decision_source).toBeNull();
+    expect(await eventNames(spkId)).toContain('split_superseded');
+    const { rows: audits } = await query(
+      `SELECT action FROM audit_logs WHERE entity = 'spk_junction_decision' AND entity_id = $1 ORDER BY id`,
+      [old?.id],
+    );
+    expect(audits.map((row) => row.action)).toContain('split_superseded');
+  });
+});

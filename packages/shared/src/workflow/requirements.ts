@@ -109,7 +109,7 @@ export function workflowBlockers(
     if (nodeKind.get(key) === 'Step' && ins.length === 0) {
       required.add(key);
     } else if (
-      ins.some((edge) => required.has(keyOf(edge.fromKind, edge.fromId)) && edge.active !== false)
+      ins.some((edge) => required.has(keyOf(edge.fromKind, edge.fromId)) && edge.active === true)
     ) {
       required.add(key);
     }

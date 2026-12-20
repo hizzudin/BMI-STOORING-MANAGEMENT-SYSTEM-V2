@@ -5,7 +5,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { formatRupiah, renderSpkDocument, type SpkDocumentV2 } from '@bmi/shared';
+import {
+  formatRupiah,
+  renderSpkDocument,
+  type SpkDocumentV2,
+  type SpkDocumentV3,
+} from '@bmi/shared';
 import { PDF_JOBS, PDF_PORT, STORAGE } from '../../../src/app.tokens.js';
 import { SpkDocumentPdfService } from '../../../src/core/spk/spk-document-pdf-service.js';
 import { ChromiumPdf } from '../../../src/infra/pdf/chromium-pdf.js';
@@ -335,6 +340,68 @@ describe('TASK-212 the golden PDF (REQ-SPKD-001, DEC-172 [B8], [B9])', () => {
     expect({ pages, sha256: digest, text: joined }).toEqual(golden);
   }, 180_000);
 
+  it('DEC-193/AC-ENG-027 the template v3 normal PDF carries Titles and Workflow decisions', async () => {
+    const model = (await documentFixture('v3-normal')) as SpkDocumentV3;
+    const bytes = await new ChromiumPdf().render(renderSpkDocument(model, 3));
+    const { pages, text } = await pagesOf(bytes);
+    const joined = text.join('\n');
+    expect(joined).toContain('Page 1 of');
+    expect(joined).toContain('Stock check and parts');
+    expect(joined).toContain('WORKFLOW DECISIONS');
+    expect(joined).toContain('XOR split');
+    expect(joined).toContain('Auto');
+    expect(joined).toContain('Manual');
+    expect(joined).toContain('Hendra W.');
+    expect(joined).toContain('Template v3');
+    expect(joined).toContain('Checksum 1234ABCD');
+    const beforeCost = joined.slice(0, joined.indexOf('COST'));
+    expect(beforeCost).not.toContain('Rp');
+    expect(joined.slice(joined.indexOf('COST'))).toContain('Rp 2.123.000');
+    const digest = sha256(Buffer.from(joined));
+    if (update) {
+      await writeFile(
+        join(fixtureDir, 'v3-golden.json'),
+        `${JSON.stringify({ pages, sha256: digest, text: joined }, null, 2)}\n`,
+      );
+      await writeFile(join(fixtureDir, 'v3-normal.pdf'), bytes);
+    }
+    const golden = JSON.parse(await readFile(join(fixtureDir, 'v3-golden.json'), 'utf8')) as {
+      pages: number;
+      sha256: string;
+      text: string;
+    };
+    expect({ pages, sha256: digest, text: joined }).toEqual(golden);
+  }, 180_000);
+
+  it('DEC-193 the template v3 maximal PDF keeps all 30 cost rows and frozen Titles', async () => {
+    const model = (await documentFixture('v3-maximal')) as SpkDocumentV3;
+    const bytes = await new ChromiumPdf().render(renderSpkDocument(model, 3));
+    const { pages, text } = await pagesOf(bytes);
+    const joined = text.join('\n');
+    expect(pages).toBeGreaterThanOrEqual(4);
+    for (const step of model.steps) expect(joined, step.title).toContain(step.title);
+    expect(joined).toContain('WORKFLOW DECISIONS');
+    expect(joined).toContain('Needs_Decision');
+    expect(joined).toContain('Default');
+    expect(joined).toContain('Rp 1.000.145');
+    expect(joined).toContain('Rp 1.000.155');
+    expect(joined).toContain('Rp 1.000.165');
+    expect(joined).toContain('Rp 3.000.465');
+    expect(joined).toContain('Template v3');
+    const digest = sha256(Buffer.from(joined));
+    if (update) {
+      await writeFile(
+        join(fixtureDir, 'v3-maximal-golden.json'),
+        `${JSON.stringify({ pages, sha256: digest, text: joined }, null, 2)}\n`,
+      );
+      await writeFile(join(fixtureDir, 'v3-maximal.pdf'), bytes);
+    }
+    const golden = JSON.parse(
+      await readFile(join(fixtureDir, 'v3-maximal-golden.json'), 'utf8'),
+    ) as { pages: number; sha256: string; text: string };
+    expect({ pages, sha256: digest, text: joined }).toEqual(golden);
+  }, 180_000);
+
   it('DEC-174 [B9] a single step taller than a page continues without cutting a value', async () => {
     const base = (await documentFixture('v2-normal')) as SpkDocumentV2;
     const first = base.steps[0];
@@ -419,10 +486,10 @@ describe('TASK-212 the PDF worker (DEC-172 [B3])', () => {
     const { spkId } = await insertSpkWithSteps(vehicleId, plannerId, ['Doc_Pdf_Module'], 'Active');
     const version = await spkVersion(spkId);
     pdf.calls = 0;
-    await service.render({ spkId, spkVersion: version, checksum: null, templateVersion: 2 });
+    await service.render({ spkId, spkVersion: version, checksum: null, templateVersion: 3 });
 
     expect(pdf.calls).toBe(1);
-    const key = liveKey(spkId, version, 2);
+    const key = liveKey(spkId, version, 3);
     const object = await storage.read(key);
     expect(new TextDecoder().decode(object.subarray(0, 5))).toBe('%PDF-');
     const { rows } = await testPool().query('SELECT 1 FROM spk_documents WHERE spk_id = $1', [

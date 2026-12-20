@@ -260,7 +260,7 @@ describe('TASK-212 SPK document read (REQ-SPKD-002, REQ-SPKD-003, DEC-171)', () 
       'Paused 2026-12-09 08:05:00 WIB: Waiting for the vehicle — Waiting for the vehicle',
     );
     // B1: a live document is version 2; the completion snapshot test proves the v2 freeze.
-    expect(model.templateVersion).toBe(2);
+    expect(model.templateVersion).toBe(3);
   });
 
   it('DEC-171/DEC-173 a step with no part and no stooring line prints the honest zero total', async () => {

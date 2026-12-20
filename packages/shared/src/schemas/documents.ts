@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   ASG_STATUSES,
   ATTACHMENT_TYPES,
+  JUNCTION_MODES,
   ROLES,
   SPK_CATEGORIES,
   SPK_SOURCES,
@@ -17,10 +18,10 @@ import { SPK_PRIORITIES } from './spks.js';
  */
 
 /** The template version; a future change adds a version and keeps version 1 for old snapshots. */
-export const SPK_DOCUMENT_TEMPLATE_VERSION = 2;
+export const SPK_DOCUMENT_TEMPLATE_VERSION = 3;
 
 /** Every template version the stored snapshots may carry (DEC-174 [B1]). */
-export const SPK_DOCUMENT_TEMPLATE_VERSIONS = [1, 2] as const;
+export const SPK_DOCUMENT_TEMPLATE_VERSIONS = [1, 2, 3] as const;
 export type SpkDocumentTemplateVersion = (typeof SPK_DOCUMENT_TEMPLATE_VERSIONS)[number];
 
 /** DEC-172: the typed document action the policy computes (DEC-93), never a role name. */
@@ -236,21 +237,55 @@ export const SpkDocumentSchemaV2 = SpkDocumentSchema.omit({
 });
 export type SpkDocumentV2 = z.infer<typeof SpkDocumentSchemaV2>;
 
+/** TASK-318, DEC-193: the step Title frozen as its display name (`COALESCE(title, module name)`). */
+export const DocumentStepSchemaV3 = DocumentStepSchemaV2.extend({
+  title: z.string().trim().min(1),
+});
+export type DocumentStepV3 = z.infer<typeof DocumentStepSchemaV3>;
+
+/** One gateway or evaluated split decision of the v3 Workflow decisions section. */
+export const DocumentWorkflowDecisionSchema = z.object({
+  key: z.string().min(1),
+  title: z.string().min(1),
+  mode: z.enum(JUNCTION_MODES),
+  direction: z.enum(['Split', 'Join']),
+  status: z.enum(['Locked', 'Pending', 'Needs_Decision', 'Done']),
+  activeBranchKeys: z.array(z.string()),
+  notTakenBranchKeys: z.array(z.string()),
+  decider: z.object({ name: z.string().min(1), role: z.enum(ROLES).nullable() }).nullable(),
+  decidedAt: z.string().nullable(),
+  source: z.enum(['Auto', 'Manual', 'Default']).nullable(),
+});
+export type DocumentWorkflowDecision = z.infer<typeof DocumentWorkflowDecisionSchema>;
+
+/** TASK-318, DEC-193: v2 plus each step's display Title and the Workflow decisions snapshot. */
+export const SpkDocumentSchemaV3 = SpkDocumentSchemaV2.omit({
+  steps: true,
+  templateVersion: true,
+}).extend({
+  steps: z.array(DocumentStepSchemaV3).min(1),
+  workflowDecisions: z.array(DocumentWorkflowDecisionSchema),
+  templateVersion: z.literal(3),
+});
+export type SpkDocumentV3 = z.infer<typeof SpkDocumentSchemaV3>;
+
 /** DEC-174 [B1]: the stored `template_version` selects the schema, parser and renderer. */
 export function documentSchemaFor(
   version: number,
-): typeof SpkDocumentSchema | typeof SpkDocumentSchemaV2 {
+): typeof SpkDocumentSchema | typeof SpkDocumentSchemaV2 | typeof SpkDocumentSchemaV3 {
   if (version === 1) return SpkDocumentSchema;
   if (version === 2) return SpkDocumentSchemaV2;
+  if (version === 3) return SpkDocumentSchemaV3;
   throw new Error(`Unknown SPK document template version ${version}.`);
 }
 
 export function parseStoredDocument(
   snapshot: unknown,
   version: number,
-): SpkDocument | SpkDocumentV2 {
+): SpkDocument | SpkDocumentV2 | SpkDocumentV3 {
   if (version === 1) return SpkDocumentSchema.parse(snapshot);
   if (version === 2) return SpkDocumentSchemaV2.parse(snapshot);
+  if (version === 3) return SpkDocumentSchemaV3.parse(snapshot);
   throw new Error(`Unknown SPK document template version ${version}.`);
 }
 

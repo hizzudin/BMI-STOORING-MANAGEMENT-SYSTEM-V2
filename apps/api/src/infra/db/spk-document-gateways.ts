@@ -1,4 +1,9 @@
-import { parseStoredDocument, type SpkDocument, type SpkDocumentV2 } from '@bmi/shared';
+import {
+  parseStoredDocument,
+  type SpkDocument,
+  type SpkDocumentV2,
+  type SpkDocumentV3,
+} from '@bmi/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type {
   SpkDocumentGateway,
@@ -17,7 +22,7 @@ export class DrizzleSpkDocumentGateway implements SpkDocumentGateway {
 
   async insert(row: {
     spkId: number;
-    snapshot: SpkDocument | SpkDocumentV2;
+    snapshot: SpkDocument | SpkDocumentV2 | SpkDocumentV3;
     templateVersion: number;
     checksum: string;
     frozenAt: Date;

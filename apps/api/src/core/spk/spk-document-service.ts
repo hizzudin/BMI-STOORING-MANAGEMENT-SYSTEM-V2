@@ -4,6 +4,7 @@ import {
   type SpkDocument,
   type SpkDocumentAction,
   type SpkDocumentV2,
+  type SpkDocumentV3,
 } from '@bmi/shared';
 import type { ModuleCatalog } from '../../ports/registry.js';
 import type { SpkDocumentGateway } from '../../ports/spk-documents.js';
@@ -26,7 +27,7 @@ export class SpkDocumentNotFrozenError extends Error {
 
 /** The typed document read the route and the web page share (REQ-SPKD-001, DEC-172 [N8]). */
 export interface SpkDocumentView {
-  model: SpkDocument | SpkDocumentV2;
+  model: SpkDocument | SpkDocumentV2 | SpkDocumentV3;
   html: string;
   /** NFR-03: the SPK row version the PDF request must send back. */
   version: number;

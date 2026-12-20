@@ -1,4 +1,9 @@
-import { parseStoredDocument, type SpkDocument, type SpkDocumentV2 } from '@bmi/shared';
+import {
+  parseStoredDocument,
+  type SpkDocument,
+  type SpkDocumentV2,
+  type SpkDocumentV3,
+} from '@bmi/shared';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { documentChecksum } from '../../../src/core/spk/spk-document-checksum.js';
@@ -7,11 +12,22 @@ import { testPool } from '../harness/database.js';
 /** The approved typed fixtures of the golden test (ADR-0001: dummy data, never artboard values). */
 const FIXTURE_DIR = join(import.meta.dirname, '../../fixtures/spk-document');
 
-export type FixtureName = 'normal' | 'maximal' | 'v2-normal' | 'v2-maximal';
+export type FixtureName =
+  | 'normal'
+  | 'maximal'
+  | 'v2-normal'
+  | 'v2-maximal'
+  | 'v3-normal'
+  | 'v3-maximal';
 
-export async function documentFixture(name: FixtureName): Promise<SpkDocument | SpkDocumentV2> {
+export async function documentFixture(
+  name: FixtureName,
+): Promise<SpkDocument | SpkDocumentV2 | SpkDocumentV3> {
   const json = await readFile(join(FIXTURE_DIR, `${name}.json`), 'utf8');
-  return parseStoredDocument(JSON.parse(json), name.startsWith('v2-') ? 2 : 1);
+  return parseStoredDocument(
+    JSON.parse(json),
+    name.startsWith('v3-') ? 3 : name.startsWith('v2-') ? 2 : 1,
+  );
 }
 
 /** The storage env the app's service uses; the keys below must name the same folder. */
@@ -26,7 +42,7 @@ export const liveKey = (spkId: number, spkVersion: number, templateVersion = 1):
 /** The frozen `spk_documents` row of a Completed SPK; returns its full checksum. */
 export async function insertStoredDocument(
   spkId: number,
-  snapshot: SpkDocument | SpkDocumentV2,
+  snapshot: SpkDocument | SpkDocumentV2 | SpkDocumentV3,
   frozenAt: Date,
   templateVersion = 1,
 ): Promise<string> {

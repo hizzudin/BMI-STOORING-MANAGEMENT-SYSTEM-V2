@@ -4,8 +4,10 @@ import {
   type DocumentPlacement,
   type DocumentStep,
   type DocumentStepV2,
+  type DocumentStepV3,
   type SpkDocument,
   type SpkDocumentV2,
+  type SpkDocumentV3,
 } from '../schemas/documents.js';
 import { SPK_BMI_LOGO_DATA_URI } from './spk-document-logo.js';
 import { PAUSE_REASON_LABELS } from '../schemas/step-time.js';
@@ -303,7 +305,7 @@ const COST_COLUMNS = [
   ['document', 'Document'],
 ] as const;
 
-const costTableV2 = (model: SpkDocumentV2): string => {
+const costTableV2 = (model: Pick<SpkDocumentV2, 'steps' | 'costs'>): string => {
   const hasValue = (key: (typeof COST_COLUMNS)[number][0]): boolean =>
     model.steps.some((step) => step.costs[key] !== null) || model.costs[key] !== null;
   const columns = COST_COLUMNS.filter(([key]) => hasValue(key));
@@ -410,23 +412,117 @@ ${costTableV2(model)}
 </html>`;
 }
 
+/** TASK-318, DEC-193: v2 layout with each step's frozen Title and the Workflow decisions section. */
+function stepBlockV3(step: DocumentStepV3): string {
+  const v2: DocumentStepV2 = { ...step, name: step.title };
+  return stepBlockV2(v2);
+}
+
+const workflowDecisionsV3 = (model: SpkDocumentV3): string => {
+  const rows = model.workflowDecisions
+    .map((decision) => {
+      const decider = decision.decider
+        ? `${decision.decider.name}${decision.decider.role ? ` · ${human(decision.decider.role)}` : ''}`
+        : '—';
+      const active = decision.activeBranchKeys.length ? decision.activeBranchKeys.join(', ') : '—';
+      const notTaken = decision.notTakenBranchKeys.length
+        ? decision.notTakenBranchKeys.join(', ')
+        : '—';
+      return `<tr><td>${e(decision.title)}</td><td>${e(`${decision.mode} ${decision.direction.toLowerCase()}`)}</td><td>${e(decision.status)}</td><td>${e(active)}</td><td>${e(notTaken)}</td><td>${e(decider)}</td><td>${dateTime(decision.decidedAt)}</td><td>${e(decision.source ?? '—')}</td></tr>`;
+    })
+    .join('');
+  const body = rows || '<tr><td colspan="8">No gateway or split decision.</td></tr>';
+  return `<h2 class="spk-section-h">WORKFLOW DECISIONS</h2>
+<table class="spk-table spk-workflow"><thead><tr><th>Node</th><th>Junction</th><th>Status</th><th>Active branches</th><th>Not taken</th><th>Decider</th><th>Decided at</th><th>Source</th></tr></thead><tbody>${body}</tbody></table>`;
+};
+
+function renderV3(model: SpkDocumentV3, templateVersion: number = 3): string {
+  const h = model.head;
+  const pendingCompletion =
+    model.completionCap === null && model.completionRequestedAt !== null
+      ? `<div class="spk-cap spk-cap-empty"><div class="spk-cap-h"><img class="spk-cap-logo" src="${SPK_BMI_LOGO_DATA_URI}" alt="" aria-hidden="true"><b>—</b></div><div class="spk-cap-sub">Completion requested · waiting for approval</div><div class="spk-cap-sig" role="img" aria-label="Signature area"></div></div>`
+      : '';
+  const completionWait =
+    model.completionCap !== null
+      ? model.execution.completionWaitSeconds === null
+        ? '—'
+        : clock(model.execution.completionWaitSeconds)
+      : model.completionRequestedAt !== null
+        ? `Waiting for approval${
+            model.execution.completionWaitSeconds === null
+              ? ''
+              : ` ${clock(model.execution.completionWaitSeconds)}`
+          }`
+        : '—';
+  const creationWait =
+    model.execution.creationWaitSeconds === null ? '—' : clock(model.execution.creationWaitSeconds);
+  const approvalWaits = `Approval wait creation ${creationWait} · completion ${completionWait}`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SURAT PERINTAH KERJA ${e(h.number)}</title>
+<style>${SPK_DOCUMENT_CSS_V3}</style>
+</head>
+<body>
+<div class="spk-doc" data-template-version="${templateVersion}">
+<header class="spk-head">
+  <img class="spk-logo" src="${SPK_BMI_LOGO_DATA_URI}" alt="BMI logo">
+  <div class="spk-ht"><div class="spk-kicker">BMI STOORING SYSTEM</div><b>SURAT PERINTAH KERJA</b><div class="spk-no">${e(h.number)}</div></div>
+  <div class="spk-hm"><b>${h.notFinal ? 'NOT FINAL' : 'COMPLETED'}</b><small>${e(human(h.status))}</small></div>
+</header>
+${h.notFinal ? '<div class="spk-notfinal">NOT FINAL</div>' : `<div class="spk-final">FINAL — COMPLETED ON ${dateTime(model.completionCap?.at ?? null)}</div>`}
+<h1 class="spk-title">${e(h.number)} · ${e(h.title)}</h1>
+<div class="spk-summary">
+  <div><b>Created by</b> ${e(model.creator.name)}${model.creator.nip ? ` · NIP ${e(model.creator.nip)}` : ''} · ${dateTime(model.createdAt)}</div>
+  <div><b>Vehicle</b> ${e(model.vehicle.licensePlate)} · ${e(model.vehicle.className)}</div>
+  <div><b>Type</b> ${e(human(h.category))} · <b>Priority</b> ${e(human(h.priority))} · <b>Source</b> ${e(human(h.source))}</div>
+  ${h.reportReference ? `<div><b>Report reference</b> ${e(h.reportReference)}</div>` : ''}
+  <div class="spk-desc"><b>Description</b> ${e(model.description)}</div>
+</div>
+<h2 class="spk-section-h">STEP ASSIGNMENT</h2>
+<section class="spk-steps">${model.steps.map(stepBlockV3).join('')}</section>
+<div class="spk-totals"><b>Total working</b> ${clock(model.execution.totalWorkingSeconds)} · <b>Paused</b> ${clock(model.execution.totalPausedSeconds)} · <b>Waiting</b> ${clock(model.execution.totalWaitingSeconds)} · <b>Lead time</b> ${lead(model.execution.leadSeconds)}</div>
+${workflowDecisionsV3(model)}
+<h2 class="spk-section-h">COST</h2>
+${costTableV2(model)}
+<section class="spk-approval-block">
+  <h2 class="spk-section-h">APPROVAL</h2>
+  <div class="spk-approval">${cap(model.creationCap, '— (not approved yet)')}${
+    model.completionCap
+      ? cap(model.completionCap, '— (not requested yet)')
+      : model.completionRequestedAt !== null
+        ? pendingCompletion
+        : cap(null, '— (not requested yet)')
+  }</div>
+  <div class="spk-approval-wait">${approvalWaits}</div>
+</section>
+<footer class="spk-foot"><span>${e(h.number)} · ${h.notFinal ? 'Not final' : 'Final'}</span><span>Checksum ${shortChecksum(model.checksum)} · Template v${templateVersion}</span></footer>
+</div>
+</body>
+</html>`;
+}
+
 /** DEC-174 [B1]: the stored `template_version` selects the renderer. */
 export function renderSpkDocument(
-  model: SpkDocument | SpkDocumentV2,
+  model: SpkDocument | SpkDocumentV2 | SpkDocumentV3,
   templateVersion: number = model.templateVersion,
 ): string {
   if (templateVersion === 1) return renderV1(model as SpkDocument, 1);
   if (templateVersion === 2) return renderV2(model as SpkDocumentV2, 2);
+  if (templateVersion === 3) return renderV3(model as SpkDocumentV3, 3);
   throw new Error(`Unknown SPK document template version ${templateVersion}.`);
 }
 
 /** The stable canonical JSON the server hashes; the checksum field itself is omitted (no self-reference). */
 export function canonicalDocumentJson(
-  model: SpkDocument | SpkDocumentV2,
+  model: SpkDocument | SpkDocumentV2 | SpkDocumentV3,
   version: number = model.templateVersion,
 ): string {
   if (version === 1) return canonicalJsonV1(model as SpkDocument);
   if (version === 2) return canonicalJsonV2(model as SpkDocumentV2);
+  if (version === 3) return canonicalJsonV3(model as SpkDocumentV3);
   throw new Error(`Unknown SPK document template version ${version}.`);
 }
 
@@ -436,6 +532,11 @@ function canonicalJsonV1(model: SpkDocument): string {
 }
 
 function canonicalJsonV2(model: SpkDocumentV2): string {
+  const { checksum: _checksum, ...rest } = model;
+  return stable(rest);
+}
+
+function canonicalJsonV3(model: SpkDocumentV3): string {
   const { checksum: _checksum, ...rest } = model;
   return stable(rest);
 }
@@ -549,4 +650,17 @@ export const SPK_DOCUMENT_CSS_V2 = `${SPK_DOCUMENT_CSS}
   .spk-doc[data-template-version="2"] .spk-placement,
   .spk-doc[data-template-version="2"] .spk-cost { break-inside: avoid; }
 }
+`;
+
+/** TASK-318, DEC-193: the v2 sheet for template 3 plus the Workflow decisions table rules. */
+export const SPK_DOCUMENT_CSS_V3 = `${SPK_DOCUMENT_CSS_V2.replaceAll(
+  '[data-template-version="2"]',
+  '[data-template-version="3"]',
+)}
+.spk-doc[data-template-version="3"] .spk-workflow { margin: 1px 0 2px; font-size: 6px; table-layout: auto; }
+.spk-doc[data-template-version="3"] .spk-workflow td { vertical-align: top; }
+.spk-doc[data-template-version="3"] .spk-workflow th,
+.spk-doc[data-template-version="3"] .spk-workflow td { padding: 0 2px; }
+.spk-doc[data-template-version="3"] .spk-approval .spk-cap { min-height: 114px; }
+.spk-doc[data-template-version="3"] .spk-foot { margin-top: 1px; }
 `;

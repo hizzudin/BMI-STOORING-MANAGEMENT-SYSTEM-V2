@@ -148,6 +148,9 @@ describe('TASK-212 SPK document snapshot (DEC-172, TX-13)', () => {
         head: { status: string; notFinal: boolean };
         checksum: string;
         completionCap: { action: string; context: string } | null;
+        templateVersion: number;
+        steps: { title: string }[];
+        workflowDecisions: unknown[];
       };
       template_version: number;
       checksum: string;
@@ -159,13 +162,16 @@ describe('TASK-212 SPK document snapshot (DEC-172, TX-13)', () => {
     );
     expect(rows).toHaveLength(1);
     const row = rows[0];
-    expect(row?.template_version).toBe(2);
+    expect(row?.template_version).toBe(3);
     expect(row?.pdf_key).toBeNull();
     expect(row?.snapshot.head).toMatchObject({ status: 'Completed', notFinal: false });
     expect(row?.snapshot.checksum).toBe(row?.checksum);
+    expect(row?.snapshot.templateVersion).toBe(3);
+    expect(row?.snapshot.steps.every((step) => step.title.length > 0)).toBe(true);
+    expect(row?.snapshot.workflowDecisions).toEqual([]);
     expect(row?.checksum).toMatch(/^[0-9a-f]{64}$/);
     // I5/DEC-174 [B1]: the stored JSONB round-trip still hashes to the stored checksum, by version.
-    expect(documentChecksum(parseStoredDocument(row?.snapshot, 2), 2)).toBe(row?.checksum);
+    expect(documentChecksum(parseStoredDocument(row?.snapshot, 3), 3)).toBe(row?.checksum);
     expect(new Date(row?.frozen_at ?? 0).toISOString()).toBe(clock.now().toISOString());
     expect(row?.snapshot.completionCap).toMatchObject({
       action: 'APPROVED',

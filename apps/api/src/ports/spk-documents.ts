@@ -7,6 +7,7 @@ import type {
   SpkCategory,
   SpkDocument,
   SpkDocumentV2,
+  SpkDocumentV3,
   SpkSource,
   SpkStatus,
   TimeEventKind,
@@ -20,7 +21,7 @@ import type { TxHandle } from './unit-of-work.js';
 export interface StoredDocument {
   spkId: number;
   /** DEC-174 [B1]: the stored snapshot carries the shape of its own `templateVersion`. */
-  snapshot: SpkDocument | SpkDocumentV2;
+  snapshot: SpkDocument | SpkDocumentV2 | SpkDocumentV3;
   templateVersion: number;
   /** The full SHA-256 of the canonical snapshot (the footer prints its first 8 uppercase hex). */
   checksum: string;
@@ -36,7 +37,7 @@ export interface SpkDocumentGateway {
    */
   insert(row: {
     spkId: number;
-    snapshot: SpkDocument | SpkDocumentV2;
+    snapshot: SpkDocument | SpkDocumentV2 | SpkDocumentV3;
     templateVersion: number;
     checksum: string;
     frozenAt: Date;
@@ -103,6 +104,8 @@ export interface DocumentStepSource {
   sequenceNo: number;
   module: string;
   name: string;
+  /** TASK-318: the saved step Title; the model falls back to the module name. */
+  title: string | null;
   status: AsgStatus;
   tracksWorkTime: boolean;
   /** DEC-172 [B1]: the frozen options the module's documentRows parses. */
@@ -126,6 +129,20 @@ export interface DocumentStepSource {
   partsCost: string | null;
   /** DEC-171: the stooring/mobilisasi fee of the step; null when it has none. */
   stooringFee: string | null;
+}
+
+/** TASK-318: one gateway or evaluated split row of the v3 Workflow decisions section. */
+export interface DocumentWorkflowDecisionSource {
+  key: string;
+  title: string;
+  mode: 'AND' | 'XOR' | 'OR';
+  direction: 'Split' | 'Join';
+  status: 'Locked' | 'Pending' | 'Needs_Decision' | 'Done';
+  activeBranchKeys: string[];
+  notTakenBranchKeys: string[];
+  decider: { name: string; role: Role | null } | null;
+  decidedAt: Date | null;
+  source: 'Auto' | 'Manual' | 'Default' | null;
 }
 
 /** The SPK header the document prints. */
@@ -160,6 +177,7 @@ export interface DocumentSource {
   /** DEC-171: the last Completion/Request_Completion time, the start of the completion wait. */
   completionRequestedAt: Date | null;
   steps: DocumentStepSource[];
+  workflowDecisions: DocumentWorkflowDecisionSource[];
   costs: { parts: string; services: string; document: string; stooring: string };
 }
 

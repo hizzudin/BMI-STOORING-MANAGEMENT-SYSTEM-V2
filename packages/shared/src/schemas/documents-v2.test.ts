@@ -26,10 +26,10 @@ describe('TASK-216 the approved v2 SPK document (DEC-173, DEC-174)', () => {
     expect(SpkDocumentSchemaV2.parse(normalDocumentV2Fixture)).toEqual(normalDocumentV2Fixture);
     expect(SpkDocumentSchemaV2.parse(maximalDocumentV2Fixture)).toEqual(maximalDocumentV2Fixture);
     expect(SpkDocumentSchema.parse(normalDocumentFixture)).toEqual(normalDocumentFixture);
-    expect(SPK_DOCUMENT_TEMPLATE_VERSION).toBe(2);
+    expect(SPK_DOCUMENT_TEMPLATE_VERSION).toBe(3);
     expect(documentSchemaFor(1)).toBe(SpkDocumentSchema);
     expect(documentSchemaFor(2)).toBe(SpkDocumentSchemaV2);
-    expect(() => documentSchemaFor(3)).toThrow('Unknown SPK document template version 3.');
+    expect(() => documentSchemaFor(4)).toThrow('Unknown SPK document template version 4.');
     expect(parseStoredDocument(normalDocumentFixture, 1)).toEqual(normalDocumentFixture);
     expect(parseStoredDocument(normalDocumentV2Fixture, 2)).toEqual(normalDocumentV2Fixture);
   });

@@ -44,6 +44,7 @@ const source = (change: Partial<DocumentSource> = {}): DocumentSource => ({
       sequenceNo: 1,
       module: 'Rows',
       name: 'Measured step',
+      title: null,
       status: 'Verified',
       tracksWorkTime: true,
       stepConfig: {
@@ -82,6 +83,7 @@ const source = (change: Partial<DocumentSource> = {}): DocumentSource => ({
     document: '0.00',
     stooring: '50000.00',
   },
+  workflowDecisions: [],
   ...change,
 });
 

@@ -624,6 +624,15 @@ describe('TASK-318 DAG plan save and read', () => {
     expect(rows.map((row) => Number(row.user_id)).sort()).toEqual(
       [ids.get('rina'), ids.get('dewi'), ids.get('yusuf')].sort(),
     );
+    const document = await call('rina', 'GET', `/spks/${spk.id}/document`);
+    expect(document.status).toBe(200);
+    const { document: page } = await json<{
+      document: { templateVersion: number; html: string };
+    }>(document);
+    expect(page.templateVersion).toBe(3);
+    expect(page.html).toContain('WORKFLOW DECISIONS');
+    expect(page.html).toContain('<td>Dummy</td><td>XOR split</td><td>Needs_Decision</td>');
+    expect(page.html).toContain('Template v3');
   });
 
   it('AC-ENG-026/AC-ENG-027 checks 403, 400, 404, decides once with Manual source, keeps the snapshot and replays', async () => {
@@ -694,6 +703,11 @@ describe('TASK-318 DAG plan save and read', () => {
     expect(
       after.workflow.events.filter((event) => event.event === 'decision_recorded'),
     ).toHaveLength(1);
+    const document = await call('rina', 'GET', `/spks/${spk.id}/document`);
+    const { document: page } = await json<{ document: { html: string } }>(document);
+    expect(page.html).toContain('<td>Dummy</td><td>XOR split</td><td>Done</td>');
+    expect(page.html).toContain('<td>yes</td><td>no</td>');
+    expect(page.html).toContain('<td>Manual</td>');
     const noticeCount = await testPool().query<{ n: string }>(
       `SELECT count(*) AS n FROM notifications WHERE title = $1`,
       [`${spk.spkNumber} needs a split decision`],

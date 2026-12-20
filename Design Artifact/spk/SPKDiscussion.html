@@ -98,7 +98,7 @@
     <div class="small"><b>Photo</b> — existing Photo profile: JPG/PNG/HEIC/HEIF ≤30 MB, stored JPEG, 320 px thumbnail.</div>
     <div class="small" style="margin-top:6px"><b>Video (discussion-only)</b> — MP4 or WebM, ≤50 MB, ≤60 s, poster frame.</div>
     <div class="small" style="margin-top:6px"><b>Voice note (discussion-only)</b> — WebM/Opus, OGG/Opus or MP4/AAC, ≤10 MB, ≤5 min.</div>
-    <div class="small muted" style="margin-top:8px">Content checked on the server (magic bytes, container/codec, size, duration). Private storage · short-lived signed link after the access check · no public link · every other upload slot still refuses video and audio (DEC-31/NFR-06 exception, DEC-192).</div>
+    <div class="small muted" style="margin-top:8px">Content checked on the server (magic bytes, container/codec, size, duration). Private storage · discussion media served only through the API (authenticated proxy or range stream) after a per-request participant + thread Open + attachment Active/stored file Ready check · never a pre-signed object-store URL or redirect · closure returns HTTP 410 · every other upload slot still refuses video and audio (DEC-31/NFR-06 exception, DEC-192).</div>
   </div>
 </div></div>
 </section>
@@ -177,7 +177,7 @@
     <div class="row"><i data-i="camera"></i><div class="grow"><b>Photo</b><div class="small muted">Photo profile · JPG/PNG/HEIC/HEIF ≤30 MB → JPEG, 320 px thumbnail</div></div></div>
     <div class="row"><i data-i="play"></i><div class="grow"><b>Short video</b><div class="small muted">MP4 or WebM · ≤50 MB · ≤60 seconds · poster frame · video/mp4 or video/webm</div></div></div>
     <div class="row"><i data-i="phone"></i><div class="grow"><b>Voice note</b><div class="small muted">WebM/Opus · OGG/Opus · MP4/AAC · ≤10 MB · ≤5 minutes · no thumbnail</div></div></div>
-    <div class="note" style="margin-top:10px"><i data-i="lock"></i><div>Private storage. A short-lived signed link is issued only to a user who may read the Open thread; there is no public URL. Video and Voice play as message attachments — there is no live call, conference or broadcast control.</div></div>
+    <div class="note" style="margin-top:10px"><i data-i="lock"></i><div>Private storage. Discussion media is served only through the API (authenticated proxy or range stream) after a per-request check that the user may read the Open thread and the attachment is Active with its stored file Ready; there is no pre-signed object-store URL, redirect or public URL. Video and Voice play as message attachments — there is no live call, conference or broadcast control.</div></div>
   </div>
   <div class="card" style="margin-top:14px">
     <h3><span class="circle-ic"><i data-i="eye"></i></span>Refusals</h3>
@@ -193,7 +193,7 @@
 </div>
 
 <div class="screen">
-<section class="variant" id="SPKDiscussionClosed" data-label="Closed archive after SPK Completed: read-only text and attachment metadata for every spk.view holder; media cannot be played, downloaded or signed (HTTP 410 DISCUSSION_MEDIA_UNAVAILABLE), purge worker marks it Purged. No composer, no edit/delete, no reopen.">
+<section class="variant" id="SPKDiscussionClosed" data-label="Closed archive after SPK Completed: read-only text and attachment metadata for every spk.view holder; media cannot be played, downloaded or streamed — the API returns HTTP 410 DISCUSSION_MEDIA_UNAVAILABLE; it is served only through the API stream route, never via a pre-signed URL or redirect — and the purge worker marks it Purged. No composer, no edit/delete, no reopen.">
 <div class="head"><div class="crumb">Surat Perintah Kerja / SPK-2611040139 · Group discussion</div><h1>SPK discussion — archive</h1><span class="pill neu">Closed</span><span class="pill ok">SPK completed</span><span class="grow"></span><a class="btn ghost" href="SPKDetail.html"><i data-i="back"></i>SPK detail</a><a class="btn ghost" href="SPKDocument.html"><i data-i="print"></i>SPK document</a></div>
 <p class="muted" style="margin:8px 0 0">B 1234 ABC · Mesin mati mendadak · completed by Supervisor Budi S. · closed 2026-11-05 14:20 WIB</p>
 <div class="grid g2" style="margin-top:14px"><div>
@@ -207,7 +207,7 @@
       <div class="dsc-msg mine"><span class="avatar">PS</span><div class="dsc-bubble"><div class="dsc-meta"><span>2026-11-05 13:50 WIB</span><span class="dsc-role">Planner · spk.create</span><b>Planner Sari</b></div><p class="dsc-body">Filter sudah diganti dan getaran hilang. Saya ajukan completion.</p></div></div>
       <div class="dsc-msg"><span class="avatar">BS</span><div class="dsc-bubble"><div class="dsc-meta"><b>Supervisor Budi S.</b><span class="dsc-role">Approver · spk.approve</span><span>2026-11-05 14:20 WIB</span></div><p class="dsc-body">Completion disetujui. Terima kasih tim.</p></div></div>
     </div>
-    <div class="note" style="margin-top:12px"><i data-i="lock"></i><div><b>Media unavailable immediately at closure.</b> The API refuses every media read or signed link for this thread with <code>DISCUSSION_MEDIA_UNAVAILABLE</code> (HTTP 410). The worker deletes the original, thumbnail/poster and every derivative, then marks the attachment and stored_files row <code>Purged</code>; a failed attempt stays <code>PurgePending</code> and is retried. Metadata shown here stays forever.</div></div>
+    <div class="note" style="margin-top:12px"><i data-i="lock"></i><div><b>Media unavailable immediately at closure.</b> The API refuses every media read or stream for this thread with <code>DISCUSSION_MEDIA_UNAVAILABLE</code> (HTTP 410); discussion media is served only through the API stream route, never via a pre-signed URL or redirect. The worker deletes the original, thumbnail/poster and every derivative, then marks the attachment and stored_files row <code>Purged</code>; a failed attempt stays <code>PurgePending</code> and is retried. Metadata shown here stays forever.</div></div>
   </div>
 </div><div>
   <div class="card">
@@ -225,7 +225,7 @@
     <div class="row"><div class="grow">Attachment kind, MIME, bytes, duration</div><b class="dsc-yes">kept</b></div>
     <div class="row"><div class="grow">Purge status, requested/attempted/purged times, attempts</div><b class="dsc-yes">kept</b></div>
     <div class="row"><div class="grow">Original file, thumbnail/poster, derivatives</div><b style="color:var(--bad)">deleted by worker</b></div>
-    <div class="row"><div class="grow">Signed link / public URL</div><b>never served / none</b></div>
+    <div class="row"><div class="grow">Pre-signed URL / redirect / public URL</div><b>never issued / none — API stream only</b></div>
     <div class="note" style="margin-top:10px"><i data-i="lock"></i><div>No files of any other upload slot are purged. Existing <code>stored_files</code> rows elsewhere stay untouched. A media row not referenced by a closed discussion attachment can never enter <code>PurgePending</code>/<code>Purged</code>.</div></div>
   </div>
   <div class="card" style="margin-top:14px">
@@ -248,7 +248,7 @@
       <div class="dsc-msg"><span class="avatar">FR</span><div class="dsc-bubble"><div class="dsc-meta"><b>Field Coordinator Rina</b><span class="dsc-role">Reporter · Field Coordinator</span><span>2026-11-03 08:41 WIB</span></div><p class="dsc-body">Ini kemungkinan duplikat laporan sebelumnya. Saya kirim foto pelat untuk memastikan.</p><div class="dsc-media"><span class="dsc-poster photo" style="opacity:.45"><i data-i="camera"></i></span><div class="grow"><b>pelat-b2291kt.jpg</b><div class="small muted">Photo · image/jpeg · 212 KB</div><span class="dsc-purged"><i data-i="check"></i>Media deleted · Purged 2026-11-03 09:11 WIB</span></div></div></div></div>
       <div class="dsc-msg mine"><span class="avatar">PS</span><div class="dsc-bubble"><div class="dsc-meta"><span>2026-11-03 09:08 WIB</span><span class="dsc-role">Planner · spk.create</span><b>Planner Sari</b></div><p class="dsc-body">Sudah dicek: duplikat RB-2611030137. Laporan ini saya tolak; thread ditutup dan medianya dihapus otomatis.</p></div></div>
     </div>
-    <div class="note" style="margin-top:12px"><i data-i="lock"></i><div>Rejection also cancelled the linked Draft SPK (if any) with the same reason. The thread is <code>Closed</code> with <code>closure_reason = 'Report_Rejected'</code> in the same transaction; the Draft SPK's <code>spk_id</code>, if present, stays for history. <code>discussion.post</code> is absent and no media link can be signed (HTTP 410 <code>DISCUSSION_MEDIA_UNAVAILABLE</code>).</div></div>
+    <div class="note" style="margin-top:12px"><i data-i="lock"></i><div>Rejection also cancelled the linked Draft SPK (if any) with the same reason. The thread is <code>Closed</code> with <code>closure_reason = 'Report_Rejected'</code> in the same transaction; the Draft SPK's <code>spk_id</code>, if present, stays for history. <code>discussion.post</code> is absent and no media stream can be opened (HTTP 410 <code>DISCUSSION_MEDIA_UNAVAILABLE</code>); media is served only through the API stream route, never via a pre-signed URL or redirect.</div></div>
   </div>
 </div><div>
   <div class="card">

@@ -96,12 +96,12 @@
 | AC-ENG-030 | REQ-ENG-024 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-14, FLW-MEC-12 | `AC-ENG-030 ` |
 | AC-ENG-031 | REQ-ENG-025 | `docs/prd/areas/4.2-eng.md` | TASK-318 | FLW-PLN-12 | `AC-ENG-031 ` |
 | AC-ENG-032 | REQ-ENG-026 | `docs/prd/areas/4.2-eng.md` | TASK-323 | FLW-PLN-17, FLW-PLN-18 | `AC-ENG-032 ` |
-| AC-ENG-033 | REQ-ENG-027 | `docs/prd/areas/4.2-eng.md` | TASK-323 | FLW-PLN-17, FLW-PLN-18 | `AC-ENG-033 ` |
+| AC-ENG-033 | REQ-ENG-027 | `docs/prd/areas/4.2-eng.md` | TASK-325 | FLW-PLN-17, FLW-PLN-18 | `AC-ENG-033 ` |
 | AC-ENG-034 | REQ-ENG-027, REQ-ENG-023 | `docs/prd/areas/4.2-eng.md` | TASK-323 | FLW-PLN-17, FLW-PLN-18 | `AC-ENG-034 ` |
 | AC-ENG-035 | REQ-ENG-028 | `docs/prd/areas/4.2-eng.md` | TASK-323 | FLW-PLN-17, FLW-PLN-18 | `AC-ENG-035 ` |
 | AC-ENG-036 | REQ-ENG-028, REQ-030 | `docs/prd/areas/4.2-eng.md` | TASK-323 | FLW-PLN-17 | `AC-ENG-036 ` |
 | AC-ENG-037 | REQ-ENG-029 | `docs/prd/areas/4.2-eng.md` | TASK-323 | FLW-PLN-17 | `AC-ENG-037 ` |
-| AC-ENG-038 | REQ-ENG-030 | `docs/prd/areas/4.2-eng.md` | TASK-323 | FLW-PLN-18 | `AC-ENG-038 ` |
+| AC-ENG-038 | REQ-ENG-030 | `docs/prd/areas/4.2-eng.md` | TASK-324 | FLW-PLN-17, FLW-PLN-18 | `AC-ENG-038 ` |
 | AC-ENG-039 | REQ-ENG-030, REQ-ENG-026 | `docs/prd/areas/4.2-eng.md` | TASK-323 | FLW-PLN-17, FLW-PLN-18 | `AC-ENG-039 ` |
 | AC-ENG-040 | REQ-ENG-028 | `docs/prd/areas/4.2-eng.md` | TASK-323 | FLW-PLN-17 | `AC-ENG-040 ` |
 | AC-ENG-041 | REQ-ENG-027, REQ-ENG-028 | `docs/prd/areas/4.2-eng.md` | TASK-323 | FLW-PLN-17 | `AC-ENG-041 ` |
@@ -279,6 +279,7 @@
 | AC-STK-009 | REQ-STK-015 | `docs/prd/areas/4.4-stk.md` | TASK-324 | FLW-WHM-12 | `AC-STK-009 ` |
 | AC-STK-010 | REQ-STK-016 | `docs/prd/areas/4.4-stk.md` | TASK-324 | FLW-WHM-12 | `AC-STK-010 ` |
 | AC-STK-011 | REQ-STK-016 | `docs/prd/areas/4.4-stk.md` | TASK-324 | FLW-WHM-12 | `AC-STK-011 ` |
+| AC-STK-017 | REQ-STK-014, REQ-STK-006 | `docs/prd/areas/4.4-stk.md` | TASK-507 | FLW-WHM-12 | `AC-STK-017 ` |
 | AC-TYR-001 | REQ-PLC-004 | `docs/prd/areas/4.14-tyr.md` | TASK-508 | FLW-MEC-03 | `AC-TYR-001 ` |
 | AC-TYR-002 | REQ-TYR-008 | `docs/prd/areas/4.14-tyr.md` | TASK-505 | FLW-WHM-07 | `AC-TYR-002 ` |
 | AC-TYR-003 | REQ-TYR-009 | `docs/prd/areas/4.14-tyr.md` | TASK-505 | FLW-WHM-07 | `AC-TYR-003 ` |

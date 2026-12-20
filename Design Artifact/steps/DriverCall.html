@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step: Driver Call to the workshop · BMI Stooring System</title>
+<link rel="stylesheet" href="../_kit/bmi.css">
+<script src="../_kit/kit.js"></script>
+</head>
+<body data-nav="spk" data-roles="Driver:accept,reject,startWork,pause,resume,submit,open|Planner:editConfig,verify,return,assign,open|System Admin:accept,reject,startWork,pause,resume,submit,editConfig,verify,return,assign,open" data-root="../">
+<main class="stage">
+
+<div class="screen">
+<section class="variant" id="DriverCall" data-label="Driver Call step, In Progress (Driver's view; DEC-190, REQ-DCL-005..007): accepted for the planned day and started on it; the map and route to the Workshop target, the 100 m geofence ring, the running clock and Pause; Submit step is always available while In Progress, also outside the geofence or with no GPS; Accept alone never starts this">
+<div class="head">
+<div class="crumb">SPK-2611040162 · B 1234 XYZ · Step 1 of 1</div>
+<h1>Driver Call</h1>
+<span class="pill info">In Progress</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="route"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Executor: Driver Rudi (assigned) · Verifier: Planner or System Admin · module <b>Driver_Call</b> · Vehicle target B 1234 XYZ · no stooring fee</p>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="route"></i></span>Route to workshop<span class="grow"></span><span class="small muted">Opened on Start</span></h3>
+<div style="height:240px;border-radius:22px;background:radial-gradient(circle at 22% 72%,#fff 0 10px,transparent 11px),radial-gradient(circle at 78% 26%,var(--red) 0 10px,transparent 11px),radial-gradient(circle at 78% 26%,rgba(214,40,40,.18) 0 46px,transparent 47px),linear-gradient(135deg,var(--mist),var(--mist-light));display:grid;place-items:center" class="muted">Map · route from the Driver's position to Workshop Internal Bekasi · geofence ring 100 m</div>
+<div class="row"><i data-i="pin"></i><div class="grow">Destination</div><b>Workshop Internal Bekasi · WS-BKS-01</b></div>
+<div class="row"><i data-i="route"></i><div class="grow">Address</div><b>Jl. Industri Raya No. 9, Bekasi</b></div>
+<div class="row"><i data-i="gauge"></i><div class="grow">Geofence status</div><b>Outside geofence · 640 m to go</b></div>
+<div class="note"><i data-i="pin"></i><div>The trail is recorded only while <b>In Progress</b> and not paused. It stops on Pause and at Submit. <b>Visible to Planner and System Admin only</b> — never on the SPK document or invoice.</div></div>
+</div>
+<div class="card">
+<h3><span class="circle-ic"><i data-i="clock"></i></span>Work clock<span class="grow"></span></h3>
+<div class="row"><i data-i="play"></i><div class="grow">Started on the planned day</div><b>Wed, 4 Nov 2026 · 08:02:11 WIB</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Working time so far</div><b>00:18:42</b></div>
+<div class="row"><i data-i="pause"></i><div class="grow">Paused</div><b>00:00:00</b></div>
+<div class="field" style="margin-top:10px"><label>Planned day (from the Maintenance Schedule)</label><div><b>Wed, 4 Nov 2026 (WIB)</b> · <code>spk_schedule.planned_date</code></div></div>
+<div class="bar">
+<button class="btn" type="button" data-act="pause"><i data-i="pause"></i>Pause…</button>
+<button class="btn pri" type="button" data-act="submit"><i data-i="check"></i>Submit step</button>
+</div>
+<p class="small muted" style="margin:8px 0 0"><b>Submit step is always available while In Progress</b> — outside the geofence, with no GPS fix, or if location permission is denied. It submits as <code>Manual</code> with the server's arrival time. Inside the 100 m geofence the server auto-submits as <code>Auto_Geofence</code>; the phone never decides arrival by itself.</p>
+</div>
+</div>
+<p class="small muted" style="margin-top:10px">State: <code>In Progress</code> · sub-state from <code>driverCallSubstate</code> · the map and route exist only from Start · a verifier's Return needs Start work again (and a fresh Accept if the planned day changed).</p>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="DriverCallWaitingForSchedule" data-label="Waiting for schedule (REQ-DCL-003, REQ-DCL-004; AC-DCL-003): the SPK is in 'Not on the schedule' — no spk_schedule row yet; the planned day is 'Not on the schedule', no driver notice is sent, and Accept, Reject and Start are refused until the Planner places the card on a day">
+<div class="head">
+<div class="crumb">SPK-2611040163 · B 7788 QR · Step 1 of 1</div>
+<h1>Driver Call</h1>
+<span class="pill neu">Waiting for schedule</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="route"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Executor: Driver (unassigned — the assigned or first eligible Driver, or the System Admin under RL-3, audited) · Verifier: Planner or System Admin · module <b>Driver_Call</b> · no stooring fee</p>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="pin"></i></span>Workshop destination<span class="grow"></span></h3>
+<div class="row"><i data-i="pin"></i><div class="grow">Workshop target</div><b>Workshop Internal Bekasi · WS-BKS-01</b></div>
+<div class="row"><div class="grow">Address</div><b>Jl. Industri Raya No. 9, Bekasi</b></div>
+<div class="row"><div class="grow">Geopoint</div><b>-6.221000, 106.991000</b></div>
+<div class="row"><div class="grow">Geofence radius</div><b>100 m</b></div>
+<p class="small muted" style="margin:8px 0 0">Configured on the step (<code>step_config.workshopTargetId</code>, <code>geofenceRadiusM</code>). No stooring rate or fee is set for a Driver Call step.</p>
+</div>
+<div class="card">
+<h3><span class="circle-ic"><i data-i="schedule"></i></span>Planned day<span class="grow"></span></h3>
+<div class="row"><i data-i="clock"></i><div class="grow">Planned day</div><span class="muted">Not on the schedule</span></div>
+<div class="row"><div class="grow">Driver notice</div><span class="muted">None sent yet</span></div>
+<div class="note"><i data-i="clock"></i><div><b>The Planner has not scheduled this SPK yet.</b> You will be notified when a day is planned. A Driver Call step with no <code>spk_schedule</code> row stays <b>Waiting for schedule</b>: Accept, Reject and Start are refused (<code>DRIVER_CALL_WAITING_SCHEDULE</code> / <code>DRIVER_CALL_NOT_ACCEPTED</code>) and nothing is written.</div></div>
+<div class="bar">
+<button class="btn pri" type="button" data-act="accept" disabled style="opacity:.45"><i data-i="check"></i>Accept</button>
+<button class="btn" type="button" data-act="reject" disabled style="opacity:.45"><i data-i="x"></i>Reject…</button>
+<button class="btn" type="button" data-act="startWork" disabled style="opacity:.45"><i data-i="play"></i>Start work</button>
+</div>
+<p class="small muted" style="margin:8px 0 0">The planned day is <code>spk_schedule.planned_date</code> in Asia/Jakarta (WIB). When the Planner places the card on a day, the step becomes <b>Awaiting acceptance</b> and the Driver executor is notified once to accept or reject.</p>
+</div>
+</div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="DriverCallAwaitingAcceptance" data-label="Awaiting acceptance (REQ-DCL-003, REQ-DCL-004): the SPK card is on Wed, 4 Nov 2026 so the planned day is shown read-only in WIB; the assigned Driver sees Accept and Reject; accepting is confirmation only — no work time, clock, route or trail starts until Start work on the planned day">
+<div class="head">
+<div class="crumb">SPK-2611040162 · B 1234 XYZ · Step 1 of 1</div>
+<h1>Driver Call</h1>
+<span class="pill info">Awaiting acceptance</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="route"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Executor: Driver Rudi (assigned) · Verifier: Planner or System Admin · module <b>Driver_Call</b> · no stooring fee</p>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="pin"></i></span>Workshop destination<span class="grow"></span></h3>
+<div class="row"><i data-i="pin"></i><div class="grow">Workshop target</div><b>Workshop Internal Bekasi</b></div>
+<div class="row"><div class="grow">Code</div><b>WS-BKS-01</b></div>
+<div class="row"><div class="grow">Address</div><b>Jl. Industri Raya No. 9, Bekasi</b></div>
+<div class="row"><div class="grow">Geopoint</div><b>-6.221000, 106.991000</b></div>
+<div class="row"><div class="grow">Geofence radius</div><b>100 m</b></div>
+<div class="row"><div class="grow">Vendor link</div><b>Internal Workshop</b></div>
+<p class="small muted" style="margin:8px 0 0">Chosen by the Planner from active Workshop targets of the target master. An existing step keeps resolving a deactivated Workshop target. <code>step_config.geofenceRadiusM</code> can be changed by the Planner before the driver accepts.</p>
+</div>
+<div class="card">
+<h3><span class="circle-ic"><i data-i="schedule"></i></span>Planned day<span class="grow"></span></h3>
+<div class="row"><i data-i="clock"></i><div class="grow">Planned day (WIB)</div><b>Wed, 4 Nov 2026</b></div>
+<div class="row"><div class="grow">Source</div><b><code>spk_schedule.planned_date</code></b></div>
+<div class="row"><div class="grow">Notice</div><b>Driver notified 08:05 WIB</b></div>
+<div class="note"><i data-i="alert"></i><div><b>Accepting is confirmation only.</b> The step becomes <b>Accepted</b> for this day: no work time, no clock, no route and no location trail start. You press <b>Start work</b> on the planned day. If the Planner moves the card or it is marked Missed, the acceptance is cancelled and you are notified again to accept for the new day.</div></div>
+<div class="bar">
+<button class="btn pri" type="button" data-act="accept"><i data-i="check"></i>Accept</button>
+<a class="btn" data-act="reject" href="#DriverCallRejectDialog"><i data-i="x"></i>Reject…</a>
+</div>
+<p class="small muted" style="margin:8px 0 0">Reject needs a reason and offers an optional preferred new day and note; the Planner is notified and either moves the SPK day on the Schedule or reassigns the step.</p>
+</div>
+</div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="DriverCallRejectDialog" data-label="Reject a Driver Call (C-201, REQ-DCL-004): Reason required; Preferred new day and Note optional; Send rejection records the decline for this planned day and notifies the Planner with the reason and request; Cancel closes without sending; the request never moves the card by itself">
+<h1>Reject Driver Call</h1>
+<div class="overlay" style="position:static;inset:auto;min-height:520px;border-radius:26px">
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="reject-title">
+<h3 id="reject-title">Reject the Driver Call for Wed, 4 Nov 2026</h3>
+<p class="muted sub">SPK-2611040162 · B 1234 XYZ · Workshop Internal Bekasi</p>
+<div class="field"><label for="rej-reason">Reason (required)</label><textarea class="input" id="rej-reason" rows="3" placeholder="e.g. Vehicle not ready — brake fluid leak">Vehicle not ready — brake fluid leak</textarea><div class="hint" style="margin:0">A blank reason is refused at this field; nothing is sent.</div></div>
+<div class="field"><label for="rej-day">Preferred new day (optional)</label><input class="input" id="rej-day" type="date" value="2026-11-05"><div class="hint" style="margin:0">Part of the optional reschedule request: <code>reschedule_preferred_date</code>.</div></div>
+<div class="field"><label for="rej-note">Note (optional)</label><input class="input" id="rej-note" value="The workshop can take it on Thursday."><div class="hint" style="margin:0">Optional note: <code>reschedule_note</code>.</div></div>
+<div class="note"><i data-i="alert"></i><div>The Planner is notified with your reason and request. They either move the SPK day on the Schedule — which cancels the acceptance and the decline and notifies you again to accept for the new day — or reassign the step to another Driver. While the decline stands the step shows <b>Declined — waiting for the Planner</b> and you cannot accept it again.</div></div>
+<p class="small muted" style="margin:8px 0 2px">Sending writes <code>declined_by</code>, <code>declined_at</code> and <code>declined_for_day = 2026-11-04</code>, and one <code>driver_call.reject</code> audit row.</p>
+<div class="bar">
+<a class="btn" href="#DriverCallAwaitingAcceptance">Cancel</a>
+<button class="btn dan" type="button" data-act="reject"><i data-i="x"></i>Send rejection</button>
+</div>
+</div>
+</div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="DriverCallDeclined" data-label="Declined — waiting for the Planner (REQ-DCL-004, C-201): the recorded reason, optional preferred day and note are shown read-only; the Planner has been notified; no driver action until the Planner moves the SPK day or reassigns the step">
+<div class="head">
+<div class="crumb">SPK-2611040162 · B 1234 XYZ · Step 1 of 1</div>
+<h1>Driver Call</h1>
+<span class="pill warn">Declined — waiting for the Planner</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="route"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Executor: Driver Rudi (assigned) · Verifier: Planner or System Admin · module <b>Driver_Call</b></p>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="x"></i></span>Your rejection<span class="grow"></span><span class="small muted">08:10 WIB · Driver Rudi</span></h3>
+<div class="row"><div class="grow">Reason</div><b>Vehicle not ready — brake fluid leak</b></div>
+<div class="row"><div class="grow">Preferred new day (optional)</div><b>Thu, 5 Nov 2026</b></div>
+<div class="row"><div class="grow">Note (optional)</div><b>The workshop can take it on Thursday.</b></div>
+<div class="row"><div class="grow">For planned day</div><b>Wed, 4 Nov 2026 (WIB)</b></div>
+<div class="row"><div class="grow">Planner notified</div><b>08:10 WIB</b></div>
+</div>
+<div class="card">
+<h3><span class="circle-ic"><i data-i="clock"></i></span>What happens next<span class="grow"></span></h3>
+<p>The Planner has your reason and reschedule request. The rejection never moves the card by itself. The Planner either moves the SPK card on the Maintenance Schedule — the acceptance and this decline are cleared and you are notified again to accept for the new day — or reassigns the step to another Driver, who must accept. Until then the step stays <b>Awaiting acceptance</b>, shown <b>Declined — waiting for the Planner</b>.</p>
+<div class="note"><i data-i="lock"></i><div>No driver action is offered while this decline stands. The rejection is kept in the audit; earlier acceptances stay in the audit too.</div></div>
+<div class="bar"><span class="small muted">Accept and Reject are hidden until the Planner acts.</span></div>
+</div>
+</div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="DriverCallAcceptedOffDay" data-label="Accepted for Wed, 4 Nov 2026, seen on Tue, 3 Nov 2026 WIB (REQ-DCL-005, C-202): confirmation only — the step is Accepted, not In Progress, no clock, route or trail; Start work is disabled with 'Start work opens on the planned day' and a direct Start is refused DRIVER_CALL_NOT_PLANNED_DAY">
+<div class="head">
+<div class="crumb">SPK-2611040162 · B 1234 XYZ · Step 1 of 1</div>
+<h1>Driver Call</h1>
+<span class="pill ok">Accepted</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="route"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Executor: Driver Rudi (assigned) · Verifier: Planner or System Admin · module <b>Driver_Call</b></p>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="check"></i></span>Accepted for the planned day<span class="grow"></span></h3>
+<div class="row"><i data-i="schedule"></i><div class="grow">Planned day (WIB)</div><b>Wed, 4 Nov 2026</b></div>
+<div class="row"><i data-i="user"></i><div class="grow">Accepted by</div><b>Driver Rudi · 08:12 WIB</b></div>
+<div class="row"><i data-i="pin"></i><div class="grow">Destination</div><b>Workshop Internal Bekasi · WS-BKS-01</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Work time</div><b>00:00:00 · not started</b></div>
+<div class="row"><i data-i="route"></i><div class="grow">Map and route</div><b>Shown only from Start</b></div>
+<div class="row"><i data-i="pin"></i><div class="grow">Location trail</div><b>Not recording</b></div>
+<div class="note ok"><i data-i="check"></i><div><b>Accepted is confirmation only.</b> No <code>step_time_events</code> row, no trail point and no map route exist yet. The clock and the trail begin when the Driver presses <b>Start work</b> on the planned day.</div></div>
+</div>
+<div class="card">
+<h3><span class="circle-ic"><i data-i="play"></i></span>Start work<span class="grow"></span></h3>
+<div class="row"><i data-i="clock"></i><div class="grow">Today in Asia/Jakarta (WIB)</div><b>Tue, 3 Nov 2026</b></div>
+<div class="row"><div class="grow">Planned day</div><b>Wed, 4 Nov 2026</b></div>
+<div class="note warn"><i data-i="alert"></i><div><b>Start work opens on the planned day.</b> Start is allowed only on Wed, 4 Nov 2026 (WIB) with a live acceptance for that day. Today is not that day, so the server refuses a direct Start with <code>DRIVER_CALL_NOT_PLANNED_DAY</code> and writes nothing.</div></div>
+<div class="bar"><button class="btn pri" type="button" data-act="startWork" disabled style="opacity:.45"><i data-i="play"></i>Start work</button></div>
+<p class="small muted" style="margin:8px 0 0">If the Planner moves the card to another day or it is marked Missed, this acceptance is cancelled and you are notified again to accept for the new day.</p>
+</div>
+</div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="DriverCallAcceptedOnDay" data-label="Accepted for Wed, 4 Nov 2026 and seen on that day WIB (REQ-DCL-005, C-202): Start work is enabled for the assigned Driver; pressing it sets started_at/started_by, snapshots the Workshop target and geofence radius, opens the map and route and begins the clock and trail; this is the only way to enter In Progress">
+<div class="head">
+<div class="crumb">SPK-2611040162 · B 1234 XYZ · Step 1 of 1</div>
+<h1>Driver Call</h1>
+<span class="pill ok">Accepted</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="route"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Executor: Driver Rudi (assigned) · Verifier: Planner or System Admin · module <b>Driver_Call</b></p>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="check"></i></span>Accepted for today<span class="grow"></span></h3>
+<div class="row"><i data-i="schedule"></i><div class="grow">Planned day (WIB)</div><b>Wed, 4 Nov 2026</b></div>
+<div class="row"><i data-i="user"></i><div class="grow">Accepted by</div><b>Driver Rudi · 08:12 WIB on Tue, 3 Nov 2026</b></div>
+<div class="row"><i data-i="pin"></i><div class="grow">Destination</div><b>Workshop Internal Bekasi · WS-BKS-01 · 100 m geofence</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Today in Asia/Jakarta (WIB)</div><b>Wed, 4 Nov 2026</b></div>
+<div class="note ok"><i data-i="check"></i><div>Live acceptance for this planned day. Still confirmation only: the clock and the trail have not started.</div></div>
+</div>
+<div class="card">
+<h3><span class="circle-ic"><i data-i="play"></i></span>Ready to start<span class="grow"></span></h3>
+<p>You are the assigned Driver and this is the planned day. Pressing <b>Start work</b> moves the step to <b>In Progress</b>, sets <code>started_at</code> and <code>started_by</code>, snapshots the Workshop target and the 100 m radius into <code>driver_call_details</code>, opens the map and route to the Workshop target and begins the work clock and the location trail.</p>
+<div class="bar"><button class="btn pri" type="button" data-act="startWork"><i data-i="play"></i>Start work</button></div>
+<p class="small muted" style="margin:8px 0 0"><code>allowedActions: [startWork, open]</code> for the assigned Driver on the planned day. A Driver who has not accepted, a non-assignee, another role or any other day is refused with nothing written.</p>
+</div>
+</div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="DriverCallPaused" data-label="Paused while In Progress (REQ-DCL-005..007, C-203): the clock and the location trail stop; Submit step is disabled with 'Resume to submit' and a direct submit is refused DRIVER_CALL_PAUSED; Resume continues both; paused_total_seconds grows while paused">
+<div class="head">
+<div class="crumb">SPK-2611040162 · B 1234 XYZ · Step 1 of 1</div>
+<h1>Driver Call</h1>
+<span class="pill warn">In Progress · Paused</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="route"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Executor: Driver Rudi (assigned) · Verifier: Planner or System Admin · module <b>Driver_Call</b></p>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="route"></i></span>Route to workshop<span class="grow"></span><span class="small muted">Trail paused</span></h3>
+<div style="height:220px;border-radius:22px;background:radial-gradient(circle at 22% 72%,#fff 0 10px,transparent 11px),radial-gradient(circle at 78% 26%,var(--red) 0 10px,transparent 11px),radial-gradient(circle at 78% 26%,rgba(214,40,40,.18) 0 46px,transparent 47px),linear-gradient(135deg,var(--mist),var(--mist-light));display:grid;place-items:center" class="muted">Map · Workshop Internal Bekasi · geofence 100 m</div>
+<div class="row"><i data-i="pin"></i><div class="grow">Position</div><b>Outside geofence · 310 m to go</b></div>
+<div class="row"><i data-i="pause"></i><div class="grow">Paused at</div><b>08:20:53 WIB · reason Break_Shift_End</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Paused total (this attempt)</div><b>00:06:10</b></div>
+<div class="note warn"><i data-i="pause"></i><div>The work clock and the location trail are stopped. No trail point is recorded while Paused. A position reported now does not submit the step. <code>paused_total_seconds</code> grows while paused.</div></div>
+</div>
+<div class="card">
+<h3><span class="circle-ic"><i data-i="clock"></i></span>Paused<span class="grow"></span></h3>
+<div class="row"><div class="grow">Started</div><b>08:02:11 WIB</b></div>
+<div class="row"><div class="grow">Worked before pause</div><b>00:18:42</b></div>
+<div class="row"><div class="grow">Paused</div><b>00:06:10</b></div>
+<div class="bar">
+<button class="btn pri" type="button" data-act="resume"><i data-i="play"></i>Resume</button>
+<button class="btn" type="button" data-act="submit" disabled style="opacity:.45" title="Resume to submit"><i data-i="check"></i>Submit step</button>
+</div>
+<p class="small muted" style="margin:8px 0 0"><b>Resume to submit.</b> A Submit while Paused is refused with <code>DRIVER_CALL_PAUSED</code> and writes nothing. Resume continues the same attempt's clock and trail.</p>
+</div>
+</div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="DriverCallSubmitted" data-label="Submitted (REQ-DCL-006, REQ-DCL-008): auto-submitted by the server when the reported position entered the 100 m geofence while In Progress and not paused — Auto_Geofence, arrival server time, stored arrival point and distance, trail stopped; or the same record with Manual when the Driver pressed Submit step. Awaiting Planner or System Admin verification">
+<div class="head">
+<div class="crumb">SPK-2611040162 · B 1234 XYZ · Step 1 of 1</div>
+<h1>Driver Call</h1>
+<span class="pill ok">Submitted</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="check"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Executor: Driver Rudi (assigned) · Verifier: Planner or System Admin · module <b>Driver_Call</b></p>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="pin"></i></span>Arrival<span class="grow"></span></h3>
+<div class="row"><i data-i="user"></i><div class="grow">Driver</div><b>Driver Rudi</b></div>
+<div class="row"><i data-i="pin"></i><div class="grow">Workshop</div><b>Workshop Internal Bekasi · WS-BKS-01</b></div>
+<div class="row"><i data-i="schedule"></i><div class="grow">Planned day (WIB)</div><b>Wed, 4 Nov 2026</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Worked</div><b>00:28:56</b></div>
+<div class="row"><i data-i="pause"></i><div class="grow">Paused</div><b>00:06:10 · paused_total_seconds 370</b></div>
+<div class="row"><i data-i="check"></i><div class="grow">Method</div><b>Auto_Geofence</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Arrived (server time)</div><b>08:31:07 WIB</b></div>
+<div class="row"><i data-i="gauge"></i><div class="grow">Geofence result</div><b>Inside · 38 m of 100 m</b></div>
+<div class="note ok"><i data-i="check"></i><div><b>Arrived at the workshop — auto-submitted at 08:31:07 WIB.</b> The clock and the trail stopped at Submit. <code>submitted_method = 'Auto_Geofence'</code>, <code>auto_submitted = true</code>; the arrival point and server time are stored in <code>driver_call_details</code>.</div></div>
+<p class="small muted" style="margin:8px 0 0">Awaiting Planner or System Admin verification. Evidence is location/geofence + time only — there is no photo, odometer or workshop-confirmation field. A manual Submit instead would record the same record with <code>Manual</code>, <code>auto_submitted = false</code> and the position only when one is available.</p>
+</div>
+<div class="card">
+<h3><span class="circle-ic"><i data-i="doc"></i></span>Document rows<span class="grow"></span></h3>
+<div class="row"><div class="grow">Driver</div><b>Driver Rudi</b></div>
+<div class="row"><div class="grow">Workshop</div><b>Workshop Internal Bekasi</b></div>
+<div class="row"><div class="grow">Arrival time</div><b>08:31:07 WIB</b></div>
+<div class="row"><div class="grow">Method</div><b>Auto_Geofence</b></div>
+<div class="note"><i data-i="lock"></i><div>The SPK document prints only these Driver Call result rows — <b>no trail map, no coordinates</b> and <b>no stooring fee line</b> for the step. The trail and arrival point are on the verify view for Planner and System Admin only.</div></div>
+</div>
+</div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="DriverCallVerify" data-label="Driver Call verify (Planner or System Admin only; REQ-DCL-007, REQ-DCL-008, C-205): driver, Workshop target and address, planned day, arrival time and method, geofence result and distance, worked and paused time, and the Location trail map from Start to Submit with the arrival marker and geofence ring; every view writes driver_call.trail_viewed to the access log; Verify stamps Verified, Return with note reopens as Returned">
+<div class="head">
+<div class="crumb">SPK-2611040162 · B 1234 XYZ · Step 1 of 1 · Verify</div>
+<h1>Driver Call verify</h1>
+<span class="pill info">Submitted</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="eye"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Visible to <b>Planner or System Admin only</b> — this view is access-logged (<code>driver_call.trail_viewed</code>). The Driver and every other role see no trail, no arrival coordinates and no distance.</p>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="check"></i></span>Driver Call verify<span class="grow"></span></h3>
+<div class="row"><i data-i="user"></i><div class="grow">Driver</div><b>Driver Rudi</b></div>
+<div class="row"><i data-i="pin"></i><div class="grow">Workshop</div><b>Workshop Internal Bekasi · WS-BKS-01 · Jl. Industri Raya No. 9, Bekasi</b></div>
+<div class="row"><i data-i="schedule"></i><div class="grow">Planned day (WIB)</div><b>Wed, 4 Nov 2026</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Arrival (server time)</div><b>08:31:07 WIB</b></div>
+<div class="row"><i data-i="route"></i><div class="grow">Method</div><b>Auto_Geofence</b></div>
+<div class="row"><i data-i="gauge"></i><div class="grow">Geofence result</div><b>Inside · 38 m of 100 m</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Worked</div><b>00:28:56</b></div>
+<div class="row"><i data-i="pause"></i><div class="grow">Paused</div><b>00:06:10 · paused_total_seconds 370</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Submitted</div><b>08:31:07 WIB · by the server on geofence arrival</b></div>
+<div class="note"><i data-i="eye"></i><div>Every read of the trail or arrival position is written to the access log as an append-only <code>audit_logs</code> row: viewer, assignment, time. Audit rows never store coordinates or trail points.</div></div>
+<div class="bar">
+<button class="btn dan" type="button"><i data-i="x"></i>Return with note</button>
+<button class="btn pri" type="button"><i data-i="check"></i>Verify</button>
+</div>
+<p class="small muted" style="margin:8px 0 0">A Planner or System Admin with <code>step.verify</code>; the executor who submitted while Live cannot verify (BR-03). <b>Verify</b> stamps <code>Verified</code>; a successor opens on submit under <code>On_Submit</code> or only on Verify under <code>After_Verified</code>. <b>Return with note</b> needs a note and reopens the step as <code>Returned</code>: the next attempt needs Start work again, and a fresh Accept if the planned day changed.</p>
+</div>
+<div class="card">
+<h3><span class="circle-ic"><i data-i="pin"></i></span>Location trail<span class="grow"></span><span class="small muted">Start 08:02:11 → Submit 08:31:07 WIB</span></h3>
+<div style="height:260px;border-radius:22px;background:radial-gradient(circle at 22% 72%,#fff 0 9px,transparent 10px),radial-gradient(circle at 78% 26%,var(--red) 0 11px,transparent 12px),radial-gradient(circle at 78% 26%,rgba(214,40,40,.18) 0 50px,transparent 51px),linear-gradient(135deg,var(--mist),var(--mist-light));display:grid;place-items:center" class="muted">Map · trail points from Start to Submit · arrival marker inside the 100 m geofence ring</div>
+<div class="row"><i data-i="play"></i><div class="grow">Trail starts</div><b>08:02:11 WIB · Start work</b></div>
+<div class="row"><i data-i="pause"></i><div class="grow">Trail paused</div><b>08:20:53 → 08:27:03 WIB · no points</b></div>
+<div class="row"><i data-i="check"></i><div class="grow">Trail stops</div><b>08:31:07 WIB · Submit</b></div>
+<div class="row"><i data-i="pin"></i><div class="grow">Arrival point</div><b>-6.220870, 106.990820 · 38 m from workshop</b></div>
+<div class="row"><div class="grow">Trail retention</div><b>As the existing REQ-MBL-005 trail rule</b></div>
+<div class="note"><i data-i="lock"></i><div><b>Never on the SPK document, the invoice or reports</b>, and never on the Driver phone. Only a Planner or System Admin who may view this SPK sees this map and these coordinates; every view is access-logged.</div></div>
+</div>
+</div>
+</section>
+</div>
+
+</main>
+</body>
+</html>

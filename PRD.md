@@ -297,7 +297,7 @@ The matrix of 2.2 says *what kind of action* a role may take. It does not say wh
 | `purchase.line` | Part Purchase step | Execute a Part Purchase step |
 | `mechanic.execute` | Execute Mechanic Action or Part Replacement | Execute those steps and Part Check |
 | `mobilisasi.execute` | Execute a Mobilisasi step | Execute a Mobilisasi step |
-| `drivercall.execute` | Execute a Driver Call step | Execute a Driver Call step: Accept, Reject, Start work, Pause, Resume, Submit, and the Driver Call step actions on the Driver mobile screens (the Driver app itself is shown by `driver.menu`; the Driver reaches a Driver Call step from its notification and the Driver home task card, no new menu tab); record rules on the step apply (open step, eligible Driver executor or System Admin under RL-3, its schedule-driven sub-state) |
+| `drivercall.execute` | Execute a Driver Call step | Execute a Driver Call step: Accept, Reject, Start work, Pause, Resume, Submit, and the Driver Call step actions on the Driver mobile screens (the Driver app itself is shown by `driver.menu`; the Driver reaches a Driver Call step from its notification, no new menu tab); record rules on the step apply (open step, eligible Driver executor or System Admin under RL-3, its schedule-driven sub-state) |
 | `docstep.execute` | Execute a Document step | Execute a Document step |
 | `step.verify` | Verify or return a step | Verify, Return |
 | `step.request_completion` | Request completion approval | Request completion |

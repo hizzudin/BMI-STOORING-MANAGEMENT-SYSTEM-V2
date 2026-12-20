@@ -62,7 +62,7 @@
 <div>
         <div class="tbl card white" style="padding:4px 10px">
         <table class="tgttable">
-          <thead><tr><th>Kind</th><th>Code</th><th>Name</th><th>Address</th><th>Geopoint</th><th>PIC</th><th>Active</th><th>Vendor</th></tr></thead>
+          <thead><tr><th>Kind</th><th>Code</th><th>Name</th><th>Address</th><th>Geopoint</th><th>Geofence</th><th>PIC</th><th>Active</th><th>Vendor</th></tr></thead>
           <tbody>
           <tr class="sel">
             <td class="kind"><span class="pill neu">Warehouse</span></td>
@@ -70,6 +70,7 @@
             <td>Gudang Jakarta <span class="pill ok">Main warehouse</span></td>
             <td>Jl. Raya Bogor KM 27, Jakarta Timur</td>
             <td class="geo">-6.301000<br>106.872000</td>
+            <td class="muted">—</td>
             <td>Andi Pratama</td>
             <td><span class="pill ok">Active</span></td>
             <td><span class="muted">—</span></td>
@@ -80,6 +81,7 @@
             <td>Gudang Bekasi <button class="btn" type="button" data-role-only="System Admin">Set as main warehouse</button></td>
             <td>Jl. Kalimalang No. 18, Bekasi</td>
             <td class="geo">-6.238000<br>107.002000</td>
+            <td class="muted">—</td>
             <td>Rudi Hartono</td>
             <td><span class="pill ok">Active</span></td>
             <td><span class="muted">—</span></td>
@@ -90,6 +92,7 @@
             <td>Pool Bekasi</td>
             <td>Jl. Ahmad Yani No. 5, Bekasi</td>
             <td class="geo">-6.247000<br>107.001000</td>
+            <td class="muted">—</td>
             <td>Rina Wulandari</td>
             <td><span class="pill ok">Active</span></td>
             <td><span class="muted">—</span></td>
@@ -100,6 +103,7 @@
             <td>Workshop Internal Bekasi</td>
             <td>Jl. Industri Raya No. 9, Bekasi</td>
             <td class="geo">-6.221000<br>106.991000</td>
+            <td><b>100 m</b></td>
             <td>Joko Susilo</td>
             <td><span class="pill ok">Active</span></td>
             <td><span class="muted">Internal</span></td>
@@ -110,6 +114,7 @@
             <td>Bengkel Mitra Cibitung</td>
             <td>Jl. Raya Cibitung KM 3, Bekasi</td>
             <td class="geo">-6.284000<br>107.123000</td>
+            <td><b>150 m</b></td>
             <td>Bambang Setiawan</td>
             <td><span class="pill ok">Active</span></td>
             <td>PT Mitra Teknik</td>
@@ -120,6 +125,7 @@
             <td>Bengkel Lama Cakung</td>
             <td>Jl. Raya Cakung, Jakarta Timur</td>
             <td class="geo">-6.181000<br>106.943000</td>
+            <td><b>100 m</b></td>
             <td><span class="muted">—</span></td>
             <td><span class="pill neu">Inactive</span></td>
             <td><span class="muted">Internal</span></td>
@@ -157,7 +163,7 @@
 <div>
         <div class="tbl card white" style="padding:4px 10px">
         <table class="tgttable">
-          <thead><tr><th>Kind</th><th>Code</th><th>Name</th><th>Address</th><th>Geopoint</th><th>PIC</th><th>Active</th><th>Vendor</th></tr></thead>
+          <thead><tr><th>Kind</th><th>Code</th><th>Name</th><th>Address</th><th>Geopoint</th><th>Geofence</th><th>PIC</th><th>Active</th><th>Vendor</th></tr></thead>
           <tbody>
           <tr>
             <td class="kind"><span class="pill neu">Warehouse</span></td>
@@ -165,6 +171,7 @@
             <td>Gudang Jakarta <span class="pill ok">Main warehouse</span></td>
             <td>Jl. Raya Bogor KM 27, Jakarta Timur</td>
             <td class="geo">-6.301000<br>106.872000</td>
+            <td class="muted">—</td>
             <td>Andi Pratama</td>
             <td><span class="pill ok">Active</span></td>
             <td><span class="muted">—</span></td>
@@ -175,6 +182,7 @@
             <td>Gudang Bekasi <button class="btn" type="button" data-role-only="System Admin">Set as main warehouse</button></td>
             <td>Jl. Kalimalang No. 18, Bekasi</td>
             <td class="geo">-6.238000<br>107.002000</td>
+            <td class="muted">—</td>
             <td>Rudi Hartono</td>
             <td><span class="pill ok">Active</span></td>
             <td><span class="muted">—</span></td>
@@ -185,6 +193,7 @@
             <td>Pool Bekasi</td>
             <td>Jl. Ahmad Yani No. 5, Bekasi</td>
             <td class="geo">-6.247000<br>107.001000</td>
+            <td class="muted">—</td>
             <td>Rina Wulandari</td>
             <td><span class="pill ok">Active</span></td>
             <td><span class="muted">—</span></td>
@@ -195,6 +204,7 @@
             <td>Workshop Internal Bekasi</td>
             <td>Jl. Industri Raya No. 9, Bekasi</td>
             <td class="geo">-6.221000<br>106.991000</td>
+            <td><b>100 m</b></td>
             <td>Joko Susilo</td>
             <td><span class="pill ok">Active</span></td>
             <td><span class="muted">Internal</span></td>
@@ -205,6 +215,7 @@
             <td>Bengkel Mitra Cibitung</td>
             <td>Jl. Raya Cibitung KM 3, Bekasi</td>
             <td class="geo">-6.284000<br>107.123000</td>
+            <td><b>150 m</b></td>
             <td>Bambang Setiawan</td>
             <td><span class="pill ok">Active</span></td>
             <td>PT Mitra Teknik</td>
@@ -215,6 +226,7 @@
             <td>Bengkel Lama Cakung</td>
             <td>Jl. Raya Cakung, Jakarta Timur</td>
             <td class="geo">-6.181000<br>106.943000</td>
+            <td><b>100 m</b></td>
             <td><span class="muted">—</span></td>
             <td><span class="pill neu">Inactive</span></td>
             <td><span class="muted">Internal</span></td>
@@ -243,22 +255,23 @@
 </div>
 
 <div class="screen dialogscene">
-<section class="variant" id="SettingsTargetsNew" data-label="New target (REQ-SPK-025, C-56, C-57): the add form offers kind Warehouse, Pool or Workshop only — never Vehicle; Code and Name required; PIC optional active user; Active on by default; a Workshop needs Address and a valid Geopoint and only a Workshop may get an optional Vendor link; Cancel discards, Save target writes one audit record">
+<section class="variant" id="SettingsTargetsNew" data-label="New target (REQ-SPK-025, C-56, C-57): the add form offers kind Warehouse, Pool or Workshop only — never Vehicle; Code and Name required; PIC optional active user; Active on by default; this example adds a Workshop: Address and a valid Geopoint are required and only a Workshop gets an optional Vendor link and its Geofence radius (m) (default 100, whole number 50–1000, hint 50–1000 m. Used for Driver Call arrival; REQ-DCL-002, DEC-190), Warehouse and Pool show no radius field; Cancel discards, Save target writes one audit record">
 <div class="overlay demostage">
 <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="new-target-title">
   <h3 id="new-target-title">New target</h3>
   <p class="muted sub">Add a Warehouse, Pool or Workshop target. Vehicles are added in Vehicles, not here.</p>
   <div class="two">
-    <div class="field"><label for="new-kind">Kind *</label><select class="input" id="new-kind"><option selected>Warehouse</option><option>Pool</option><option>Workshop</option></select></div>
-    <div class="field"><label for="new-code">Code *</label><input class="input" id="new-code" placeholder="e.g. WH-JKT-03" required></div>
+    <div class="field"><label for="new-kind">Kind *</label><select class="input" id="new-kind"><option>Warehouse</option><option>Pool</option><option selected>Workshop</option></select><div class="hint" style="margin:0">Geofence radius appears only for Workshop (REQ-DCL-002).</div></div>
+    <div class="field"><label for="new-code">Code *</label><input class="input" id="new-code" placeholder="e.g. WS-CKR-01" required></div>
   </div>
-  <div class="field"><label for="new-name">Name *</label><input class="input" id="new-name" placeholder="e.g. Gudang Cikarang" required></div>
+  <div class="field"><label for="new-name">Name *</label><input class="input" id="new-name" placeholder="e.g. Bengkel Cikarang" required></div>
   <div class="field"><label for="new-address">Address</label><input class="input" id="new-address" placeholder="Street, city"></div>
   <div class="two">
     <div class="field"><label for="new-lat">Latitude</label><input class="input" id="new-lat" inputmode="decimal" placeholder="-6.200000"></div>
     <div class="field"><label for="new-lng">Longitude</label><input class="input" id="new-lng" inputmode="decimal" placeholder="106.900000"></div>
   </div>
   <p class="hint">Address and a valid Geopoint are required for a Workshop; lat and lng are both set or both empty. Code is unique — a duplicate is refused (409 TARGET_CODE_TAKEN).</p>
+  <div class="field"><label for="new-radius">Geofence radius (m) — Workshop only</label><input class="input" id="new-radius" inputmode="numeric" value="100" placeholder="100"><div class="hint" style="margin:0">50–1000 m. Used for Driver Call arrival; default 100. Prefilled into a Driver Call step's <code>geofenceRadiusM</code>. Warehouse and Pool targets have no geofence radius (REQ-DCL-002, DEC-190).</div></div>
   <div class="two">
     <div class="field"><label for="new-pic">PIC (optional)</label><select class="input" id="new-pic"><option selected>— None —</option><option>Andi Pratama · Warehouse Manager</option><option>Rudi Hartono · Warehouse Manager</option><option>Planner Sari · Planner</option><option>Rina Wulandari · Field Coordinator</option><option>Bambang Setiawan · Field Coordinator</option><option>Mechanic Joko · Mechanic</option><option>Supervisor Budi S. · Supervisor</option><option>GM Hendra · GM</option></select><div class="hint" style="margin:0">Only an active user can be chosen.</div></div>
     <div class="field"><label>Active</label><label class="checks"><input type="checkbox" checked> Offered for new SPKs</label></div>
@@ -275,7 +288,7 @@
 </div>
 
 <div class="screen dialogscene">
-<section class="variant" id="SettingsTargetsEdit" data-label="Edit target — a Workshop with a vendor link (REQ-SPK-025, C-56, C-57): Code and Name required, Address and valid Geopoint required for a Workshop, PIC optional active user, optional Vendor link only for a Workshop — a linked vendor makes it external and no vendor link keeps it internal; Active; Save target writes one audit record with before and after; never deletes">
+<section class="variant" id="SettingsTargetsEdit" data-label="Edit target — a Workshop with a vendor link (REQ-SPK-025, C-56, C-57): Code and Name required, Address and valid Geopoint required for a Workshop, PIC optional active user, optional Vendor link only for a Workshop — a linked vendor makes it external and no vendor link keeps it internal; Active; the Workshop form also carries Geofence radius (m) (150 m here; whole number 50–1000, default 100, used for Driver Call arrival; REQ-DCL-002, DEC-190); Save target writes one audit record with before and after; never deletes">
 <div class="overlay demostage">
 <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="edit-target-title">
   <h3 id="edit-target-title">Edit target</h3>
@@ -291,6 +304,7 @@
     <div class="field"><label for="edit-lng">Longitude *</label><input class="input" id="edit-lng" inputmode="decimal" value="107.123000" required></div>
   </div>
   <p class="hint">Lat and lng are both set or both empty for a Warehouse or Pool; a Workshop needs a valid Geopoint.</p>
+  <div class="field"><label for="edit-radius">Geofence radius (m) * — Workshop only</label><input class="input" id="edit-radius" inputmode="numeric" value="150" required><div class="hint" style="margin:0">Whole number 50–1000 m; default 100. Used for Driver Call arrival at this Workshop. Prefills the step's <code>geofenceRadiusM</code>. 49, 1001 or a decimal is refused at this field and nothing is saved (REQ-DCL-002).</div></div>
   <div class="two">
     <div class="field"><label for="edit-pic">PIC (optional)</label><select class="input" id="edit-pic"><option>— None —</option><option>Andi Pratama · Warehouse Manager</option><option>Rudi Hartono · Warehouse Manager</option><option>Planner Sari · Planner</option><option>Rina Wulandari · Field Coordinator</option><option selected>Bambang Setiawan · Field Coordinator</option><option>Mechanic Joko · Mechanic</option><option>Supervisor Budi S. · Supervisor</option><option>GM Hendra · GM</option></select></div>
     <div class="field"><label for="edit-vendor">Vendor link (Workshop only)</label><select class="input" id="edit-vendor"><option>— No vendor link (internal Workshop) —</option><option selected>PT Mitra Teknik</option><option>Vulkanisir Jaya</option><option>PT Sumber Filter</option></select><div class="hint" style="margin:0">Linked vendor = external Workshop; no link = internal.</div></div>

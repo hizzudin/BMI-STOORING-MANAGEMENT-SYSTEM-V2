@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driver: Driver Call to the workshop (phone) · BMI Stooring System</title>
+<link rel="stylesheet" href="../_kit/bmi.css">
+<script src="../_kit/kit.js"></script>
+</head>
+<body class="mobile" data-nav="none" data-roles="" data-root="../">
+<main class="stage">
+
+<div class="screen">
+<div class="head"><div class="crumb">Mobile app · Android · Driver</div><h1>Driver Call: notification, accept or reject</h1><span class="grow"></span></div>
+<section class="variant" id="DriverCallMobile" data-label="Driver phone (R1 step 7; REQ-MOB-011, REQ-MOB-012, C-201; DEC-190): Waiting for schedule — the Planner has not scheduled the SPK, no notice, no Accept, no Start; Driver Call notification — take the vehicle to the Workshop on the planned day (WIB), Accept or Reject; Reject sheet — Reason required, Preferred new day and Note optional, Send rejection or Cancel; Declined — waiting for the Planner, read only">
+<div class="phones">
+
+<div>
+<div class="phone">
+<div class="ph"><span class="lg"><img src="../_kit/bmi-logo.png" alt="BMI"></span><div><small>SPK-2611040163 · B 7788 QR</small><h4>Driver Call</h4></div></div>
+<div class="pb">
+<div class="card"><span class="pill neu">Waiting for schedule</span><p style="margin:8px 0 0">The Planner has not scheduled this SPK yet. You will be notified when a day is planned.</p></div>
+<div class="card"><div class="row"><i data-i="pin"></i><div class="grow">Workshop<div class="small muted">Workshop Internal Bekasi</div></div></div><div class="row"><i data-i="schedule"></i><div class="grow">Planned day</div><span class="muted">Not on the schedule</span></div></div>
+<div class="note"><i data-i="lock"></i><div>No notification, no Accept and no Start until a day exists.</div></div>
+</div>
+<div class="nav"><a class="on" aria-label="home" href="DashboardDriver.html"><i data-i="home"></i></a><a class="" aria-label="check" href="MobileInspection.html"><i data-i="check"></i></a><a class="" aria-label="history" href="DriverHistory.html"><i data-i="history"></i></a><a class="" aria-label="user" href="MobileProfile.html"><i data-i="user"></i></a></div>
+</div>
+<div class="pcap">Waiting for schedule — no notice, no Accept, no Start</div>
+</div>
+
+<div>
+<div class="phone">
+<div class="ph"><span class="lg"><img src="../_kit/bmi-logo.png" alt="BMI"></span><div><small>SPK-2611040162 · B 1234 XYZ</small><h4>Driver Call</h4></div></div>
+<div class="pb">
+<div class="note"><i data-i="bell"></i><div><b>Driver Call — take B 1234 XYZ to Workshop Internal Bekasi.</b> Driver notified 08:05 WIB.</div></div>
+<div class="card"><div class="row"><i data-i="schedule"></i><div class="grow">Planned day</div><b>Wed, 4 Nov 2026</b></div><div class="row"><i data-i="pin"></i><div class="grow">Workshop<div class="small muted">Workshop Internal Bekasi</div></div></div><div class="row"><div class="grow">Address<div class="small muted">Jl. Industri Raya No. 9, Bekasi</div></div></div><div class="row"><div class="grow">Geofence</div><b>100 m</b></div></div>
+<p class="small muted" style="margin:0">Accepting is confirmation only. You press <b>Start work</b> on the planned day.</p>
+<a class="btn pri" href="#DriverCallMobile"><i data-i="check"></i>Accept</a>
+<a class="btn" href="#DriverCallMobile"><i data-i="x"></i>Reject</a>
+</div>
+<div class="nav"><a class="on" aria-label="home" href="DashboardDriver.html"><i data-i="home"></i></a><a class="" aria-label="check" href="MobileInspection.html"><i data-i="check"></i></a><a class="" aria-label="history" href="DriverHistory.html"><i data-i="history"></i></a><a class="" aria-label="user" href="MobileProfile.html"><i data-i="user"></i></a></div>
+</div>
+<div class="pcap">Notification — Accept or Reject for the announced day</div>
+</div>
+
+<div>
+<div class="phone">
+<div class="ph"><span class="lg"><img src="../_kit/bmi-logo.png" alt="BMI"></span><div><small>SPK-2611040162 · B 1234 XYZ</small><h4>Reject Driver Call</h4></div></div>
+<div class="pb">
+<div class="card"><p class="muted" style="margin:0">Reject the Driver Call for <b>Wed, 4 Nov 2026 (WIB)</b>.</p>
+<div class="field"><label for="m-reason">Reason for rejecting (required)</label><textarea class="input" id="m-reason" rows="2">Vehicle not ready — brake fluid leak</textarea><div class="hint" style="margin:0">A blank reason is refused here.</div></div>
+<div class="field"><label for="m-day">Preferred new day (optional)</label><input class="input" id="m-day" type="date" value="2026-11-05"></div>
+<div class="field"><label for="m-note">Note (optional)</label><input class="input" id="m-note" value="The workshop can take it on Thursday."></div>
+</div>
+<a class="btn dan" href="#DriverCallMobile"><i data-i="x"></i>Send rejection</a>
+<a class="btn" href="#DriverCallMobile">Cancel</a>
+<p class="small muted" style="margin:0">The Planner is notified with your reason and request. The card is not moved by the rejection.</p>
+</div>
+</div>
+<div class="pcap">Reject sheet — reason required, preferred day and note optional</div>
+</div>
+
+<div>
+<div class="phone">
+<div class="ph"><span class="lg"><img src="../_kit/bmi-logo.png" alt="BMI"></span><div><small>SPK-2611040162 · B 1234 XYZ</small><h4>Driver Call</h4></div></div>
+<div class="pb">
+<div class="card"><span class="pill warn">Declined — waiting for the Planner</span>
+<div class="row"><i data-i="clock"></i><div class="grow">Sent</div><b>08:10 WIB</b></div>
+<div class="row"><div class="grow">Reason<div class="small"><b>Vehicle not ready — brake fluid leak</b></div></div></div>
+<div class="row"><div class="grow">Preferred new day<div class="small"><b>Thu, 5 Nov 2026</b></div></div></div>
+<div class="row"><div class="grow">Note<div class="small"><b>The workshop can take it on Thursday.</b></div></div></div></div>
+<div class="note"><i data-i="bell"></i><div>The Planner is notified. They will move the SPK day on the Schedule or reassign the step.</div></div>
+<p class="small muted" style="margin:0">No Accept or Reject while the decline stands. After a move you are notified again to accept for the new day.</p>
+</div>
+<div class="nav"><a class="on" aria-label="home" href="DashboardDriver.html"><i data-i="home"></i></a><a class="" aria-label="check" href="MobileInspection.html"><i data-i="check"></i></a><a class="" aria-label="history" href="DriverHistory.html"><i data-i="history"></i></a><a class="" aria-label="user" href="MobileProfile.html"><i data-i="user"></i></a></div>
+</div>
+<div class="pcap">Declined — waiting for the Planner; read only until the Planner acts</div>
+</div>
+
+</div>
+</section>
+</div>
+
+<div class="screen">
+<div class="head"><div class="crumb">Mobile app · Android · Driver</div><h1>Driver Call: accepted for the planned day</h1><span class="grow"></span></div>
+<section class="variant" id="DriverCallMobileAccepted" data-label="Accepted for the planned day (REQ-MOB-012, REQ-DCL-005, C-202): Start work is disabled off the planned day with 'Start work opens on the planned day' (a direct request is refused DRIVER_CALL_NOT_PLANNED_DAY); on the planned day in Asia/Jakarta (WIB) the assigned Driver sees Start work enabled — it opens the map state, sets started_at and starts the clock and trail. Accept alone never starts">
+<div class="phones">
+
+<div>
+<div class="phone">
+<div class="ph"><span class="lg"><img src="../_kit/bmi-logo.png" alt="BMI"></span><div><small>SPK-2611040162 · B 1234 XYZ</small><h4>Driver Call</h4></div></div>
+<div class="pb">
+<div class="card"><div class="row"><div class="grow"><span class="pill ok">Accepted</span></div><b>Wed, 4 Nov 2026</b></div>
+<div class="row"><i data-i="schedule"></i><div class="grow">Planned day</div><b>Wed, 4 Nov 2026</b></div>
+<div class="row"><i data-i="pin"></i><div class="grow">Workshop<div class="small muted">Workshop Internal Bekasi</div></div></div>
+<div class="row"><div class="grow">Geofence</div><b>100 m</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Work time</div><b>00:00:00</b></div></div>
+<div class="note"><i data-i="clock"></i><div><b>Start work opens on the planned day.</b> Today is Tue, 3 Nov 2026 (WIB).</div></div>
+<button class="btn pri" type="button" disabled style="opacity:.45"><i data-i="play"></i>Start work</button>
+<p class="small muted" style="margin:0">Accepted is confirmation only: no clock, no route, no trail has started.</p>
+</div>
+<div class="nav"><a class="on" aria-label="home" href="DashboardDriver.html"><i data-i="home"></i></a><a class="" aria-label="check" href="MobileInspection.html"><i data-i="check"></i></a><a class="" aria-label="history" href="DriverHistory.html"><i data-i="history"></i></a><a class="" aria-label="user" href="MobileProfile.html"><i data-i="user"></i></a></div>
+</div>
+<div class="pcap">Accepted on Tue 3 Nov — Start work disabled: opens on the planned day</div>
+</div>
+
+<div>
+<div class="phone">
+<div class="ph"><span class="lg"><img src="../_kit/bmi-logo.png" alt="BMI"></span><div><small>SPK-2611040162 · B 1234 XYZ</small><h4>Driver Call</h4></div></div>
+<div class="pb">
+<div class="card"><div class="row"><div class="grow"><span class="pill ok">Accepted</span></div><b>Today</b></div>
+<div class="row"><i data-i="schedule"></i><div class="grow">Planned day</div><b>Wed, 4 Nov 2026</b></div>
+<div class="row"><i data-i="pin"></i><div class="grow">Workshop<div class="small muted">Workshop Internal Bekasi</div></div></div>
+<div class="row"><div class="grow">Geofence</div><b>100 m</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Work time</div><b>00:00:00</b></div></div>
+<div class="note ok"><i data-i="check"></i><div>Today is the planned day (WIB) and your acceptance is live. Start work opens the map and route and begins the clock and trail.</div></div>
+<button class="btn pri" type="button"><i data-i="play"></i>Start work</button>
+</div>
+<div class="nav"><a class="on" aria-label="home" href="DashboardDriver.html"><i data-i="home"></i></a><a class="" aria-label="check" href="MobileInspection.html"><i data-i="check"></i></a><a class="" aria-label="history" href="DriverHistory.html"><i data-i="history"></i></a><a class="" aria-label="user" href="MobileProfile.html"><i data-i="user"></i></a></div>
+</div>
+<div class="pcap">Accepted on Wed 4 Nov (WIB) — Start work enabled for the assigned Driver</div>
+</div>
+
+</div>
+</section>
+</div>
+
+<div class="screen">
+<div class="head"><div class="crumb">Mobile app · Android · Driver</div><h1>Driver Call: location permission explainer</h1><span class="grow"></span></div>
+<section class="variant" id="DriverCallMobilePermission" data-label="Location permission explainer (REQ-MOB-014, RSK-09, C-204): asked once before the first Start with Expo location — recorded only between Start work and Submit, paused by Pause, stopped at Submit, visible only to Planner and System Admin on the verify view, every view access-logged; Allow location or Not now; denying keeps the manual Submit step available">
+<div class="phones">
+<div>
+<div class="phone">
+<div class="ph"><span class="lg"><img src="../_kit/bmi-logo.png" alt="BMI"></span><div><small>SPK-2611040162 · B 1234 XYZ</small><h4>Allow location</h4></div></div>
+<div class="pb">
+<div class="card"><b>Allow location while you are on a Driver Call</b><p style="margin:8px 0 0" class="small">BMI Stooring System asks for Expo location once, before your first Start work. The phone reports your position to the server only while the Driver Call step is In Progress and not paused.</p></div>
+<div class="card"><div class="row"><i data-i="play"></i><div class="grow">Recorded only between Start work and Submit</div></div><div class="row"><i data-i="pause"></i><div class="grow">Stops when you Pause; recording stops at Submit</div></div><div class="row"><i data-i="eye"></i><div class="grow">Only the Planner and System Admin can see the recorded trail — every view is access-logged</div></div><div class="row"><i data-i="check"></i><div class="grow">Submit step always stays available as the manual fallback</div></div></div>
+<div class="note"><i data-i="lock"></i><div>No photo, odometer or workshop confirmation is asked. Evidence is location/geofence and time only.</div></div>
+<a class="btn pri" href="#DriverCallMobileTrip"><i data-i="pin"></i>Allow location</a>
+<a class="btn" href="#DriverCallMobileFallback">Not now</a>
+<p class="small muted" style="margin:0">Denying keeps the manual Submit step available. Nothing is recorded before Start.</p>
+</div>
+</div>
+<div class="pcap">Permission explainer before the first Start — Allow location / Not now</div>
+</div>
+</div>
+</section>
+</div>
+
+<div class="screen">
+<div class="head"><div class="crumb">Mobile app · Android · Driver</div><h1>Driver Call: map, route and Pause</h1><span class="grow"></span></div>
+<section class="variant" id="DriverCallMobileTrip" data-label="In Progress and Paused (REQ-MOB-013, REQ-DCL-005..007, C-203, C-204): the map and route to the Workshop target with the 100 m geofence ring and running clock; Pause asks for one of the existing pause reasons and stops the clock and trail, Submit step is disabled with 'Resume to submit'; Resume continues both; an offline phone records no trail and no arrival">
+<div class="phones">
+
+<div>
+<div class="phone">
+<div class="ph"><span class="lg"><img src="../_kit/bmi-logo.png" alt="BMI"></span><div><small>SPK-2611040162 · B 1234 XYZ</small><h4>Driver Call</h4></div></div>
+<div class="pb">
+<div class="card"><span class="pill info">In Progress</span>
+<div style="height:170px;border-radius:18px;margin-top:10px;background:radial-gradient(circle at 22% 72%,#fff 0 8px,transparent 9px),radial-gradient(circle at 78% 26%,var(--red) 0 9px,transparent 10px),radial-gradient(circle at 78% 26%,rgba(214,40,40,.18) 0 40px,transparent 41px),linear-gradient(135deg,var(--mist),var(--mist-light));display:grid;place-items:center" class="muted small">Map · route to Workshop Internal Bekasi · geofence 100 m</div></div>
+<div class="card"><div class="row"><i data-i="pin"></i><div class="grow">Destination</div><b>WS-BKS-01</b></div><div class="row"><i data-i="gauge"></i><div class="grow">Geofence</div><b>Outside · 640 m to go</b></div><div class="row"><i data-i="clock"></i><div class="grow">Working time</div><b>00:18:42</b></div></div>
+<button class="btn" type="button"><i data-i="pause"></i>Pause</button>
+<button class="btn pri" type="button"><i data-i="check"></i>Submit step</button>
+<p class="small muted" style="margin:0">Submit step always works while In Progress — outside the geofence or with no GPS fix it submits as Manual.</p>
+</div>
+<div class="nav"><a class="on" aria-label="home" href="DashboardDriver.html"><i data-i="home"></i></a><a class="" aria-label="check" href="MobileInspection.html"><i data-i="check"></i></a><a class="" aria-label="history" href="DriverHistory.html"><i data-i="history"></i></a><a class="" aria-label="user" href="MobileProfile.html"><i data-i="user"></i></a></div>
+</div>
+<div class="pcap">In Progress — map and route to the workshop, geofence ring, clock, Pause and Submit step</div>
+</div>
+
+<div>
+<div class="phone">
+<div class="ph"><span class="lg"><img src="../_kit/bmi-logo.png" alt="BMI"></span><div><small>SPK-2611040162 · B 1234 XYZ</small><h4>Why are you pausing?</h4></div></div>
+<div class="pb">
+<div class="card"><span class="pill warn">Paused</span>
+<div class="field" style="margin-top:10px"><label for="m-pause-reason">Reason</label><select class="input" id="m-pause-reason"><option>Waiting for parts</option><option selected>Break or shift ended</option><option>Waiting for the vehicle</option><option>Waiting for vendor or agency</option><option>Other</option></select></div>
+<div class="field"><label for="m-pause-note">Note (required for Other)</label><textarea class="input" id="m-pause-note" rows="2">Driver rest break</textarea></div></div>
+<div class="note warn"><i data-i="pause"></i><div>Pause stops the work clock and the location trail. No point is recorded while paused. <code>paused_total_seconds</code> grows while paused.</div></div>
+<button class="btn pri" type="button"><i data-i="pause"></i>Pause</button>
+<button class="btn" type="button" disabled style="opacity:.45"><i data-i="check"></i>Submit step — Resume to submit</button>
+<a class="btn" href="#DriverCallMobileTrip">Cancel</a>
+</div>
+<div class="nav"><a class="on" aria-label="home" href="DashboardDriver.html"><i data-i="home"></i></a><a class="" aria-label="check" href="MobileInspection.html"><i data-i="check"></i></a><a class="" aria-label="history" href="DriverHistory.html"><i data-i="history"></i></a><a class="" aria-label="user" href="MobileProfile.html"><i data-i="user"></i></a></div>
+</div>
+<div class="pcap">Pause sheet — existing pause reasons; clock and trail stop; Resume continues the same attempt</div>
+</div>
+
+</div>
+</section>
+</div>
+
+<div class="screen">
+<div class="head"><div class="crumb">Mobile app · Android · Driver</div><h1>Driver Call: arrival and manual Submit</h1><span class="grow"></span></div>
+<section class="variant" id="DriverCallMobileArrived" data-label="Arrival auto-submit and manual fallback (REQ-MOB-013, REQ-DCL-006, C-204): the server validates a reported position inside the 100 m geofence while In Progress and not paused and auto-submits Auto_Geofence — 'Arrived at the workshop — Submitted automatically at 08:31:07 WIB', clock and trail stop; with no GPS fix or outside the geofence the manual Submit step submits as Manual with the server arrival time and the position only when available; a second tap never submits twice; offline records no arrival">
+<div class="phones">
+
+<div>
+<div class="phone">
+<div class="ph"><span class="lg"><img src="../_kit/bmi-logo.png" alt="BMI"></span><div><small>SPK-2611040162 · B 1234 XYZ</small><h4>Driver Call</h4></div></div>
+<div class="pb">
+<div class="note ok"><i data-i="check"></i><div><b>Arrived at the workshop</b><br>Submitted automatically at 08:31:07 WIB.</div></div>
+<div class="card"><div class="row"><div class="grow"><span class="pill ok">Submitted</span></div><b>Auto_Geofence</b></div>
+<div class="row"><i data-i="pin"></i><div class="grow">Workshop<div class="small muted">Workshop Internal Bekasi</div></div></div>
+<div class="row"><i data-i="gauge"></i><div class="grow">Geofence</div><b>Inside · 38 m of 100 m</b></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Worked</div><b>00:28:56</b></div>
+<div class="row"><i data-i="pause"></i><div class="grow">Paused</div><b>00:06:10</b></div></div>
+<div class="note"><i data-i="lock"></i><div>The clock and trail stopped at Submit. Your arrival is recorded from the server-validated position and time only. Awaiting Planner verification.</div></div>
+<p class="small muted" style="margin:0">No further action is needed. The Planner or System Admin verifies the step.</p>
+</div>
+<div class="nav"><a class="on" aria-label="home" href="DashboardDriver.html"><i data-i="home"></i></a><a class="" aria-label="check" href="MobileInspection.html"><i data-i="check"></i></a><a class="" aria-label="history" href="DriverHistory.html"><i data-i="history"></i></a><a class="" aria-label="user" href="MobileProfile.html"><i data-i="user"></i></a></div>
+</div>
+<div class="pcap">Arrived inside the geofence — server auto-submitted; clock and trail stopped</div>
+</div>
+
+<div>
+<div class="phone">
+<div class="ph"><span class="lg"><img src="../_kit/bmi-logo.png" alt="BMI"></span><div><small>SPK-2611040162 · B 1234 XYZ</small><h4>Driver Call</h4></div></div>
+<div class="pb">
+<div class="note warn"><i data-i="pin"></i><div><b>No GPS fix — submit manually.</b> Submit step is always available while In Progress.</div></div>
+<div class="card"><div class="row"><div class="grow"><span class="pill info">Manual</span></div><b>In Progress</b></div>
+<div class="row"><i data-i="pin"></i><div class="grow">Destination<div class="small muted">Workshop Internal Bekasi</div></div></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Working time</div><b>00:31:20</b></div>
+<div class="row"><i data-i="gauge"></i><div class="grow">Position</div><span class="muted">Unavailable</span></div></div>
+<button class="btn pri" type="button"><i data-i="check"></i>Submit step</button>
+<p class="small muted" style="margin:0">After tapping: <b>Submitted at 08:34:10 WIB · Manual</b>. Arrival is the server time; the arrival position stays empty when no GPS fix exists. A second tap does not submit twice.</p>
+</div>
+<div class="nav"><a class="on" aria-label="home" href="DashboardDriver.html"><i data-i="home"></i></a><a class="" aria-label="check" href="MobileInspection.html"><i data-i="check"></i></a><a class="" aria-label="history" href="DriverHistory.html"><i data-i="history"></i></a><a class="" aria-label="user" href="MobileProfile.html"><i data-i="user"></i></a></div>
+</div>
+<div class="pcap">Manual fallback without GPS — Submit step as Manual; server arrival time, no arrival position invented</div>
+</div>
+
+</div>
+</section>
+</div>
+
+<div class="screen">
+<div class="head"><div class="crumb">Mobile app · Android · Driver</div><h1>Driver Call: offline</h1><span class="grow"></span></div>
+<section class="variant" id="DriverCallMobileOffline" data-label="Offline while In Progress (REQ-MOB-009 pattern, REQ-MOB-013, REQ-MOB-014): 'Offline — no submit until connected'; the draft is kept on the phone, no trail point is sent offline, no arrival is recorded offline and Submit step stays unavailability; once online the manual Submit remains the fallback">
+<div class="phones">
+<div>
+<div class="phone">
+<div class="ph"><span class="lg"><img src="../_kit/bmi-logo.png" alt="BMI"></span><div><small>SPK-2611040162 · B 1234 XYZ</small><h4>Driver Call</h4></div></div>
+<div class="pb">
+<div class="note bad"><i data-i="alert"></i><div><b>Offline — no submit until connected.</b> Your draft is kept on this phone.</div></div>
+<div class="card"><div class="row"><div class="grow"><span class="pill info">In Progress</span></div><b>Paused trail</b></div>
+<div class="row"><i data-i="pin"></i><div class="grow">Destination<div class="small muted">Workshop Internal Bekasi</div></div></div>
+<div class="row"><i data-i="clock"></i><div class="grow">Last known working time</div><b>00:21:05</b></div>
+<div class="row"><i data-i="gauge"></i><div class="grow">Geofence</div><span class="muted">Not evaluated offline</span></div></div>
+<div class="note"><i data-i="lock"></i><div>The server validates every position and the arrival, so no point is sent and no arrival is recorded while offline. The clock and trail resume with the connection; manual Submit step stays available.</div></div>
+<button class="btn pri" type="button" disabled style="opacity:.45"><i data-i="check"></i>Submit step — offline</button>
+</div>
+<div class="nav"><a class="on" aria-label="home" href="DashboardDriver.html"><i data-i="home"></i></a><a class="" aria-label="check" href="MobileInspection.html"><i data-i="check"></i></a><a class="" aria-label="history" href="DriverHistory.html"><i data-i="history"></i></a><a class="" aria-label="user" href="MobileProfile.html"><i data-i="user"></i></a></div>
+</div>
+<div class="pcap">Offline — draft kept, no point sent, no arrival recorded, no submit until connected</div>
+</div>
+</div>
+</section>
+</div>
+
+</main>
+</body>
+</html>

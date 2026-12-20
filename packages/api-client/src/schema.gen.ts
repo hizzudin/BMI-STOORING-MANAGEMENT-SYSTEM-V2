@@ -3200,7 +3200,7 @@ export interface components {
                 id: number;
                 date: string;
                 /** @enum {string} */
-                type: "OB" | "GR" | "GRC" | "GI" | "GIR" | "SA";
+                type: "OB" | "GR" | "GRC" | "GI" | "GIR" | "SA" | "Transfer_Out" | "Transfer_In";
                 documentNumber: string;
                 spk: {
                     id: number;

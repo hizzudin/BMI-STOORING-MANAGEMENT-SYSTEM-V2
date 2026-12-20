@@ -14,7 +14,32 @@
       <div class="card "><h3><span class="circle-ic"><i data-i="camera"></i></span>Repair photos<span class="grow"></span></h3><div class="thumbs"><span class="thumb"><i data-i="camera"></i><span class="st ok"><i data-i="check"></i></span></span><span class="thumb"><i data-i="camera"></i><span class="st ok"><i data-i="check"></i></span></span><span class="thumb"><i data-i="camera"></i><span class="st run"></span></span></div><p class="small muted">At least one photo; up to 10.</p></div></div>
   <div class="bar"><a class="btn ghost" href="../spk/ChangeRequest.html" data-act="raise_cr"><i data-i="edit"></i>Raise change request</a><span class="grow"></span>
   <a class="btn " data-act="pause" href="PauseStep.html"><i data-i="pause"></i>Pause</a><button class="btn " data-act="submit" type="button">Save draft</button><a class="btn pri" data-act="submit" href="../spk/SPKDetail.html">Submit step</a>
-  <a class="btn dan" data-act="verify" href="../spk/SPKDetailVerify.html">Return with note</a><a class="btn pri" data-act="verify" href="../spk/SPKDetailVerify.html">Verify</a></div></section></div>
+  <a class="btn dan" data-act="verify" href="../spk/SPKDetailVerify.html">Return with note</a><a class="btn pri" data-act="verify" href="../spk/SPKDetailVerify.html">Verify</a></div></section>
+<section class="variant" id="MechanicShared" data-label="Mechanic Action — shared slice (Internal): this SPK's own team, catalog services and repair photos, per-slice Submit and Verify/Return, header stays In Progress for the other slices (DEC-189, REQ-MEC-011..013, AC-MEC-006, AC-MEC-008)">
+<div class="head"><div class="crumb">SPK-2612010001 · B 1234 ABC · shared slice 1 of 2 connected</div><h1>Mechanic Action</h1> <span class="pill neu">SHARED</span> <span class="pill info">In Progress</span><span class="grow"></span><span class="circle-ic r"><i data-i="wrench"></i></span></div>
+<p class="muted" style="margin:6px 0 10px"><b>Shared step · Oil, filters and tyres — November fleet service.</b> One Mechanic run for SPK-2612010001 and SPK-2612010002 · the executor is the header assignee or the first eligible Mechanic who starts the run · one run clock on the header · <a href="../spk/SharedStepDetail.html#SharedStepDetail">Open shared step</a>.</p>
+<div class="note"><i data-i="users"></i><div><b>This slice is SPK-2612010001's own work.</b> Team is chosen per slice: this one is <b>Internal</b>; the other slice in the same run is External for SPK-2612010002. Services, photos, prices and stamps here belong to SPK-2612010001 only. No Optional toggle and no Skip action exist on a shared step.</div></div>
+<div style="height:12px"></div>
+<div class="grid g2">
+  <div class="card white"><h3><span class="circle-ic"><i data-i="wrench"></i></span>Services · Internal · SPK-2612010001<span class="grow"></span><span class="pill info">In Progress</span></h3>
+    <div class="tbl"><table><thead><tr><th>Service</th><th>Code</th><th class="num">Price (catalog snapshot)</th></tr></thead><tbody>
+      <tr><td>Periodic service — oil and filter</td><td>SVC-012</td><td class="num">Rp 150.000</td></tr>
+      <tr><td>Brake inspection</td><td>SVC-031</td><td class="num">Rp 50.000</td></tr>
+    </tbody></table></div>
+    <div class="row"><div class="grow b">SPK-2612010001 labor cost</div><b>Rp 200.000</b></div>
+    <p class="small muted">Internal prices are read only from the service catalog. SPK-2612010001's labor cost is the sum of <b>its own slice's</b> lines only; SPK-2612010002's external service never enters it. When SPK-2612010001 completes (T13), only its vehicle's part items reset for these services; the Warehouse-target slice of SPK-2612010002 changes no vehicle part item, tyre or odometer.</p>
+  </div>
+  <div class="card"><h3><span class="circle-ic"><i data-i="camera"></i></span>This slice's evidence<span class="grow"></span><span class="pill ok"><i data-i="check"></i>Repair photos present</span></h3>
+    <div class="thumbs"><span class="thumb"><i data-i="camera"></i><span class="st ok"><i data-i="check"></i></span></span><span class="thumb"><i data-i="camera"></i><span class="st ok"><i data-i="check"></i></span></span></div>
+    <p class="small muted">At least one Repair_Photo is required for an Internal slice; Before/After labels are optional. Every attachment is stored on this slice (<code>spk_attachments.assignment_id</code>), not on the shared header and not on another slice.</p>
+    <label class="lbl">Note for this slice</label><textarea class="input" rows="2">Oil and filter changed; front pads checked, 40% remaining.</textarea>
+    <div class="bar"><button class="btn pri" data-act="submit" type="button"><i data-i="check"></i>Submit slice · SPK-2612010001</button></div>
+    <p class="small muted">Submit checks only this slice's team, services and evidence. This slice then shows <b>Submitted</b>; its successor opens under its own <code>Next step opens</code>; SPK-2612010001 may be verified and completed while the shared header stays In Progress for SPK-2612010002. The same Mechanic run also serves SPK-2612010002's External slice (vendor, description, free price and its own invoice image — its own cost Rp 225.000).</p>
+    <div class="bar"><a class="btn dan" data-act="verify" href="../spk/SPKDetailVerify.html"><i data-i="back"></i>Return with note (this slice)</a><a class="btn pri" data-act="verify" href="../spk/SPKDetailVerify.html"><i data-i="check"></i>Verify slice</a></div>
+    <p class="small muted" style="margin:6px 0 0">Per-slice verification by this SPK's Planner or System Admin; Return reopens only this slice. The SPK document prints only this slice's services, photos and the shared run time once.</p>
+  </div>
+</div>
+</section></div>
 </main>
 </body>
 </html>

@@ -15,6 +15,8 @@ export const STOCK_TX_LABELS: Readonly<Record<StockTxType, string>> = {
   GI: 'Goods issue',
   GIR: 'Issue reversal',
   SA: 'Stock opname',
+  Transfer_Out: 'Transfer out',
+  Transfer_In: 'Transfer in',
 };
 
 /** DEC-180 (3): the columns of the file that can be chosen, in the order of the panel. */

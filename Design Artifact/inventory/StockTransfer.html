@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory: Stock transfers · BMI Stooring System</title>
+<link rel="stylesheet" href="../_kit/bmi.css">
+<script src="../_kit/kit.js"></script>
+<style>
+/* Plan C Task 5 (DEC-187): Stock transfers list. Existing kit tokens only. */
+.stlist{width:100%;table-layout:fixed}
+.stlist th,.stlist td{padding:8px 6px;font-size:12px;line-height:1.35;vertical-align:top;white-space:normal}
+.stlist th{font-size:11px}
+.stlist td a{white-space:normal}
+.stlist th:nth-child(1){width:10%}.stlist th:nth-child(2){width:11%}.stlist th:nth-child(3){width:13%}.stlist th:nth-child(4){width:13%}
+.stlist th:nth-child(5){width:6%}.stlist th:nth-child(6){width:8.5%}.stlist th:nth-child(7){width:12%}.stlist th:nth-child(8){width:13%}.stlist th:nth-child(9){width:13.5%}
+</style>
+</head>
+<body data-nav="inventory" data-roles="System Admin:manage|Warehouse Manager:manage" data-root="../">
+<main class="stage">
+<div class="screen">
+<div class="head">
+<h1>Inventory</h1>
+<span class="seg"><a href="Inventory.html" class="">Parts</a><a href="Tyres.html" class="">Tyres</a></span>
+<span class="grow"></span>
+<a class="btn " href="GoodsReceiptForm.html" data-act="manage"><i data-i="plus"></i>Goods Receipt</a>
+</div>
+<nav class="tabs" aria-label="Tabs">
+<a href="Inventory.html" class="">Stock</a>
+<a href="GoodsReceipts.html" class="">Goods Receipts</a>
+<a href="StockCard.html" class="">Stock card</a>
+<a href="StockOpname.html" class="">Stock opname</a>
+<a href="StockTransfer.html" class="on">Stock transfers</a>
+</nav>
+<section class="variant" id="StockTransfers" data-label="Inventory: Stock transfers — list and status (DEC-187, REQ-INV-022 to REQ-INV-026; R49, R50): one transfer per assignment while it has one; assignment_id is NULL only for a transfer Cancelled by removal from a Draft SPK (R49); source and destination warehouses; In Transit derived and in neither warehouse's on-hand; tyres In Transit are in no status card, tyre count or picker; no transfer approval action here">
+<p class="small muted" style="margin:0 0 10px"><b>Stock transfers between warehouses.</b> A transfer belongs to a Warehouse-target SPK: its SPK target is the source warehouse and the destination is step configuration. A Warehouse Manager sees only transfers whose source or destination is a warehouse assigned to them; the System Admin sees every warehouse. Statuses are <b>Draft</b>, <b>Sent</b>, <b>In Transit</b>, <b>Received</b>, <b>Closed</b> and <b>Cancelled</b>. A Draft follows the SPK's draft saves (R49): a re-save that replaces the steps rebinds it to the surviving Stock Transfer step's new assignment id with the changed destination and lines; removing the step from the Draft SPK cancels it with <code>assignment_id</code> NULL (history kept). A Sent claim is not a lock: the same tyre may be claimed on several Sent transfers and the first dispatch wins (R50). There is no approval of its own: the Planner verifies the received step and the Approver decides the SPK completion.</p>
+<div class="grid g4">
+<div class="card"><div class="metric"><span class="dot a"><i data-i="swap"></i></span><div><strong>2</strong><small>In Transit now · 16 pcs + 1 tyre</small></div></div></div>
+<div class="card"><div class="metric"><span class="dot "><i data-i="clock"></i></span><div><strong>1</strong><small>Sent · waiting for dispatch</small></div></div></div>
+<div class="card"><div class="metric"><span class="dot "><i data-i="check"></i></span><div><strong>1</strong><small>Received · waiting for verification</small></div></div></div>
+<div class="card"><div class="metric"><span class="dot g"><i data-i="box"></i></span><div><strong>6</strong><small>Closed this month</small></div></div></div>
+</div>
+<div style="height:14px"></div>
+<div class="bar" style="justify-content:flex-start;margin:0 0 12px">
+<label class="small muted" for="st-list-wh">Warehouse involved</label>
+<select class="input" id="st-list-wh" aria-label="Warehouse involved" style="width:auto"><option selected>WH-JKT-01 · Gudang Jakarta</option><option>WH-BKS-02 · Gudang Bekasi</option></select>
+<select class="input" aria-label="Status" style="width:auto"><option selected>All statuses</option><option>Draft</option><option>Sent</option><option>In Transit</option><option>Received</option><option>Closed</option><option>Cancelled</option></select>
+<input class="input search" placeholder="Search transfer or SPK number" aria-label="Search stock transfers">
+<span class="grow"></span>
+<span class="small muted">Warehouse Manager: assigned warehouses only · System Admin: all warehouses</span>
+</div>
+<div class="tbl card white" style="padding:4px 10px">
+<table class="stlist">
+<thead><tr><th>Transfer</th><th>SPK</th><th>Source warehouse</th><th>Destination warehouse</th><th class="num">Lines</th><th>Status</th><th>In Transit</th><th>Dispatched</th><th>Received</th></tr></thead>
+<tbody>
+<tr>
+<td><a class="b nowrap" href="../steps/StockTransfer.html#StockTransfer">ST-2611210005</a></td>
+<td><a href="../spk/SPKDetail.html#SPKDetailWarehouse">SPK-2611210161</a> <span class="pill neu">Draft</span></td>
+<td>WH-JKT-01 · Gudang Jakarta</td>
+<td>WH-BKS-02 · Gudang Bekasi</td>
+<td class="num">2</td>
+<td><span class="pill neu">Draft</span></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><a class="b nowrap" href="../steps/StockTransfer.html#StockTransferDispatch">ST-2611200006</a></td>
+<td><a href="../spk/SPKDetail.html#SPKDetailWarehouse">SPK-2611200155</a></td>
+<td>WH-JKT-01 · Gudang Jakarta</td>
+<td>WH-BKS-02 · Gudang Bekasi</td>
+<td class="num">1</td>
+<td><span class="pill info">Sent</span></td>
+<td>0</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><a class="b nowrap" href="../steps/StockTransfer.html#StockTransferTransit">ST-2611200001</a></td>
+<td><a href="../spk/SPKDetail.html#SPKDetailWarehouse">SPK-2611200150</a></td>
+<td>WH-JKT-01 · Gudang Jakarta</td>
+<td>WH-BKS-02 · Gudang Bekasi</td>
+<td class="num">3</td>
+<td><span class="pill warn">In Transit</span></td>
+<td>4 pcs + 12 L + 1 tyre</td>
+<td>Andi Pratama · 2026-11-20 09:12</td>
+<td>—</td>
+</tr>
+<tr>
+<td><a class="b nowrap" href="../steps/StockTransfer.html#StockTransferVerify">ST-2611190004</a></td>
+<td><a href="../spk/SPKDetail.html#SPKDetailWarehouse">SPK-2611190138</a></td>
+<td>WH-BKS-02 · Gudang Bekasi</td>
+<td>WH-JKT-01 · Gudang Jakarta</td>
+<td class="num">2</td>
+<td><span class="pill info">Received</span></td>
+<td>0</td>
+<td>Rudi Hartono · 2026-11-19 14:05</td>
+<td>Andi Pratama · 2026-11-19 16:40</td>
+</tr>
+<tr>
+<td><a class="b nowrap" href="../steps/StockTransfer.html#StockTransferClosed">ST-2611180002</a></td>
+<td><a href="../spk/SPKDetail.html#SPKDetailWarehouse">SPK-2611180121</a></td>
+<td>WH-JKT-01 · Gudang Jakarta</td>
+<td>WH-BKS-02 · Gudang Bekasi</td>
+<td class="num">2</td>
+<td><span class="pill ok">Closed</span></td>
+<td>0</td>
+<td>Andi Pratama · 2026-11-18 10:20</td>
+<td>Rudi Hartono · 2026-11-18 13:15</td>
+</tr>
+<tr>
+<td><a class="b nowrap" href="../steps/StockTransfer.html#StockTransferClosed">ST-2611170003</a></td>
+<td><a href="../spk/SPKDetail.html#SPKDetailWarehouse">SPK-2611170119</a></td>
+<td>WH-BKS-02 · Gudang Bekasi</td>
+<td>WH-JKT-01 · Gudang Jakarta</td>
+<td class="num">1</td>
+<td><span class="pill neu">Cancelled</span></td>
+<td>0</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="note" style="margin-top:14px"><i data-i="swap"></i><div><b>In Transit is derived, never an on-hand balance.</b> It is Σ(qty − received qty) over the part lines of transfers whose status is In Transit, plus the tyres named on those lines. While a transfer is In Transit its dispatched stock is in neither warehouse's <code>warehouse_parts.stock_qty</code>, and the named tyre counts as In Stock in no warehouse, no status card, no tyre count and no picker; the Tyres list shows it as In Transit. A tyre already In Transit on another transfer refuses a second dispatch <code>TRANSFER_TYRE_INVALID</code>; the first dispatch wins and the other Sent transfer may be Cancelled with no stock change. Part lines write a <b>Transfer out</b> card at the source on dispatch and a <b>Transfer in</b> card at the destination on the carried source cost on receipt; each card appears only on its own warehouse's Stock card. Rows open the transfer's step screen. No Approve transfer action exists here.</div></div>
+<p class="small muted" style="margin:10px 0 0">Cancelling the SPK before dispatch sets the transfer Cancelled (its assignment id stays); removing the Stock Transfer step from a Draft SPK cancels it with <code>assignment_id</code> NULL and reason <code>step_removed</code> (R49); while In Transit the cancel is refused (<code>TRANSFER_IN_TRANSIT</code>); after receipt a cancel closes the transfer without reversing it. A Warehouse target named by a Draft, Sent, In Transit or Received transfer cannot be deactivated (<code>WAREHOUSE_DEACTIVATE_BLOCKED</code>).</p>
+</section>
+</div>
+</main>
+</body>
+</html>

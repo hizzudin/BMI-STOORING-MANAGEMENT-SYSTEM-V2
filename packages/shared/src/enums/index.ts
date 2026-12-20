@@ -99,6 +99,9 @@ export type ReportStatus = (typeof REPORT_STATUSES)[number];
 export const SPK_CATEGORIES = ['PM', 'Corrective', 'Tyre', 'Document', 'Other'] as const;
 export type SpkCategory = (typeof SPK_CATEGORIES)[number];
 
+export const TARGET_KINDS = ['Vehicle', 'Warehouse', 'Pool', 'Workshop'] as const;
+export type TargetKind = (typeof TARGET_KINDS)[number];
+
 export const ASG_STATUSES = [
   'Locked',
   'Open',
@@ -108,6 +111,31 @@ export const ASG_STATUSES = [
   'Skipped',
 ] as const;
 export type AsgStatus = (typeof ASG_STATUSES)[number];
+
+export const NEXT_UNLOCK_OPTIONS = ['On_Submit', 'After_Verified'] as const;
+export type NextUnlock = (typeof NEXT_UNLOCK_OPTIONS)[number];
+
+export const JUNCTION_MODES = ['AND', 'XOR', 'OR'] as const;
+export type JunctionMode = (typeof JUNCTION_MODES)[number];
+
+export const JUNCTION_KINDS = [
+  'And_Split',
+  'Xor_Split',
+  'Or_Split',
+  'And_Join',
+  'Xor_Join',
+  'Or_Join',
+] as const;
+export type JunctionKind = (typeof JUNCTION_KINDS)[number];
+
+export const GATEWAY_STATUSES = ['Locked', 'Pending', 'Needs_Decision', 'Done'] as const;
+export type GatewayStatus = (typeof GATEWAY_STATUSES)[number];
+
+export const WORKFLOW_NODE_KINDS = ['Step', 'Gateway'] as const;
+export type WorkflowNodeKind = (typeof WORKFLOW_NODE_KINDS)[number];
+
+export const JUNCTION_DECISION_SOURCES = ['Auto', 'Manual', 'Default'] as const;
+export type JunctionDecisionSource = (typeof JUNCTION_DECISION_SOURCES)[number];
 
 export const APPROVAL_STAGES = ['Creation', 'Completion', 'Amendment'] as const;
 export type ApprovalStage = (typeof APPROVAL_STAGES)[number];
@@ -158,11 +186,42 @@ export type TyreType = (typeof TYRE_TYPES)[number];
 export const PLACEMENT_ACTS = ['Baseline', 'Mount', 'Rotate', 'Demount', 'Scrap'] as const;
 export type PlacementAct = (typeof PLACEMENT_ACTS)[number];
 
-export const STOCK_TX_TYPES = ['OB', 'GR', 'GRC', 'GI', 'GIR', 'SA'] as const;
+export const STOCK_TX_TYPES = [
+  'OB',
+  'GR',
+  'GRC',
+  'GI',
+  'GIR',
+  'SA',
+  'Transfer_Out',
+  'Transfer_In',
+] as const;
 export type StockTxType = (typeof STOCK_TX_TYPES)[number];
+
+export const STOCK_TRANSFER_STATUSES = [
+  'Draft',
+  'Sent',
+  'In_Transit',
+  'Received',
+  'Closed',
+  'Cancelled',
+] as const;
+export type StockTransferStatus = (typeof STOCK_TRANSFER_STATUSES)[number];
+
+export const SHARED_STEP_STATUSES = [
+  'Draft',
+  'In_Progress',
+  'Submitted',
+  'Closed',
+  'Cancelled',
+] as const;
+export type SharedStepStatus = (typeof SHARED_STEP_STATUSES)[number];
 
 export const REASONS = ['Damaged', 'Entry_Error', 'Lost', 'Found'] as const;
 export type Reason = (typeof REASONS)[number];
+
+export const APPROVAL_ROUTES = ['Standalone', 'SPK'] as const;
+export type ApprovalRoute = (typeof APPROVAL_ROUTES)[number];
 
 export const AI_PROVIDERS = ['OpenAI', 'Anthropic'] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];
@@ -181,7 +240,14 @@ export const SQL_ENUMS = {
   report_kind_t: REPORT_KINDS,
   report_status_t: REPORT_STATUSES,
   spk_category_t: SPK_CATEGORIES,
+  target_kind_t: TARGET_KINDS,
   asg_status_t: ASG_STATUSES,
+  next_unlock_t: NEXT_UNLOCK_OPTIONS,
+  junction_mode_t: JUNCTION_MODES,
+  junction_kind_t: JUNCTION_KINDS,
+  gateway_status_t: GATEWAY_STATUSES,
+  workflow_node_kind_t: WORKFLOW_NODE_KINDS,
+  junction_decision_source_t: JUNCTION_DECISION_SOURCES,
   approval_stage_t: APPROVAL_STAGES,
   approval_action_t: APPROVAL_ACTIONS,
   cr_status_t: CR_STATUSES,
@@ -193,6 +259,9 @@ export const SQL_ENUMS = {
   tyre_type_t: TYRE_TYPES,
   placement_act_t: PLACEMENT_ACTS,
   stock_tx_t: STOCK_TX_TYPES,
+  stock_transfer_status_t: STOCK_TRANSFER_STATUSES,
+  shared_step_status_t: SHARED_STEP_STATUSES,
   reason_t: REASONS,
+  approval_route_t: APPROVAL_ROUTES,
   ai_provider_t: AI_PROVIDERS,
 } as const;

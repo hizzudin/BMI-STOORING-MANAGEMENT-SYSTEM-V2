@@ -12875,7 +12875,9 @@
                     "GRC",
                     "GI",
                     "GIR",
-                    "SA"
+                    "SA",
+                    "Transfer_Out",
+                    "Transfer_In"
                   ]
                 },
                 "documentNumber": {

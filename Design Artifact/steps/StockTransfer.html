@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step: Stock Transfer · BMI Stooring System</title>
+<link rel="stylesheet" href="../_kit/bmi.css">
+<script src="../_kit/kit.js"></script>
+</head>
+<body data-nav="spk" data-roles="System Admin:compose,dispatch,receive,verify,return|Warehouse Manager:dispatch,receive|Planner:compose,verify,return" data-root="../">
+<main class="stage">
+
+<div class="screen">
+<section class="variant" id="StockTransfer" data-label="Stock Transfer step — Planner selection (SPK Draft or Rejected; R49/R50): the SPK target is the source warehouse, the destination is step configuration, lines are parts with quantities and optional source lots or tyres In Stock in the source and not In Transit on an In_Transit Stock Transfer; a tyre may be claimed by several Sent transfers (a Sent claim is not a lock; first dispatch wins) and appears once per transfer; saving moves no stock; a Draft re-save rebinds the same transfer to the surviving step's new assignment id, removing the step cancels it with assignment_id NULL (REQ-INV-022, AC-INV-021)">
+<div class="head">
+<div class="crumb">SPK-2611210161 · WH-JKT-01 · Gudang Jakarta · Draft · Step 2 of 2</div>
+<h1>Stock Transfer</h1>
+<span class="pill neu">Draft</span>
+<span class="grow"></span>
+<span class="circle-ic"><i data-i="swap"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Planner or System Admin plans the transfer while the SPK is Draft or Rejected · module <b>Stock_Transfer</b> · offered only on a Warehouse-target SPK</p>
+<div class="note "><i data-i="box"></i><div><b>Source warehouse: WH-JKT-01 — Gudang Jakarta</b> (the SPK target; read-only). The destination is the step configuration <code>step_config.destination_warehouse_id</code>: it must be an active Warehouse target different from the source (<code>TRANSFER_SAME_WAREHOUSE</code> otherwise). Saving the draft moves no stock and writes no card.</div></div>
+<div style="height:12px"></div>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="route"></i></span>Destination<span class="grow"></span></h3>
+<div class="field"><label>Destination warehouse</label><select class="input" id="st-plan-destination" aria-label="Destination warehouse"><option selected>WH-BKS-02 · Gudang Bekasi</option></select><p class="small muted" style="margin:4px 0 0">Active Warehouse targets only. WH-JKT-01 is the source and is not offered. A Warehouse Manager assigned only to WH-JKT-01 can dispatch; only a manager assigned to WH-BKS-02 can receive.</p></div>
+</div>
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="doc"></i></span>Transfer note<span class="grow"></span></h3>
+<div class="field"><label>Note (optional)</label><input class="input" value="Restock Gudang Bekasi for the PM service"></div>
+<p class="small muted" style="margin:4px 0 0">The transfer number is given when the Draft is first saved (ST-yymmddNNNN).</p>
+</div>
+</div>
+<div style="height:14px"></div>
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="box"></i></span>Lines<span class="grow"></span><span class="small muted">Available in WH-JKT-01 is that warehouse's on-hand only</span></h3>
+<div class="tbl">
+<table>
+<thead><tr><th>Kind</th><th>Item</th><th class="num">Quantity</th><th>Source lot / tyre</th><th>Available in WH-JKT-01</th><th>Line note</th><th></th></tr></thead>
+<tbody>
+<tr>
+<td>Part</td>
+<td>Oil filter<div class="small muted">FLT-OIL-01 · pcs</div></td>
+<td class="num"><input class="input" value="4" style="width:76px" aria-label="Quantity Oil filter"></td>
+<td><select class="input" aria-label="Source lot Oil filter"><option selected>LOT-GR-2611030118 · PT Sumber Filter · 2026-11-01 · remaining 10</option></select></td>
+<td class="small">14 pcs on hand · above reorder point 5</td>
+<td><input class="input" value="For PM service"></td>
+<td><button class="btn " type="button">Remove</button></td>
+</tr>
+<tr>
+<td>Part</td>
+<td>Engine oil 15W-40<div class="small muted">OIL-1540 · L</div></td>
+<td class="num"><input class="input" value="12" style="width:76px" aria-label="Quantity Engine oil"></td>
+<td><select class="input" aria-label="Source lot Engine oil"><option selected>Oldest lots first (FEFO within WH-JKT-01)</option></select></td>
+<td class="small">120 L on hand</td>
+<td><input class="input" value=""></td>
+<td><button class="btn " type="button">Remove</button></td>
+</tr>
+<tr>
+<td>Tyre</td>
+<td>TY-2611030402<div class="small muted">Bridgestone BS2211-901 · 11R22.5 · In Stock in WH-JKT-01</div></td>
+<td class="num">1</td>
+<td><select class="input" aria-label="Tyre"><option selected>TY-2611030402 · In Stock in WH-JKT-01</option></select></td>
+<td class="small">In Stock in WH-JKT-01; not In Transit on an In_Transit transfer (another Sent claim is allowed; first dispatch wins)</td>
+<td><input class="input" value="Spare for Gudang Bekasi"></td>
+<td><button class="btn " type="button">Remove</button></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="bar" style="justify-content:flex-start">
+<button class="btn " type="button"><i data-i="plus"></i>Add part line</button>
+<button class="btn " type="button"><i data-i="plus"></i>Add tyre line</button>
+</div>
+<div class="note " style="margin-top:12px"><i data-i="lock"></i><div>A part quantity above WH-JKT-01's on-hand is refused at save and again at dispatch (<code>TRANSFER_STOCK_SHORT</code>); a quantity of 0 or more than two decimals is refused. A tyre must be In Stock in WH-JKT-01 and not In Transit on an In_Transit transfer; the same tyre may be claimed on another Sent transfer (a Sent claim is not a lock, R50) but appears on at most one line of this transfer. Dispatch refuses <code>TRANSFER_TYRE_INVALID</code> only when another transfer has already dispatched it and put it In Transit (first dispatch wins; the other Sent claim may be Cancelled). A lot must belong to WH-JKT-01 with enough remaining quantity (<code>TRANSFER_LOT_INVALID</code>). The lines, destination and assignment freeze when the SPK is approved (T3), when the transfer becomes <b>Sent</b>. A Draft re-save replaces the steps and rebinds the same transfer to the surviving Stock Transfer step's new assignment id in the same transaction; removing the step from the Draft SPK cancels it with <code>assignment_id</code> NULL and audit reason <code>step_removed</code> (R49).</div></div>
+</div>
+<div class="bar">
+<a class="btn " href="../spk/CreateSPK.html#CreateSPKWarehouse">Back to SPK draft</a>
+<a class="btn pri" href="../inventory/StockTransfer.html#StockTransfers" data-act="compose">Save with SPK draft</a>
+</div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="StockTransferDispatch" data-label="Source dispatch (Sent, step Open): only a Warehouse Manager assigned to the source warehouse WH-JKT-01 or the System Admin sees Dispatch transfer; there is no Submit for approval, no edit and no Approve transfer; dispatch writes Transfer_Out at the source moving average and moves the quantity In Transit">
+<div class="head">
+<div class="crumb">SPK-2611200155 · WH-JKT-01 · Gudang Jakarta · Step 2 of 2</div>
+<h1>Stock Transfer</h1>
+<span class="pill info">Sent</span>
+<span class="pill info">Step Open</span>
+<span class="grow"></span>
+<span class="circle-ic"><i data-i="swap"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Transfer ST-2611200006 · Executor: Warehouse Manager assigned to the source warehouse (or System Admin) · Verifier: Planner</p>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="box"></i></span>Source warehouse<span class="grow"></span></h3>
+<div class="row"><div class="grow">Warehouse</div><b>WH-JKT-01 · Gudang Jakarta</b></div>
+<div class="row"><div class="grow">Role</div><b>The SPK target · read-only</b></div>
+<div class="row"><div class="grow">Dispatched</div><b>—</b></div>
+</div>
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="route"></i></span>Destination<span class="grow"></span></h3>
+<div class="row"><div class="grow">Warehouse</div><b>WH-BKS-02 · Gudang Bekasi</b></div>
+<div class="row"><div class="grow">Step configuration</div><b><code>destination_warehouse_id</code></b></div>
+<div class="row"><div class="grow">Frozen lines</div><b>1 part line</b></div>
+</div>
+</div>
+<div style="height:14px"></div>
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="box"></i></span>Frozen lines<span class="grow"></span></h3>
+<div class="tbl">
+<table>
+<thead><tr><th>Item</th><th>Kind</th><th class="num">Quantity</th><th>Cost basis on dispatch</th><th>Line note</th></tr></thead>
+<tbody>
+<tr><td>Oil filter<div class="small muted">FLT-OIL-01</div></td><td>Part</td><td class="num">4 pcs</td><td>WH-JKT-01 moving average at dispatch (saved as <code>source_cost</code>)</td><td>For PM service</td></tr>
+<tr><td>Engine oil 15W-40<div class="small muted">OIL-1540</div></td><td>Part</td><td class="num">8 L</td><td>WH-JKT-01 moving average at dispatch</td><td>—</td></tr>
+<tr><td>TY-2611030402<div class="small muted">Bridgestone BS2211-901 · 11R22.5</div></td><td>Tyre</td><td class="num">1</td><td>Carried tyre purchase cost for the record; no parts average</td><td>Spare for Gudang Bekasi</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small muted" style="margin:8px 0 0">The lines and both warehouses are frozen at approval. There is no quantity field, edit or Delete on this screen and no <b>Submit for approval</b>.</p>
+</div>
+<div class="note " style="margin-top:12px"><i data-i="swap"></i><div><b>Dispatch transfer</b> writes one <code>Transfer_Out</code> stock card per part line at WH-JKT-01's moving average cost and reduces only WH-JKT-01's <code>warehouse_parts.stock_qty</code> and named lots; a named tyre gets <code>Transferred_Out</code> and is In Transit, excluded from every In Stock count, status card, tyre count and picker. The dispatched quantity counts as In Stock in no warehouse until WH-BKS-02 receives it. A tyre already In Transit on another transfer refuses the dispatch <code>TRANSFER_TYRE_INVALID</code>; the first dispatch wins and the other Sent transfer stays Sent and may be Cancelled (R50). WH-JKT-01's own Low Stock rule runs on this reduction. The transfer becomes <b>In Transit</b>, the step In Progress, the SPK follows T7, the dispatch is audited (<code>stock_transfer.dispatch</code>) and WH-BKS-02's Warehouse Managers are notified.</div></div>
+<div class="note " style="margin-top:10px"><i data-i="lock"></i><div><b>Dispatch transfer</b> is shown only to a Warehouse Manager assigned to WH-JKT-01 in <code>warehouse_users</code>, or the System Admin. A manager assigned only to WH-BKS-02 is refused with <code>WAREHOUSE_NOT_ASSIGNED</code> (403) and nothing is written. A line above WH-JKT-01's on-hand refuses with <code>TRANSFER_STOCK_SHORT</code> naming the warehouse and available quantity; the transfer stays Sent. A repeated request with the same Idempotency-Key writes no second card. There is no separate transfer approval.</div></div>
+<div class="bar">
+<a class="btn " href="../spk/SPKDetail.html#SPKDetailWarehouse">Back to SPK</a>
+<a class="btn pri" href="#StockTransferTransit" data-act="dispatch"><i data-i="swap"></i>Dispatch transfer</a>
+</div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="StockTransferTransit" data-label="In Transit (step In Progress): the tracker shows dispatched by/at and each line's derived In Transit quantity; the destination Warehouse Manager assigned to WH-BKS-02 (or the System Admin) receives every line in full — no partial receipt, no Submit for approval, no recall">
+<div class="head">
+<div class="crumb">SPK-2611200150 · WH-JKT-01 → WH-BKS-02 · Step 2 of 2</div>
+<h1>Stock Transfer</h1>
+<span class="pill warn">In Transit</span>
+<span class="pill info">Step In Progress</span>
+<span class="grow"></span>
+<span class="circle-ic r"><i data-i="swap"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Transfer ST-2611200001 · Dispatched by Andi Pratama (WH-JKT-01) on 2026-11-20 09:12 · Destination: Rudi Hartono (WH-BKS-02) receives</p>
+<div class="grid g4">
+<div class="card"><div class="metric"><span class="dot a"><i data-i="swap"></i></span><div><strong>4 pcs</strong><small>Oil filter · In Transit</small></div></div></div>
+<div class="card"><div class="metric"><span class="dot a"><i data-i="swap"></i></span><div><strong>12 L</strong><small>Engine oil · In Transit</small></div></div></div>
+<div class="card"><div class="metric"><span class="dot a"><i data-i="tyre"></i></span><div><strong>1 tyre</strong><small>TY-2611030402 · In Transit</small></div></div></div>
+<div class="card"><div class="metric"><span class="dot "><i data-i="box"></i></span><div><strong>0</strong><small>Received so far</small></div></div></div>
+</div>
+<div style="height:14px"></div>
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="route"></i></span>In Transit tracker<span class="grow"></span></h3>
+<div class="tbl">
+<table>
+<thead><tr><th>Item</th><th>Kind</th><th class="num">Dispatched</th><th class="num">Received</th><th class="num">In Transit</th><th>Where it is</th></tr></thead>
+<tbody>
+<tr><td>Oil filter<div class="small muted">FLT-OIL-01 · lot from GR-2611030118</div></td><td>Part</td><td class="num">4 pcs</td><td class="num">0</td><td class="num">4 pcs</td><td>In Transit only — in neither warehouse's <code>stock_qty</code></td></tr>
+<tr><td>Engine oil 15W-40<div class="small muted">OIL-1540 · oldest lots first</div></td><td>Part</td><td class="num">12 L</td><td class="num">0</td><td class="num">12 L</td><td>In Transit only — in neither warehouse's <code>stock_qty</code></td></tr>
+<tr><td>TY-2611030402<div class="small muted">Bridgestone BS2211-901</div></td><td>Tyre</td><td class="num">1</td><td class="num">0</td><td class="num">1</td><td>In Transit only — In Stock in no warehouse</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small muted" style="margin:8px 0 0">WH-JKT-01 holds 6 pcs of Oil filter with one <code>Transfer_Out</code> card; WH-BKS-02 holds its own 10 pcs at its own average with no <code>Transfer_In</code> card yet. In Transit is derived: Σ(qty − received qty) of In Transit lines.</p>
+</div>
+<div style="height:14px"></div>
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="check"></i></span>Destination receive · WH-BKS-02 · Gudang Bekasi<span class="grow"></span></h3>
+<div class="tbl">
+<table>
+<thead><tr><th>Item</th><th class="num">Dispatched</th><th class="num">Received now</th><th>Source cost carried</th><th>Destination after receipt</th></tr></thead>
+<tbody>
+<tr><td>Oil filter<div class="small muted">FLT-OIL-01</div></td><td class="num">4 pcs</td><td class="num"><input class="input" value="4" readonly style="width:70px" aria-label="Received Oil filter"></td><td>Rp 85.000,0000</td><td>14 pcs · average Rp 95.714,2857</td></tr>
+<tr><td>Engine oil 15W-40<div class="small muted">OIL-1540</div></td><td class="num">12 L</td><td class="num"><input class="input" value="12" readonly style="width:70px" aria-label="Received Engine oil"></td><td>WH-JKT-01 average at dispatch</td><td>recalculated from WH-BKS-02's own old quantity and average</td></tr>
+<tr><td>TY-2611030402<div class="small muted">Bridgestone BS2211-901</div></td><td class="num">1</td><td class="num"><input class="input" value="1" readonly style="width:70px" aria-label="Received tyre"></td><td>tyre purchase cost</td><td>In Stock in WH-BKS-02; <code>tyres.warehouse_id</code> moves on receipt</td></tr>
+</tbody>
+</table>
+</div>
+<div class="note " style="margin-top:12px"><i data-i="lock"></i><div><b>Every line is received in full.</b> The received quantity equals the dispatched quantity and is not editable; there is no partial receipt input. A missing line or any other quantity is refused with <code>TRANSFER_PARTIAL_RECEIPT</code> and nothing is written; a physical discrepancy is corrected after receipt by a stock opname. <b>Receive transfer</b> writes one <code>Transfer_In</code> card per part line at the carried <code>source_cost</code>, recalculates only WH-BKS-02's moving average, creates destination lots, moves named tyres, sets <b>Received</b>, submits the step as the receiver, audits <code>stock_transfer.receive</code> and lets the engine open successors per the step's <code>Next step opens</code>.</div></div>
+<div class="note " style="margin-top:10px"><i data-i="lock"></i><div><b>Receive transfer</b> is shown only to a Warehouse Manager assigned to WH-BKS-02 in <code>warehouse_users</code>, or the System Admin. A manager assigned only to WH-JKT-01 sees no Receive button and is refused <code>WAREHOUSE_NOT_ASSIGNED</code> (403); the same person may dispatch and receive only when assigned to both warehouses. There is no Cancel transfer, recall or Submit for approval on this screen; an SPK cancel while In Transit is refused with <code>TRANSFER_IN_TRANSIT</code> until this receipt is done.</div></div>
+<div class="bar">
+<a class="btn " href="../spk/SPKDetail.html#SPKDetailWarehouse">Back to SPK</a>
+<a class="btn pri" href="#StockTransferVerify" data-act="receive"><i data-i="check"></i>Receive transfer</a>
+</div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="StockTransferVerify" data-label="Received, step Submitted — Planner verify view: the received record shows received by/at and the destination effect; a Planner or System Admin with step.verify sees Verify and Return (note required); there is no Approve transfer button — the Approver decides only SPK completion (T13)">
+<div class="head">
+<div class="crumb">SPK-2611200150 · WH-JKT-01 → WH-BKS-02 · Step 2 of 2</div>
+<h1>Stock Transfer</h1>
+<span class="pill info">Received</span>
+<span class="pill info">Step Submitted</span>
+<span class="grow"></span>
+<span class="circle-ic"><i data-i="swap"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Transfer ST-2611200001 · Received by Rudi Hartono (WH-BKS-02) on 2026-11-20 13:45 · verifier: Planner</p>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="box"></i></span>Received record<span class="grow"></span></h3>
+<div class="row"><div class="grow">Transfer</div><b>ST-2611200001 · Received</b></div>
+<div class="row"><div class="grow">Source warehouse</div><b>WH-JKT-01 · Gudang Jakarta</b></div>
+<div class="row"><div class="grow">Destination warehouse</div><b>WH-BKS-02 · Gudang Bekasi</b></div>
+<div class="row"><div class="grow">Dispatched</div><b>Andi Pratama · 2026-11-20 09:12</b></div>
+<div class="row"><div class="grow">Received</div><b>Rudi Hartono · 2026-11-20 13:45</b></div>
+<div class="row"><div class="grow">In Transit now</div><b>0</b></div>
+</div>
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="reports"></i></span>What receipt changed<span class="grow"></span></h3>
+<div class="row"><div class="grow">WH-JKT-01</div><b>unchanged since dispatch: 6 pcs at Rp 85.000</b></div>
+<div class="row"><div class="grow">WH-BKS-02 · Oil filter</div><b>10 pcs at Rp 100.000 → 14 pcs at Rp 95.714,2857</b></div>
+<div class="row"><div class="grow">Formula</div><b>(10 × 100.000 + 4 × 85.000) ÷ 14</b></div>
+<div class="row"><div class="grow">Destination lots</div><b>new lot at the carried cost, source vendor and received date</b></div>
+<div class="row"><div class="grow">Tyre TY-2611030402</div><b>In Stock in WH-BKS-02 only</b></div>
+</div>
+</div>
+<div style="height:14px"></div>
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="doc"></i></span>Lines received in full<span class="grow"></span></h3>
+<div class="tbl">
+<table>
+<thead><tr><th>Item</th><th>Kind</th><th class="num">Dispatched</th><th class="num">Received</th><th>Transfer card</th></tr></thead>
+<tbody>
+<tr><td>Oil filter<div class="small muted">FLT-OIL-01</div></td><td>Part</td><td class="num">4 pcs</td><td class="num">4 pcs</td><td><code>Transfer_In</code> at WH-BKS-02 · ST-2611200001 · Rp 85.000,0000</td></tr>
+<tr><td>Engine oil 15W-40<div class="small muted">OIL-1540</div></td><td>Part</td><td class="num">12 L</td><td class="num">12 L</td><td><code>Transfer_In</code> at WH-BKS-02 · ST-2611200001</td></tr>
+<tr><td>TY-2611030402<div class="small muted">Bridgestone BS2211-901</div></td><td>Tyre</td><td class="num">1</td><td class="num">1</td><td><code>tyre_events</code> Transferred_In · <code>tyres.warehouse_id</code> = WH-BKS-02</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="note " style="margin-top:12px"><i data-i="check"></i><div><b>Verify</b> marks the step Verified and closes the transfer (<b>Closed</b>) with <code>stock_transfer.close</code>; it does not change stock. <b>Return</b> needs a note: the step reopens as Returned while the transfer stays Received, and the destination manager resubmits the record with no new stock movement. Steps with <code>Next step opens</code> = <code>On_Submit</code> already opened at the receipt; <code>After_Verified</code> successors open only on Verify. There is no <b>Approve transfer</b> button and no transfer approval screen: the Approver approves only the SPK completion (T13) in CompletionReview, where this received transfer is shown as step evidence.</div></div>
+<div class="bar">
+<a class="btn " href="../spk/SPKDetailVerify.html">Back to SPK</a>
+<a class="btn " href="#StockTransferTransit" data-act="return">Return with note</a>
+<a class="btn pri" href="#StockTransferClosed" data-act="verify"><i data-i="check"></i>Verify</a>
+</div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="StockTransferClosed" data-label="Closed, read-only: a Verified transfer after Planner Verify; also the final Cancelled record. A Returned step shows the Planner's note and Resubmit for the destination manager with no new stock movement. Closed and Cancelled are final">
+<div class="head">
+<div class="crumb">SPK-2611200150 · WH-JKT-01 → WH-BKS-02 · Step 2 of 2</div>
+<h1>Stock Transfer</h1>
+<span class="pill ok">Closed</span>
+<span class="pill ok">Step Verified</span>
+<span class="grow"></span>
+<span class="circle-ic"><i data-i="check"></i></span>
+</div>
+<p class="muted" style="margin:6px 0 14px">Transfer ST-2611200001 · Verified by Planner Sari on 2026-11-20 15:10 · no action remains</p>
+<div class="grid g2">
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="box"></i></span>Closed transfer<span class="grow"></span></h3>
+<div class="row"><div class="grow">Transfer</div><b>ST-2611200001 · Closed</b></div>
+<div class="row"><div class="grow">Source warehouse</div><b>WH-JKT-01 · Gudang Jakarta</b></div>
+<div class="row"><div class="grow">Destination warehouse</div><b>WH-BKS-02 · Gudang Bekasi</b></div>
+<div class="row"><div class="grow">Dispatched</div><b>Andi Pratama · 2026-11-20 09:12</b></div>
+<div class="row"><div class="grow">Received</div><b>Rudi Hartono · 2026-11-20 13:45</b></div>
+<div class="row"><div class="grow">Verified</div><b>Planner Sari · 2026-11-20 15:10</b></div>
+<div class="row"><div class="grow">In Transit</div><b>0</b></div>
+</div>
+<div>
+<div class="card white">
+<h3><span class="circle-ic"><i data-i="doc"></i></span>Records<span class="grow"></span></h3>
+<div class="row"><div class="grow">Stock cards</div><b>Transfer out on WH-JKT-01's card; Transfer in on WH-BKS-02's card</b></div>
+<div class="row"><div class="grow">Audit</div><b><code>stock_transfer.dispatch</code> · <code>stock_transfer.receive</code> · <code>stock_transfer.close</code></b></div>
+<div class="row"><div class="grow">Deactivation</div><b>a Closed transfer no longer blocks a Warehouse target</b></div>
+</div>
+<div style="height:14px"></div>
+<div class="note "><i data-i="lock"></i><div><b>Returned step (transfer still Received):</b> the Planner's return note is shown above the received record and the destination Warehouse Manager (or the System Admin) sees <b>Resubmit</b> — no second stock movement, card or transfer notice. <b>Cancelled</b> is read-only with the reason, actor and time: a Draft or Sent transfer cancelled with its SPK writes <code>stock_transfer.cancel</code> and no stock card. A received transfer cancelled with its SPK closes without reversal; the goods stay in the destination. Closed and Cancelled are final; a transfer never reverses a receipt.</div></div>
+</div>
+</div>
+<div class="bar">
+<a class="btn " href="../spk/SPKDetail.html#SPKDetailWarehouse">Back to SPK</a>
+</div>
+</section>
+</div>
+
+</main>
+</body>
+</html>

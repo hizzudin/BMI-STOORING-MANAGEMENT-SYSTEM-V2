@@ -209,3 +209,7 @@ supersedeForRevision(spkId: number, changedOwners: readonly {kind:'Step'|'Gatewa
 - **Type consistency:** The same names and return fields flow from Task 1 into Tasks 3–7; `SpkDetail.workflow` fields are fixed in Task 6; `split_default_branch_key` is derived consistently; `0026` is the only new migration file.
 - **Review Focus:** All five risk classes name the owning task and a test; the five earlier ADR-0002 review findings are folded into DEC-198 and this plan’s Global Constraints.
 - **Proportion:** The plan names interfaces, exact values and test intent; bodies are left to implementation. It is longer than an ordinary UI plan because TASK-318 spans shared rules, a migration, a stateful engine and a versioned document, but it is not a transcript.
+
+## Execution ledger
+
+- **Task 1 ruling:** `FieldValue` is `{ type: ConditionFieldType; value: ConditionLiteral }` rather than a bare scalar in the interface sketch above. `evaluateSplit` receives no registry parameter, and exact money/quantity vs whole-string text comparison needs the declared type carried by the snapshot. This changes no product behaviour and keeps the snapshot self-describing; cost if wrong is a small type-shape adjustment in Tasks 3–7.

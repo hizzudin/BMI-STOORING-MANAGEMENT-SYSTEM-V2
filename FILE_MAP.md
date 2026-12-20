@@ -102,19 +102,19 @@ docs/
 
 ---
 
-## Design Artifact/ — Visual Target (185 Pages listed in the index, One Per Screen/Dialog/Panel)
+## Design Artifact/ — Visual Target (192 Pages listed in the index, One Per Screen/Dialog/Panel)
 
 ```
 Design Artifact/
-├── index.html               [SRC]  Entry point — screen map with links to all 185 artboards listed
+├── index.html               [SRC]  Entry point — screen map with links to all 192 artboards listed
 ├── _kit/                    [SRC]  Shared design kit (bmi.css, kit.js) — tokens, components, interactions
 ├── shell/                   [SRC]  App shell, sign-in, notification center, user menu, confirm dialogs
 ├── spk/                     [SRC]  SPK screens (Create, List, Detail, Document, Revisions, WorkflowComposerList, GatewayCondition, etc.)
-├── steps/                   [SRC]  Step execution screens (one per module)
+├── steps/                   [SRC]  Step execution screens (one per module, incl. StockTransfer: planning, dispatch, In Transit + receive, verify)
 ├── approvals/               [SRC]  Approval inbox + review screens
 ├── fleet/                   [SRC]  Vehicles, documents, chassis, inspections, parts baseline
-├── inventory/               [SRC]  Parts, tyres, stock, retread, goods receipts
-├── settings/                [SRC]  All master data screens (incl. SettingsTargets: Warehouse/Pool/Workshop target master, DEC-185)
+├── inventory/               [SRC]  Parts, tyres, per-warehouse stock ledger, retread, goods receipts, Stock transfers list (`StockTransfer.html`, DEC-186/187)
+├── settings/                [SRC]  All master data screens (incl. SettingsTargets: Warehouse/Pool/Workshop target master, DEC-185: Main warehouse badge, System Admin Set as main warehouse, Warehouse Managers checklist, blocked deactivation DEC-186)
 ├── access/                  [SRC]  Users, roles, permissions, audit
 ├── dashboard/               [SRC]  Role dashboards
 ├── schedule/                [SRC]  Maintenance schedule
@@ -208,7 +208,7 @@ apps/web/
 │   │   ├── access/          [SRC]  Users & roles, permissions matrix, audit log
 │   │   ├── approvals/       [SRC]  Approvals inbox, review screens
 │   │   ├── schedule/        [SRC]  Maintenance schedule (Planner/FC views)
-│   │   ├── inventory/       [SRC]  Parts, tyres, stock, retread
+│   │   ├── inventory/       [SRC]  Parts, tyres, per-warehouse stock, retread, Stock transfers list
 │   │   ├── dashboard/       [SRC]  Role dashboards
 │   │   └── layout.tsx       [SRC]  AppShell with floating rail, header, bell
 │   ├── auth/                [SRC]  Sign-in, password reset, change password
@@ -217,12 +217,12 @@ apps/web/
 ├── components/              [SRC]  React components
 │   ├── shell/               [SRC]  AppShell, Bell, NotificationCenter, UserMenu, confirm dialogs
 │   ├── spk/                 [SRC]  SpkList, SpkDetail, CreateSPK, StepTracker, StepCard, SpkDocument
-│   ├── steps/               [SRC]  Stock, Mechanic, PartCheck, PartPurchase, Mobilisasi, Placement, DocStep
+│   ├── steps/               [SRC]  Stock, StockTransfer, Mechanic, PartCheck, PartPurchase, Mobilisasi, Placement, DocStep
 │   ├── fleet/               [SRC]  Vehicles, VehicleOverview, AddVehicle, VehicleEdit, VehicleChassis
 │   ├── settings/            [SRC]  SettingsHome, ChassisLayouts, DocumentTypes, SPKPresets, etc.
 │   ├── access/              [SRC]  UsersRoles, AMAccountForm, AMRolesPermissions, AMAccessHistory, AuditLog
 │   ├── approvals/           [SRC]  Approvals, ApprovalReview, AmendmentReview, CompletionReview
-│   ├── inventory/           [SRC]  GoodsReceipts, StockCard, ReceiveTyres, RetreadDispatch, etc.
+│   ├── inventory/           [SRC]  GoodsReceipts, StockCard, StockTransfers, ReceiveTyres, RetreadDispatch, etc.
 │   ├── schedule/            [SRC]  MaintenanceSchedule, ScheduleMonth
 │   ├── dashboard/           [SRC]  Role-specific dashboard components
 │   ├── kit/                 [SRC]  Design system kit: Button, BusyButton, StatusPill, Tabs, DataTable, Icon, Input, Select, Dialog, ConfirmDialog, useLeaveGuard, useTablePreferences
@@ -319,6 +319,7 @@ packages/
 | **SPK API** | `apps/api/src/ports/spks.ts` → `apps/api/src/core/spk/` → `apps/api/src/http/spks/` → `packages/shared/src/schemas/spk.ts` |
 | **SPK Web UI** | `Design Artifact/spk/` → `apps/web/components/spk/` → `apps/web/app/(app)/spk/` → `apps/web/lib/spks-api.ts` |
 | **SPK targets (Plan B, backlog TASK-320/TASK-329)** | `docs/adr/0005-spk-targets-and-master.md` → `specs/design.md` §5.45 → `docs/prd/data-model.md` §9.6/§9.13 (`spk_targets`; `spks.target_type`/`target_id`; `goods_issues.target_type`/`target_id`; `assignment_modules.allowed_target_types`) → target master permissions `targets.read`/`targets.manage` (PRD §2.4) → `Design Artifact/settings/SettingsTargets.html` plus the target-aware `spk/CreateSPK.html`, `SPKList.html`, `SPKDetail.html`, `SPKDocument.html`. No application code exists yet; DEC-185 is spec only. |
+| **Multi-warehouse stock and Stock Transfer (Plan C, backlog TASK-321/TASK-322)** | `docs/adr/0006-multi-warehouse-and-stock-transfer.md` → `specs/design.md` §5.46/§5.47 → `docs/prd/data-model.md` §9.8/§9.9/§9.13.1 (`warehouse_parts`, `warehouse_users`, `warehouse_id`, `inventory_main_warehouse_id`, `stock_transfers`, `stock_transfer_items`, `stock_transfer_item_lots`, `Transfer_Out`/`Transfer_In`, SM-XT) → `docs/prd/areas/4.13-inv.md` REQ-INV-015..026 → `Design Artifact/inventory/{Inventory,StockCard,StockTransfer,...}.html`, `Design Artifact/steps/StockTransfer.html`, `Design Artifact/settings/SettingsTargets.html`; implementation in `core/inventory/stock-ledger.ts`, `warehouse-scope.ts`, `transfer-service.ts` and `modules/stock-transfer/` (docs only so far — TASK-321/TASK-322 are unchecked) |
 | **Parts API** | `apps/api/src/ports/parts.ts` → `apps/api/src/core/inventory/part-service.ts` → `apps/api/src/infra/db/part-gateways.ts` (with `holdActive` for the document tasks) → `apps/api/src/http/parts/` → `packages/shared/src/{parts/index.ts,schemas/parts.ts}` |
 | **Parts Web UI** | `Design Artifact/inventory/` → `apps/web/components/inventory/` → `apps/web/app/(app)/inventory/` → `apps/web/lib/parts-api.ts` |
 | **Goods Receipt API** | `apps/api/src/ports/goods-receipts.ts` → `apps/api/src/core/inventory/{receipt,correction}-service.ts` → `apps/api/src/infra/db/receipt-gateways.ts` → `apps/api/src/http/goods-receipts/` → `packages/shared/src/{receipts/index.ts,schemas/goods-receipts.ts}` |

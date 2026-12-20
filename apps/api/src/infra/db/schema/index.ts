@@ -1,20 +1,30 @@
 import {
   APPROVAL_ACTIONS,
+  APPROVAL_ROUTES,
   APPROVAL_STAGES,
   ASG_STATUSES,
   ATTACHMENT_TYPES,
   CR_STATUSES,
+  GATEWAY_STATUSES,
+  JUNCTION_DECISION_SOURCES,
+  JUNCTION_KINDS,
+  JUNCTION_MODES,
   LOCATION_CAPTURES,
+  NEXT_UNLOCK_OPTIONS,
   PART_SOURCES,
   type PartUnit,
   REASONS,
   ROLES,
+  SHARED_STEP_STATUSES,
   SPK_CATEGORIES,
   SPK_SOURCES,
   SPK_STATUSES,
+  STOCK_TRANSFER_STATUSES,
   STOCK_TX_TYPES,
+  TARGET_KINDS,
   TEAMS,
   VEHICLE_STATUSES,
+  WORKFLOW_NODE_KINDS,
 } from '@bmi/shared';
 import { sql } from 'drizzle-orm';
 import {
@@ -351,6 +361,21 @@ export const approvalStageEnum = pgEnum('approval_stage_t', APPROVAL_STAGES);
 export const approvalActionEnum = pgEnum('approval_action_t', APPROVAL_ACTIONS);
 export const partSourceEnum = pgEnum('part_source_t', PART_SOURCES);
 export const attachmentEnum = pgEnum('attachment_t', ATTACHMENT_TYPES);
+
+// §9.1 enums the workflow redesign added ahead of their tables (DEC-183..DEC-192).
+export const targetKindEnum = pgEnum('target_kind_t', TARGET_KINDS);
+export const nextUnlockEnum = pgEnum('next_unlock_t', NEXT_UNLOCK_OPTIONS);
+export const junctionModeEnum = pgEnum('junction_mode_t', JUNCTION_MODES);
+export const junctionKindEnum = pgEnum('junction_kind_t', JUNCTION_KINDS);
+export const gatewayStatusEnum = pgEnum('gateway_status_t', GATEWAY_STATUSES);
+export const workflowNodeKindEnum = pgEnum('workflow_node_kind_t', WORKFLOW_NODE_KINDS);
+export const junctionDecisionSourceEnum = pgEnum(
+  'junction_decision_source_t',
+  JUNCTION_DECISION_SOURCES,
+);
+export const stockTransferStatusEnum = pgEnum('stock_transfer_status_t', STOCK_TRANSFER_STATUSES);
+export const sharedStepStatusEnum = pgEnum('shared_step_status_t', SHARED_STEP_STATUSES);
+export const approvalRouteEnum = pgEnum('approval_route_t', APPROVAL_ROUTES);
 
 /** A part quantity (DEC-177). */
 const quantity = (name: string) => numeric(name, { precision: 10, scale: 2 });

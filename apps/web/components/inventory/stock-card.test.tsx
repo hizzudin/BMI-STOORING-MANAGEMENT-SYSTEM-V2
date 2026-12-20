@@ -289,7 +289,7 @@ describe('REQ-INV-008 StockCardExport', () => {
     return within(screen.getByRole('dialog', { name: 'Export stock card' }));
   };
   const first = {
-    types: 'OB,GR,GRC,GI,GIR,SA',
+    types: 'OB,GR,GRC,GI,GIR,SA,Transfer_Out,Transfer_In',
     columns: 'document,spk,vehicle,in,out,user',
     format: 'xlsx',
   };
@@ -310,6 +310,8 @@ describe('REQ-INV-008 StockCardExport', () => {
       'GI · Goods issue',
       'GIR · Issue reversal',
       'SA · Stock opname',
+      'Transfer_Out · Transfer out',
+      'Transfer_In · Transfer in',
     ]);
     expect(options('Columns')).toEqual([
       'Document',
@@ -352,7 +354,7 @@ describe('REQ-INV-008 StockCardExport', () => {
     expect(panel.getByText('The opening and closing balance still count every type.')).toBeTruthy();
     await click(panel.getByRole('button', { name: 'Export' }));
     const chosen = {
-      types: 'OB,GRC,GI,GIR,SA',
+      types: 'OB,GRC,GI,GIR,SA,Transfer_Out,Transfer_In',
       columns: 'document,vehicle,in,out,user,unitCost',
       format: 'csv',
     };

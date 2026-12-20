@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPK and Report Breakdown group discussion · BMI Stooring System</title>
+<link rel="stylesheet" href="../_kit/bmi.css">
+<script src="../_kit/kit.js"></script>
+<style>
+.dsc-thread{display:flex;flex-direction:column;gap:14px}
+.dsc-msg{display:flex;gap:10px;align-items:flex-start}
+.dsc-msg .avatar{flex:none}
+.dsc-bubble{background:var(--frost);border-radius:6px 18px 18px 18px;padding:10px 14px;max-width:min(100%,640px);min-width:0}
+.dsc-msg.mine .dsc-bubble{background:var(--info-bg);border-radius:6px 18px 18px 18px}
+.dsc-msg.mine{flex-direction:row-reverse}
+.dsc-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--subtle);margin-bottom:3px}
+.dsc-meta b{color:var(--ink)}
+.dsc-role{font-size:11px;font-weight:600;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.dsc-body{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.dsc-divider{display:flex;gap:10px;align-items:center;color:var(--subtle);font-size:12px;font-weight:600}
+.dsc-divider::before,.dsc-divider::after{content:"";height:1px;background:var(--line);flex:1}
+.dsc-media{display:flex;align-items:center;gap:10px;margin-top:9px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px 10px;max-width:100%;min-width:0}
+.dsc-poster{width:104px;height:68px;border-radius:12px;flex:none;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#1F4E5F,#14262E);position:relative;overflow:hidden}
+.dsc-poster.photo{background:linear-gradient(135deg,#8fa9b3,#cfdde2);color:var(--ink)}
+.dsc-poster .dur{position:absolute;right:6px;bottom:5px;font-size:11px;font-weight:700;background:rgba(20,38,46,.72);color:#fff;border-radius:999px;padding:1px 7px}
+.dsc-media .grow{flex:1;min-width:0}
+.dsc-media b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsc-play{width:36px;height:36px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none;cursor:pointer}
+.dsc-wave{display:flex;gap:2px;align-items:center;height:26px}
+.dsc-wave i{display:block;width:3px;border-radius:2px;background:var(--petrol);opacity:.6}
+.dsc-purged{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);background:var(--line);border-radius:999px;padding:3px 10px}
+.dsc-composer{border:1px solid var(--line-strong);border-radius:20px;padding:12px;background:#fff;margin-top:2px}
+.dsc-composer textarea{width:100%;min-height:66px;resize:vertical;border:0;outline:0;font:13px/1.45 var(--font);color:var(--text);background:transparent}
+.dsc-composer textarea::placeholder{color:var(--subtle)}
+.dsc-composer-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:10px}
+.dsc-chip{border:1px solid var(--line);border-radius:999px;padding:6px 11px;background:#fff;font:600 12px var(--font);color:var(--text);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.dsc-chip:hover{background:var(--mist)}
+.dsc-counter{margin-left:auto;font-size:12px;color:var(--subtle)}
+.dsc-selected{display:flex;gap:10px;align-items:center;background:var(--mist-light);border-radius:14px;padding:8px 10px;margin-top:8px}
+.dsc-selected .grow{flex:1;min-width:0}
+.dsc-selected b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsc-phase{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;background:var(--mist);color:var(--petrol);font-weight:700;font-size:12px}
+.dsc-access{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule)}
+.dsc-access:last-child{border-bottom:0}
+.dsc-access .grow{flex:1}
+.dsc-yes{color:var(--ok);font-weight:700}
+.dsc-no{color:var(--muted);font-weight:700}
+.dsc-inline{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dsc-empty{max-width:560px;margin:26px auto;text-align:center}
+.dsc-empty .circle-ic{margin:0 auto 12px;width:52px;height:52px}
+</style>
+</head>
+<body data-nav="spk" data-roles="Planner:discussion.read,discussion.post|Supervisor:discussion.read,discussion.post|Field Coordinator:discussion.read,discussion.post|Mechanic:discussion.read,discussion.post|System Admin:discussion.read,discussion.post|Driver:discussion.read|Warehouse Manager:discussion.read" data-root="../">
+<main class="stage">
+
+<div class="screen">
+<section class="variant" id="SPKDiscussion" data-label="Report phase (Open, no SPK yet): the reporter, Planner, System Admin and Field Coordinator read and post; the Field Coordinator may send; an Approver has no access before an SPK exists. Messages are text or one Photo / short Video / Voice note; no edit, no delete.">
+<div class="head"><div class="crumb">Report Breakdown / RB-2611030144 · Group discussion</div><h1>Report discussion</h1><span class="pill info">Open</span><span class="dsc-phase"><i data-i="requests"></i>Report phase</span><span class="pill bad">Urgent</span><span class="grow"></span><a class="btn ghost" href="BreakdownReports.html"><i data-i="back"></i>Report list</a><a class="btn" href="CreateSPKFromReport.html"><i data-i="spk"></i>Create SPK from report</a></div>
+<p class="muted" style="margin:8px 0 0">RB-2611030144 · B 1234 ABC · Breakdown · reported by Driver Rudi · 2026-11-03 06:42 WIB · Tol Cikampek km 42</p>
+<div class="grid g2" style="margin-top:14px"><div>
+  <div class="card white">
+    <h3><span class="circle-ic"><i data-i="requests"></i></span>Conversation<span class="grow"></span><span class="small muted">3 messages · oldest first · WIB</span></h3>
+    <div class="dsc-thread">
+      <div class="dsc-msg"><span class="avatar">DR</span><div class="dsc-bubble"><div class="dsc-meta"><b>Driver Rudi</b><span class="dsc-role">Reporter · Driver</span><span>06:42 WIB</span></div><p class="dsc-body">Mesin mati mendadak di Tol Cikampek km 42. Kendaraan tidak bisa lanjut.</p><div class="dsc-media"><span class="dsc-poster photo"><i data-i="camera"></i></span><div class="grow"><b>foto-mesin.jpg</b><div class="small muted">Photo · image/jpeg · 284 KB · JPEG 1600 px · thumbnail 320 px</div></div><a class="btn ghost" href="../components/PhotoViewer.html">View photo</a></div></div></div>
+      <div class="dsc-msg"><span class="avatar">FR</span><div class="dsc-bubble"><div class="dsc-meta"><b>Field Coordinator Rina</b><span class="dsc-role">Field Coordinator · breakdown.view</span><span>06:47 WIB</span></div><p class="dsc-body">Saya sudah di lokasi. Ada rembesan oli di bawah blok mesin. Saya kirim foto kedua dari sisi kanan.</p></div></div>
+      <div class="dsc-msg mine"><span class="avatar">PS</span><div class="dsc-bubble"><div class="dsc-meta"><span>06:58 WIB</span><span class="dsc-role">Planner · spk.create</span><b>Planner Sari</b></div><p class="dsc-body">Terima kasih. Saya siapkan draft SPK dari laporan ini. Diskusi ini adalah thread yang sama saat SPK dibuat.</p></div></div>
+    </div>
+    <div class="dsc-composer" data-act="discussion.post">
+      <textarea placeholder="Write a message for the report group…" aria-label="Message"></textarea>
+      <div class="dsc-composer-foot"><button class="dsc-chip" type="button"><i data-i="camera"></i>Photo</button><button class="dsc-chip" type="button"><i data-i="play"></i>Short video · ≤60 s</button><button class="dsc-chip" type="button"><i data-i="phone"></i>Voice note · ≤5 min</button><span class="dsc-counter">0/4000</span><button class="btn pri" type="button"><i data-i="upload"></i>Send</button></div>
+      <div class="small muted" style="margin-top:8px">One attachment per message · text-only, attachment-only or text + one attachment · an empty message is refused · no edit, no delete · Video and Voice are recorded attachments, not live calls.</div>
+    </div>
+    <div class="note" style="margin-top:12px"><i data-i="lock"></i><div><b>Report phase access.</b> The reporter and active <code>breakdown.view</code> holders — Planner, System Admin, Field Coordinator — read and post. Field Coordinator <b>may send</b>. No Approver access before an SPK exists. Other roles: no access.</div></div>
+  </div>
+</div><div>
+  <div class="card">
+    <h3><span class="circle-ic"><i data-i="requests"></i></span>Thread<span class="grow"></span><span class="pill info">Report only</span></h3>
+    <div class="row"><div class="grow">Report</div><b>RB-2611030144</b></div>
+    <div class="row"><div class="grow">Phase</div><b>Report discussion</b></div>
+    <div class="row"><div class="grow">SPK link</div><b>None yet</b></div>
+    <div class="row"><div class="grow">History</div><b>1 thread · no copy</b></div>
+    <div class="note" style="margin-top:10px"><i data-i="swap"></i><div>When the Planner saves the SPK from this report, <b>this same thread</b> receives <code>spk_id</code>. Same thread id, same messages, same media — no second thread.</div></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3><span class="circle-ic"><i data-i="user"></i></span>Your access<span class="grow"></span><span class="small muted">signed in as Planner Sari</span></h3>
+    <div class="dsc-inline" style="margin-bottom:8px"><span class="pill ok" style="background:var(--ok-bg);color:var(--ok-t)">discussion.read</span><span class="pill ok" style="background:var(--ok-bg);color:var(--ok-t)">discussion.post</span></div>
+    <div class="small muted">Thread <code>allowedActions</code>, computed on the server from the effective capabilities and record facts. These are not new permission codes and no role is added.</div>
+    <hr class="rule">
+    <div class="dsc-access"><span class="grow">Reporter (Driver Rudi)</span><span class="dsc-yes">read · post</span></div>
+    <div class="dsc-access"><span class="grow">Planner, System Admin, Field Coordinator</span><span class="dsc-yes">read · post</span></div>
+    <div class="dsc-access"><span class="grow">Field Coordinator may send</span><span class="dsc-yes">allowed</span></div>
+    <div class="dsc-access"><span class="grow">Supervisor / GM (Approver) before an SPK exists</span><span class="dsc-no">no access</span></div>
+    <div class="dsc-access"><span class="grow">Driver who is not the reporter, other roles</span><span class="dsc-no">no access</span></div>
+    <div class="note" style="margin-top:10px"><i data-i="user"></i><div>Report-only participants who do not qualify under the SPK-phase rule do not carry into the SPK phase. Their messages stay in the same thread.</div></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3><span class="circle-ic"><i data-i="camera"></i></span>Media rules</h3>
+    <div class="small"><b>Photo</b> — existing Photo profile: JPG/PNG/HEIC/HEIF ≤30 MB, stored JPEG, 320 px thumbnail.</div>
+    <div class="small" style="margin-top:6px"><b>Video (discussion-only)</b> — MP4 or WebM, ≤50 MB, ≤60 s, poster frame.</div>
+    <div class="small" style="margin-top:6px"><b>Voice note (discussion-only)</b> — WebM/Opus, OGG/Opus or MP4/AAC, ≤10 MB, ≤5 min.</div>
+    <div class="small muted" style="margin-top:8px">Content checked on the server (magic bytes, container/codec, size, duration). Private storage · short-lived signed link after the access check · no public link · every other upload slot still refuses video and audio (DEC-31/NFR-06 exception, DEC-192).</div>
+  </div>
+</div></div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="SPKDiscussionSPKPhase" data-label="SPK phase (Open, same thread continued into SPK-2611040139): Planner, System Admin, Approver (may send), assigned step team, executed users and shared-header executor read and post. Text, photo, short video and voice note messages are shown. Report-only Field Coordinator no longer qualifies; earlier message remains.">
+<div class="head"><div class="crumb">Surat Perintah Kerja / SPK-2611040139 · Group discussion</div><h1>SPK discussion</h1><span class="pill info">Open</span><span class="dsc-phase"><i data-i="spk"></i>SPK phase</span><span class="pill info">In Progress</span><span class="grow"></span><a class="btn ghost" href="SPKDetail.html"><i data-i="back"></i>SPK detail</a><a class="btn ghost" href="SPKDocument.html"><i data-i="print"></i>SPK document</a></div>
+<p class="muted" style="margin:8px 0 0"><a href="../fleet/VehicleOverview.html" class="nowrap">B 1234 ABC</a> · Mesin mati mendadak · created by Planner Sari · from report RB-2611030144 · <b>same thread</b></p>
+<div class="grid g2" style="margin-top:14px"><div>
+  <div class="card white">
+    <h3><span class="circle-ic"><i data-i="requests"></i></span>Conversation<span class="grow"></span><span class="small muted">oldest first · WIB · author + time always shown</span></h3>
+    <div class="dsc-thread">
+      <div class="dsc-msg"><span class="avatar">DR</span><div class="dsc-bubble"><div class="dsc-meta"><b>Driver Rudi</b><span class="dsc-role">Reporter · Driver</span><span>06:42 WIB</span></div><p class="dsc-body">Mesin mati mendadak di Tol Cikampek km 42. Kendaraan tidak bisa lanjut.</p><div class="dsc-media"><span class="dsc-poster photo"><i data-i="camera"></i></span><div class="grow"><b>foto-mesin.jpg</b><div class="small muted">Photo · image/jpeg · 284 KB</div></div><a class="btn ghost" href="../components/PhotoViewer.html">View photo</a></div></div></div>
+      <div class="dsc-msg"><span class="avatar">FR</span><div class="dsc-bubble"><div class="dsc-meta"><b>Field Coordinator Rina</b><span class="dsc-role">Report phase</span><span>06:47 WIB</span></div><p class="dsc-body">Saya sudah di lokasi. Ada rembesan oli di bawah blok mesin.</p><div class="small muted" style="margin-top:4px">Sent in the Report phase. Rina is not assigned to this SPK, so she no longer qualifies; this message remains.</div></div></div>
+      <div class="dsc-divider">Converted to SPK-2611040139 · same thread · 07:04 WIB</div>
+      <div class="dsc-msg mine"><span class="avatar">PS</span><div class="dsc-bubble"><div class="dsc-meta"><span>07:05 WIB</span><span class="dsc-role">Planner · spk.create</span><b>Planner Sari</b></div><p class="dsc-body">SPK-2611040139 sudah dibuat dari laporan ini. Tim, mohon cek temuan di lokasi.</p></div></div>
+      <div class="dsc-msg"><span class="avatar">BS</span><div class="dsc-bubble"><div class="dsc-meta"><b>Supervisor Budi S.</b><span class="dsc-role">Approver · spk.approve</span><span>07:12 WIB</span></div><p class="dsc-body">Setuju, utamakan keselamatan. Kabari bila butuh tambahan part.</p></div></div>
+      <div class="dsc-msg"><span class="avatar">JJ</span><div class="dsc-bubble"><div class="dsc-meta"><b>Mechanic Joko</b><span class="dsc-role">Assigned · Mechanic Action</span><span>07:32 WIB</span></div><p class="dsc-body">Saya berangkat ke lokasi. Ini video singkat kondisi mesin saat dicoba distarter.</p><div class="dsc-media"><span class="dsc-poster"><button class="dsc-play" type="button" aria-label="Play short video from Mechanic Joko, 0:22"><i data-i="play"></i></button><span class="dur">0:22</span></span><div class="grow"><b>joko-mesin.mp4</b><div class="small muted">Video · video/mp4 · 0:22 · 8,4 MB · poster frame</div></div></div></div></div>
+      <div class="dsc-msg"><span class="avatar">JJ</span><div class="dsc-bubble"><div class="dsc-meta"><b>Mechanic Joko</b><span class="dsc-role">Assigned · Mechanic Action</span><span>07:34 WIB</span></div><div class="dsc-media" style="margin-top:0"><button class="dsc-play" type="button" aria-label="Play voice note from Mechanic Joko, 0:14"><i data-i="play"></i></button><div class="grow"><b>Voice note · 0:14</b><div class="dsc-wave" aria-hidden="true"><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:11px"></i><i style="height:24px"></i><i style="height:16px"></i><i style="height:9px"></i><i style="height:19px"></i><i style="height:13px"></i><i style="height:22px"></i><i style="height:10px"></i><i style="height:16px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:11px"></i><i style="height:17px"></i><i style="height:9px"></i></div><div class="small muted">voice-joko.webm · audio/webm · Opus · 186 KB · 0:14</div></div></div><p class="dsc-body" style="margin-top:7px">Suara mesin saat distarter — terdengar kasar di putaran awal.</p></div></div>
+    </div>
+    <div class="note" style="margin-top:12px"><i data-i="lock"></i><div><b>SPK phase participation.</b> Active holders of <code>spk.create</code> and <code>spk.approve</code> — an Approver <b>may send</b>; every user currently <code>assigned_to</code> any step or shared slice; every user ever recorded as executing one; the shared-step header's assigned executor and claimant while a slice is in this SPK. Removed before executing → access lost; executed → kept. Report-only participants who do not qualify do not carry; their messages remain.</div></div>
+  </div>
+</div><div>
+  <div class="card">
+    <h3><span class="circle-ic"><i data-i="user"></i></span>Who can read and post now</h3>
+    <div class="dsc-access"><span class="grow">Planner, System Admin · <code>spk.create</code></span><span class="dsc-yes">read · post</span></div>
+    <div class="dsc-access"><span class="grow">Supervisor, GM, SA · <code>spk.approve</code></span><span class="dsc-yes">read · post</span></div>
+    <div class="dsc-access"><span class="grow">Mechanic Joko · assigned Mechanic Action</span><span class="dsc-yes">read · post</span></div>
+    <div class="dsc-access"><span class="grow">Warehouse Manager Andi · assigned Stock</span><span class="dsc-yes">read · post</span></div>
+    <div class="dsc-access"><span class="grow">Executed users after reassignment / completion</span><span class="dsc-yes">kept</span></div>
+    <div class="dsc-access"><span class="grow">Shared-step header assignee / claimant</span><span class="dsc-yes">read · post</span></div>
+    <div class="dsc-access"><span class="grow">Field Coordinator Rina · not assigned, not executed</span><span class="dsc-no">no longer qualifies</span></div>
+    <div class="dsc-access"><span class="grow">Warehouse Manager / Mechanic with only <code>spk.view</code></span><span class="dsc-no">archive only, later</span></div>
+    <div class="dsc-access"><span class="grow">User of another SPK</span><span class="dsc-no">refused</span></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3><span class="circle-ic"><i data-i="spk"></i></span>Same thread, continued<span class="grow"></span><span class="pill ok">Linked</span></h3>
+    <div class="row"><div class="grow">Thread</div><b>RB-2611030144 → SPK-2611040139</b></div>
+    <div class="row"><div class="grow">Thread id</div><b>unchanged</b></div>
+    <div class="row"><div class="grow">Messages</div><b>preserved · no copy</b></div>
+    <div class="row"><div class="grow">Phase rule</div><b>SPK participants only</b></div>
+    <div class="note" style="margin-top:10px"><i data-i="lock"></i><div>The thread is not a step and not an approval. It does not change the SPK gates, the SPK document, the invoice or reports.</div></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3><span class="circle-ic"><i data-i="clock"></i></span>Media lifecycle</h3>
+    <div class="small">Text is audit data and stays forever. Media is deleted automatically at a terminal state:</div>
+    <div class="small" style="margin-top:6px"><b>SPK Completed</b> · <b>Report Rejected</b> · <b>SPK Cancelled</b> that does not return the report to New.</div>
+    <div class="note ok" style="margin-top:8px"><i data-i="check"></i><div><b>SPK Cancelled returning the report to New is not terminal.</b> The thread stays Open with its media; a later conversion reuses this same thread.</div></div>
+  </div>
+</div></div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="SPKDiscussionComposer" data-label="SPK phase composer: one selected short video with a caption, character counter, Send; a second attachment is refused. The same composer is shown to an Approver when spk.approve gives discussion.post. Voice and Video are attachments, never live calls.">
+<div class="head"><div class="crumb">Surat Perintah Kerja / SPK-2611040139 · Group discussion</div><h1>SPK discussion — composer</h1><span class="pill info">Open</span><span class="dsc-phase"><i data-i="spk"></i>SPK phase</span><span class="grow"></span><a class="btn ghost" href="SPKDiscussion.html"><i data-i="back"></i>SPK detail</a></div>
+<p class="muted" style="margin:8px 0 0">B 1234 ABC · Mesin mati mendadak · same thread from RB-2611030144</p>
+<div class="grid g2" style="margin-top:14px"><div>
+  <div class="card white">
+    <h3><span class="circle-ic"><i data-i="user"></i></span>Message from Supervisor Budi S. <span class="pill ok">Approver may send</span><span class="grow"></span><span class="small muted">allowedActions: discussion.read, discussion.post</span></h3>
+    <div class="dsc-msg" style="margin-bottom:12px"><span class="avatar">BS</span><div class="dsc-bubble"><div class="dsc-meta"><b>Supervisor Budi S.</b><span class="dsc-role">Approver · spk.approve</span><span>07:12 WIB</span></div><p class="dsc-body">Setuju, utamakan keselamatan. Kabari bila butuh tambahan part.</p></div></div>
+    <div class="dsc-composer" data-act="discussion.post" style="border-color:var(--petrol)">
+      <textarea aria-label="Message with a short video">Mohon cek getaran mesin setelah filter diganti. Video ini dari putaran pertama.</textarea>
+      <div class="dsc-selected"><span class="dsc-poster" style="width:74px;height:52px"><i data-i="play"></i><span class="dur">0:22</span></span><div class="grow"><b>joko-mesin.mp4</b><div class="small muted">Video · video/mp4 · 0:22 · 8,4 MB · poster frame ready</div><div class="small" style="color:var(--ok);font-weight:600">Done · private signed upload · not yet sent</div></div><button class="btn ghost" type="button" aria-label="Remove selected video"><i data-i="x"></i>Remove</button></div>
+      <div class="dsc-composer-foot"><button class="dsc-chip" type="button" title="One attachment per message — remove the selected video first"><i data-i="camera"></i>Photo</button><button class="dsc-chip" type="button" title="One attachment per message"><i data-i="play"></i>Short video</button><button class="dsc-chip" type="button" title="One attachment per message"><i data-i="phone"></i>Voice note</button><span class="dsc-counter">74/4000</span><button class="btn pri" type="button"><i data-i="upload"></i>Send</button></div>
+    </div>
+    <div class="note warn" style="margin-top:10px"><i data-i="alert"></i><div><b>One attachment per message.</b> Choosing Photo, Short video or Voice note while a file is selected is refused with “One attachment per message”. <b>Send</b> with neither text nor an attachment is refused with “Write a message or add an attachment”; 4,001 characters is refused. A refused send keeps the text and the selected file. Messages already sent have no Edit or Delete control.</div></div>
+    <div class="dsc-thread" style="margin-top:12px">
+      <div class="dsc-msg"><span class="avatar">JJ</span><div class="dsc-bubble"><div class="dsc-meta"><b>Mechanic Joko</b><span class="dsc-role">Assigned · Mechanic Action</span><span>07:34 WIB</span></div><div class="dsc-media" style="margin-top:0"><button class="dsc-play" type="button" aria-label="Play voice note from Mechanic Joko, 0:14"><i data-i="play"></i></button><div class="grow"><b>Voice note · 0:14</b><div class="small muted">voice-joko.webm · audio/webm · Opus · 186 KB</div></div></div></div></div>
+    </div>
+  </div>
+</div><div>
+  <div class="card">
+    <h3><span class="circle-ic"><i data-i="requests"></i></span>Attachment limits</h3>
+    <div class="row"><i data-i="camera"></i><div class="grow"><b>Photo</b><div class="small muted">Photo profile · JPG/PNG/HEIC/HEIF ≤30 MB → JPEG, 320 px thumbnail</div></div></div>
+    <div class="row"><i data-i="play"></i><div class="grow"><b>Short video</b><div class="small muted">MP4 or WebM · ≤50 MB · ≤60 seconds · poster frame · video/mp4 or video/webm</div></div></div>
+    <div class="row"><i data-i="phone"></i><div class="grow"><b>Voice note</b><div class="small muted">WebM/Opus · OGG/Opus · MP4/AAC · ≤10 MB · ≤5 minutes · no thumbnail</div></div></div>
+    <div class="note" style="margin-top:10px"><i data-i="lock"></i><div>Private storage. A short-lived signed link is issued only to a user who may read the Open thread; there is no public URL. Video and Voice play as message attachments — there is no live call, conference or broadcast control.</div></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3><span class="circle-ic"><i data-i="eye"></i></span>Refusals</h3>
+    <div class="small"><b>Empty:</b> “Write a message or add an attachment.”</div>
+    <div class="small" style="margin-top:6px"><b>Second attachment:</b> “One attachment per message.”</div>
+    <div class="small" style="margin-top:6px"><b>Too long:</b> 4,001 characters refused; the counter stops at 4000.</div>
+    <div class="small" style="margin-top:6px"><b>Wrong content:</b> magic bytes / container / codec mismatch refused by the server; nothing is attached.</div>
+    <div class="small" style="margin-top:6px"><b>Too large / too long:</b> over 50 MB or 60 s for Video, over 10 MB or 5 min for Voice.</div>
+    <div class="small" style="margin-top:6px"><b>Closed thread:</b> the composer is not shown; a post is refused.</div>
+  </div>
+</div></div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="SPKDiscussionClosed" data-label="Closed archive after SPK Completed: read-only text and attachment metadata for every spk.view holder; media cannot be played, downloaded or signed (HTTP 410 DISCUSSION_MEDIA_UNAVAILABLE), purge worker marks it Purged. No composer, no edit/delete, no reopen.">
+<div class="head"><div class="crumb">Surat Perintah Kerja / SPK-2611040139 · Group discussion</div><h1>SPK discussion — archive</h1><span class="pill neu">Closed</span><span class="pill ok">SPK completed</span><span class="grow"></span><a class="btn ghost" href="SPKDetail.html"><i data-i="back"></i>SPK detail</a><a class="btn ghost" href="SPKDocument.html"><i data-i="print"></i>SPK document</a></div>
+<p class="muted" style="margin:8px 0 0">B 1234 ABC · Mesin mati mendadak · completed by Supervisor Budi S. · closed 2026-11-05 14:20 WIB</p>
+<div class="grid g2" style="margin-top:14px"><div>
+  <div class="note warn"><i data-i="lock"></i><div><b>SPK completed — archive.</b> Read-only for every user whose effective capabilities contain <code>spk.view</code>. Text is retained as audit data forever; media was deleted automatically. No reopen, no new message, no edit or delete.</div></div>
+  <div class="card white" style="margin-top:12px">
+    <h3><span class="circle-ic"><i data-i="requests"></i></span>Text log and attachment metadata<span class="grow"></span><span class="small muted">5 messages · oldest first · WIB</span></h3>
+    <div class="dsc-thread">
+      <div class="dsc-msg"><span class="avatar">DR</span><div class="dsc-bubble"><div class="dsc-meta"><b>Driver Rudi</b><span class="dsc-role">Reporter · Driver</span><span>2026-11-03 06:42 WIB</span></div><p class="dsc-body">Mesin mati mendadak di Tol Cikampek km 42. Kendaraan tidak bisa lanjut.</p><div class="dsc-media"><span class="dsc-poster photo" style="opacity:.45"><i data-i="camera"></i></span><div class="grow"><b>foto-mesin.jpg</b><div class="small muted">Photo · image/jpeg · 284 KB · uploaded by Driver Rudi</div><span class="dsc-purged"><i data-i="check"></i>Media deleted · Purged 2026-11-05 14:21 WIB</span></div></div></div></div>
+      <div class="dsc-msg"><span class="avatar">JJ</span><div class="dsc-bubble"><div class="dsc-meta"><b>Mechanic Joko</b><span class="dsc-role">Assigned · Mechanic Action</span><span>2026-11-03 07:32 WIB</span></div><p class="dsc-body">Saya berangkat ke lokasi. Ini video singkat kondisi mesin saat dicoba distarter.</p><div class="dsc-media"><span class="dsc-poster" style="opacity:.45"><i data-i="play"></i></span><div class="grow"><b>joko-mesin.mp4</b><div class="small muted">Video · video/mp4 · 0:22 · 8,4 MB</div><span class="dsc-purged"><i data-i="check"></i>Media deleted · Purged 2026-11-05 14:21 WIB</span></div></div></div></div>
+      <div class="dsc-msg"><span class="avatar">JJ</span><div class="dsc-bubble"><div class="dsc-meta"><b>Mechanic Joko</b><span class="dsc-role">Assigned · Mechanic Action</span><span>2026-11-03 07:34 WIB</span></div><div class="dsc-media" style="margin-top:0"><div class="grow"><b>Voice note · 0:14</b><div class="small muted">Voice · audio/webm · Opus · 186 KB · duration 0:14</div><span class="dsc-purged"><i data-i="check"></i>Media deleted · Purged 2026-11-05 14:21 WIB</span></div></div><p class="dsc-body" style="margin-top:7px">Suara mesin saat distarter — terdengar kasar di putaran awal.</p></div></div>
+      <div class="dsc-msg mine"><span class="avatar">PS</span><div class="dsc-bubble"><div class="dsc-meta"><span>2026-11-05 13:50 WIB</span><span class="dsc-role">Planner · spk.create</span><b>Planner Sari</b></div><p class="dsc-body">Filter sudah diganti dan getaran hilang. Saya ajukan completion.</p></div></div>
+      <div class="dsc-msg"><span class="avatar">BS</span><div class="dsc-bubble"><div class="dsc-meta"><b>Supervisor Budi S.</b><span class="dsc-role">Approver · spk.approve</span><span>2026-11-05 14:20 WIB</span></div><p class="dsc-body">Completion disetujui. Terima kasih tim.</p></div></div>
+    </div>
+    <div class="note" style="margin-top:12px"><i data-i="lock"></i><div><b>Media unavailable immediately at closure.</b> The API refuses every media read or signed link for this thread with <code>DISCUSSION_MEDIA_UNAVAILABLE</code> (HTTP 410). The worker deletes the original, thumbnail/poster and every derivative, then marks the attachment and stored_files row <code>Purged</code>; a failed attempt stays <code>PurgePending</code> and is retried. Metadata shown here stays forever.</div></div>
+  </div>
+</div><div>
+  <div class="card">
+    <h3><span class="circle-ic"><i data-i="eye"></i></span>Archive access</h3>
+    <div class="dsc-inline"><span class="pill ok" style="background:var(--ok-bg);color:var(--ok-t)">discussion.read</span><span class="pill neu">discussion.post — absent</span></div>
+    <div class="small muted" style="margin-top:8px">Every user whose effective capability set contains <code>spk.view</code> may read this archive, whether or not they took part while it was Open. Read-only: no posting, no edit, no delete, no reopen, no restore.</div>
+    <div class="dsc-access" style="margin-top:6px"><span class="grow">Planner, System Admin, Supervisor, GM</span><span class="dsc-yes">read only</span></div>
+    <div class="dsc-access"><span class="grow">Mechanic, Warehouse Manager, Field Coordinator · <code>spk.view</code></span><span class="dsc-yes">read only</span></div>
+    <div class="dsc-access"><span class="grow">Driver who is not a participant · no <code>spk.view</code></span><span class="dsc-no">refused</span></div>
+    <div class="dsc-access"><span class="grow">Access Manager, Accounting</span><span class="dsc-no">refused</span></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3><span class="circle-ic"><i data-i="clock"></i></span>What stays / what goes</h3>
+    <div class="row"><div class="grow">Message text, author, time</div><b class="dsc-yes">kept forever</b></div>
+    <div class="row"><div class="grow">Attachment kind, MIME, bytes, duration</div><b class="dsc-yes">kept</b></div>
+    <div class="row"><div class="grow">Purge status, requested/attempted/purged times, attempts</div><b class="dsc-yes">kept</b></div>
+    <div class="row"><div class="grow">Original file, thumbnail/poster, derivatives</div><b style="color:var(--bad)">deleted by worker</b></div>
+    <div class="row"><div class="grow">Signed link / public URL</div><b>never served / none</b></div>
+    <div class="note" style="margin-top:10px"><i data-i="lock"></i><div>No files of any other upload slot are purged. Existing <code>stored_files</code> rows elsewhere stay untouched. A media row not referenced by a closed discussion attachment can never enter <code>PurgePending</code>/<code>Purged</code>.</div></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3><span class="circle-ic"><i data-i="requests"></i></span>Same thread continued from the report</h3>
+    <div class="small">RB-2611030144 → SPK-2611040139. Both links remain on the Closed thread for history; no second thread, no copied message. The rejection archive is separate (see the next state).</div>
+  </div>
+</div></div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="SPKDiscussionRejectedArchive" data-label="Closed archive after Report Rejected (including a Converted report whose Draft SPK is cancelled with it): read-only text and metadata for the reporter and active breakdown.view holders only; media purged; no reopen.">
+<div class="head"><div class="crumb">Report Breakdown / RB-2611030138 · Group discussion</div><h1>Report discussion — archive</h1><span class="pill neu">Closed</span><span class="pill bad">Report rejected</span><span class="grow"></span><a class="btn ghost" href="BreakdownReports.html"><i data-i="back"></i>Report list</a></div>
+<p class="muted" style="margin:8px 0 0">RB-2611030138 · B 2291 KT · Breakdown · Low · reported by Field Coordinator Rina · rejected 2026-11-03 09:10 WIB · reason: Duplikat RB-2611030137</p>
+<div class="grid g2" style="margin-top:14px"><div>
+  <div class="note bad"><i data-i="lock"></i><div><b>Report rejected — archive.</b> Read-only for the report's reporter and active <code>breakdown.view</code> holders. A plain <code>spk.view</code> holder is not admitted to a rejected report's archive. Text and attachment metadata stay; media was deleted automatically. No reopen.</div></div>
+  <div class="card white" style="margin-top:12px">
+    <h3><span class="circle-ic"><i data-i="requests"></i></span>Text log and attachment metadata<span class="grow"></span><span class="small muted">2 messages · WIB</span></h3>
+    <div class="dsc-thread">
+      <div class="dsc-msg"><span class="avatar">FR</span><div class="dsc-bubble"><div class="dsc-meta"><b>Field Coordinator Rina</b><span class="dsc-role">Reporter · Field Coordinator</span><span>2026-11-03 08:41 WIB</span></div><p class="dsc-body">Ini kemungkinan duplikat laporan sebelumnya. Saya kirim foto pelat untuk memastikan.</p><div class="dsc-media"><span class="dsc-poster photo" style="opacity:.45"><i data-i="camera"></i></span><div class="grow"><b>pelat-b2291kt.jpg</b><div class="small muted">Photo · image/jpeg · 212 KB</div><span class="dsc-purged"><i data-i="check"></i>Media deleted · Purged 2026-11-03 09:11 WIB</span></div></div></div></div>
+      <div class="dsc-msg mine"><span class="avatar">PS</span><div class="dsc-bubble"><div class="dsc-meta"><span>2026-11-03 09:08 WIB</span><span class="dsc-role">Planner · spk.create</span><b>Planner Sari</b></div><p class="dsc-body">Sudah dicek: duplikat RB-2611030137. Laporan ini saya tolak; thread ditutup dan medianya dihapus otomatis.</p></div></div>
+    </div>
+    <div class="note" style="margin-top:12px"><i data-i="lock"></i><div>Rejection also cancelled the linked Draft SPK (if any) with the same reason. The thread is <code>Closed</code> with <code>closure_reason = 'Report_Rejected'</code> in the same transaction; the Draft SPK's <code>spk_id</code>, if present, stays for history. <code>discussion.post</code> is absent and no media link can be signed (HTTP 410 <code>DISCUSSION_MEDIA_UNAVAILABLE</code>).</div></div>
+  </div>
+</div><div>
+  <div class="card">
+    <h3><span class="circle-ic"><i data-i="eye"></i></span>Archive access</h3>
+    <div class="dsc-inline"><span class="pill ok" style="background:var(--ok-bg);color:var(--ok-t)">discussion.read</span><span class="pill neu">discussion.post — absent</span></div>
+    <div class="dsc-access" style="margin-top:8px"><span class="grow">Reporter (Field Coordinator Rina)</span><span class="dsc-yes">read only</span></div>
+    <div class="dsc-access"><span class="grow">Planner, System Admin, Field Coordinator · <code>breakdown.view</code></span><span class="dsc-yes">read only</span></div>
+    <div class="dsc-access"><span class="grow">Supervisor / GM with <code>spk.view</code> but no qualifying link</span><span class="dsc-no">refused</span></div>
+    <div class="dsc-access"><span class="grow">Driver who is not the reporter, other roles</span><span class="dsc-no">refused</span></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3><span class="circle-ic"><i data-i="clock"></i></span>Lifecycle</h3>
+    <div class="row"><div class="grow">Report status</div><b>Rejected</b></div>
+    <div class="row"><div class="grow">Thread status</div><b>Closed</b></div>
+    <div class="row"><div class="grow">Closure reason</div><b>Report_Rejected</b></div>
+    <div class="row"><div class="grow">Media</div><b>Purged (retrying worker)</b></div>
+    <div class="row"><div class="grow">Reopen</div><b>never</b></div>
+  </div>
+</div></div>
+</section>
+</div>
+
+<div class="screen">
+<section class="variant" id="SPKDiscussionNoAccess" data-label="No access: a signed-in user without discussion.read (for example an unassigned Driver, Access Manager or Accounting on an Open SPK thread) sees no messages, no metadata and no composer; the record route answers 403. The entry is hidden on record screens.">
+<div class="head"><div class="crumb">Surat Perintah Kerja / SPK-2611040139 · Group discussion</div><h1>SPK discussion</h1><span class="grow"></span><a class="btn ghost" href="SPKDetail.html"><i data-i="back"></i>SPK detail</a></div>
+<div class="card white dsc-empty">
+  <span class="circle-ic r"><i data-i="lock"></i></span>
+  <h2 style="font-size:19px;margin:0 0 6px">You do not have access to this discussion</h2>
+  <p class="muted" style="margin:0 0 10px">Only the SPK's participants can read and post while the thread is Open: holders of <code>spk.create</code> and <code>spk.approve</code>, users assigned to its steps or shared slices, users recorded as executing one, and the shared-step header's assigned or claiming executor.</p>
+  <p class="small muted" style="margin:0">No messages, authors, attachment metadata or thread id are shown. The server answers 403 without a message list; the discussion entry is absent from your SPK detail and SPK list. A terminal archive is readable only by the audience of its closure reason (<code>spk.view</code> for a completed or cancelled SPK; reporter and <code>breakdown.view</code> holders for a rejected report).</p>
+</div>
+</section>
+</div>
+
+</main>
+</body>
+</html>

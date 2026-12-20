@@ -121,7 +121,7 @@ workflow audit (§1 step 20) and tell the owner every step skipped or done diffe
 | **L2 Record Rule** | May this user take this action on this record now? | One policy function per action (scope lock, BR-03, state machine) |
 | **L3 Interface** | Which menu items, tabs, buttons does this user see? | Effective capability set (menu) + record's `allowedActions` (buttons) |
 
-**Never decide from role name.** The `permission_code` catalogue is in PRD §2.4 (47 codes, including the target-master pair `targets.manage` / `targets.read`; no other new permission is added by DEC-185).
+**Never decide from role name.** The `permission_code` catalogue is in PRD §2.4: 47 catalogue rows including `files.upload`, which are 46 role/action codes (including the target-master pair `targets.manage` / `targets.read`; no other new permission is added by DEC-185).
 
 ---
 

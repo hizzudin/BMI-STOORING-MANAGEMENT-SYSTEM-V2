@@ -162,6 +162,7 @@
 | AC-PUR-005 | REQ-PUR-003 | `docs/prd/areas/4.4a-pur.md` | TASK-309 | FLW-FC-01 | `AC-PUR-005 ` |
 | AC-PUR-006 | REQ-PUR-002 | `docs/prd/areas/4.4a-pur.md` | TASK-309 | FLW-FC-01 | `AC-PUR-006 ` |
 | AC-PUR-007 | REQ-PUR-005, REQ-TYR-007 | `docs/prd/areas/4.4a-pur.md` | TASK-508 | FLW-MEC-03 | `AC-PUR-007 ` |
+| AC-PUR-008 | REQ-PUR-005, REQ-TYR-007 | `docs/prd/areas/4.4a-pur.md` | TASK-513 | FLW-APR-03, FLW-APR-05 | `AC-PUR-008 ` |
 | AC-REG-001 | REQ-REG-004 | `docs/prd/areas/4.3-reg.md` | TASK-207 | FLW-PLN-01 | `AC-REG-001 ` |
 | AC-REG-002 | REQ-REG-001 | `docs/prd/areas/4.3-reg.md` | TASK-207 | FLW-PLN-01 | `AC-REG-002 ` |
 | AC-REG-003 | REQ-REG-006 | `docs/prd/areas/4.3-reg.md` | TASK-212 | FLW-PLN-08 | `AC-REG-003 ` |

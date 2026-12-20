@@ -329,7 +329,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | only tyres Issued to this SPK are selectable | I | AC-PLC-001, BR-11 |
 | a seventh tyre on a six-tyre vehicle is refused | I | AC-PLC-002 |
 | demount as Needs_Retread empties the position | I | AC-TYR-001 |
-| Back to stock: an owned tyre returns to In_Stock in its owning warehouse; a Part Purchase-created tyre with `tyres.warehouse_id` NULL requires choosing an active Warehouse target (no choice is refused `WAREHOUSE_REQUIRED`; a non-Warehouse or inactive choice `WAREHOUSE_INVALID`/`WAREHOUSE_INACTIVE`), which becomes its owning warehouse; a tyre that is In Transit on another transfer cannot be selected; the same rule applies when an SPK cancellation or completion releases a still-Issued unowned tyre (R51) | I+E | AC-PUR-007, REQ-PLC-004, REQ-TYR-007 |
+| Demount condition and ownership (R53): an owned tyre keeps its owning warehouse for every condition — Back to stock returns it to In_Stock there, Needs\_Retread and Worn\_Out keep it in that warehouse with that status — and no other warehouse is offered or accepted. A Part Purchase-created tyre with `tyres.warehouse_id` NULL that is demounted to ANY in-warehouse status (Needs\_Retread, Worn\_Out or Back to stock = In\_Stock) requires choosing an active Warehouse target: no choice is refused `WAREHOUSE_REQUIRED`, a non-Warehouse or inactive choice `WAREHOUSE_INVALID`/`WAREHOUSE_INACTIVE`, nothing written; with a chosen active Warehouse target WH-B the same action sets `tyres.warehouse_id` = WH-B with the chosen status (Needs\_Retread, Worn\_Out or In\_Stock) and it never ends those statuses with NULL; WH-B's Tyres tab, status cards, tyre counts and pickers then resolve it, and an owned tyre keeps its owner. A tyre In Transit on an `In_Transit` Stock Transfer cannot be selected. | I+E | AC-PUR-007, REQ-PLC-004, REQ-TYR-005, REQ-TYR-007 |
 | rotate swaps two positions and both stay Mounted; spare swap works | I | AC-PLC-003, AC-PLC-009 |
 | tread 2,5 mm shows Act now and drafts a tyre SPK | I | AC-PLC-004 |
 | the mounted tyre shows at the same position in Vehicles › Chassis and parts | E | AC-PLC-006 |
@@ -484,7 +484,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 ### FLW-WHM-08 Tyre condition and list
 | Test | Layer | Ref |
 | --- | --- | --- |
-| the Tyres tab lists and counts only the selected warehouse's tyres; its eight status cards and open-dispatch strip are that warehouse's and the cards exclude every tyre In Transit on an `In_Transit` Stock Transfer; the list shows such a tyre as In Transit and shows no tyre with `warehouse_id` NULL; the warehouse column is offered in the column chooser | E | AC-INV-012, REQ-TYR-004, REQ-TYR-005 |
+| the Tyres tab lists and counts only the selected warehouse's tyres; its eight status cards and open-dispatch strip are that warehouse's and the cards exclude every tyre In Transit on an `In_Transit` Stock Transfer; the list shows such a tyre as In Transit and shows no tyre with `warehouse_id` NULL; once a Part Purchase-created tyre is demounted to Needs\_Retread, Worn\_Out or Back to stock with a chosen active Warehouse target, that warehouse's list, cards, tyre counts and pickers resolve it by `warehouse_id` and status (R53); the warehouse column is offered in the column chooser | E | AC-INV-012, REQ-TYR-004, REQ-TYR-005 |
 | Worn out and Scrap follow SM-TYRE; Scrap is final and needs a reason; the tyre's owning warehouse stays recorded | U+I | SM-TYRE, REQ-TYR-010 |
 
 ### FLW-WHM-09 Tyre count
@@ -546,6 +546,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | Test | Layer | Ref |
 | --- | --- | --- |
 | approve → Completed, vehicle status recalculated, part items reset, unmounted Issued tyres released | I | T13, AC-PUR-004 |
+| releasing a still-Issued Part Purchase-created tyre whose `tyres.warehouse_id` is NULL on completion: without a chosen active Warehouse target Approve completion is refused `WAREHOUSE_REQUIRED` (a non-Warehouse or inactive choice `WAREHOUSE_INVALID`/`WAREHOUSE_INACTIVE`), nothing written and the tyre stays Issued; with WH-B chosen the same transaction sets it In_Stock (event Released), `warehouse_id` = WH-B, and WH-B's Tyres tab, status cards, tyre counts and pickers resolve it; an owned still-Issued tyre returns to its owning warehouse with no chooser and never another warehouse (R53) | I+E | AC-PUR-008, REQ-TYR-007, TX-13 |
 | reject with a reason → stays Pending_Verification, Planner notified | I | T14 |
 | a Completed SPK refuses every write | I | BR-16 |
 
@@ -561,6 +562,7 @@ Side paths are tested in their own flow files: FLW-MEC-05 → FLW-PLN-06 → FLW
 | Test | Layer | Ref |
 | --- | --- | --- |
 | cancel needs a reason; reverses the posted issue, sets the Issued tyre In_Stock, then the SPK Cancelled, in that order | I | AC-SPK-004, T15 |
+| cancelling with a still-Issued Part Purchase-created tyre whose `tyres.warehouse_id` is NULL: the cancel request without a chosen active Warehouse target is refused `WAREHOUSE_REQUIRED` (a non-Warehouse or inactive choice `WAREHOUSE_INVALID`/`WAREHOUSE_INACTIVE`), nothing written and the tyre still Issued; with WH-B chosen the same transaction sets it In_Stock (event Released), `warehouse_id` = WH-B, and WH-B's Tyres tab, counts and pickers resolve it; an owned still-Issued tyre returns to its owning warehouse with no chooser (R53) | I+E | AC-PUR-008, REQ-TYR-007, TX-14 |
 | the cancelled SPK's schedule card leaves the open lists | I | T15 effect |
 | the cancelled number is never reused | U | NFR-15 |
 

@@ -43,7 +43,7 @@
 
 ### Task 1: ADR-0010, DEC-192 and version/numbering
 
-- [ ] **Step 1:** RED/GREEN: DEC-192 absent before; `next-numbers.mjs` gives DEC-192/v2.104. Add `docs/adr/0010-spk-group-discussion.md` (context, decisions incl. owner answers, alternatives, consequences), DEC-192 row in PRD §11 and PRD v2.104 history entry dated 2026-12-19 (session 2026-12-20), explicit DEC-31/NFR-06/§1.4 discussion-only exception cross-reference.
+- [ ] **Step 1:** RED/GREEN: DEC-192 absent before; `next-numbers.mjs` gives DEC-192/v2.104. Add `docs/adr/0010-spk-group-discussion.md` (context, decisions incl. owner answers, alternatives, consequences), DEC-192 row in PRD §11 and PRD v2.104 history entry dated 2026-12-20 (session 2026-12-20), explicit DEC-31/NFR-06/§1.4 discussion-only exception cross-reference.
 - [ ] **Step 2:** Minimal CONTEXT placeholder; do not yet write requirements or bump further.
 - [ ] **Step 3:** Commit `docs(adr): SPK group discussion with media retention [DEC-192]`.
 
@@ -74,7 +74,7 @@
 ### Task 6: Records, steering and final checks
 
 - [ ] **Step 1:** Audit DEC-192/ADR-0010, REQ-DSC-001..010, AC-DSC, TASK-330/331, links, coverage, no `TBD`, no code/SQL/tests; fix proven Plan G inconsistencies.
-- [ ] **Step 2:** Update CONTEXT final Resume/session row (next free; actual date 2026-12-20, decision dated 2026-12-19; next steps: Plan G complete, owner gate; no new plans), AGENT_LOG, AGENT_GUIDE, FILE_MAP, WORKFLOW_STANDARDS, DESIGN.md as relevant (new area/upload profiles/thread/retention).
+- [ ] **Step 2:** Update CONTEXT final Resume/session row (next free; actual date 2026-12-20, decision dated 2026-12-20; next steps: Plan G complete, owner gate; no new plans), AGENT_LOG, AGENT_GUIDE, FILE_MAP, WORKFLOW_STANDARDS, DESIGN.md as relevant (new area/upload profiles/thread/retention).
 - [ ] **Step 3:** Run next-numbers/build-tasks/check-coverage --tests/content/link checks; clean tree; commit `docs(spec): SPK group discussion records and checks [DEC-192]`. Stop before push/PR/merge; report owner gates.
 
 ## Acceptance focus (task plans must cover)

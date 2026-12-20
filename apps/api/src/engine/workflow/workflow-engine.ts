@@ -58,6 +58,12 @@ const joinModeOf = (step: EngineStepRow, inCount: number): JunctionMode =>
 export class WorkflowEngine implements WorkflowRuntime {
   constructor(private readonly gateways: EngineGateways) {}
 
+  async readState(spkId: number): Promise<WorkflowState> {
+    const steps = await this.gateways.steps.readSteps(spkId);
+    const graph = await this.gateways.workflow.readGraph(spkId);
+    return { steps, ...graph };
+  }
+
   async lockState(spkId: number): Promise<WorkflowState> {
     // The caller holds the SPK row. Fixed order: steps, then gateways, edges, live decisions.
     const steps = await this.gateways.steps.lockSteps(spkId);

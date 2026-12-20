@@ -5,6 +5,12 @@
  * lock the SPK again: the service already holds it (lock order SPK, steps, then these tables).
  */
 export interface CompletionEffects {
+  /**
+   * TASK-318, DEC-191/DEC-198: the first effect after the Completed stamp, the approval row and
+   * the audit, still before COMMIT. TASK-328 replaces this no-op with the SPK-route Stock Opname
+   * posting; a throw rolls the whole completion back.
+   */
+  postStockOpnameOnCompletion(spkId: number, actor: Actor, at: Date): Promise<void>;
   /** TASK-604: the derived vehicle status and OFF (SM-VEH, DEC-92). */
   recalculateVehicleStatus(vehicleId: number, at: Date): Promise<void>;
   /** TASK-513: reset the linked `vehicle_part_items` (REQ-BSL-006). */
@@ -22,3 +28,4 @@ export interface CompletionEffects {
    */
   freezeSpkDocument(spkId: number, at: Date): Promise<void>;
 }
+import type { Actor } from '../core/iam/actions.js';

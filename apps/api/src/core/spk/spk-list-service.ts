@@ -5,6 +5,7 @@ import {
   type Role,
   type SpkHeader,
   type SpkDetail,
+  type WorkflowRuntimeState,
   type SpkDetailStep,
   type SpkListItem,
   type SpkListQuery,
@@ -169,6 +170,7 @@ export class SpkListService {
       createdBy: number;
       steps: readonly SpkStepRow[];
       approvals: readonly { stage: string; action: string; actedById: number }[];
+      workflow: WorkflowRuntimeState;
     },
     plannerApproval: SpkGateways['plannerApproval'],
   ): Promise<CompletionBlock> {
@@ -182,6 +184,7 @@ export class SpkListService {
       status: row.status,
       completionRequestedAt: row.completionRequestedAt,
       steps: row.steps,
+      workflow: row.workflow,
     };
     const item: ApprovalItem = {
       kind: 'spk_completion',

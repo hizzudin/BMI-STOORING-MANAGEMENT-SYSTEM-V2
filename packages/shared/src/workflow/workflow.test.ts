@@ -87,7 +87,7 @@ const withCondition = (fields: string[], condition: unknown) =>
   }).map((violation) => violation.message);
 
 describe('workflow graph validation and readiness', () => {
-  it('AC-011 accepts a linear graph and refuses self-edge, duplicate edge and cycle', () => {
+  it('AC-ENG-011 accepts a linear graph and refuses self-edge, duplicate edge and cycle', () => {
     expect(validateDag([step('a'), step('b')], [edge('a', 'b')]).ok).toBe(true);
     expect(codes([step('a')], [edge('a', 'a')])).toContain('SELF_EDGE');
     expect(codes([step('a'), step('b')], [edge('a', 'b'), edge('a', 'b')])).toContain(
@@ -96,7 +96,7 @@ describe('workflow graph validation and readiness', () => {
     expect(codes([step('a'), step('b')], [edge('a', 'b'), edge('b', 'a')])).toContain('CYCLE');
   });
 
-  it('AC-011 refuses unknown endpoints, kind mismatch, unknown gateway kind and empty or startless graphs', () => {
+  it('AC-ENG-011 refuses unknown endpoints, kind mismatch, unknown gateway kind and empty or startless graphs', () => {
     expect(codes([step('a')], [edge('a', 'missing')])).toContain('UNKNOWN_NODE');
     expect(codes([step('Gateway:1'), step('Step:2')], [edge('Gateway:1', 'Step:2')])).toContain(
       'KIND_MISMATCH',
@@ -108,7 +108,7 @@ describe('workflow graph validation and readiness', () => {
     expect(codes([gateway('g', 'And_Join')], [])).toContain('NO_START');
   });
 
-  it('AC-011/AC-013 enforces gateway arity, modes, next unlock and branch keys', () => {
+  it('AC-ENG-011/AC-ENG-013 enforces gateway arity, modes, next unlock and branch keys', () => {
     expect(codes([step('a'), gateway('g', 'And_Split')], [edge('a', 'g')])).toContain(
       'GATEWAY_ARITY',
     );
@@ -132,7 +132,7 @@ describe('workflow graph validation and readiness', () => {
     ).toContain('DUPLICATE_BRANCH_KEY');
   });
 
-  it('AC-013 rejects conditions and defaults outside an XOR/OR split and multiple defaults', () => {
+  it('AC-ENG-013 rejects conditions and defaults outside an XOR/OR split and multiple defaults', () => {
     const cond = { field: 'spk.off_days', op: 'gte' as const, value: 2 };
     expect(
       codes(
@@ -157,7 +157,7 @@ describe('workflow graph validation and readiness', () => {
     ).toContain('MULTIPLE_DEFAULTS');
   });
 
-  it('AC-013 refuses an AND join that can receive a potentially inactive edge, but allows an OR join', () => {
+  it('AC-ENG-013 refuses an AND join that can receive a potentially inactive edge, but allows an OR join', () => {
     const split = step('s', { splitMode: 'XOR' });
     const joined = (b: DagEdge, c: DagEdge, join: GraphNode): DagEdge[] => [
       edge('s', 'b', { branchKey: 'b' }),
@@ -192,7 +192,7 @@ describe('workflow graph validation and readiness', () => {
     ).toContain('AND_JOIN_CONDITIONAL_INPUT');
   });
 
-  it('AC-013 validates condition shape and reports its own code in validateDag', () => {
+  it('AC-ENG-013 validates condition shape and reports its own code in validateDag', () => {
     expect(
       codes(
         [step('a', { splitMode: 'XOR' }), step('b'), step('c')],
@@ -204,7 +204,7 @@ describe('workflow graph validation and readiness', () => {
     ).toContain('CONDITION_INVALID');
   });
 
-  it('AC-012 computes readiness as the longest dependency path including gateways', () => {
+  it('AC-ENG-012 computes readiness as the longest dependency path including gateways', () => {
     const nodes = [
       step('start'),
       gateway('split', 'And_Split'),
@@ -233,7 +233,7 @@ describe('workflow graph validation and readiness', () => {
 });
 
 describe('conditions', () => {
-  it('AC-020 evaluates strict operators, exact decimals and Kleene unknown', () => {
+  it('AC-ENG-020 evaluates strict operators, exact decimals and Kleene unknown', () => {
     const eq = { field: 'spk.title', op: 'eq' as const, value: 'Brake' };
     expect(evaluateCondition(eq, values({ 'spk.title': 'Brake' }), registry)).toBe('true');
     expect(evaluateCondition(eq, values({}), registry)).toBe('unknown');
@@ -275,7 +275,7 @@ describe('conditions', () => {
     ).toBe('true');
   });
 
-  it('AC-020/AC-031 refuses unknown fields, wrong types/operators, malformed expressions and limits', () => {
+  it('AC-ENG-020/AC-ENG-031 refuses unknown fields, wrong types/operators, malformed expressions and limits', () => {
     expect(withCondition(['missing'], { field: 'missing', op: 'eq', value: 'x' })).not.toEqual([]);
     expect(withCondition(['spk.title'], { field: 'spk.title', op: 'gt', value: 'x' })).not.toEqual(
       [],
@@ -320,7 +320,7 @@ describe('split, join and next unlock', () => {
   const always = { field: 'spk.off_days', op: 'gte' as const, value: 0 };
   const never = { field: 'spk.off_days', op: 'lt' as const, value: 0 };
 
-  it('AC-014/AC-015 evaluates AND and XOR with per-branch results and never reads default', () => {
+  it('AC-ENG-014/AC-ENG-015 evaluates AND and XOR with per-branch results and never reads default', () => {
     expect(
       evaluateSplit('Step', 1, branches('AND', [['a'], ['b']]), values({}), now),
     ).toMatchObject({
@@ -368,7 +368,7 @@ describe('split, join and next unlock', () => {
     expect(ambiguous).toMatchObject({ outcome: 'Ambiguous', activeBranchKeys: [] });
   });
 
-  it('AC-016/AC-020 evaluates OR, treats missing fields as not true and activates no branch when held', () => {
+  it('AC-ENG-016/AC-ENG-020 evaluates OR, treats missing fields as not true and activates no branch when held', () => {
     const result = evaluateSplit(
       'Step',
       1,
@@ -395,7 +395,7 @@ describe('split, join and next unlock', () => {
     expect(held).toMatchObject({ outcome: 'Needs_Decision', activeBranchKeys: [] });
   });
 
-  it('AC-017/AC-018/AC-023 normalises manual choices, enforces arity/membership and records Default source', () => {
+  it('AC-ENG-017/AC-ENG-018/AC-ENG-023 normalises manual choices, enforces arity/membership and records Default source', () => {
     const split = {
       mode: 'XOR' as const,
       validBranchKeys: ['a', 'default', 'c'] as const,
@@ -415,7 +415,7 @@ describe('split, join and next unlock', () => {
     expect(() => decideSplit(split, [], 4, now)).toThrow();
   });
 
-  it('AC-021 applies join rules for AND, OR and XOR with inactive branches', () => {
+  it('AC-ENG-021 applies join rules for AND, OR and XOR with inactive branches', () => {
     const active = (satisfied: boolean) => ({
       edgeKey: 'e',
       activation: 'Active' as const,
@@ -434,7 +434,7 @@ describe('split, join and next unlock', () => {
     expect(evaluateJoin('XOR', [active(false), inactive])).toBe('Waiting');
   });
 
-  it('AC-024/AC-025 keeps an opened successor Ready after Return, gates unopened successors by mode', () => {
+  it('AC-ENG-024/AC-ENG-025 keeps an opened successor Ready after Return, gates unopened successors by mode', () => {
     expect(
       nextStepUnlock({ nextUnlock: 'On_Submit', status: 'Submitted' }, { opened: false }),
     ).toBe('Ready');
@@ -496,11 +496,11 @@ describe('workflow obligations and start labels', () => {
     },
   ];
 
-  it('AC-021/AC-029 does not hold T11 for an unevaluated After_Verified split', () => {
+  it('AC-ENG-021/AC-ENG-029 does not hold T11 for an unevaluated After_Verified split', () => {
     expect(workflowBlockers(state(), 'T11')).toEqual([]);
   });
 
-  it('AC-026/AC-029/AC-030 holds T11 and T13 for an open evaluated split, and excludes inactive branches', () => {
+  it('AC-ENG-026/AC-ENG-029/AC-ENG-030 holds T11 and T13 for an open evaluated split, and excludes inactive branches', () => {
     const open = state({
       decisions: [
         {
@@ -546,7 +546,7 @@ describe('workflow obligations and start labels', () => {
     expect(workflowBlockers(decidedInactive, 'T13')).toEqual([]);
   });
 
-  it('AC-022/AC-029 requires every active OR-join branch and ignores the inactive one', () => {
+  it('AC-ENG-022/AC-ENG-029 requires every active OR-join branch and ignores the inactive one', () => {
     const gate: WorkflowRuntimeState = {
       steps: [
         {
@@ -591,7 +591,7 @@ describe('workflow obligations and start labels', () => {
     ).toContain('GATEWAY_NOT_DONE');
   });
 
-  it('AC-028 labels multiple starts 1a, 1b, 1c in frozen plan order and a single start 1', () => {
+  it('AC-ENG-028 labels multiple starts 1a, 1b, 1c in frozen plan order and a single start 1', () => {
     const steps = [
       { id: 10, sequenceNo: 1 },
       { id: 11, sequenceNo: 2 },

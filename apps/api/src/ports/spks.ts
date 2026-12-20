@@ -3,12 +3,15 @@ import type {
   ComposerStep,
   ApprovalStage,
   AsgStatus,
+  JunctionMode,
+  NextUnlock,
   Role,
   SpkCategory,
   SpkSource,
   SpkStatus,
   UnitKind,
   VehicleStatus,
+  WorkflowRuntimeState,
 } from '@bmi/shared';
 import type { AuditGateway } from './accounts.js';
 import type { CompletionEffects } from './completion-effects.js';
@@ -22,6 +25,7 @@ import type { PresetUseGateway } from './spk-presets.js';
 import type { SpkCancelSteps } from './spk-cancel-steps.js';
 import type { SpkDocumentSourceGateway } from './spk-documents.js';
 import type { TxHandle } from './unit-of-work.js';
+import type { WorkflowRuntime } from './workflow.js';
 
 /** The fields a new SPK row is written with (§9.6); later tasks add the steps, parts and sources. */
 export interface NewSpk {
@@ -105,8 +109,6 @@ export interface SpkGateway {
     /** Defaults to now; a decision takes the clock of the service. */
     actedAt?: Date;
   }): Promise<void>;
-  /** TX-02, T3: step 1 Open from `at`, every other step Locked. */
-  openFirstStep(spkId: number, at: Date): Promise<void>;
   /** T6, DEC-129: Cancelled with who and why, at the version on screen (NFR-03). */
   cancel(id: number, version: number, cancelled: { reason: string; by: number }): Promise<void>;
 
@@ -182,6 +184,13 @@ export interface SpkStepRow extends StepTimeFacts {
   executedByPerson: PersonRow | null;
   selfVerified: boolean;
   attemptNo: number;
+  /** TASK-318: the per-step general settings and the plan-time split configuration. */
+  title: string | null;
+  nextUnlock: NextUnlock;
+  joinMode: JunctionMode;
+  splitMode: JunctionMode;
+  splitDeciderRole: Role | null;
+  splitDefaultBranchKey: string | null;
 }
 
 /** SPKList: the SPK, its creator and its current step (DEC-147, `currentStepOf`). */
@@ -211,6 +220,8 @@ export interface SpkDetailRow extends SpkRow {
   timeEvents: StoredTimeEvent[];
   /** NUMERIC(14,2) as decimal strings. */
   costs: { labor: string; parts: string; document: string; stooring: string };
+  /** TASK-318: the live workflow rows the completion guards read. */
+  workflow: WorkflowRuntimeState;
 }
 
 /**
@@ -267,4 +278,6 @@ export interface SpkGateways {
   completionEffects: CompletionEffects;
   /** TASK-212: the SPK document reads (creator/approver NIPs, attachments, costs, placement). */
   document: SpkDocumentSourceGateway;
+  /** TASK-318: the tx-scoped workflow engine used by T3/T13 and completion requests. */
+  workflow: WorkflowRuntime;
 }

@@ -1,4 +1,5 @@
 import type { CompletionEffects } from '../../ports/completion-effects.js';
+import type { Actor } from '../../core/iam/actions.js';
 import type { ModuleCatalog } from '../../ports/registry.js';
 import type { TxHandle } from '../../ports/unit-of-work.js';
 import { documentChecksum } from '../../core/spk/spk-document-checksum.js';
@@ -21,6 +22,8 @@ export class DrizzleCompletionEffects implements CompletionEffects {
     private readonly tx: DbTransaction,
     private readonly catalog?: ModuleCatalog,
   ) {}
+
+  async postStockOpnameOnCompletion(_spkId: number, _actor: Actor, _at: Date): Promise<void> {}
 
   async recalculateVehicleStatus(_vehicleId: number, _at: Date): Promise<void> {}
 

@@ -24,6 +24,19 @@ const record = (
   status,
   completionRequestedAt,
   steps: steps.map((status) => ({ status })),
+  workflow: {
+    steps: steps.map((status, index) => ({
+      id: index + 1,
+      sequenceNo: index + 1,
+      status,
+      nextUnlock: 'On_Submit',
+      joinMode: 'AND',
+      splitMode: 'AND',
+    })),
+    gateways: [],
+    edges: [],
+    decisions: [],
+  },
 });
 
 describe('TASK-210 the completion request policy', () => {
@@ -35,11 +48,11 @@ describe('TASK-210 the completion request policy', () => {
   it('AC-ENG-002 a step not Verified or Skipped is refused with the exact sentence', () => {
     for (const status of ['Open', 'In_Progress', 'Submitted', 'Locked'] as AsgStatus[]) {
       expect(completionConflict(record('Pending_Verification', ['Verified', status]))).toBe(
-        COMPLETION_MESSAGES.notAllVerified,
+        COMPLETION_MESSAGES.incomplete,
       );
     }
-    expect(COMPLETION_MESSAGES.notAllVerified).toBe(
-      'Every step must be verified or skipped before you can request completion approval.',
+    expect(COMPLETION_MESSAGES.incomplete).toBe(
+      'Every required step, gateway and split decision must be complete before completion approval can be requested or approved.',
     );
   });
 

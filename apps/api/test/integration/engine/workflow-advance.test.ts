@@ -184,7 +184,7 @@ beforeAll(async () => {
 });
 
 describe('WorkflowEngine starts, joins and conditions', () => {
-  it('REQ-ENG-023/AC-028 opens every start step at T3, labels 1a/1b and notifies once per step', async () => {
+  it('REQ-ENG-023/AC-ENG-028 opens every start step at T3, labels 1a/1b and notifies once per step', async () => {
     const spkId = await draft();
     const first = await addStep(spkId, 1, { title: 'Brake pads', assignedTo: mechanic });
     const second = await addStep(spkId, 2, { title: null, assignedTo: mechanic });
@@ -210,7 +210,7 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     expect(await eventNames(spkId)).toEqual(['step_opened', 'step_opened']);
   });
 
-  it('DEC-198 After_Verified: Submit moves T11, Verify evaluates the held XOR split, repeated advance does not duplicate', async () => {
+  it('AC-ENG-024/AC-ENG-029/AC-ENG-030/DEC-198 After_Verified: Submit moves T11, Verify evaluates the held XOR split, repeated advance does not duplicate', async () => {
     const spkId = await draft();
     const gate = await addStep(spkId, 1, {
       status: 'Submitted',
@@ -255,7 +255,7 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     expect(await decisionRows(spkId)).toHaveLength(1);
   });
 
-  it('REQ-019/REQ-020 reads a real cost total and a missing warehouse key at split evaluation', async () => {
+  it('AC-ENG-019/AC-ENG-020/AC-ENG-031/REQ-ENG-025 reads a real cost total and a missing warehouse key at split evaluation', async () => {
     const spkId = await draft({ partsCost: '100.00' });
     const s = await addStep(spkId, 1, { status: 'Submitted', splitMode: 'XOR', openedAt: at });
     const cheap = await addStep(spkId, 2);
@@ -290,7 +290,7 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     ]);
   });
 
-  it('REQ-019 joins a split gateway and waits at an AND join until both active branches submit', async () => {
+  it('AC-ENG-021/AC-ENG-022 joins a split gateway and waits at an AND join until both active branches submit', async () => {
     const spkId = await draft();
     const s = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
     const split = await addGateway(spkId, 'Or_Split');
@@ -329,7 +329,7 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     expect((await stepRow(after)).status).toBe('Open');
   });
 
-  it('DEC-195 gives one held-split notice to the configured Planner and System Admin only', async () => {
+  it('AC-ENG-026/DEC-195 gives one held-split notice to the configured Planner and System Admin only', async () => {
     const spkId = await draft();
     const s = await addStep(spkId, 1, {
       status: 'Submitted',
@@ -371,7 +371,7 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     expect((await decisionRows(spkId))[0]?.decision_source).toBeNull();
   });
 
-  it('R12 supersedes an open evaluation once, keeps its snapshot and records a new live row', async () => {
+  it('AC-ENG-023/AC-ENG-026/AC-ENG-027 R12 supersedes an open evaluation once, keeps its snapshot and records a new live row', async () => {
     const spkId = await draft();
     const s = await addStep(spkId, 1, {
       status: 'Submitted',

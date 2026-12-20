@@ -20,6 +20,7 @@ import {
 import { ScryptPasswordHasher } from '../../../src/infra/crypto/scrypt-password-hasher.js';
 import type { PlannerApprovalEndScheduler } from '../../../src/ports/planner-approval.js';
 import { testPool } from '../harness/database.js';
+import { insertLinearWorkflowEdges } from '../harness/workflow.js';
 import { FakeClock } from '../harness/fake-clock.js';
 import { seedRolePermissions } from '../harness/role-permissions.js';
 import { FakeEmail, insertAccount, postJson } from '../iam/auth-harness.js';
@@ -127,6 +128,7 @@ async function waitingSpk(
     );
   }
   // DEC-145: the steps are written while Draft, then the SPK waits for approval.
+  await insertLinearWorkflowEdges(spkId);
   await testPool().query(`UPDATE spks SET status = 'Pending_Approval' WHERE id = $1`, [spkId]);
   await testPool().query(
     `INSERT INTO spk_approvals (spk_id, stage, action, acted_by, approver_role, acted_at)

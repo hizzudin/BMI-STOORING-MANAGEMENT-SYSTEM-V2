@@ -34,10 +34,12 @@ export class CompletionService {
     return runIdempotent(this.unitOfWork, { ...key, userId: actor.user.id }, async (gateways) => {
       const spk = await gateways.spks.findById(spkId, { forUpdate: true });
       if (!spk) throw new SpkNotFoundError();
+      const workflow = await gateways.workflow.lockState(spkId);
       const record = {
         status: spk.status,
         completionRequestedAt: spk.completionRequestedAt,
-        steps: await gateways.steps.statuses(spkId),
+        steps: workflow.steps,
+        workflow,
       };
       const conflict = completionConflict(record);
       if (conflict) throw new CompletionConflictError(conflict);

@@ -1,10 +1,8 @@
 import {
-  SPK_MACHINE,
   STEP_MACHINE,
   stepState,
   transition,
   type AsgStatus,
-  type SpkStatus,
   type StepSubmitRequest,
   type StepSubmitResponse,
 } from '@bmi/shared';
@@ -34,8 +32,8 @@ import {
   stepItemOf,
   StepInvalidError,
 } from './step-context.js';
-import { nextToOpen, spkMovesAfterSubmit } from './step-lifecycle.js';
 import { STEP_MESSAGES, stepPolicies, submitConflict } from '../core/steps/step-policies.js';
+import { WorkflowEngine } from './workflow/workflow-engine.js';
 
 export {
   FailedFileError,
@@ -54,8 +52,6 @@ function failedFileSentence(file: EngineFileRow): string {
 
 /** The verifiers of a submit (REQ-NTF-005 matrix, "Step submitted"). */
 const VERIFIER_ROLES = ['Planner', 'System_Admin'] as const;
-
-const T11 = 'LastStepSubmitted';
 
 /** SM-STEP targets of Open and Submit are stored statuses (never the derived Paused). */
 const stepTo = (step: Pick<EngineStepRow, 'status' | 'paused'>, event: 'Open' | 'Submit') =>
@@ -103,7 +99,7 @@ export class StepService {
     request: StepSubmitRequest,
   ): Promise<{ status: number; body: StepSubmitResponse }> {
     // 1. One lock order: the SPK, its steps, the files.
-    const { spk, steps, step } = await lockStep(gateways, spkId, stepId);
+    const { spk, step } = await lockStep(gateways, spkId, stepId);
 
     // 2. The state (409), then 3. L1, L2 (REQ-ENG-003) and the assignee (DEC-153).
     const item = stepItemOf(spk.status, step, this.catalog);
@@ -123,6 +119,8 @@ export class StepService {
     // 4. DEC-139, REQ-FUP-006, REQ-FUP-009.
     const fileIds = [...new Set(request.fileIds)].sort((a, b) => a - b);
     await this.checkFiles(gateways, actor, fileIds);
+    const workflow = new WorkflowEngine(gateways);
+    await workflow.lockState(spkId);
 
     // DEC-149: the module's own hooks, on this transaction; a refusal or a throw rolls it all back.
     const bind = this.catalog.hooksOf(step.module);
@@ -175,35 +173,14 @@ export class StepService {
       claim: step.assignedTo === null ? { userId: actor.user.id, at: time.at } : null,
     });
     if (fileIds.length > 0) await gateways.steps.attachFiles(fileIds, now);
-    let after: EngineStepRow[] = steps.map((s) =>
-      s.id === step.id ? { ...s, status: submitted } : s,
-    );
-    const next = after.find((s) => s.id === nextToOpen(after, step.sequenceNo));
-    if (next) {
-      const opened = stepTo(next, 'Open');
-      await gateways.steps.open(next.id, time.at);
-      after = after.map((s) => (s.id === next.id ? { ...s, status: opened } : s));
-      await this.notifyOpened(gateways, spk, next);
-    }
     await this.notifySubmitted(gateways, spk, step);
 
-    // 6. T7 (only a module without work time can still reach it here, DEC-152), then T11.
-    let { status, version } = await startSpkIfActive(gateways, spk, actor, time.at);
-    if (spkMovesAfterSubmit(status, after).includes('Pending_Verification')) {
-      const to: SpkStatus = transition(SPK_MACHINE, status, T11).to;
-      await gateways.steps.moveSpk(spk.id, version, to);
-      await gateways.audit.write({
-        entity: 'spk',
-        entityId: spk.id,
-        action: 'request_verification',
-        before: { status },
-        after: { status: to },
-        userId: actor.user.id,
-        userRole: role,
-      });
-      status = to;
-      version += 1;
-    }
+    // 6. T7 stays here; the graph engine then opens the selected successors and runs T11.
+    await startSpkIfActive(gateways, spk, actor, time.at);
+    const advanced = await workflow.advance(spkId, time.at, actor);
+    const status = advanced.spk.status;
+    const version = advanced.spk.version;
+    const finalSteps = advanced.state.steps;
 
     // 7. The step's own audit record (NFR-02).
     await gateways.audit.write({
@@ -229,7 +206,7 @@ export class StepService {
       status: 200,
       body: {
         spk: { id: spk.id, status, version },
-        steps: after.map((s) => ({ id: s.id, sequenceNo: s.sequenceNo, status: s.status })),
+        steps: finalSteps.map((s) => ({ id: s.id, sequenceNo: s.sequenceNo, status: s.status })),
       },
     };
   }
@@ -262,25 +239,6 @@ export class StepService {
         dedupeKey: `file:${file.id}:failed`,
       }),
     );
-  }
-
-  /** REQ-NTF-005 "Step opened": its assignee, or else the users of its executor roles. */
-  private async notifyOpened(
-    gateways: EngineGateways,
-    spk: EngineSpkRow,
-    step: EngineStepRow,
-  ): Promise<void> {
-    const recipients =
-      step.assignedTo !== null
-        ? [step.assignedTo]
-        : await gateways.notifications.activeUsersWithRoles(step.executorRoles);
-    await gateways.notifications.send(recipients, {
-      kind: 'Step',
-      title: `${spk.spkNumber} step ${step.sequenceNo} is open`,
-      body: `${step.moduleName} · ${spk.licensePlate} · ${spk.title}`,
-      linkRecord: `/spk/${spk.id}`,
-      dedupeKey: `spk:${spk.id}:step:${step.id}:open:a${step.attemptNo}`,
-    });
   }
 
   /** REQ-NTF-005 "Step submitted": the verifiers, Planners and the System Admin. */

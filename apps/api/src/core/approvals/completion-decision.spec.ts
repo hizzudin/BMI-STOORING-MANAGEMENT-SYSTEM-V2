@@ -50,6 +50,12 @@ const step: SpkStepRow = {
   pauseReason: null,
   pauseNote: null,
   hasTimeEvents: false,
+  title: null,
+  nextUnlock: 'On_Submit',
+  joinMode: 'AND',
+  splitMode: 'AND',
+  splitDeciderRole: null,
+  splitDefaultBranchKey: null,
 };
 
 const detail: SpkDetailRow = {
@@ -87,9 +93,25 @@ const detail: SpkDetailRow = {
   ],
   timeEvents: [],
   costs: { labor: '0.00', parts: '0.00', document: '0.00', stooring: '0.00' },
+  workflow: {
+    steps: [
+      {
+        id: 1,
+        sequenceNo: 1,
+        status: 'Verified',
+        nextUnlock: 'On_Submit',
+        joinMode: 'AND',
+        splitMode: 'AND',
+      },
+    ],
+    gateways: [],
+    edges: [],
+    decisions: [],
+  },
 };
 
 const ORDER = [
+  'postStockOpnameOnCompletion',
   'recalculateVehicleStatus',
   'resetPartItems',
   'releaseIssuedTyres',
@@ -134,6 +156,10 @@ function service(change: { throwAt?: string } = {}) {
     },
     plannerApproval: { read: () => Promise.resolve({ kinds: [], until: null }) },
     completionEffects: effects,
+    workflow: {
+      lockState: () => Promise.resolve(detail.workflow),
+      openStartSteps: () => Promise.resolve(),
+    },
     idempotency: {
       claim: () => Promise.resolve({ kind: 'new' as const }),
       store: () => Promise.resolve(),
@@ -156,7 +182,7 @@ function service(change: { throwAt?: string } = {}) {
 }
 
 describe('TASK-210 the completion decision effects', () => {
-  it('T13 the five effects run in order after the Completed write', async () => {
+  it('T13 the effects run in order after the Completed write, beginning with the Stock Opname hook', async () => {
     const { calls, approve } = service();
     const outcome = await approve();
     expect(outcome.status).toBe(200);
@@ -169,6 +195,7 @@ describe('TASK-210 the completion decision effects', () => {
     expect(calls).toEqual([
       'complete',
       'insertApproval',
+      'postStockOpnameOnCompletion',
       'recalculateVehicleStatus',
       'resetPartItems',
     ]);

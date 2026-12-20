@@ -1,4 +1,9 @@
-import type { AsgStatus, SpkStatus } from '@bmi/shared';
+import {
+  workflowBlockers,
+  type AsgStatus,
+  type SpkStatus,
+  type WorkflowRuntimeState,
+} from '@bmi/shared';
 import type { Actor, Policies } from '../iam/actions.js';
 
 /** 409: the SPK or a step does not allow the request or the decision now (DEC-166, AC-ENG-002). */
@@ -17,23 +22,23 @@ export interface CompletionRecord {
   status: SpkStatus;
   completionRequestedAt: Date | null;
   steps: readonly { status: AsgStatus }[];
+  /** TASK-318: the live graph rows the completion guard reads under the lock. */
+  workflow: WorkflowRuntimeState;
 }
 
 export const COMPLETION_MESSAGES = {
   requestNotNow: 'Completion can be requested only while the SPK is pending verification.',
   alreadyWaiting: 'This SPK is already waiting for completion approval.',
-  notAllVerified:
-    'Every step must be verified or skipped before you can request completion approval.',
+  incomplete:
+    'Every required step, gateway and split decision must be complete before completion approval can be requested or approved.',
 } as const;
-
-const DONE: readonly AsgStatus[] = ['Verified', 'Skipped'];
 
 /** AC-ENG-002, DEC-166: the one sentence that refuses the request, or null. */
 export function completionConflict(record: CompletionRecord): string | null {
   if (record.status !== 'Pending_Verification') return COMPLETION_MESSAGES.requestNotNow;
   if (record.completionRequestedAt !== null) return COMPLETION_MESSAGES.alreadyWaiting;
-  if (!record.steps.every((step) => DONE.includes(step.status))) {
-    return COMPLETION_MESSAGES.notAllVerified;
+  if (workflowBlockers(record.workflow, 'T13').length > 0) {
+    return COMPLETION_MESSAGES.incomplete;
   }
   return null;
 }

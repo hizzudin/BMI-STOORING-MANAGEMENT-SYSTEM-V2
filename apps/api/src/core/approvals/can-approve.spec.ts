@@ -83,8 +83,8 @@ describe('TASK-210 canApprove for completion', () => {
     expect(APPROVAL_MESSAGES.completionNotWaiting).toBe(
       'This SPK is not waiting for completion approval.',
     );
-    expect(APPROVAL_MESSAGES.completionNotAllVerified).toBe(
-      'Every step must be verified or skipped before completion can be approved.',
+    expect(APPROVAL_MESSAGES.completionIncomplete).toBe(
+      'Every required step, gateway and split decision must be complete before completion approval can be requested or approved.',
     );
   });
 });

@@ -121,6 +121,7 @@ export interface WorkflowDataGateway {
 
 /** The methods core may call on its tx-scoped runtime. All writes stay inside WorkflowEngine. */
 export interface WorkflowRuntime {
+  readState(spkId: number): Promise<WorkflowState>;
   lockState(spkId: number): Promise<WorkflowState>;
   openStartSteps(spkId: number, at: Date): Promise<WorkflowResult>;
   advance(spkId: number, at: Date, actor: Actor | null): Promise<WorkflowResult>;

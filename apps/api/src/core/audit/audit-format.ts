@@ -13,6 +13,10 @@ import {
 export const AREA_OF: Readonly<Record<string, AuditArea>> = {
   spk: 'SPK',
   spk_assignment: 'SPK',
+  /** TASK-318: gateway status, edge selection and split decisions. */
+  spk_gateway: 'SPK',
+  spk_workflow_edge: 'SPK',
+  spk_junction_decision: 'SPK',
   user: 'Access',
   role_permissions: 'Access',
   planner_approval: 'Access',

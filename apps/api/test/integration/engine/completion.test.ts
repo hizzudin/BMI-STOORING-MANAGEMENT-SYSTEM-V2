@@ -6,6 +6,7 @@ import type {
 } from '@bmi/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { testPool } from '../harness/database.js';
+import { insertLinearWorkflowEdges } from '../harness/workflow.js';
 import { FakeClock } from '../harness/fake-clock.js';
 import {
   codelessRow,
@@ -136,6 +137,7 @@ async function seedSpk(
     );
     stepIds.push(Number(step[0]?.id));
   }
+  await insertLinearWorkflowEdges(spkId);
   const { rows: updated } = await testPool().query<{ version: number }>(
     `UPDATE spks SET status = $2, completion_requested_at = $3 WHERE id = $1 RETURNING version`,
     [spkId, status, options.requestedAt ?? null],
@@ -173,12 +175,12 @@ describe('TASK-210 completion request and approval', () => {
     const before = await detail('planner', spkId);
     expect(before.completion.allowedActions).not.toContain('request');
     expect(before.completion.refusal).toBe(
-      'Every step must be verified or skipped before you can request completion approval.',
+      'Every required step, gateway and split decision must be complete before completion approval can be requested or approved.',
     );
     const response = await request('planner', spkId, version);
     expect(response.status).toBe(409);
     expect(await messageOf(response)).toBe(
-      'Every step must be verified or skipped before you can request completion approval.',
+      'Every required step, gateway and split decision must be complete before completion approval can be requested or approved.',
     );
     expect((await spkRow(spkId))?.completion_requested_at).toBeNull();
     expect(await approvalRows(spkId)).toHaveLength(0);
@@ -492,7 +494,7 @@ describe('TASK-210 completion request and approval', () => {
     const response = await approve('supervisor', spkId, version);
     expect(response.status).toBe(409);
     expect(await messageOf(response)).toBe(
-      'Every step must be verified or skipped before completion can be approved.',
+      'Every required step, gateway and split decision must be complete before completion approval can be requested or approved.',
     );
   });
 

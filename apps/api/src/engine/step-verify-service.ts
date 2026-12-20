@@ -44,6 +44,7 @@ import {
   StepNotFoundError,
   stepOf,
 } from './step-context.js';
+import { WorkflowEngine } from './workflow/workflow-engine.js';
 
 type Key = Omit<IdempotentRequest, 'userId'>;
 type Outcome = Promise<{ status: number; body: StepDecisionResponse }>;
@@ -161,6 +162,8 @@ export class StepVerifyService {
     assertAllowed(this.policies, actor, item, 'verify');
     const role = actor.user.role;
     if (!role) throw new ActionRefusedError('verify', NOT_ALLOWED);
+    const workflow = new WorkflowEngine(gateways);
+    await workflow.lockState(spkId);
 
     const now = this.clock.now();
     const to = transition(STEP_MACHINE, step.status, 'Verify').to as AsgStatus;
@@ -205,11 +208,16 @@ export class StepVerifyService {
     });
 
     const after: EngineStepRow = { ...step, status: to };
+    const advanced = await workflow.advance(spkId, now, actor);
     return {
       status: 200,
       body: {
-        spk: { id: spk.id, status: spk.status, version: spk.version },
-        step: spkDetailStepOf(this.policies, this.catalog, actor, spk.status, after, {
+        spk: {
+          id: spk.id,
+          status: advanced.spk.status,
+          version: advanced.spk.version,
+        },
+        step: spkDetailStepOf(this.policies, this.catalog, actor, advanced.spk.status, after, {
           submittedAt: step.submittedAt,
           verifiedAt: now,
           verifiedBy: { name: actor.user.name, role },

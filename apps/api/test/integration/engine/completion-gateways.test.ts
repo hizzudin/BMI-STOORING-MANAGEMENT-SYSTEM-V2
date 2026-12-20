@@ -3,6 +3,7 @@ import { DrizzleUnitOfWork } from '../../../src/infra/db/unit-of-work.js';
 import { approvalGateways } from '../../../src/infra/db/approval-gateways.js';
 import { ConcurrentUpdateError } from '../../../src/ports/errors.js';
 import { testPool } from '../harness/database.js';
+import { insertLinearWorkflowEdges } from '../harness/workflow.js';
 import { insertPart } from '../harness/parts.js';
 import { insertAccount } from '../iam/auth-harness.js';
 import { codelessRow, insertModuleRow, insertVehicle } from '../harness/modules.js';
@@ -54,6 +55,7 @@ async function insertSpk(
     );
     stepIds.push(Number(step[0]?.id));
   }
+  await insertLinearWorkflowEdges(spkId);
   const { rows: updated } = await testPool().query<{ version: number }>(
     `UPDATE spks SET status = $2, completion_requested_at = $3 WHERE id = $1 RETURNING version`,
     [spkId, status, requestedAt],

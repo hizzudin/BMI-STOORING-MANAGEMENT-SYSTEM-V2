@@ -117,6 +117,15 @@ export class DrizzleWorkflowGateway implements WorkflowDataGateway {
     };
   }
 
+  async findDecision(spkId: number, decisionId: number): Promise<EngineDecisionRow | null> {
+    const [row] = await this.db
+      .select()
+      .from(spkJunctionDecisions)
+      .where(and(eq(spkJunctionDecisions.spkId, spkId), eq(spkJunctionDecisions.id, decisionId)))
+      .limit(1);
+    return row ? this.decisionRow(row) : null;
+  }
+
   private decisionRow(row: typeof spkJunctionDecisions.$inferSelect): EngineDecisionRow {
     return {
       id: row.id,

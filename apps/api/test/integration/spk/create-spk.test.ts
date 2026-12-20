@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import type { Role, Spk, SpkFormOptionsResponse } from '@bmi/shared';
+import type { Role, Spk, SpkDetail, SpkFormOptionsResponse } from '@bmi/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../../../src/app.module.js';
 import {
@@ -329,6 +329,63 @@ const planStep = (key: string, change: Record<string, unknown> = {}) => ({
   ...change,
 });
 
+async function detailOf(who: string, spkId: number): Promise<SpkDetail> {
+  const response = await call(who, 'GET', `/spks/${spkId}/detail`);
+  expect(response.status).toBe(200);
+  return (await json<{ detail: SpkDetail }>(response)).detail;
+}
+
+async function heldXorSplit(defaultBranch: 'yes' | null = null, deciderRole: Role = 'Planner') {
+  await ensureDummyModule();
+  const steps = [
+    planStep('split', { splitMode: 'XOR', splitDeciderRole: deciderRole }),
+    planStep('yes'),
+    planStep('no'),
+  ];
+  const edges = [
+    {
+      from: 'split',
+      to: 'yes',
+      branchKey: 'yes',
+      condition: { field: 'spk.off_days', op: 'eq', value: 99 },
+      ...(defaultBranch === 'yes' ? { isDefault: true } : {}),
+    },
+    {
+      from: 'split',
+      to: 'no',
+      branchKey: 'no',
+      condition: { field: 'spk.off_days', op: 'eq', value: 99 },
+    },
+  ];
+  const spk = await create('rina', { steps, gateways: [], edges });
+  const submitted = await call('rina', 'POST', `/spks/${spk.id}/submit`, {
+    ...fields(),
+    steps,
+    gateways: [],
+    edges,
+    version: spk.version,
+  });
+  expect(submitted.status).toBe(200);
+  const version = (await json<{ spk: { version: number } }>(submitted)).spk.version;
+  const approved = await call('budi', 'POST', `/approvals/spk/${spk.id}/approve`, { version });
+  expect(approved.status).toBe(200);
+  const stepId = Number(
+    (
+      await testPool().query<{ id: string }>(
+        `SELECT id FROM spk_assignments WHERE spk_id = $1 AND sequence_no = 1`,
+        [spk.id],
+      )
+    ).rows[0]?.id,
+  );
+  expect((await call('andi', 'POST', `/spks/${spk.id}/steps/${stepId}/start`, {})).status).toBe(
+    200,
+  );
+  expect(
+    (await call('andi', 'POST', `/spks/${spk.id}/steps/${stepId}/submit`, { fileIds: [] })).status,
+  ).toBe(200);
+  return { spk, stepId, detail: await detailOf('rina', spk.id) };
+}
+
 describe('TASK-318 DAG plan save and read', () => {
   it('AC-ENG-011/AC-ENG-013/AC-031 validates before writing and returns every violation', async () => {
     await ensureDummyModule();
@@ -523,5 +580,151 @@ describe('TASK-318 DAG plan save and read', () => {
         expect.stringContaining('step 1b is open'),
       ]),
     );
+  });
+
+  it("AC-ENG-017/AC-ENG-021/AC-ENG-026 exposes the held decision read model and each decider's action", async () => {
+    const { spk, detail } = await heldXorSplit();
+    expect(detail.workflow.decisions).toHaveLength(1);
+    const decision = detail.workflow.decisions[0];
+    expect(decision).toMatchObject({
+      ownerKind: 'Step',
+      nodeTitle: 'Dummy',
+      mode: 'XOR',
+      direction: 'Split',
+      status: 'Held',
+      deciderRole: 'Planner',
+      defaultBranchKey: null,
+      decidedBy: null,
+      decidedAt: null,
+      source: null,
+      activeBranchKeys: [],
+    });
+    expect(decision?.branches.map((branch) => branch.branchKey)).toEqual(['yes', 'no']);
+    for (const branch of decision?.branches ?? []) {
+      expect(branch).toMatchObject({
+        toKey: expect.stringMatching(/^Step:\d+$/),
+        toTitle: 'Dummy',
+        conditionResult: false,
+        active: null,
+        isDefault: false,
+      });
+    }
+    expect(detail.workflow.events.map((event) => event.event)).toContain('split_evaluated');
+    expect((await detailOf('yusuf', spk.id)).workflow.decisions[0]?.allowedActions).toEqual([
+      'decide',
+    ]);
+    expect((await detailOf('rina', spk.id)).workflow.decisions[0]?.allowedActions).toEqual([
+      'decide',
+    ]);
+    expect((await detailOf('andi', spk.id)).workflow.decisions[0]?.allowedActions).toEqual([]);
+    const { rows } = await testPool().query<{ user_id: string }>(
+      `SELECT user_id FROM notifications WHERE title = $1 ORDER BY user_id`,
+      [`${spk.spkNumber} needs a split decision`],
+    );
+    expect(rows.map((row) => Number(row.user_id)).sort()).toEqual(
+      [ids.get('rina'), ids.get('dewi'), ids.get('yusuf')].sort(),
+    );
+  });
+
+  it('AC-ENG-026/AC-ENG-027 checks 403, 400, 404, decides once with Manual source, keeps the snapshot and replays', async () => {
+    const { spk, detail } = await heldXorSplit(null, 'System_Admin');
+    const decision = detail.workflow.decisions[0];
+    if (!decision) throw new Error('held decision missing');
+    const beforeSnapshot = JSON.stringify(decision.conditionSnapshot);
+    const path = `/spks/${spk.id}/junction-decisions/${decision.id}/decide`;
+    const raw = (who: string, body: unknown, key: string) =>
+      fetch(`${baseUrl}${path}`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${tokens.get(who)}`,
+          'content-type': 'application/json',
+          'idempotency-key': key,
+        },
+        body: JSON.stringify(body),
+      });
+    expect((await raw('rina', { branchKeys: ['yes'] }, 'dec-rina-1')).status).toBe(403);
+    const bad = async (branchKeys: string[], key: string) => {
+      const response = await raw('yusuf', { branchKeys }, key);
+      expect(response.status).toBe(400);
+    };
+    await bad(['missing'], 'dec-bad-1');
+    await bad(['yes', 'no'], 'dec-bad-2');
+    await bad(['yes', 'yes'], 'dec-bad-3');
+    const unknown = await call(
+      'yusuf',
+      'POST',
+      `/spks/${spk.id}/junction-decisions/999999/decide`,
+      { branchKeys: ['yes'] },
+    );
+    expect(unknown.status).toBe(404);
+    await testPool().query(`UPDATE spks SET off_days = 5 WHERE id = $1`, [spk.id]);
+    const first = await raw('yusuf', { branchKeys: ['yes'] }, 'dec-yes-1');
+    expect(first.status).toBe(200);
+    const answer = await json<{
+      spk: { id: number; status: string; version: number };
+      decision: typeof decision;
+    }>(first);
+    expect(answer.spk).toMatchObject({ id: spk.id });
+    expect(answer.decision).toMatchObject({
+      id: decision.id,
+      status: 'Decided',
+      source: 'Manual',
+      activeBranchKeys: ['yes'],
+      allowedActions: [],
+    });
+    expect(answer.decision.decidedBy).toMatchObject({ role: 'System_Admin' });
+    expect(JSON.stringify(answer.decision.conditionSnapshot)).toBe(beforeSnapshot);
+    const second = await raw('yusuf', { branchKeys: ['yes'] }, 'dec-yes-2');
+    expect(second.status).toBe(409);
+    expect(await message(second)).toBe('already decided or superseded — reload');
+    const replay = await raw('yusuf', { branchKeys: ['yes'] }, 'dec-yes-1');
+    expect(replay.status).toBe(200);
+    expect(await json<unknown>(replay)).toEqual(answer);
+    const { rows } = await testPool().query<{ active: boolean | null; branch_key: string }>(
+      `SELECT active, branch_key FROM spk_workflow_edges WHERE spk_id = $1 ORDER BY id`,
+      [spk.id],
+    );
+    expect(rows).toEqual([
+      { active: true, branch_key: 'yes' },
+      { active: false, branch_key: 'no' },
+    ]);
+    const after = await detailOf('rina', spk.id);
+    expect(after.workflow.decisions).toHaveLength(1);
+    expect(after.workflow.decisions[0]).toMatchObject({ status: 'Decided', source: 'Manual' });
+    expect(
+      after.workflow.events.filter((event) => event.event === 'decision_recorded'),
+    ).toHaveLength(1);
+    const noticeCount = await testPool().query<{ n: string }>(
+      `SELECT count(*) AS n FROM notifications WHERE title = $1`,
+      [`${spk.spkNumber} needs a split decision`],
+    );
+    expect(Number(noticeCount.rows[0]?.n)).toBe(1);
+  });
+
+  it('AC-ENG-023/AC-ENG-027 a default choice records Default and concurrent deciders leave one winner', async () => {
+    const { spk, detail } = await heldXorSplit('yes');
+    const decision = detail.workflow.decisions[0];
+    if (!decision) throw new Error('held decision missing');
+    expect(decision.defaultBranchKey).toBe('yes');
+    expect(decision.branches.find((branch) => branch.branchKey === 'yes')?.isDefault).toBe(true);
+    const path = `/spks/${spk.id}/junction-decisions/${decision.id}/decide`;
+    const raw = (who: string, key: string) =>
+      fetch(`${baseUrl}${path}`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${tokens.get(who)}`,
+          'content-type': 'application/json',
+          'idempotency-key': key,
+        },
+        body: JSON.stringify({ branchKeys: ['yes'] }),
+      });
+    const [one, two] = await Promise.all([raw('rina', 'dec-race-1'), raw('dewi', 'dec-race-2')]);
+    expect([one.status, two.status].sort()).toEqual([200, 409]);
+    const winner =
+      one.status === 200
+        ? await json<{ decision: typeof decision }>(one)
+        : await json<{ decision: typeof decision }>(two);
+    expect(winner.decision.source).toBe('Default');
+    expect(winner.decision.status).toBe('Decided');
   });
 });

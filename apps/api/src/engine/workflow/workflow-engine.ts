@@ -1,6 +1,8 @@
 import {
   SPK_MACHINE,
   conditionFieldKeys,
+  decideSplit,
+  DecisionInputError,
   evaluateJoin,
   evaluateSplit,
   nextStepUnlock,
@@ -19,6 +21,9 @@ import {
   type WorkflowNodeKind,
 } from '@bmi/shared';
 import type { Actor } from '../../core/iam/actions.js';
+import { ActionRefusedError, NOT_ALLOWED } from '../../core/iam/actions.js';
+import { splitDecisionRefusal } from '../../core/steps/split-policies.js';
+import { StepConflictError, StepInvalidError, StepNotFoundError } from '../step-context.js';
 import type { EngineGateways, EngineSpkRow, EngineStepRow } from '../../ports/engine.js';
 import type {
   EngineDecisionRow,
@@ -147,6 +152,132 @@ export class WorkflowEngine implements WorkflowRuntime {
     state = await this.lockState(spkId);
     const result = await this.runFixedPoint(structuredClone(spk), state, at, actor);
     return { spk: result.spk, state, openedStepIds: result.opened };
+  }
+
+  /**
+   * TASK-318, REQ-ENG-021: decide one live held XOR/OR split. The SPK, steps and graph are locked
+   * in the fixed order; auth runs before the state conflict. The decision row, chosen edges,
+   * decision_recorded event/audit and the resulting readiness pass share the caller's transaction.
+   */
+  async decide(
+    spkId: number,
+    decisionId: number,
+    branchKeys: readonly string[],
+    at: Date,
+    actor: Actor,
+  ): Promise<WorkflowResult & { decision: EngineDecisionRow; source: 'Manual' | 'Default' }> {
+    const spk = await this.gateways.steps.lockSpk(spkId);
+    if (!spk) throw new StepNotFoundError('The SPK was not found.');
+    const state = await this.lockState(spkId);
+    const target = await this.gateways.workflow.findDecision(spkId, decisionId);
+    if (!target) throw new StepNotFoundError('The split decision was not found.');
+    if (splitDecisionRefusal(actor, { deciderRole: target.deciderRole }) !== null) {
+      throw new ActionRefusedError('decide', NOT_ALLOWED);
+    }
+    if (target.supersededAt !== null || target.decisionSource !== null) {
+      throw new StepConflictError('already decided or superseded — reload');
+    }
+    const owner =
+      target.ownerKind === 'Step'
+        ? state.steps.find((step) => step.id === target.ownerId)
+        : state.gateways.find((gateway) => gateway.id === target.ownerId);
+    if (!owner) throw new StepNotFoundError('The split node was not found.');
+    const outgoing = state.edges.filter(
+      (edge) => edge.fromKind === target.ownerKind && edge.fromId === target.ownerId,
+    );
+    const mode =
+      target.ownerKind === 'Step'
+        ? (owner as EngineStepRow).splitMode
+        : modeOf((owner as EngineGatewayRow).kind);
+    if (mode === 'AND') throw new StepConflictError('This split cannot be decided.');
+    let picked: { activeBranchKeys: string[]; source: 'Manual' | 'Default' };
+    try {
+      picked = decideSplit(
+        {
+          mode,
+          validBranchKeys: outgoing
+            .map((edge) => edge.branchKey)
+            .filter((branchKey): branchKey is string => branchKey !== null),
+          defaultBranchKey: target.defaultBranchKey,
+        },
+        branchKeys,
+        actor.user.id,
+        at,
+      );
+    } catch (error) {
+      if (error instanceof DecisionInputError) throw new StepInvalidError(error.message);
+      throw error;
+    }
+    await this.gateways.workflow.closeDecision(target.id, {
+      decidedBy: actor.user.id,
+      decidedAt: at,
+      decisionSource: picked.source,
+      activeBranchKeys: picked.activeBranchKeys,
+    });
+    target.decidedBy = actor.user.id;
+    target.decidedAt = at;
+    target.decisionSource = picked.source;
+    target.activeBranchKeys = picked.activeBranchKeys;
+    const liveIndex = state.decisions.findIndex((decision) => decision.id === target.id);
+    if (liveIndex >= 0) state.decisions[liveIndex] = target;
+    else state.decisions.push(target);
+
+    const activeKeys = new Set(picked.activeBranchKeys);
+    for (const edge of outgoing) {
+      const wanted = edge.branchKey !== null && activeKeys.has(edge.branchKey);
+      if (edge.active !== wanted) {
+        await this.gateways.workflow.updateEdge(edge.id, { active: wanted });
+        edge.active = wanted;
+        await this.auditEdge(spk, edge, actor);
+      }
+    }
+    const ownerTitle =
+      target.ownerKind === 'Step'
+        ? stepDisplayName(owner as EngineStepRow)
+        : gatewayDisplayName((owner as EngineGatewayRow).kind);
+    const branchResults = Object.fromEntries(
+      outgoing.map((edge) => [
+        edge.branchKey ?? '',
+        edge.conditionResult === true
+          ? 'true'
+          : edge.conditionResult === false
+            ? 'false'
+            : 'unknown',
+      ]),
+    );
+    await this.recordEvent(
+      spk.id,
+      {
+        event: 'decision_recorded',
+        nodeKind: target.ownerKind,
+        nodeId: target.ownerId,
+        decisionId: target.id,
+        outcome: picked.source,
+        detail: {
+          mode,
+          nodeTitle: ownerTitle,
+          source: picked.source,
+          activeBranchKeys: picked.activeBranchKeys,
+          notTakenBranchKeys: outgoing
+            .map((edge) => edge.branchKey)
+            .filter(
+              (branchKey): branchKey is string => branchKey !== null && !activeKeys.has(branchKey),
+            ),
+          branchResults,
+        },
+        actorId: actor.user.id,
+        at,
+      },
+      actor,
+    );
+    const result = await this.runFixedPoint(structuredClone(spk), state, at, actor);
+    return {
+      spk: result.spk,
+      state,
+      openedStepIds: result.opened,
+      decision: target,
+      source: picked.source,
+    };
   }
 
   private async runFixedPoint(

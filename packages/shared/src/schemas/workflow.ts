@@ -5,6 +5,7 @@ import {
   JUNCTION_MODES,
   NEXT_UNLOCK_OPTIONS,
   ROLES,
+  SPK_STATUSES,
 } from '../enums/index.js';
 import { ComposerStepSchema } from '../registry/composer.js';
 
@@ -72,6 +73,83 @@ export const SpkWorkflowSchema = z.object({
   edges: z.array(WorkflowEdgeSchema),
 });
 export type SpkWorkflow = z.infer<typeof SpkWorkflowSchema>;
+
+export const WorkflowActorSchema = z.object({
+  name: z.string(),
+  role: z.enum(ROLES).nullable(),
+});
+export type WorkflowActor = z.infer<typeof WorkflowActorSchema>;
+
+export const WorkflowDecisionBranchSchema = z.object({
+  branchKey: z.string(),
+  toKey: z.string(),
+  toTitle: z.string(),
+  conditionResult: z.boolean().nullable(),
+  active: z.boolean().nullable(),
+  isDefault: z.boolean(),
+});
+export type WorkflowDecisionBranch = z.infer<typeof WorkflowDecisionBranchSchema>;
+
+export const WorkflowDecisionSchema = z.object({
+  id: z.number().int(),
+  ownerKind: z.enum(['Step', 'Gateway']),
+  ownerId: z.number().int(),
+  nodeTitle: z.string(),
+  mode: z.enum(JUNCTION_MODES),
+  direction: z.enum(['Split']),
+  status: z.enum(['Held', 'Decided']),
+  deciderRole: z.enum(ROLES),
+  defaultBranchKey: z.string().nullable(),
+  decidedBy: WorkflowActorSchema.nullable(),
+  decidedAt: z.string().nullable(),
+  source: z.enum(['Auto', 'Manual', 'Default']).nullable(),
+  activeBranchKeys: z.array(z.string()),
+  conditionSnapshot: z.unknown(),
+  branches: z.array(WorkflowDecisionBranchSchema),
+  allowedActions: z.array(z.enum(['decide'])),
+});
+export type WorkflowDecision = z.infer<typeof WorkflowDecisionSchema>;
+
+export const WorkflowEventViewSchema = z.object({
+  id: z.number().int(),
+  event: z.string(),
+  nodeKind: z.enum(['Step', 'Gateway']),
+  nodeId: z.number().int(),
+  nodeTitle: z.string(),
+  edgeId: z.number().int().nullable(),
+  decisionId: z.number().int().nullable(),
+  actor: WorkflowActorSchema.nullable(),
+  at: z.string(),
+  outcome: z.string().nullable(),
+  source: z.string().nullable(),
+  activeBranchKeys: z.array(z.string()),
+  notTakenBranchKeys: z.array(z.string()),
+  detail: z.record(z.string(), z.unknown()),
+});
+export type WorkflowEventView = z.infer<typeof WorkflowEventViewSchema>;
+
+/** SpkDetail.workflow: raw graph rows plus the live decision read model and the frozen timeline. */
+export const SpkDetailWorkflowSchema = SpkWorkflowSchema.extend({
+  decisions: z.array(WorkflowDecisionSchema),
+  events: z.array(WorkflowEventViewSchema),
+});
+export type SpkDetailWorkflow = z.infer<typeof SpkDetailWorkflowSchema>;
+
+/** REQ-ENG-021: manual decision of a held XOR/OR split. */
+export const SplitDecisionRequestSchema = z.strictObject({
+  branchKeys: z.array(z.string().trim().min(1)).min(1),
+});
+export type SplitDecisionRequest = z.infer<typeof SplitDecisionRequestSchema>;
+
+export const SplitDecisionResponseSchema = z.object({
+  spk: z.object({
+    id: z.number().int(),
+    status: z.enum(SPK_STATUSES),
+    version: z.number().int(),
+  }),
+  decision: WorkflowDecisionSchema,
+});
+export type SplitDecisionResponse = z.infer<typeof SplitDecisionResponseSchema>;
 
 export const WorkflowViolationSchema = z.object({
   code: z.string(),

@@ -6,6 +6,7 @@ import {
   type Role,
   type SpkPriority,
   type SpkStatus,
+  type WorkflowEventView,
 } from '@bmi/shared';
 import type { Tone } from '../kit/StatusPill';
 
@@ -101,3 +102,38 @@ export const slotText = (slot: string) => {
   const [first = '', ...rest] = slot.split('_');
   return [first, ...rest.map((word) => word.toLowerCase())].join(' ');
 };
+
+/** TASK-318: History reads one frozen workflow event with actor/time/source and branch outcome. */
+export function workflowEventText(event: WorkflowEventView): string {
+  const node = event.nodeTitle;
+  const branches = [
+    event.activeBranchKeys.length > 0 ? `taken ${event.activeBranchKeys.join(', ')}` : '',
+    event.notTakenBranchKeys.length > 0 ? `not taken ${event.notTakenBranchKeys.join(', ')}` : '',
+  ].filter(Boolean);
+  const meta = [
+    event.outcome ? event.outcome : '',
+    event.source ? `source ${event.source}` : '',
+    ...branches,
+  ].filter(Boolean);
+  const suffix = meta.length > 0 ? ` · ${meta.join(' · ')}` : '';
+  switch (event.event) {
+    case 'step_opened':
+      return `Step ${node} opened`;
+    case 'split_evaluated':
+      return `${node} evaluated${suffix}`;
+    case 'decision_recorded':
+      return `${node} decided${suffix}`;
+    case 'gateway_done':
+      return `${node} done${suffix}`;
+    case 'gateway_needs_decision':
+      return `${node} needs a decision`;
+    case 'gateway_pending':
+      return `${node} pending${suffix}`;
+    case 'join_readiness':
+      return `${node} ${event.outcome?.toLowerCase() ?? 'readiness'}${suffix}`;
+    case 'split_superseded':
+      return `${node} superseded${suffix}`;
+    default:
+      return `${event.event.replaceAll('_', ' ')}: ${node}${suffix}`;
+  }
+}

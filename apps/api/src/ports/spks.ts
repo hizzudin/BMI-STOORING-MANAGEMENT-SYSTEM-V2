@@ -29,7 +29,20 @@ import type { PresetUseGateway } from './spk-presets.js';
 import type { SpkCancelSteps } from './spk-cancel-steps.js';
 import type { SpkDocumentSourceGateway } from './spk-documents.js';
 import type { TxHandle } from './unit-of-work.js';
-import type { WorkflowRuntime } from './workflow.js';
+import type {
+  EngineDecisionRow,
+  EngineEdgeRow,
+  EngineGatewayRow,
+  StoredWorkflowEventRow,
+  WorkflowRuntime,
+} from './workflow.js';
+
+/** TASK-318: the full detail read source; it remains assignable to the obligations runtime state. */
+export interface WorkflowDetailState extends WorkflowRuntimeState {
+  gateways: EngineGatewayRow[];
+  edges: EngineEdgeRow[];
+  decisions: EngineDecisionRow[];
+}
 
 /** The fields a new SPK row is written with (§9.6); later tasks add the steps, parts and sources. */
 export interface NewSpk {
@@ -225,7 +238,9 @@ export interface SpkDetailRow extends SpkRow {
   /** NUMERIC(14,2) as decimal strings. */
   costs: { labor: string; parts: string; document: string; stooring: string };
   /** TASK-318: the live workflow rows the completion guards read. */
-  workflow: WorkflowRuntimeState;
+  workflow: WorkflowDetailState;
+  workflowEvents: StoredWorkflowEventRow[];
+  workflowPeople: Map<number, PersonRow>;
 }
 
 /**

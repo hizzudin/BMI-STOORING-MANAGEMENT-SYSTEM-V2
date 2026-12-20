@@ -94,10 +94,26 @@ export interface NewWorkflowEvent {
   at: Date;
 }
 
+export interface StoredWorkflowEventRow {
+  id: number;
+  spkId: number;
+  event: string;
+  nodeKind: WorkflowNodeKind;
+  nodeId: number;
+  edgeId: number | null;
+  decisionId: number | null;
+  outcome: string | null;
+  detail: Record<string, unknown>;
+  actorId: number | null;
+  at: Date;
+}
+
 export interface WorkflowDataGateway {
   /** Locks gateways, then edges, then live decisions; the caller already holds the SPK row. */
   lockGraph(spkId: number): Promise<WorkflowGraphRows>;
   readGraph(spkId: number): Promise<WorkflowGraphRows>;
+  /** TASK-318 command read: includes a superseded row so it can be refused 409, not 404. */
+  findDecision(spkId: number, decisionId: number): Promise<EngineDecisionRow | null>;
   setGatewayStatus(id: number, status: GatewayStatus): Promise<void>;
   updateEdge(
     id: number,

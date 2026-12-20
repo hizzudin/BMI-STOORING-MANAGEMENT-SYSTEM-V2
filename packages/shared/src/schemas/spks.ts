@@ -18,6 +18,7 @@ import { UNIT_KINDS } from './vehicle-classes.js';
 import {
   EdgeInputSchema,
   GatewayInputSchema,
+  SpkDetailWorkflowSchema,
   SpkPlanStepSchema,
   SpkWorkflowSchema,
 } from './workflow.js';
@@ -412,6 +413,8 @@ export const SpkDetailSchema = z.object({
   }),
   /** DEC-166, DEC-167: the completion card's actions and the reason a request is disabled. */
   completion: CompletionBlockSchema,
+  /** TASK-318: the current graph, live split decisions and read-only workflow history. */
+  workflow: SpkDetailWorkflowSchema,
 });
 export type SpkDetail = z.infer<typeof SpkDetailSchema>;
 

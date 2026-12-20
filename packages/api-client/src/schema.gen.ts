@@ -931,6 +931,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/spks/{id}/junction-decisions/{decisionId}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide one held XOR/OR split; exactly one branch for XOR, one or more for OR (REQ-ENG-021, DEC-198) */
+        post: operations["decideJunctionSplit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assignment-modules": {
         parameters: {
             query?: never;
@@ -2398,6 +2415,83 @@ export interface components {
                     refusal: string | null;
                     allowedActions: ("request" | "approve" | "reject")[];
                 };
+                workflow: {
+                    gateways: {
+                        id: number;
+                        key: string;
+                        /** @enum {string} */
+                        kind: "And_Split" | "Xor_Split" | "Or_Split" | "And_Join" | "Xor_Join" | "Or_Join";
+                        /** @enum {string} */
+                        status: "Locked" | "Pending" | "Needs_Decision" | "Done";
+                        splitDeciderRole: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                        splitDefaultBranchKey: string | null;
+                    }[];
+                    edges: {
+                        id: number;
+                        fromKey: string;
+                        toKey: string;
+                        branchKey: string | null;
+                        condition: unknown | null;
+                        isDefault: boolean;
+                        active: boolean | null;
+                        conditionResult: boolean | null;
+                    }[];
+                    decisions: {
+                        id: number;
+                        /** @enum {string} */
+                        ownerKind: "Step" | "Gateway";
+                        ownerId: number;
+                        nodeTitle: string;
+                        /** @enum {string} */
+                        mode: "AND" | "XOR" | "OR";
+                        /** @enum {string} */
+                        direction: "Split";
+                        /** @enum {string} */
+                        status: "Held" | "Decided";
+                        /** @enum {string} */
+                        deciderRole: "Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting";
+                        defaultBranchKey: string | null;
+                        decidedBy: {
+                            name: string;
+                            role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                        } | null;
+                        decidedAt: string | null;
+                        source: ("Auto" | "Manual" | "Default") | null;
+                        activeBranchKeys: string[];
+                        conditionSnapshot: unknown;
+                        branches: {
+                            branchKey: string;
+                            toKey: string;
+                            toTitle: string;
+                            conditionResult: boolean | null;
+                            active: boolean | null;
+                            isDefault: boolean;
+                        }[];
+                        allowedActions: "decide"[];
+                    }[];
+                    events: {
+                        id: number;
+                        event: string;
+                        /** @enum {string} */
+                        nodeKind: "Step" | "Gateway";
+                        nodeId: number;
+                        nodeTitle: string;
+                        edgeId: number | null;
+                        decisionId: number | null;
+                        actor: {
+                            name: string;
+                            role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                        } | null;
+                        at: string;
+                        outcome: string | null;
+                        source: string | null;
+                        activeBranchKeys: string[];
+                        notTakenBranchKeys: string[];
+                        detail: {
+                            [key: string]: unknown;
+                        };
+                    }[];
+                };
             };
         };
         SpkFormOptionsResponse: {
@@ -2991,6 +3085,50 @@ export interface components {
             /** Format: date-time */
             newAt: string;
             reason: string;
+        };
+        SplitDecisionResponse: {
+            spk: {
+                id: number;
+                /** @enum {string} */
+                status: "Draft" | "Pending_Approval" | "Rejected" | "Active" | "In_Progress" | "Pending_Verification" | "Pending_Amendment" | "Completed" | "Cancelled";
+                version: number;
+            };
+            decision: {
+                id: number;
+                /** @enum {string} */
+                ownerKind: "Step" | "Gateway";
+                ownerId: number;
+                nodeTitle: string;
+                /** @enum {string} */
+                mode: "AND" | "XOR" | "OR";
+                /** @enum {string} */
+                direction: "Split";
+                /** @enum {string} */
+                status: "Held" | "Decided";
+                /** @enum {string} */
+                deciderRole: "Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting";
+                defaultBranchKey: string | null;
+                decidedBy: {
+                    name: string;
+                    role: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
+                } | null;
+                decidedAt: string | null;
+                source: ("Auto" | "Manual" | "Default") | null;
+                activeBranchKeys: string[];
+                conditionSnapshot: unknown;
+                branches: {
+                    branchKey: string;
+                    toKey: string;
+                    toTitle: string;
+                    conditionResult: boolean | null;
+                    active: boolean | null;
+                    isDefault: boolean;
+                }[];
+                allowedActions: "decide"[];
+            };
+        };
+        SplitDecisionRequest: {
+            branchKeys: string[];
         };
         AssignmentModuleListResponse: {
             items: components["schemas"]["AssignmentModule"][];
@@ -5447,6 +5585,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StepTimeEventsResponse"];
+                };
+            };
+        };
+    };
+    decideJunctionSplit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                decisionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Decide one held XOR/OR split; exactly one branch for XOR, one or more for OR (REQ-ENG-021, DEC-198) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SplitDecisionResponse"];
                 };
             };
         };

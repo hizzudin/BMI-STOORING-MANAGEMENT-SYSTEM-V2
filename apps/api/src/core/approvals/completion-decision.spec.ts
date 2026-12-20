@@ -108,6 +108,8 @@ const detail: SpkDetailRow = {
     edges: [],
     decisions: [],
   },
+  workflowEvents: [],
+  workflowPeople: new Map(),
 };
 
 const ORDER = [

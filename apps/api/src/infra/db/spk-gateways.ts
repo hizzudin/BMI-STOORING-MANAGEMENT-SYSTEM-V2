@@ -78,6 +78,7 @@ import {
   spkGateways as spkGatewayRows,
   spks,
   spkWorkflowEdges,
+  spkWorkflowEvents,
   stepTimeEvents,
   userRoles,
   users,
@@ -91,6 +92,7 @@ import { engineGateways } from './engine-gateways.js';
 import { readStepEvents, readStepTimeFacts } from './step-time-events.js';
 import { DrizzleWorkflowGateway } from './workflow-gateways.js';
 import { WorkflowEngine } from '../../engine/workflow/workflow-engine.js';
+import type { StoredWorkflowEventRow } from '../../ports/workflow.js';
 import type { DbTransaction } from './unit-of-work.js';
 
 type Db = NodePgDatabase | DbTransaction;
@@ -413,6 +415,32 @@ export class DrizzleSpkGateway implements SpkGateway {
       splitMode: step.splitMode,
     }));
     const graph = await new DrizzleWorkflowGateway(this.db as DbTransaction).readGraph(id);
+    const eventRows = await this.db
+      .select()
+      .from(spkWorkflowEvents)
+      .where(eq(spkWorkflowEvents.spkId, id))
+      .orderBy(asc(spkWorkflowEvents.at), asc(spkWorkflowEvents.id));
+    const workflowEvents: StoredWorkflowEventRow[] = eventRows.map((event) => ({
+      id: event.id,
+      spkId: event.spkId,
+      event: event.event,
+      nodeKind: event.nodeKind,
+      nodeId: event.nodeId,
+      edgeId: event.edgeId,
+      decisionId: event.decisionId,
+      outcome: event.outcome,
+      detail: (event.detail ?? {}) as Record<string, unknown>,
+      actorId: event.actorId,
+      at: event.at,
+    }));
+    const workflowPeople = await this.people([
+      ...new Set([
+        ...workflowEvents.flatMap((event) => (event.actorId === null ? [] : [event.actorId])),
+        ...graph.decisions.flatMap((decision) =>
+          decision.decidedBy === null ? [] : [decision.decidedBy],
+        ),
+      ]),
+    ]);
     return {
       ...toSpkRow(row),
       vehicleUnitKind: row.unitKind as UnitKind,
@@ -425,6 +453,8 @@ export class DrizzleSpkGateway implements SpkGateway {
       steps: steps.get(id) ?? [],
       approvals,
       workflow: { steps: workflowSteps, ...graph },
+      workflowEvents,
+      workflowPeople,
       costs: {
         labor: row.laborCost,
         parts: row.partsCost,

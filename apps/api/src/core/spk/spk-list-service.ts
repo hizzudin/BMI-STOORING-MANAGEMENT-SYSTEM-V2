@@ -43,6 +43,7 @@ import {
   completionRefusal,
   type CompletionRecord,
 } from './completion-policies.js';
+import { workflowView } from './workflow-view.js';
 import { SPK_POLICIES, SpkNotFoundError } from './spk-service.js';
 
 /** REQ-SPK-010: the statuses of each tab; My steps and All take every status. */
@@ -153,6 +154,15 @@ export class SpkListService {
         })),
         costs: { labor, parts, document, stooring, total: (total / 100).toFixed(2) },
         completion: await this.completionOf(actor, row, plannerApproval),
+        workflow: workflowView(
+          {
+            steps: row.steps,
+            workflow: row.workflow,
+            events: row.workflowEvents,
+            people: row.workflowPeople,
+          },
+          actor,
+        ),
       };
     });
   }

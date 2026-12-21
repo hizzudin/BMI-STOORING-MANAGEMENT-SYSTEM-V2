@@ -339,7 +339,7 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     await addEdge(spkId, 'Gateway', split, 'Step', right, { branchKey: 'right' });
     await addEdge(spkId, 'Step', left, 'Gateway', join);
     await addEdge(spkId, 'Step', right, 'Gateway', join);
-    const joinOut = await addEdge(spkId, 'Gateway', join, 'Step', after);
+    await addEdge(spkId, 'Gateway', join, 'Step', after);
     await setStatus(spkId, 'In_Progress');
     await advance(spkId);
     expect(await gatewayRow(split)).toBe('Done');
@@ -360,7 +360,6 @@ describe('WorkflowEngine starts, joins and conditions', () => {
       `UPDATE spk_assignments SET status = 'Submitted', submitted_at = $2 WHERE id = $1`,
       [right, at],
     );
-    await query(`UPDATE spk_workflow_edges SET active = true WHERE id = $1`, [joinOut]);
     await advance(spkId, at2);
     expect(await gatewayRow(join)).toBe('Done');
     expect((await stepRow(after)).status).toBe('Open');
@@ -953,5 +952,23 @@ describe('WorkflowEngine starts, joins and conditions', () => {
       leftOut,
     ]);
     expect(restored[0]?.active).toBe(true);
+  });
+
+  it('AC-ENG-021/AC-ENG-022 closes a ready AND join when its outgoing edge is already active', async () => {
+    const spkId = await draft();
+    const left = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+    const right = await addStep(spkId, 2, { status: 'Submitted', openedAt: at });
+    const join = await addGateway(spkId, 'And_Join');
+    const after = await addStep(spkId, 3);
+    const inLeft = await addEdge(spkId, 'Step', left, 'Gateway', join);
+    const inRight = await addEdge(spkId, 'Step', right, 'Gateway', join);
+    const out = await addEdge(spkId, 'Gateway', join, 'Step', after);
+    for (const id of [inLeft, inRight, out]) {
+      await query(`UPDATE spk_workflow_edges SET active = true WHERE id = $1`, [id]);
+    }
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    expect(await gatewayRow(join)).toBe('Done');
+    expect((await stepRow(after)).status).toBe('Open');
   });
 });

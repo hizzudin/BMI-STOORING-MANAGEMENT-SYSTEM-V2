@@ -139,6 +139,26 @@ const decide = (spkId: number, decisionId: number, branchKeys: string[], who: Ac
     return engine.decide(spkId, decisionId, branchKeys, when, who);
   });
 
+async function heldGatewaySpk(kind = 'Or_Split') {
+  const spkId = await draft();
+  const source = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+  const gateway = await addGateway(spkId, kind, 'Planner');
+  const left = await addStep(spkId, 2);
+  const right = await addStep(spkId, 3);
+  const leftEdge = await addEdge(spkId, 'Step', source, 'Gateway', gateway);
+  const leftOut = await addEdge(spkId, 'Gateway', gateway, 'Step', left, {
+    branchKey: 'left',
+    condition: { field: 'spk.off_days', op: 'eq', value: 99 },
+  });
+  const rightOut = await addEdge(spkId, 'Gateway', gateway, 'Step', right, {
+    branchKey: 'right',
+    condition: { field: 'spk.off_days', op: 'eq', value: 98 },
+  });
+  await setStatus(spkId, 'In_Progress');
+  await advance(spkId);
+  return { spkId, source, gateway, left, right, leftEdge, leftOut, rightOut };
+}
+
 const stepRow = async (id: number) => {
   const { rows } = await query(`SELECT status, opened_at FROM spk_assignments WHERE id = $1`, [id]);
   return rows[0] as { status: string; opened_at: Date | null };
@@ -650,6 +670,8 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     await expect(decide(999_999_999, 1, ['a'], actor(planner, 'Planner'))).rejects.toBeInstanceOf(
       StepNotFoundError,
     );
+    await expect(advance(999_999_999)).rejects.toThrow('does not exist');
+    await expect(supersede(999_999_999, [])).rejects.toThrow('does not exist');
     const spkId = await draft();
     const submitted = await addStep(spkId, 1, {
       status: 'Submitted',
@@ -666,5 +688,215 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     ]);
     expect(await eventNames(spkId)).not.toContain('split_superseded');
     expect(result.state.decisions).toEqual([]);
+  });
+
+  it('AC-ENG-021/AC-ENG-027 opens a linear successor and manually decides an ambiguous XOR gateway', async () => {
+    const linearId = await draft();
+    const first = await addStep(linearId, 1, { status: 'Submitted', openedAt: at });
+    const second = await addStep(linearId, 2);
+    await addEdge(linearId, 'Step', first, 'Step', second);
+    await setStatus(linearId, 'In_Progress');
+    await advance(linearId);
+    expect((await stepRow(second)).status).toBe('Open');
+
+    const ambiguousId = await draft();
+    const source = await addStep(ambiguousId, 1, { status: 'Submitted', openedAt: at });
+    const gateway = await addGateway(ambiguousId, 'Xor_Split', 'Planner');
+    const left = await addStep(ambiguousId, 2);
+    const right = await addStep(ambiguousId, 3);
+    const third = await addGateway(ambiguousId, 'And_Join');
+    await addEdge(ambiguousId, 'Step', source, 'Gateway', gateway);
+    await addEdge(ambiguousId, 'Gateway', gateway, 'Step', left, {
+      branchKey: 'left',
+      condition: { field: 'spk.off_days', op: 'eq', value: 0 },
+    });
+    const rightEdge = await addEdge(ambiguousId, 'Gateway', gateway, 'Step', right, {
+      branchKey: 'right',
+      condition: { field: 'spk.off_days', op: 'eq', value: 0 },
+    });
+    await addEdge(ambiguousId, 'Gateway', gateway, 'Gateway', third, {
+      branchKey: 'sub',
+      condition: { field: 'spk.off_days', op: 'eq', value: 99 },
+    });
+    await setStatus(ambiguousId, 'In_Progress');
+    await advance(ambiguousId);
+    expect(await gatewayRow(gateway)).toBe('Needs_Decision');
+    const [held] = await decisionRows(ambiguousId);
+    if (!held) throw new Error('the ambiguous gateway decision is missing');
+    await query(`UPDATE spk_workflow_edges SET active = false WHERE id = $1`, [rightEdge]);
+    const decided = await decide(ambiguousId, held.id, ['left'], actor(planner, 'Planner'));
+    expect(decided.source).toBe('Manual');
+    expect(await gatewayRow(gateway)).toBe('Done');
+    expect((await stepRow(left)).status).toBe('Open');
+    expect((await stepRow(right)).status).toBe('Locked');
+  });
+
+  it('AC-017/AC-027 refuses missing, forbidden, superseded and now-AND decisions without changing live work', async () => {
+    const auth = await heldGatewaySpk('Or_Split');
+    const [held] = await decisionRows(auth.spkId);
+    if (!held) throw new Error('the held gateway decision is missing');
+    await expect(
+      decide(auth.spkId, 999_999_999, ['left'], actor(planner, 'Planner')),
+    ).rejects.toBeInstanceOf(StepNotFoundError);
+    await expect(
+      decide(auth.spkId, held.id, ['left'], actor(mechanic, 'Mechanic')),
+    ).rejects.toThrow();
+    expect(
+      (await decisionRows(auth.spkId)).filter((row) => row.superseded_at === null),
+    ).toHaveLength(1);
+
+    const superseded = await heldGatewaySpk('Or_Split');
+    const [old] = await decisionRows(superseded.spkId);
+    if (!old) throw new Error('the held decision to supersede is missing');
+    await supersede(superseded.spkId, [{ kind: 'Gateway', id: superseded.gateway }]);
+    await expect(
+      decide(superseded.spkId, old.id, ['left'], actor(planner, 'Planner')),
+    ).rejects.toBeInstanceOf(StepConflictError);
+
+    const changed = await heldGatewaySpk('Or_Split');
+    const [nowAnd] = await decisionRows(changed.spkId);
+    if (!nowAnd) throw new Error('the held decision to convert is missing');
+    const client = await testPool().connect();
+    try {
+      await client.query('BEGIN');
+      await client.query("SET LOCAL bmi.step_revision = 'on'");
+      await client.query(
+        `UPDATE spk_gateways SET kind = 'And_Join', split_decider_role = NULL, split_default_branch_key = NULL WHERE id = $1`,
+        [changed.gateway],
+      );
+      await client.query('COMMIT');
+    } finally {
+      client.release();
+    }
+    await expect(
+      decide(changed.spkId, nowAnd.id, ['left'], actor(planner, 'Planner')),
+    ).rejects.toBeInstanceOf(StepConflictError);
+  });
+
+  it('AC-020/AC-021/AC-023 reconciles a partial AND split, restores a decided split and re-evaluates a held gateway reset', async () => {
+    const andId = await draft();
+    const andSource = await addStep(andId, 1, {
+      status: 'Submitted',
+      splitMode: 'AND',
+      openedAt: at,
+    });
+    const andLeft = await addStep(andId, 2);
+    const andRight = await addStep(andId, 3);
+    const leftEdge = await addEdge(andId, 'Step', andSource, 'Step', andLeft, {
+      branchKey: 'left',
+    });
+    await addEdge(andId, 'Step', andSource, 'Step', andRight, { branchKey: 'right' });
+    await setStatus(andId, 'In_Progress');
+    await advance(andId);
+    expect((await stepRow(andLeft)).status).toBe('Open');
+    await query(`UPDATE spk_workflow_edges SET active = NULL WHERE id = $1`, [leftEdge]);
+    await advance(andId, at2);
+    const { rows: restored } = await query(`SELECT active FROM spk_workflow_edges WHERE id = $1`, [
+      leftEdge,
+    ]);
+    expect(restored[0]?.active).toBe(true);
+
+    const decidedId = await draft();
+    const decidedSplit = await addStep(decidedId, 1, {
+      status: 'Submitted',
+      splitMode: 'XOR',
+      deciderRole: 'Planner',
+      openedAt: at,
+    });
+    const firstBranch = await addStep(decidedId, 2);
+    const secondBranch = await addStep(decidedId, 3);
+    const chosenEdge = await addEdge(decidedId, 'Step', decidedSplit, 'Step', firstBranch, {
+      branchKey: 'a',
+      condition: { field: 'spk.off_days', op: 'eq', value: 99 },
+    });
+    await addEdge(decidedId, 'Step', decidedSplit, 'Step', secondBranch, {
+      branchKey: 'b',
+      condition: { field: 'spk.off_days', op: 'eq', value: 98 },
+    });
+    await setStatus(decidedId, 'In_Progress');
+    await advance(decidedId);
+    const [held] = await decisionRows(decidedId);
+    if (!held) throw new Error('the held step split decision is missing');
+    await decide(decidedId, held.id, ['a'], actor(planner, 'Planner'));
+    expect((await stepRow(firstBranch)).status).toBe('Open');
+    const { rows: chosen } = await query(
+      `SELECT id, active FROM spk_workflow_edges WHERE id = $1`,
+      [chosenEdge],
+    );
+    expect(chosen[0]?.active).toBe(true);
+    await query(`UPDATE spk_workflow_edges SET active = NULL WHERE id = $1`, [chosenEdge]);
+    await advance(decidedId, at2);
+    const { rows: again } = await query(`SELECT active FROM spk_workflow_edges WHERE id = $1`, [
+      chosenEdge,
+    ]);
+    expect(again[0]?.active).toBe(true);
+
+    const reset = await heldGatewaySpk('Or_Split');
+    await query(`UPDATE spk_gateways SET status = 'Locked' WHERE id = $1`, [reset.gateway]);
+    await advance(reset.spkId, at2);
+    expect(await gatewayRow(reset.gateway)).toBe('Needs_Decision');
+    await query(`UPDATE spk_gateways SET status = 'Locked' WHERE id = $1`, [reset.gateway]);
+    await supersede(reset.spkId, [{ kind: 'Gateway', id: reset.gateway }]);
+    expect(await gatewayRow(reset.gateway)).toBe('Needs_Decision');
+    expect(
+      (await decisionRows(reset.spkId)).filter((row) => row.superseded_at === null),
+    ).toHaveLength(1);
+  });
+
+  it('AC-ENG-022 keeps a required OR join Locked while only an active predecessor is unsatisfied and ignores an inactive branch', async () => {
+    const spkId = await draft();
+    const source = await addStep(spkId, 1, {
+      status: 'Submitted',
+      splitMode: 'XOR',
+      deciderRole: 'Planner',
+      openedAt: at,
+    });
+    const active = await addStep(spkId, 2);
+    const inactive = await addStep(spkId, 3);
+    const join = await addStep(spkId, 4, { joinMode: 'OR' });
+    await addEdge(spkId, 'Step', source, 'Step', active, {
+      branchKey: 'active',
+      condition: { field: 'spk.off_days', op: 'eq', value: 0 },
+    });
+    await addEdge(spkId, 'Step', source, 'Step', inactive, {
+      branchKey: 'inactive',
+      condition: { field: 'spk.off_days', op: 'eq', value: 99 },
+    });
+    const activeToJoin = await addEdge(spkId, 'Step', active, 'Step', join);
+    await addEdge(spkId, 'Step', inactive, 'Step', join);
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    expect((await stepRow(active)).status).toBe('Open');
+    expect((await stepRow(inactive)).status).toBe('Locked');
+    expect((await stepRow(join)).status).toBe('Locked');
+    await query(`UPDATE spk_workflow_edges SET active = true WHERE id = $1`, [activeToJoin]);
+    await advance(spkId, at2);
+    expect((await stepRow(join)).status).toBe('Locked');
+  });
+
+  it('REQ-ENG-018/REQ-ENG-019 rejects a cyclic graph and ignores an edge whose endpoint is unknown', async () => {
+    const unknownId = await draft();
+    const first = await addStep(unknownId, 1, { status: 'Submitted', openedAt: at });
+    const second = await addStep(unknownId, 2);
+    await addEdge(unknownId, 'Step', first, 'Step', second);
+    const { rows: foreign } = await query(
+      `INSERT INTO spk_workflow_edges
+         (spk_id, from_kind, from_id, to_kind, to_id, branch_key, condition, is_default)
+       VALUES ($1, 'Step', $2, 'Step', 999999999, NULL, NULL, false),
+              ($1, 'Step', 999999999, 'Step', 888888888, NULL, NULL, false) RETURNING id`,
+      [unknownId, first],
+    );
+    expect(foreign.length).toBeGreaterThan(0);
+    await setStatus(unknownId, 'In_Progress');
+    await advance(unknownId);
+    expect((await stepRow(second)).status).toBe('Open');
+
+    const cyclicId = await draft();
+    const a = await addStep(cyclicId, 1, { status: 'Submitted', openedAt: at });
+    const b = await addStep(cyclicId, 2);
+    await addEdge(cyclicId, 'Step', a, 'Step', b);
+    await addEdge(cyclicId, 'Step', b, 'Step', a);
+    await setStatus(cyclicId, 'In_Progress');
+    await expect(advance(cyclicId)).rejects.toThrow('cycle');
   });
 });

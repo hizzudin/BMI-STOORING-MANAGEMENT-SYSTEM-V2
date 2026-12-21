@@ -339,7 +339,7 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     await addEdge(spkId, 'Gateway', split, 'Step', right, { branchKey: 'right' });
     await addEdge(spkId, 'Step', left, 'Gateway', join);
     await addEdge(spkId, 'Step', right, 'Gateway', join);
-    await addEdge(spkId, 'Gateway', join, 'Step', after);
+    const joinOut = await addEdge(spkId, 'Gateway', join, 'Step', after);
     await setStatus(spkId, 'In_Progress');
     await advance(spkId);
     expect(await gatewayRow(split)).toBe('Done');
@@ -360,6 +360,7 @@ describe('WorkflowEngine starts, joins and conditions', () => {
       `UPDATE spk_assignments SET status = 'Submitted', submitted_at = $2 WHERE id = $1`,
       [right, at],
     );
+    await query(`UPDATE spk_workflow_edges SET active = true WHERE id = $1`, [joinOut]);
     await advance(spkId, at2);
     expect(await gatewayRow(join)).toBe('Done');
     expect((await stepRow(after)).status).toBe('Open');
@@ -723,7 +724,10 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     expect(await gatewayRow(gateway)).toBe('Needs_Decision');
     const [held] = await decisionRows(ambiguousId);
     if (!held) throw new Error('the ambiguous gateway decision is missing');
-    await query(`UPDATE spk_workflow_edges SET active = false WHERE id = $1`, [rightEdge]);
+    await query(
+      `UPDATE spk_workflow_edges SET active = false, condition_result = NULL WHERE id = $1`,
+      [rightEdge],
+    );
     const decided = await decide(ambiguousId, held.id, ['left'], actor(planner, 'Planner'));
     expect(decided.source).toBe('Manual');
     expect(await gatewayRow(gateway)).toBe('Done');
@@ -898,5 +902,56 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     await addEdge(cyclicId, 'Step', b, 'Step', a);
     await setStatus(cyclicId, 'In_Progress');
     await expect(advance(cyclicId)).rejects.toThrow('cycle');
+  });
+
+  it('REQ-ENG-018/REQ-ENG-024 rejects a malformed split branch and an orphan decision owner without opening work', async () => {
+    const malformedId = await draft();
+    const split = await addStep(malformedId, 1, {
+      status: 'Submitted',
+      splitMode: 'XOR',
+      deciderRole: 'Planner',
+      openedAt: at,
+    });
+    const left = await addStep(malformedId, 2);
+    const right = await addStep(malformedId, 3);
+    await addEdge(malformedId, 'Step', split, 'Step', left);
+    await addEdge(malformedId, 'Step', split, 'Step', right, { branchKey: 'right' });
+    await setStatus(malformedId, 'In_Progress');
+    await expect(advance(malformedId)).rejects.toThrow('branch without a branch key');
+    expect((await stepRow(left)).status).toBe('Locked');
+
+    const orphanId = await draft();
+    await setStatus(orphanId, 'In_Progress');
+    const { rows } = await query(
+      `INSERT INTO spk_junction_decisions
+         (spk_id, owner_kind, owner_id, decider_role, condition_snapshot)
+       VALUES ($1, 'Step', 999999999, 'Planner', '{}'::jsonb) RETURNING id`,
+      [orphanId],
+    );
+    await expect(
+      decide(orphanId, Number(rows[0]?.id), ['a'], actor(planner, 'Planner')),
+    ).rejects.toBeInstanceOf(StepNotFoundError);
+  });
+
+  it('AC-ENG-021/AC-023 completes an AND gateway whose outgoing edge is already active after a partial runtime write', async () => {
+    const spkId = await draft();
+    const source = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+    const gateway = await addGateway(spkId, 'And_Split');
+    const left = await addStep(spkId, 2);
+    const right = await addStep(spkId, 3);
+    await addEdge(spkId, 'Step', source, 'Gateway', gateway);
+    const leftOut = await addEdge(spkId, 'Gateway', gateway, 'Step', left, { branchKey: 'left' });
+    await addEdge(spkId, 'Gateway', gateway, 'Step', right, { branchKey: 'right' });
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    expect(await gatewayRow(gateway)).toBe('Done');
+    await query(`UPDATE spk_gateways SET status = 'Locked' WHERE id = $1`, [gateway]);
+    await query(`UPDATE spk_workflow_edges SET active = NULL WHERE id = $1`, [leftOut]);
+    await advance(spkId, at2);
+    expect(await gatewayRow(gateway)).toBe('Done');
+    const { rows: restored } = await query(`SELECT active FROM spk_workflow_edges WHERE id = $1`, [
+      leftOut,
+    ]);
+    expect(restored[0]?.active).toBe(true);
   });
 });

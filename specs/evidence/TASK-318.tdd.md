@@ -1,6 +1,6 @@
 # TASK-318 Workflow graph: execution, decisions, read models, document v3
 
-REQ-ENG-018..025; AC-ENG-011..031; BR-05, DEC-183, ADR-0004, DEC-191, DEC-193..198. High tier. Branch `feat/phase3-task318-workflow-graph` from `origin/main` `d8b113f`, worktree `D:\project\bmi-deepseek-task318`; final branch commit before this records commit `2575704`. Design note `specs/design.md` §5.43 (pre-code design and DEC-198 Review changes); plan `docs/superpowers/plans/2026-12-20-task318-workflow-graph.md`.
+REQ-ENG-018..025; AC-ENG-011..031; BR-05, DEC-183, ADR-0004, DEC-191, DEC-193..198 (plus post-QA scope amendment DEC-199). High tier. Branch `feat/phase3-task318-workflow-graph` from `origin/main` `d8b113f`, worktree `D:\project\bmi-deepseek-task318`; final product code commit before the evidence/scope follow-ups was `2575704`, then records `b4a45ad`, TASK-319 scope `af1a3d3`, and this commit adds the shared coverage suite/CI follow-up. Design note `specs/design.md` §5.43 (pre-code design and DEC-198 Review changes); plan `docs/superpowers/plans/2026-12-20-task318-workflow-graph.md`.
 
 ## Owner decisions
 
@@ -42,7 +42,9 @@ Design gate: literal **“Ya, setujui”** after independent ADR-0002 review. Pl
 | `23818ee` | refreshed SPKDocument/SPKDetail/SPKDetailVerify artboards |
 | `b8c0657` | final-review fixes (decision terminal guard, legacy settings, labels/titles, event detail, gateway reset, layering) |
 | `2575704` | live-QA follow-up: labels/titles in step-time timeline events |
-| this commit | evidence, task closure, regenerated specs, CONTEXT/AGENT_LOG |
+| `b4a45ad` | evidence, task closure, regenerated specs, CONTEXT/AGENT_LOG |
+| `af1a3d3` | DEC-199 TASK-319 read-only DAG overview scope expansion |
+| this commit | shared branch-coverage suite and PR-gate CI follow-up record |
 
 ## TDD (RED, then GREEN)
 
@@ -69,7 +71,7 @@ Design gate: literal **“Ya, setujui”** after independent ADR-0002 review. Pl
 | `pnpm check:client` | Green — generated OpenAPI/schema diff clean |
 | `pnpm check:secrets` | Green |
 | `node specs/tools/check-coverage.mjs --tests` | Green after marking TASK-318 done and adding named AC anchors (AC-ENG-015/027/029/031); 77 finished tasks |
-| Shared tests | Final full shared run 636/636 (before adding the AC-ENG-015 anchor and title reorders; final workflow 19/19, documents 46/46) |
+| Shared tests | Final full shared run **645/645** with **coverage green**: statements 98.86%, branches 92.00%, functions 98.41%, lines 99.13% (all above thresholds). CI's first PR run caught that the plain shared `test` command does not enforce the 90% branch gate; the new `workflow-branches.test.ts` suite exercises every condition literal/operator, malformed expression/combinator path and DAG validation edge (27 workflow tests total). |
 | API unit tests | Final 406/406 after review fixes; typecheck/lint green |
 | API integration (targeted final) | `workflow-advance` 9/9, `create-spk` 15/15, document read/routes/snapshot 29/29 after final fixes; earlier final-runtime checks: step-submit 21/21, completion 25/25, approvals 16/16, step-verify 28/28; all through real routes/fixtures |
 | Web unit (touched) | `spk-detail` 35/35, `spk-list` 8/8; full web suite not rerun after final review fixes (earlier task-scoped suites green) |

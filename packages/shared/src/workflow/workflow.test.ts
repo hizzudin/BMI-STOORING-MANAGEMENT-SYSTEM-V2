@@ -275,7 +275,7 @@ describe('conditions', () => {
     ).toBe('true');
   });
 
-  it('AC-ENG-020/AC-ENG-031 refuses unknown fields, wrong types/operators, malformed expressions and limits', () => {
+  it('AC-ENG-031/AC-ENG-020 refuses unknown fields, wrong types/operators, malformed expressions and limits', () => {
     expect(withCondition(['missing'], { field: 'missing', op: 'eq', value: 'x' })).not.toEqual([]);
     expect(withCondition(['spk.title'], { field: 'spk.title', op: 'gt', value: 'x' })).not.toEqual(
       [],
@@ -368,6 +368,24 @@ describe('split, join and next unlock', () => {
     expect(ambiguous).toMatchObject({ outcome: 'Ambiguous', activeBranchKeys: [] });
   });
 
+  it('AC-ENG-015 records true and false branch results for an XOR decision', () => {
+    const result = evaluateSplit(
+      'Gateway',
+      9,
+      branches('XOR', [
+        ['a', always],
+        ['b', never],
+      ]),
+      values({ 'spk.off_days': 1 }),
+      now,
+    );
+    expect(result).toMatchObject({
+      outcome: 'Active',
+      activeBranchKeys: ['a'],
+      branchResults: { a: 'true', b: 'false' },
+    });
+  });
+
   it('AC-ENG-016/AC-ENG-020 evaluates OR, treats missing fields as not true and activates no branch when held', () => {
     const result = evaluateSplit(
       'Step',
@@ -434,7 +452,7 @@ describe('split, join and next unlock', () => {
     expect(evaluateJoin('XOR', [active(false), inactive])).toBe('Waiting');
   });
 
-  it('AC-ENG-024/AC-ENG-025 keeps an opened successor Ready after Return, gates unopened successors by mode', () => {
+  it('AC-ENG-029/AC-ENG-024/AC-ENG-025 keeps an opened successor Ready after Return, gates unopened successors by mode', () => {
     expect(
       nextStepUnlock({ nextUnlock: 'On_Submit', status: 'Submitted' }, { opened: false }),
     ).toBe('Ready');

@@ -2116,12 +2116,8 @@
       "mode": "XOR",
       "direction": "Split",
       "status": "Done",
-      "activeBranchKeys": [
-        "stock"
-      ],
-      "notTakenBranchKeys": [
-        "purchase"
-      ],
+      "activeBranchKeys": ["stock"],
+      "notTakenBranchKeys": ["purchase"],
       "decider": null,
       "decidedAt": "2026-10-30T08:38:40+07:00",
       "source": "Auto"
@@ -2132,12 +2128,8 @@
       "mode": "XOR",
       "direction": "Split",
       "status": "Done",
-      "activeBranchKeys": [
-        "repair"
-      ],
-      "notTakenBranchKeys": [
-        "skip"
-      ],
+      "activeBranchKeys": ["repair"],
+      "notTakenBranchKeys": ["skip"],
       "decider": {
         "name": "Hendra W.",
         "role": "Supervisor"
@@ -2175,12 +2167,8 @@
       "mode": "XOR",
       "direction": "Split",
       "status": "Done",
-      "activeBranchKeys": [
-        "workshop"
-      ],
-      "notTakenBranchKeys": [
-        "field"
-      ],
+      "activeBranchKeys": ["workshop"],
+      "notTakenBranchKeys": ["field"],
       "decider": {
         "name": "Sari Planner",
         "role": "Planner"

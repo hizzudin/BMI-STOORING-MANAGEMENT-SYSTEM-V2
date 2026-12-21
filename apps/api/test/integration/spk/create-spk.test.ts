@@ -744,7 +744,7 @@ describe('TASK-318 DAG plan save and read', () => {
     expect(Number(noticeCount.rows[0]?.n)).toBe(1);
   });
 
-  it('AC-ENG-023/AC-ENG-027 a default choice records Default and concurrent deciders leave one winner', async () => {
+  it('AC-ENG-027/AC-ENG-023 a default choice records Default and concurrent deciders leave one winner', async () => {
     const { spk, detail } = await heldXorSplit('yes');
     const decision = detail.workflow.decisions[0];
     if (!decision) throw new Error('held decision missing');

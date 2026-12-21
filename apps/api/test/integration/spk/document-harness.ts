@@ -13,12 +13,7 @@ import { testPool } from '../harness/database.js';
 const FIXTURE_DIR = join(import.meta.dirname, '../../fixtures/spk-document');
 
 export type FixtureName =
-  | 'normal'
-  | 'maximal'
-  | 'v2-normal'
-  | 'v2-maximal'
-  | 'v3-normal'
-  | 'v3-maximal';
+  'normal' | 'maximal' | 'v2-normal' | 'v2-maximal' | 'v3-normal' | 'v3-maximal';
 
 export async function documentFixture(
   name: FixtureName,

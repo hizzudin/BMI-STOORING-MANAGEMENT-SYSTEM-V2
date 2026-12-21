@@ -208,9 +208,7 @@
           "qty": "1"
         }
       ],
-      "notes": [
-        "Returned once at 08:55 (missing receipt); restarted 08:56."
-      ],
+      "notes": ["Returned once at 08:55 (missing receipt); restarted 08:56."],
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
@@ -290,9 +288,7 @@
         }
       ],
       "parts": [],
-      "notes": [
-        "Paused 09:30–09:45: waiting for the vehicle (15 min)."
-      ],
+      "notes": ["Paused 09:30–09:45: waiting for the vehicle (15 min)."],
       "firstActionAt": null,
       "stooringArea": "Cikarang",
       "placement": null,
@@ -373,9 +369,7 @@
         }
       ],
       "parts": [],
-      "notes": [
-        "Paused 12:00–13:00: break or shift ended (60 min)."
-      ],
+      "notes": ["Paused 12:00–13:00: break or shift ended (60 min)."],
       "firstActionAt": null,
       "stooringArea": null,
       "placement": null,
@@ -484,12 +478,8 @@
       "mode": "XOR",
       "direction": "Split",
       "status": "Done",
-      "activeBranchKeys": [
-        "stock"
-      ],
-      "notTakenBranchKeys": [
-        "purchase"
-      ],
+      "activeBranchKeys": ["stock"],
+      "notTakenBranchKeys": ["purchase"],
       "decider": null,
       "decidedAt": "2026-10-30T08:38:40+07:00",
       "source": "Auto"
@@ -500,12 +490,8 @@
       "mode": "XOR",
       "direction": "Split",
       "status": "Done",
-      "activeBranchKeys": [
-        "repair"
-      ],
-      "notTakenBranchKeys": [
-        "skip"
-      ],
+      "activeBranchKeys": ["repair"],
+      "notTakenBranchKeys": ["skip"],
       "decider": {
         "name": "Hendra W.",
         "role": "Supervisor"

@@ -1,0 +1,129 @@
+# TASK-318 Workflow graph: execution, decisions, read models, document v3
+
+REQ-ENG-018..025; AC-ENG-011..031; BR-05, DEC-183, ADR-0004, DEC-191, DEC-193..198. High tier. Branch `feat/phase3-task318-workflow-graph` from `origin/main` `d8b113f`, worktree `D:\project\bmi-deepseek-task318`; final branch commit before this records commit `2575704`. Design note `specs/design.md` §5.43 (pre-code design and DEC-198 Review changes); plan `docs/superpowers/plans/2026-12-20-task318-workflow-graph.md`.
+
+## Owner decisions
+
+- **DEC-193** (PRD v2.105): TASK-318 writes document template **v3** with step Titles and Workflow decisions; TASK-320 later raises new completions to v4 with the target header. Stored v1/v2 remain under their own checksum/renderer.
+- **DEC-194** (v2.106): graph-aware completion refusal sentence for request and approval: `Every required step, gateway and split decision must be complete before completion approval can be requested or approved.`
+- **DEC-195** (v2.107): one new “Split needs a decision” in-app Step notice, sent to active users in the configured decider role holding `spk.create` plus active System Admins; title `<SPK number> needs a split decision`, body `<node display name or gateway label> · <plate> · <SPK title>`, link `/spk/<id>`, dedupe `spk:<spkId>:split:<decisionId>:needs-decision`. No decision-made/gateway-done notices.
+- **DEC-196** (v2.108): condition registry/evaluator/snapshot now; real providers only for existing SPK/vehicle/SPK cost totals. `history.*`, warehouse-scoped `stock.*`/`cost.*`, `step.*` stay registered and report missing until their owning tasks connect adapters.
+- **DEC-197** (v2.109): multiple starts + reusable start-opening engine action proved on a revision-like fixture in TASK-318; TASK-611 wires the approved-revision route/plan version. No change-request route or plan-version column now.
+- **DEC-198** (v2.110): the owner accepted all 4 Blocking, 11 Should-fix and nits of the independent ADR-0002 design review; the accepted rulings are folded into design §5.43 “Review changes”. The final branch reviewer also rechecked these decisions; no owner question remained open.
+
+Design gate: literal **“Ya, setujui”** after independent ADR-0002 review. Plan gate: literal **“Ya, setujui (Native)”**. Final review gate: owner chose **“Ya, mulai review akhir”** before the final whole-branch review. PR and merge gates are still pending in Task 10 Step 4.
+
+## What was built
+
+- **Shared (`@bmi/shared`):** condition grammar/registry/evaluator (typed field values, Kleene unknown, exact money/quantity), DAG validation and readiness/labels, `evaluateSplit` with per-branch results, `decideSplit`, `evaluateJoin`, `nextStepUnlock`, `workflowBlockers` for T11/T13; plan/read/decision schemas and v3 SPK document schema/fixtures.
+- **Migration 0026:** gateway/edge/decision/event tables, new assignment plan columns, linear backfill (including already-opened state), freeze/finality/append-only triggers; Drizzle schema and drift/convention tests.
+- **Engine:** `WorkflowEngine` is the one runtime writer: fixed-point start/join/gateway/split execution, automatic XOR/OR decisions with snapshots, manual `decide` with auth-before-conflict and finality, R12 `supersedeForRevision`, notices, audits and frozen workflow events. Runtime is wired into Submit, Verify, T3 start opening, T11, T12/T13 completion guards and the DEC-194 sentence.
+- **Runtime/completion effects:** legacy sequence-only opening and notice helpers retired; explicit graph edges in fixtures/seeds; Stock Opname completion hook is the first effect after the Completed stamp/approval/audit, before COMMIT.
+- **Plan API:** explicit DAG save/read (both graph arrays or neither), validation before writes, refusal of cycles/self/duplicate/edge issues/conditions/default conflicts, legacy linear-chain derivation, defaults (XOR/OR decider Planner; default from single `is_default`), canonical `Step:<id>`/`Gateway:<id>` keys, generated client.
+- **Decision/read/UI:** `POST /spks/:id/junction-decisions/:decisionId/decide` with Idempotency-Key; split policy (`spk.create` plus configured role/System Admin, 403 before 409); `SpkDetail.workflow` with live decisions, branches, snapshots, actors and frozen events; derived labels/titles in detail/list/timeline/notices; read-only History rows (no Decide control in the working app; TASK-319 owns the form).
+- **Document v3:** each step’s frozen display Title and label, v3 Workflow decisions section after total line and before Cost, v1/v2 renderers/checksums unchanged, v3 normal/maximal fixtures and Chromium PDF/text goldens, freeze stores v3.
+- **Artboards:** `SPKDocument`, `SPKDetail`, `SPKDetailVerify` refreshed for titles/workflow decisions/read-only history; static 1440×900 Chromium renders had zero console/page errors.
+
+## Commits
+
+| Commit | Task |
+| --- | --- |
+| `61173cc` | TASK-318 design note and owner decisions |
+| `2a81495` | fold ADR-0002 design review (DEC-198) |
+| `8c6c962` | approved implementation plan |
+| `85f0bcb` | shared workflow graph rules and conditions |
+| `df85e4a` | migration 0026 workflow graph schema |
+| `6586445` | WorkflowEngine graph execution and decisions |
+| `1eeed5f` | runtime integration: T3/T11/T13, completion guards, DEC-191 hook |
+| `9b740e1` | DAG plan validation/save/read API and generated client |
+| `1930692` | split decision endpoint, read model and read-only History |
+| `f2dbb99` | SPK document template v3 and goldens |
+| `23818ee` | refreshed SPKDocument/SPKDetail/SPKDetailVerify artboards |
+| `b8c0657` | final-review fixes (decision terminal guard, legacy settings, labels/titles, event detail, gateway reset, layering) |
+| `2575704` | live-QA follow-up: labels/titles in step-time timeline events |
+| this commit | evidence, task closure, regenerated specs, CONTEXT/AGENT_LOG |
+
+## TDD (RED, then GREEN)
+
+| Part | RED evidence | GREEN evidence |
+| --- | --- | --- |
+| Shared workflow rules | First run of the new shared workflow suite: 18 failed (functions/modules missing) | 19/19 final (after AC-ENG-015 anchor added); full shared 636/636 before final title-only anchor edits, final docs+workflow 64+19 checked |
+| Migration 0026 | Migration withheld: new workflow-graph integration suite 6 failed | 6/6; step-freeze conventions 23/23 |
+| WorkflowEngine runtime | First engine integration run had 2 real failures: join gateway status expectation was wrong (corrected) and held-split notice body named step number instead of display name (fixed); 6/6 green | `workflow-advance.test` 9/9 after review-fix tests |
+| Runtime wiring | Existing step-submit/completion tests first exposed legacy fixtures without explicit edges (all starts opened); fixtures/seeds updated; old message assertions updated | `step-submit` 21/21, `approvals` 16/16, `step-verify` 28/28, `completion` 25/25, `completion-gateways` 9/9 |
+| Plan API and validation | New tests added with implementation; no separate RED run captured for this pass | `create-spk.test` 11/11 at Task 5 (14/14 after decision tests; 15/15 final), step-composer 14/14, presets 22/22 |
+| Decision endpoint/read model | Tests authored for 403/400/404, manual/default/auto read, replay, concurrency; no separate RED run captured | `create-spk.test` final 15/15 (includes held/Manual/Default/concurrent/label/title/legacy-settings cases); web `spk-detail` 35/35, `spk-list` 8/8 |
+| Document v3 | v3 fixtures/goldens new; tests authored with implementation; v2/v1 existing goldens stayed green | shared documents* 46/46; v3 Chromium PDFs normal 1 A4 page, maximal 4 pages, 30 cost rows; document read 10/10, routes 12/12, snapshot 7/7 |
+| Final review fix wave | Reviewer findings reproduced as new tests: cancelled-SPK decide, legacy general-settings save, held notTaken/source Auto, OR-step/gateway supersede, labels/titles in read models; fixture/test corrections made after first test run (valid cancel columns, revision trigger setting) | `workflow-advance` 9/9; `create-spk` 15/15; shared 19/19 workflow; web 35/35 + 8/8; layering/client/typecheck/build green |
+
+## Full gates (local)
+
+| Gate | Result |
+| --- | --- |
+| `pnpm build` | Green — 5 successful tasks (shared, api-client, chassis-map, api, web Next production build; mobile has no build task) |
+| `pnpm typecheck` | Green — 9 successful tasks (7 packages) |
+| `pnpm lint` | Green — 9 successful tasks |
+| `pnpm format:check` | Green after formatting 3 files (`v3-normal.json`, `v3-maximal.json`, `document-harness.ts`) |
+| `pnpm check:layers` | Green — no dependency violations (815 modules, 3014 dependencies) |
+| `pnpm check:client` | Green — generated OpenAPI/schema diff clean |
+| `pnpm check:secrets` | Green |
+| `node specs/tools/check-coverage.mjs --tests` | Green after marking TASK-318 done and adding named AC anchors (AC-ENG-015/027/029/031); 77 finished tasks |
+| Shared tests | Final full shared run 636/636 (before adding the AC-ENG-015 anchor and title reorders; final workflow 19/19, documents 46/46) |
+| API unit tests | Final 406/406 after review fixes; typecheck/lint green |
+| API integration (targeted final) | `workflow-advance` 9/9, `create-spk` 15/15, document read/routes/snapshot 29/29 after final fixes; earlier final-runtime checks: step-submit 21/21, completion 25/25, approvals 16/16, step-verify 28/28; all through real routes/fixtures |
+| Web unit (touched) | `spk-detail` 35/35, `spk-list` 8/8; full web suite not rerun after final review fixes (earlier task-scoped suites green) |
+| Full API integration | Earlier pre-final-fix run reached only known local-only failures: BR-10 `identity-schema`, NFR-14 `real-transactions`, and Redis queue tests (`ECONNREFUSED :6379`); queue tests are not counted as passed locally. After final review fixes targeted suites above were rerun; CI remains authority for local-only failures and full E2E |
+
+Local-only environment notes: PostgreSQL is the local Windows server on 5432; Redis is unavailable on 6379 locally, so queue tests fail/hang locally. Web Vitest occasionally fails to start forks workers under load (`Timeout waiting for worker to respond`) and passes on retry; no product failure was recorded from that.
+
+## Migration 0026
+
+- `apps/api/migrations/0026_workflow_graph.sql` adds `spk_gateways`, `spk_workflow_edges`, `spk_junction_decisions`, `spk_workflow_events` and assignment plan columns; backfills a linear edge chain from consecutive assignment sequence numbers (`active=true` only when target was opened) before enabling freeze/finality triggers.
+- `apps/api/test/integration/db/workflow-graph-0026.test.ts`: 6/6 — CHECKs/self-edge/duplicate branch/split config, freeze after approval versus allowed runtime columns, one decision or one supersede per open row, linear backfill with opened state. `step-freeze` conventions 23/23.
+- Trial reset applied the migration and seeded local trial DB successfully; live app used the migrated schema.
+
+## Live-app QA (after final review fixes, 1440×900)
+
+Started local trial API + Next dev on the current worktree, reset `bmi_trial` with migration 0026 and seed, created real DAG data through API as Planner/Supervisor/Mechanic, then signed in through the web UI as Planner and captured screenshots. No console/page errors were reported for any capture. Every started server was stopped after QA; ports 3000/3001 were verified free. Queries from the trial database were not committed (`.data/` ignored).
+
+| Screenshot (`specs/evidence/TASK-318/`) | Screen/state checked |
+| --- | --- |
+| `held-default-detail-history.png` | Seeded/created `SPK-2612210012`; History shows `Diagnose brake system · 1 evaluated · Needs_Decision`, held split before any decision; no Decide control (TASK-319 boundary) |
+| `held-default-document.png` | Live v3 document, Not final: step heading `1 Diagnose brake system`, Workflow decisions row `Needs_Decision`, Template v3 |
+| `manual-detail-history.png` | `SPK-2612210013` after Planner chose non-default branch `road`: read-only History shows `Manual`, taken road / not taken repair |
+| `manual-document.png` | Live v3 document with Manual decision row, active/not-taken branches and decider/time |
+| `auto-detail-steps.png` | `SPK-2612210014` two starts: labels `1a Prepare tools`, `1b Diagnose brake system`, then `3 Repair brakes` (Open) and `4 Road test` (Locked); module icon/title fallback consistent |
+| `auto-detail-history.png` | Auto split: History shows labels/titles on time and workflow events, `Active · source Auto · taken repair · not taken road`; step-time rows use `1a/1b` labels and Titles |
+| `auto-document.png` | Live v3 document: `1a Prepare tools`, `1b Diagnose brake system`, `3 Repair brakes`, `4 Road test`; Workflow decisions Auto row with taken/not-taken branches |
+| `pending-verify.png` | Seeded `SPK-2612190007` (`Ready to complete`) in Pending verification: `SPKDetailVerify` variant with verify-style cards, completion card and approval block |
+| `completed-document.png` | Seeded Completed `SPK-2612200010 PM 20.000 km` (id 10 from trial): frozen v3 document, Template v3, final mark and no gateway decision row (`No gateway or split decision.`) |
+
+Artboards were compared with the live screens: titles/labels appear in step tracker, list row, timeline, and document; held/default/manual/auto and not-taken states read consistently. No working-app `Decide…` control was added; the artboards show read-only history, and the missing form is deliberately TASK-319.
+
+## Independent final whole-branch review (ADR-0002)
+
+Fresh read-only reviewer checked committed HEAD `23818ee` (`origin/main...HEAD`, 108 files) on 2026-12-21: **CHANGES REQUESTED — no Critical, six Important** (line references against `23818ee`; the reviewer excluded the then-uncommitted layering fix).
+
+- **I1 fixed test-first:** decision command accepted held splits on terminal/cancelled SPKs and could open successors/notices; `WorkflowEngine.decide` now refuses non-running SPKs 409 after authorization, fixed point opens/gateways only on Active/In_Progress; new cancelled-SPK test checks no edge/step/event/notice/decision change.
+- **I2 fixed test-first:** legacy ordered save ignored changed Title/Instructions/NextUnlock because `sameSteps` only compared old fields; save now preserves omitted legacy new settings and compares full normalized settings + legacy linear graph, replacing only on a real change; new test covers changed title/instructions/NextUnlock and fields-only preservation.
+- **I3 fixed test-first:** derived 1a/1b labels and COALESCE Title now appear in `SpkDetailStep`, list `currentStep`, workflow events, step-time events (`StepTimeEventView`), submitted notices, and v3 document headings/cost rows; new assertions cover two starts and named step.
+- **I4 fixed test-first:** held/ambiguous evaluations record no not-taken branches; `split_superseded` records actual owner mode; automatic `gateway_done` records `source:Auto`; web test updated and workflow tests assert held `[]` and auto source.
+- **I5 fixed test-first:** a superseded gateway resets from `Needs_Decision` to `Locked` before the fixed point (and follows new join/AND rules); new gateway supersede test proves no orphan `Needs_Decision`.
+- **I6 fixed:** engine import of `core/spk/workflow-view` moved to `core/steps/workflow-view`; workflow data-port types split (`ports/workflow-data.ts`) to break the ports cycle; `pnpm check:layers` green.
+- **Minor fixed during review:** `validateDag` now only accepts split config on exact `Xor_Split`/`Or_Split` (not joins); stale E2E expectations updated for DEC-194 sentence and Template v3; step-time History label/title drift found in live QA fixed and committed (`2575704`).
+- **Deferred Minor (recorded, no live failure):** DB finality/freeze triggers do not pin `id`/`created_at` on otherwise allowed updates (harden later if required); AND/single-successor activation writes audit rows but not `spk_workflow_events` (confirm literal “every change” expectation later); `evaluateSplit` calls `evaluateCondition` without registry (future mis-typed providers could be evaluated under snapshot type; current providers always emit declared type); full E2E and full integration are left to CI after local environment limits.
+
+No reviewer Critical finding remained; every Important was addressed in `b8c0657` (plus `2575704` for the live-QA follow-up) and verified by the targeted tests above.
+
+## Rulings made while building
+
+- `evaluateSplit` takes typed `FieldValue` declarations from the evaluator boundary; `validateCondition` remains the plan-save validator.
+- Legacy empty Draft remains valid (existing Create SPK contract); explicit empty graph is refused; Submit still refuses no-step.
+- OpenAPI cannot carry recursive `ConditionExprSchema` with the current Zod emitter; edge `condition` is open on the wire and validated by shared `validateCondition` in the plan service before write.
+- `SpkDetail.workflow` lists only live decisions; superseded history is events only; the read projection defensively filters superseded rows.
+- Document v3 normal fixture has 2 workflow decisions (Auto + Manual) and its final golden is 1 A4 page after v3-only spacing; maximal keeps 30 cost rows over 4 pages. Cost rows in v3 use derived label + Title (not module name).
+- No new permission code or role: manual split uses existing `spk.create` + configured decider role (or System Admin). No new real condition provider beyond existing SPK/vehicle/cost; missing fields evaluate unknown.
+
+## Workflow audit
+
+Done: owner questions/DECs before code; independent ADR-0002 design review folded into design before approval; plan approved; TDD and targeted regressions; fresh final whole-branch review after owner gate; findings fixed test-first; live-app QA on `bmi_trial` at 1440×900; evidence/screenshots; task closure and generated specs; build/typecheck/lint/format/layers/client/secrets/coverage gates; trial servers stopped. Skills actually used in this session: writing-plans/executing-plans style plan, TDD/verification-loop discipline, code-reviewer role via fresh read-only subagent, browser/static artboard render checks. Some ecosystem skills named in the plan were not available in the DSH catalog; work followed the project’s own specs and AGENTS/CLAUDE instructions. No unrelated refactors or accepted old plans were edited. Next: report to owner in Indonesian and request literal **“Ya, buat PR”**; only then open PR; merge only on **“Ya, merge setelah hijau”**. Do not start TASK-319.

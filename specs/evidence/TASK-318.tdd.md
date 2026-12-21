@@ -1,6 +1,6 @@
 # TASK-318 Workflow graph: execution, decisions, read models, document v3
 
-REQ-ENG-018..025; AC-ENG-011..031; BR-05, DEC-183, ADR-0004, DEC-191, DEC-193..198 (plus post-QA scope amendment DEC-199). High tier. Branch `feat/phase3-task318-workflow-graph` from `origin/main` `d8b113f`, worktree `D:\project\bmi-deepseek-task318`; final product code commit before the evidence/scope follow-ups was `2575704`, then records `b4a45ad`, TASK-319 scope `af1a3d3`, and this commit adds the shared coverage suite/CI follow-up. Design note `specs/design.md` §5.43 (pre-code design and DEC-198 Review changes); plan `docs/superpowers/plans/2026-12-20-task318-workflow-graph.md`.
+REQ-ENG-018..025; AC-ENG-011..031; BR-05, DEC-183, ADR-0004, DEC-191, DEC-193..198 (plus post-QA scope amendment DEC-199). High tier. Branch `feat/phase3-task318-workflow-graph` from `origin/main` `d8b113f`, worktree `D:\project\bmi-deepseek-task318`; final product code commit before the evidence/scope follow-ups was `2575704`, then records `b4a45ad`, TASK-319 scope `af1a3d3`, and PR-CI coverage/test follow-ups `8666c3c`, `b25ed40`, `7d933c6`, `27a96d6`, `76ce39d`, `a7ae183`, final test head `1cc9479`. The owner gave literal **“Ya, buat PR”** on 2026-12-21; PR **#45** is open and its exact-head CI run `50728515439` passed on `1cc9479`. Design note `specs/design.md` §5.43 (pre-code design and DEC-198 Review changes); plan `docs/superpowers/plans/2026-12-20-task318-workflow-graph.md`.
 
 ## Owner decisions
 
@@ -12,7 +12,7 @@ REQ-ENG-018..025; AC-ENG-011..031; BR-05, DEC-183, ADR-0004, DEC-191, DEC-193..1
 - **DEC-198** (v2.110): the owner accepted all 4 Blocking, 11 Should-fix and nits of the independent ADR-0002 design review; the accepted rulings are folded into design §5.43 “Review changes”. The final branch reviewer also rechecked these decisions; no owner question remained open.
 - **DEC-199** (v2.111, post-closure scope amendment 2026-12-21): the owner chose to expand TASK-319 beyond the composer and `Decide…` form: `SPKDetail` and `SPKDetailVerify` will also show a read-only workflow DAG overview (nodes/branches/statuses, active vs not-taken, gateways, held split and live decision context) from the existing `SpkDetail.workflow` read model, with no editing controls and no new API/migration. TASK-319 has not been started; the TASK-319 entry and design §5.11/§5.44 now carry the expansion.
 
-Design gate: literal **“Ya, setujui”** after independent ADR-0002 review. Plan gate: literal **“Ya, setujui (Native)”**. Final review gate: owner chose **“Ya, mulai review akhir”** before the final whole-branch review. PR and merge gates are still pending in Task 10 Step 4.
+Design gate: literal **“Ya, setujui”** after independent ADR-0002 review. Plan gate: literal **“Ya, setujui (Native)”**. Final review gate: owner chose **“Ya, mulai review akhir”** before the final whole-branch review. PR gate: literal **“Ya, buat PR”** on 2026-12-21, PR **#45** opened against `main`. Merge gate is still pending: only literal **“Ya, merge setelah hijau”** authorizes a squash merge.
 
 ## What was built
 
@@ -44,7 +44,14 @@ Design gate: literal **“Ya, setujui”** after independent ADR-0002 review. Pl
 | `2575704` | live-QA follow-up: labels/titles in step-time timeline events |
 | `b4a45ad` | evidence, task closure, regenerated specs, CONTEXT/AGENT_LOG |
 | `af1a3d3` | DEC-199 TASK-319 read-only DAG overview scope expansion |
-| this commit | shared branch-coverage suite and PR-gate CI follow-up record |
+| `8666c3c` | shared workflow branch-coverage suite (45 shared files / 645 tests; branches 92%) |
+| `b25ed40` | align stale API expectations (`trial-seed` template v3; `steps.list` new plan fields) |
+| `7d933c6` | lint fix for the API regression test |
+| `27a96d6` | first engine coverage scenarios (manual OR gateway, auto AND gateway, missing SPK, no-open supersede) |
+| `76ce39d` | reconciliation/decision/graph-defense coverage scenarios |
+| `a7ae183` | final defensive engine branch coverage scenarios |
+| `1cc9479` | both join outgoing activation outcomes; final CI-green head before this records commit |
+| this commit | record owner PR gate, PR #45, green exact-head CI and updated evidence |
 
 ## TDD (RED, then GREEN)
 
@@ -78,6 +85,13 @@ Design gate: literal **“Ya, setujui”** after independent ADR-0002 review. Pl
 | Full API integration | Earlier pre-final-fix run reached only known local-only failures: BR-10 `identity-schema`, NFR-14 `real-transactions`, and Redis queue tests (`ECONNREFUSED :6379`); queue tests are not counted as passed locally. After final review fixes targeted suites above were rerun; CI remains authority for local-only failures and full E2E |
 
 Local-only environment notes: PostgreSQL is the local Windows server on 5432; Redis is unavailable on 6379 locally, so queue tests fail/hang locally. Web Vitest occasionally fails to start forks workers under load (`Timeout waiting for worker to respond`) and passes on retry; no product failure was recorded from that.
+
+## PR and exact-head CI (owner gate “Ya, buat PR”)
+
+- **PR:** [#45](https://github.com/hizzudin/BMI-STOORING-MANAGEMENT-SYSTEM-V2/pull/45) — `feat(workflow): TASK-318 workflow graph engine, decisions, exposure and document v3`; base `main`, head branch `feat/phase3-task318-workflow-graph`. Created only after the owner's literal **“Ya, buat PR”**; still OPEN, not merged.
+- **Final exact-head CI run:** [50728515439](https://github.com/hizzudin/BMI-STOORING-MANAGEMENT-SYSTEM-V2/actions/runs/50728515439) on head `1cc947911ba3aa3fff472566352c3ad07b120e25` — **verify SUCCESS in 6m45s**, every step green: PRD coverage/named tests, Kiro skills, secret scan, format, lint, typecheck, generated client, layers, unit+integration checks with coverage gates, local trial seed migration reset, and E2E **64 passed**.
+- **CI evidence exercised during the run:** shared 45 files / 645 tests and branches 92%; web 64 files / 445 tests (coverage branches 84.21%); API 121 test files passed with coverage branches 86.1% and the critical `src/engine/**` branch threshold green (the prior run was 89.95%, one branch short; final `1cc9479` adds both join outgoing outcomes); AC-ENG-titled tests ran, including `AC-ENG-023/AC-ENG-028`, `AC-ENG-017/AC-ENG-021/AC-ENG-026`, `AC-ENG-026/AC-ENG-027`, `AC-ENG-027/AC-ENG-023`, `DEC-193/AC-ENG-027`; E2E log shows 64 passed in 1.9m.
+- **CI-hardening history:** the initial PR runs surfaced and we fixed: shared branch coverage 82.63%→92% (new `workflow-branches.test.ts`), two stale API expectations (trial template v3 and new `steps.list` fields), one unused destructured alias lint error, and critical engine branch coverage 84.86%→89.95%→green via new real-transaction `workflow-advance` scenarios (18→19 tests). All subsequent iterations kept product behavior unchanged except test coverage; every failure was addressed on the branch, never by lowering a threshold. Exact final-head CI is green; merge awaits the owner's next literal gate.
 
 ## Migration 0026
 

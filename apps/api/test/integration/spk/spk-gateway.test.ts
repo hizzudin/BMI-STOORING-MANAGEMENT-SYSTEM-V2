@@ -232,7 +232,7 @@ describe('SpkGateway (§9.6, DEC-124)', () => {
         { sequence_no: 3, step_config: { options: {}, details: { note: 'Check the brakes' } } },
       ]);
       const listed = await unitOfWork().run(({ steps }) => steps.list(id));
-      expect(listed.map(({ key, id }) => key)).toEqual(listed.map(({ id }) => `Step:${id}`));
+      expect(listed.map(({ key, id: _id }) => key)).toEqual(listed.map(({ id }) => `Step:${id}`));
       const defaults = {
         instructions: null,
         joinMode: 'AND' as const,

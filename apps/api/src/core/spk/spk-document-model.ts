@@ -2,8 +2,10 @@ import {
   parseDecimal,
   type DocumentCap,
   type DocumentStepV2,
-  type SpkDocumentV2,
+  type DocumentStepV3,
+  type DocumentWorkflowDecision,
   type SpkDocumentAction,
+  type SpkDocumentV3,
   type SpkPriority,
 } from '@bmi/shared';
 import type { Actor } from '../iam/actions.js';
@@ -228,11 +230,28 @@ export async function buildSpkDocument(
   now: Date,
   checksum: string | null = null,
   actor: Actor | null = null,
-): Promise<SpkDocumentV2> {
-  const steps = await Promise.all(
+): Promise<SpkDocumentV3> {
+  const stepBodies = await Promise.all(
     source.steps.map((step) =>
       stepOf(step, source.spk.id, source.spk.spkNumber, catalog, tx, now, actor),
     ),
+  );
+  const steps: DocumentStepV3[] = stepBodies.map((step, index) => ({
+    ...step,
+    title: source.steps[index]?.title?.trim() || step.name,
+    label:
+      (source.steps[index]?.id !== undefined
+        ? source.stepLabels.get(source.steps[index]?.id as number)
+        : undefined) ?? String(step.sequenceNo),
+  }));
+  const workflowDecisions: DocumentWorkflowDecision[] = source.workflowDecisions.map(
+    (decision) => ({
+      ...decision,
+      decider: decision.decider
+        ? { name: decision.decider.name, role: decision.decider.role }
+        : null,
+      decidedAt: iso(decision.decidedAt),
+    }),
   );
   // DEC-174 [S2]: the placement is per step, only on the step whose read carries a snapshot; the
   // model never names a module, so a new module brings its placement without an engine change.
@@ -276,6 +295,7 @@ export async function buildSpkDocument(
     vehicle: source.spk.vehicle,
     description: source.spk.description,
     steps,
+    workflowDecisions,
     costs,
     execution: {
       totalWorkingSeconds: steps.reduce((total, step) => total + step.times.workingSeconds, 0),
@@ -308,6 +328,6 @@ export async function buildSpkDocument(
     /** DEC-175: requested-but-not-approved prints its pending state and elapsed wait. */
     completionRequestedAt: iso(source.completionRequestedAt),
     checksum,
-    templateVersion: 2,
+    templateVersion: 3,
   };
 }

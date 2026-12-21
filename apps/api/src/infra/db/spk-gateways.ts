@@ -1,5 +1,6 @@
 import {
   currentStepOf,
+  stepLabels,
   StepConfigSchema,
   type ComposerStep,
   formatDocumentNumber,
@@ -48,6 +49,10 @@ import type {
   SpkGateway,
   SpkGateways,
   SpkListFilter,
+  SpkPlanRead,
+  SpkPlanWrite,
+  SavedEdge,
+  SavedGateway,
   SavedStep,
   SpkListRow,
   SpkRow,
@@ -71,7 +76,10 @@ import {
   spkAssignments,
   spkAttachments,
   spkParts,
+  spkGateways as spkGatewayRows,
   spks,
+  spkWorkflowEdges,
+  spkWorkflowEvents,
   stepTimeEvents,
   userRoles,
   users,
@@ -80,7 +88,12 @@ import {
 } from './schema/index.js';
 import { NoCancelStepsYet } from './spk-cancel-steps.js';
 import { DrizzleCompletionEffects } from './completion-effects.js';
-import { insertOpenEvents, readStepEvents, readStepTimeFacts } from './step-time-events.js';
+import { CORE_CONDITION_REGISTRY } from './condition-providers.js';
+import { engineGateways } from './engine-gateways.js';
+import { readStepEvents, readStepTimeFacts } from './step-time-events.js';
+import { DrizzleWorkflowGateway } from './workflow-gateways.js';
+import { WorkflowEngine } from '../../engine/workflow/workflow-engine.js';
+import type { StoredWorkflowEventRow } from '../../ports/workflow.js';
 import type { DbTransaction } from './unit-of-work.js';
 
 type Db = NodePgDatabase | DbTransaction;
@@ -215,26 +228,6 @@ export class DrizzleSpkGateway implements SpkGateway {
     });
   }
 
-  async openFirstStep(spkId: number, at: Date): Promise<void> {
-    await this.db
-      .update(spkAssignments)
-      .set({
-        status: sql`CASE WHEN ${spkAssignments.sequenceNo} = 1 THEN 'Open' ELSE 'Locked' END::asg_status_t`,
-        openedAt: sql`CASE WHEN ${spkAssignments.sequenceNo} = 1 THEN ${at.toISOString()}::timestamptz END`,
-      })
-      .where(eq(spkAssignments.spkId, spkId));
-    // TASK-204 (DEC-87): the first step's Open event, where its waiting time starts.
-    const first = await this.db
-      .select({ id: spkAssignments.id })
-      .from(spkAssignments)
-      .where(and(eq(spkAssignments.spkId, spkId), eq(spkAssignments.sequenceNo, 1)));
-    await insertOpenEvents(
-      this.db,
-      first.map((row) => row.id),
-      at,
-    );
-  }
-
   cancel(id: number, version: number, cancelled: { reason: string; by: number }): Promise<void> {
     return updateWithVersion(this.db, spks, id, version, {
       status: 'Cancelled',
@@ -339,11 +332,40 @@ export class DrizzleSpkGateway implements SpkGateway {
       .offset(page.offset);
     const steps = await this.stepsOf(rows.map((row) => row.id));
     const creators = await this.people(rows.map((row) => row.createdBy));
-    return rows.map((row) => ({
-      ...toSpkRow(row),
-      creator: creators.get(row.createdBy) ?? UNKNOWN_PERSON,
-      currentStep: currentStepOf(steps.get(row.id) ?? []) ?? null,
-    }));
+    const pageIds = rows.map((row) => row.id);
+    const edgeRows =
+      pageIds.length === 0
+        ? []
+        : await this.db
+            .select({
+              spkId: spkWorkflowEdges.spkId,
+              fromKind: spkWorkflowEdges.fromKind,
+              fromId: spkWorkflowEdges.fromId,
+              toKind: spkWorkflowEdges.toKind,
+              toId: spkWorkflowEdges.toId,
+            })
+            .from(spkWorkflowEdges)
+            .where(inArray(spkWorkflowEdges.spkId, pageIds));
+    const edgesBySpk = new Map<number, typeof edgeRows>();
+    for (const edge of edgeRows) {
+      edgesBySpk.set(edge.spkId, [...(edgesBySpk.get(edge.spkId) ?? []), edge]);
+    }
+    return rows.map((row) => {
+      const rowSteps = steps.get(row.id) ?? [];
+      const labels = stepLabels({
+        steps: rowSteps,
+        edges: (edgesBySpk.get(row.id) ?? []).map((edge) => ({
+          fromKey: `${edge.fromKind}:${edge.fromId}`,
+          toKey: `${edge.toKind}:${edge.toId}`,
+        })),
+      });
+      return {
+        ...toSpkRow(row),
+        creator: creators.get(row.createdBy) ?? UNKNOWN_PERSON,
+        currentStep: currentStepOf(rowSteps) ?? null,
+        stepLabels: labels,
+      };
+    });
   }
 
   async countMatching(filter: SpkListFilter): Promise<number> {
@@ -414,6 +436,41 @@ export class DrizzleSpkGateway implements SpkGateway {
       note: approval.note,
       selfApproved: approval.selfApproved,
     }));
+    const workflowSteps = (steps.get(id) ?? []).map((step) => ({
+      id: step.id,
+      sequenceNo: step.sequenceNo,
+      status: step.status,
+      nextUnlock: step.nextUnlock,
+      joinMode: step.joinMode,
+      splitMode: step.splitMode,
+    }));
+    const graph = await new DrizzleWorkflowGateway(this.db as DbTransaction).readGraph(id);
+    const eventRows = await this.db
+      .select()
+      .from(spkWorkflowEvents)
+      .where(eq(spkWorkflowEvents.spkId, id))
+      .orderBy(asc(spkWorkflowEvents.at), asc(spkWorkflowEvents.id));
+    const workflowEvents: StoredWorkflowEventRow[] = eventRows.map((event) => ({
+      id: event.id,
+      spkId: event.spkId,
+      event: event.event,
+      nodeKind: event.nodeKind,
+      nodeId: event.nodeId,
+      edgeId: event.edgeId,
+      decisionId: event.decisionId,
+      outcome: event.outcome,
+      detail: (event.detail ?? {}) as Record<string, unknown>,
+      actorId: event.actorId,
+      at: event.at,
+    }));
+    const workflowPeople = await this.people([
+      ...new Set([
+        ...workflowEvents.flatMap((event) => (event.actorId === null ? [] : [event.actorId])),
+        ...graph.decisions.flatMap((decision) =>
+          decision.decidedBy === null ? [] : [decision.decidedBy],
+        ),
+      ]),
+    ]);
     return {
       ...toSpkRow(row),
       vehicleUnitKind: row.unitKind as UnitKind,
@@ -425,6 +482,9 @@ export class DrizzleSpkGateway implements SpkGateway {
       ),
       steps: steps.get(id) ?? [],
       approvals,
+      workflow: { steps: workflowSteps, ...graph },
+      workflowEvents,
+      workflowPeople,
       costs: {
         labor: row.laborCost,
         parts: row.partsCost,
@@ -540,6 +600,12 @@ export class DrizzleSpkGateway implements SpkGateway {
         executedBy: spkAssignments.executedBy,
         selfVerified: spkAssignments.selfVerified,
         attemptNo: spkAssignments.attemptNo,
+        title: spkAssignments.title,
+        nextUnlock: spkAssignments.nextUnlock,
+        joinMode: spkAssignments.joinMode,
+        splitMode: spkAssignments.splitMode,
+        splitDeciderRole: spkAssignments.splitDeciderRole,
+        splitDefaultBranchKey: spkAssignments.splitDefaultBranchKey,
       })
       .from(spkAssignments)
       .innerJoin(assignmentModules, eq(assignmentModules.code, spkAssignments.module))
@@ -575,6 +641,12 @@ export class DrizzleSpkGateway implements SpkGateway {
         executedByPerson: row.executedBy === null ? null : (people.get(row.executedBy) ?? null),
         selfVerified: row.selfVerified,
         attemptNo: row.attemptNo,
+        title: row.title,
+        nextUnlock: row.nextUnlock as SpkStepRow['nextUnlock'],
+        joinMode: row.joinMode as SpkStepRow['joinMode'],
+        splitMode: row.splitMode as SpkStepRow['splitMode'],
+        splitDeciderRole: (row.splitDeciderRole as Role | null) ?? null,
+        splitDefaultBranchKey: row.splitDefaultBranchKey,
         ...(facts.get(row.id) ?? {
           paused: false,
           pausedAt: null,
@@ -620,6 +692,13 @@ export class DrizzleSpkStepGateway implements SpkStepGateway {
         verifierRole: spkAssignments.verifierRole,
         isOptional: spkAssignments.isOptional,
         stepConfig: spkAssignments.stepConfig,
+        title: spkAssignments.title,
+        instructions: spkAssignments.instructions,
+        nextUnlock: spkAssignments.nextUnlock,
+        joinMode: spkAssignments.joinMode,
+        splitMode: spkAssignments.splitMode,
+        splitDeciderRole: spkAssignments.splitDeciderRole,
+        splitDefaultBranchKey: spkAssignments.splitDefaultBranchKey,
       })
       .from(spkAssignments)
       .where(eq(spkAssignments.spkId, spkId))
@@ -628,29 +707,170 @@ export class DrizzleSpkStepGateway implements SpkStepGateway {
       const { options, details } = StepConfigSchema.parse(stepConfig);
       return {
         ...row,
+        key: `Step:${row.id}`,
         executorRoles: row.executorRoles as Role[],
         verifierRole: row.verifierRole as Role,
+        nextUnlock: row.nextUnlock as SavedStep['nextUnlock'],
+        joinMode: row.joinMode as SavedStep['joinMode'],
+        splitMode: row.splitMode as SavedStep['splitMode'],
+        splitDeciderRole: (row.splitDeciderRole as Role | null | undefined) ?? null,
         options,
         details,
       };
     });
   }
 
+  async readPlan(spkId: number): Promise<SpkPlanRead> {
+    const steps = await this.list(spkId);
+    const gateways = await this.db
+      .select()
+      .from(spkGatewayRows)
+      .where(eq(spkGatewayRows.spkId, spkId))
+      .orderBy(asc(spkGatewayRows.id));
+    const edges = await this.db
+      .select()
+      .from(spkWorkflowEdges)
+      .where(eq(spkWorkflowEdges.spkId, spkId))
+      .orderBy(asc(spkWorkflowEdges.id));
+    return {
+      steps,
+      gateways: gateways.map((row) => ({
+        id: row.id,
+        key: `Gateway:${row.id}`,
+        kind: row.kind as SavedGateway['kind'],
+        status: row.status as SavedGateway['status'],
+        splitDeciderRole: (row.splitDeciderRole as Role | null) ?? null,
+        splitDefaultBranchKey: row.splitDefaultBranchKey,
+      })),
+      edges: edges.map((row) => ({
+        id: row.id,
+        fromKey: `${row.fromKind}:${row.fromId}`,
+        toKey: `${row.toKind}:${row.toId}`,
+        branchKey: row.branchKey,
+        condition: row.condition as SavedEdge['condition'],
+        isDefault: row.isDefault,
+        active: row.active,
+        conditionResult: row.conditionResult,
+      })),
+    };
+  }
+
+  async replacePlan(spkId: number, plan: SpkPlanWrite): Promise<void> {
+    if (await this.carriesData(spkId)) throw new StepReplaceDefectError(spkId);
+    await this.db.delete(spkWorkflowEdges).where(eq(spkWorkflowEdges.spkId, spkId));
+    await this.db.delete(spkGatewayRows).where(eq(spkGatewayRows.spkId, spkId));
+    await this.db.delete(spkAssignments).where(eq(spkAssignments.spkId, spkId));
+    const stepIds = new Map<string, number>();
+    if (plan.steps.length > 0) {
+      const inserted = await this.db
+        .insert(spkAssignments)
+        .values(
+          plan.steps.map((step, index) => ({
+            spkId,
+            sequenceNo: index + 1,
+            module: step.module,
+            title: step.title,
+            instructions: step.instructions,
+            nextUnlock: step.nextUnlock,
+            joinMode: step.joinMode,
+            splitMode: step.splitMode,
+            splitDeciderRole: step.splitDeciderRole,
+            splitDefaultBranchKey: step.splitDefaultBranchKey,
+            executorRoles: [...step.executorRoles],
+            verifierRole: step.verifierRole,
+            isOptional: step.isOptional,
+            stepConfig: { options: step.options, details: step.details },
+          })),
+        )
+        .returning({ id: spkAssignments.id, sequenceNo: spkAssignments.sequenceNo });
+      for (const row of inserted) {
+        const input = plan.steps[row.sequenceNo - 1];
+        if (input) stepIds.set(`Step:${input.key}`, row.id);
+      }
+    }
+    const gatewayIds = new Map<string, number>();
+    if (plan.gateways.length > 0) {
+      const inserted = await this.db
+        .insert(spkGatewayRows)
+        .values(
+          plan.gateways.map((gateway) => ({
+            spkId,
+            kind: gateway.kind,
+            splitDeciderRole: gateway.splitDeciderRole,
+            splitDefaultBranchKey: gateway.splitDefaultBranchKey,
+          })),
+        )
+        .returning({ id: spkGatewayRows.id });
+      const ordered = [...inserted].sort((a, b) => a.id - b.id);
+      plan.gateways.forEach((gateway, index) => {
+        const row = ordered[index];
+        if (row) gatewayIds.set(`Gateway:${gateway.key}`, row.id);
+      });
+    }
+    const nodeId = (key: string): number => {
+      const [kind, ...rest] = key.split(':');
+      const id = kind === 'Step' ? stepIds.get(key) : gatewayIds.get(key);
+      if (id === undefined)
+        throw new Error(`The plan edge target ${rest.join(':')} was not saved.`);
+      return id;
+    };
+    if (plan.edges.length > 0) {
+      await this.db.insert(spkWorkflowEdges).values(
+        plan.edges.map((edge) => ({
+          spkId,
+          fromKind: edge.from.startsWith('Step:') ? ('Step' as const) : ('Gateway' as const),
+          fromId: nodeId(edge.from),
+          toKind: edge.to.startsWith('Step:') ? ('Step' as const) : ('Gateway' as const),
+          toId: nodeId(edge.to),
+          branchKey: edge.branchKey,
+          condition: edge.condition,
+          isDefault: edge.isDefault,
+          active: null,
+          conditionResult: null,
+        })),
+      );
+    }
+  }
+
   async replace(spkId: number, steps: readonly ComposerStep[]): Promise<void> {
     if (await this.carriesData(spkId)) throw new StepReplaceDefectError(spkId);
+    // A Draft may already carry graph rows from a DAG save. The legacy ordered composer replaces
+    // its plan as a new linear chain; the full graph save adds gateways/edges back itself.
+    await this.db.delete(spkWorkflowEdges).where(eq(spkWorkflowEdges.spkId, spkId));
+    await this.db.delete(spkGatewayRows).where(eq(spkGatewayRows.spkId, spkId));
     await this.db.delete(spkAssignments).where(eq(spkAssignments.spkId, spkId));
     if (steps.length === 0) return;
-    await this.db.insert(spkAssignments).values(
-      steps.map((step, index) => ({
-        spkId,
-        sequenceNo: index + 1,
-        module: step.module,
-        executorRoles: [...step.executorRoles],
-        verifierRole: step.verifierRole,
-        isOptional: step.isOptional,
-        stepConfig: { options: step.options, details: step.details },
-      })),
-    );
+    const inserted = await this.db
+      .insert(spkAssignments)
+      .values(
+        steps.map((step, index) => ({
+          spkId,
+          sequenceNo: index + 1,
+          module: step.module,
+          executorRoles: [...step.executorRoles],
+          verifierRole: step.verifierRole,
+          isOptional: step.isOptional,
+          stepConfig: { options: step.options, details: step.details },
+        })),
+      )
+      .returning({ id: spkAssignments.id, sequenceNo: spkAssignments.sequenceNo });
+    const ordered = [...inserted].sort((a, b) => a.sequenceNo - b.sequenceNo);
+    if (ordered.length > 1) {
+      await this.db.insert(spkWorkflowEdges).values(
+        ordered.slice(0, -1).map((from, index) => ({
+          spkId,
+          fromKind: 'Step' as const,
+          fromId: from.id,
+          toKind: 'Step' as const,
+          toId: ordered[index + 1]?.id ?? 0,
+          branchKey: null,
+          condition: null,
+          isDefault: false,
+          active: null,
+          conditionResult: null,
+        })),
+      );
+    }
   }
 
   /** DEC-167 [B4]: the statuses the completion request checks, 1..n. */
@@ -718,4 +938,6 @@ export const spkGateways = (tx: DbTransaction, catalog?: ModuleCatalog): SpkGate
   presets: new DrizzleSpkPresetGateway(tx),
   completionEffects: new DrizzleCompletionEffects(tx, catalog),
   document: new DrizzleSpkDocumentSource(tx),
+  conditionsRegistry: CORE_CONDITION_REGISTRY,
+  workflow: new WorkflowEngine(engineGateways(tx)),
 });

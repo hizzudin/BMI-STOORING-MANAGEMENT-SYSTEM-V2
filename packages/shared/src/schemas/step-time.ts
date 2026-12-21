@@ -124,6 +124,9 @@ export const StepTimeEventViewSchema = z.object({
   stepId: z.number().int(),
   sequenceNo: z.number().int(),
   stepName: z.string(),
+  /** TASK-318: derived start label and display Title when the SPK detail read supplies them. */
+  label: z.string().optional(),
+  title: z.string().optional(),
   attemptNo: z.number().int(),
   event: z.enum(TIME_EVENTS),
   at: z.string(),

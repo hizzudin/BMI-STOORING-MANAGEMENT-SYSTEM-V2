@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defaultRolePermissions } from '@bmi/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { testPool } from '../harness/database.js';
+import { insertLinearWorkflowEdges } from '../harness/workflow.js';
 import { insertAccount } from '../iam/auth-harness.js';
 import { codelessRow, insertModuleRow, insertVehicle } from '../harness/modules.js';
 
@@ -51,6 +52,7 @@ async function spkWithSteps(createdBy: number, withOpenEvent: boolean): Promise<
       [ids[0], OPENED],
     );
   }
+  await insertLinearWorkflowEdges(spkId);
   await testPool().query(`UPDATE spks SET status = 'Active' WHERE id = $1`, [spkId]);
   return ids;
 }

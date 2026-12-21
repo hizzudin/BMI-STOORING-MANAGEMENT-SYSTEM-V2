@@ -52,6 +52,7 @@ import {
 } from '../auth/auth-http.js';
 import { ApiContract, ValidBody, ValidQuery } from '../contract.js';
 import { hashRequest, IdempotencyKey } from '../idempotency-key.decorator.js';
+import { WorkflowPlanInvalidError } from '../../core/spk/workflow-plan.js';
 
 const One = { name: 'SpkResponse', schema: SpkResponseSchema };
 
@@ -279,5 +280,17 @@ export class SpkErrorFilter implements ExceptionFilter<Error> {
       .getResponse<Response>()
       .status(status)
       .json({ statusCode: status, message: error.message });
+  }
+}
+
+/** 400 of a plan save: the first violation is the message; the client gets every violation. */
+@Catch(WorkflowPlanInvalidError)
+export class WorkflowPlanErrorFilter implements ExceptionFilter<WorkflowPlanInvalidError> {
+  catch(error: WorkflowPlanInvalidError, host: ArgumentsHost): void {
+    host.switchToHttp().getResponse<Response>().status(HttpStatus.BAD_REQUEST).json({
+      statusCode: HttpStatus.BAD_REQUEST,
+      message: error.message,
+      violations: error.violations,
+    });
   }
 }

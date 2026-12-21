@@ -1,4 +1,9 @@
-import type { CompletionRow, ModuleRow, PermissionCode } from '@bmi/shared';
+import type {
+  CompletionRow,
+  ConditionFieldDeclaration,
+  ModuleRow,
+  PermissionCode,
+} from '@bmi/shared';
 import type { Actor } from '../core/iam/actions.js';
 import type { AuditGateway } from './accounts.js';
 import type { IdempotencyGateway } from './idempotency.js';
@@ -76,6 +81,8 @@ export interface ModuleCatalog {
    */
   documentRowsOf(code: string): DocumentRowsHook | null;
   isImplemented(code: string): boolean;
+  /** TASK-318: the validated condition fields a module declares, or an empty list. */
+  conditionFieldsOf?(code: string): readonly ConditionFieldDeclaration[];
 }
 
 /** A row as stored, with its id for the audit record and its optimistic lock (DEC-150). */

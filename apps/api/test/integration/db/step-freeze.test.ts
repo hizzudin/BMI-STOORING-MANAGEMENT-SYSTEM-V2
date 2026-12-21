@@ -13,6 +13,13 @@ const FROZEN = [
   'is_optional',
   'executor_roles',
   'verifier_role',
+  'title',
+  'instructions',
+  'next_unlock',
+  'join_mode',
+  'split_mode',
+  'split_decider_role',
+  'split_default_branch_key',
 ];
 const LIFECYCLE = [
   'id',

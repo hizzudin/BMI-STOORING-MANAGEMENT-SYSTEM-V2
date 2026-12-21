@@ -6,6 +6,7 @@ import {
   type Role,
   type SpkPriority,
   type SpkStatus,
+  type WorkflowEventView,
 } from '@bmi/shared';
 import type { Tone } from '../kit/StatusPill';
 
@@ -63,7 +64,8 @@ const EVENT_VERBS: Record<StepTimeEventView['event'], string> = {
 };
 
 const clock = (iso: string) => formatTimeWib(new Date(iso));
-const stepOf = (event: StepTimeEventView) => `step ${event.sequenceNo} ${event.stepName}`;
+const stepOf = (event: StepTimeEventView) =>
+  `step ${event.label ?? event.sequenceNo} ${event.title?.trim() || event.stepName}`;
 
 /**
  * TASK-204, DEC-153: the History tab's What of one step time event. TASK-205: a Verify reads
@@ -101,3 +103,38 @@ export const slotText = (slot: string) => {
   const [first = '', ...rest] = slot.split('_');
   return [first, ...rest.map((word) => word.toLowerCase())].join(' ');
 };
+
+/** TASK-318: History reads one frozen workflow event with actor/time/source and branch outcome. */
+export function workflowEventText(event: WorkflowEventView): string {
+  const node = event.label ? `${event.nodeTitle} · ${event.label}` : event.nodeTitle;
+  const branches = [
+    event.activeBranchKeys.length > 0 ? `taken ${event.activeBranchKeys.join(', ')}` : '',
+    event.notTakenBranchKeys.length > 0 ? `not taken ${event.notTakenBranchKeys.join(', ')}` : '',
+  ].filter(Boolean);
+  const meta = [
+    event.outcome ? event.outcome : '',
+    event.source ? `source ${event.source}` : '',
+    ...branches,
+  ].filter(Boolean);
+  const suffix = meta.length > 0 ? ` · ${meta.join(' · ')}` : '';
+  switch (event.event) {
+    case 'step_opened':
+      return `Step ${event.label ?? event.nodeTitle} opened${event.label ? ` · ${event.nodeTitle}` : ''}`;
+    case 'split_evaluated':
+      return `${node} evaluated${suffix}`;
+    case 'decision_recorded':
+      return `${node} decided${suffix}`;
+    case 'gateway_done':
+      return `${node} done${suffix}`;
+    case 'gateway_needs_decision':
+      return `${node} needs a decision`;
+    case 'gateway_pending':
+      return `${node} pending${suffix}`;
+    case 'join_readiness':
+      return `${node} ${event.outcome?.toLowerCase() ?? 'readiness'}${suffix}`;
+    case 'split_superseded':
+      return `${node} superseded${suffix}`;
+    default:
+      return `${event.event.replaceAll('_', ' ')}: ${node}${suffix}`;
+  }
+}

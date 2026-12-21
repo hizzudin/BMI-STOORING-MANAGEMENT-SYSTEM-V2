@@ -180,8 +180,8 @@ describe('DEC-113 DEC-130 the trial seed', () => {
     expect(rows).toHaveLength(1);
     const stored = rows[0];
     if (!stored) throw new Error('the seed wrote no frozen document');
-    // DEC-174 [B1]: a new completion freezes template version 2; the stored version picks the parser.
-    expect(stored.template_version).toBe(2);
+    // DEC-193: a new completion freezes template version 3; the stored version picks the parser.
+    expect(stored.template_version).toBe(3);
     const snapshot = parseStoredDocument(stored.snapshot, stored.template_version);
     expect(snapshot.completionCap?.at).not.toBeNull();
     for (const step of snapshot.steps) {

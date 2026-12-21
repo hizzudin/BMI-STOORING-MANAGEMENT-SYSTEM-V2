@@ -399,6 +399,7 @@ export const assignmentModules = pgTable('assignment_modules', {
   isActive: boolean('is_active').notNull().default(true),
   sortOrder: integer('sort_order').notNull().default(0),
   icon: varchar('icon', { length: 40 }),
+  conditionFields: jsonb('condition_fields').notNull().default([]),
   version: integer('version').notNull().default(1),
 });
 
@@ -480,6 +481,13 @@ export const spkAssignments = pgTable(
     selfVerified: boolean('self_verified').notNull().default(false),
     returnNote: text('return_note'),
     skipReason: text('skip_reason'),
+    title: varchar('title', { length: 150 }),
+    instructions: text('instructions'),
+    nextUnlock: nextUnlockEnum('next_unlock').notNull().default('On_Submit'),
+    joinMode: junctionModeEnum('join_mode').notNull().default('AND'),
+    splitMode: junctionModeEnum('split_mode').notNull().default('AND'),
+    splitDeciderRole: roleEnum('split_decider_role'),
+    splitDefaultBranchKey: varchar('split_default_branch_key', { length: 40 }),
   },
   (table) => [unique().on(table.spkId, table.sequenceNo)],
 );
@@ -681,6 +689,67 @@ export const spkCheckItems = pgTable(
   },
   (table) => [unique().on(table.assignmentId, table.lineNo)],
 );
+
+// §9.6 workflow graph (TASK-318, DEC-183, DEC-198). Migration 0026 is the schema source.
+export const spkGateways = pgTable('spk_gateways', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  spkId: bigint('spk_id', { mode: 'number' }).notNull(),
+  kind: junctionKindEnum('kind').notNull(),
+  status: gatewayStatusEnum('status').notNull().default('Locked'),
+  splitDeciderRole: roleEnum('split_decider_role'),
+  splitDefaultBranchKey: varchar('split_default_branch_key', { length: 40 }),
+});
+
+export const spkWorkflowEdges = pgTable('spk_workflow_edges', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  spkId: bigint('spk_id', { mode: 'number' }).notNull(),
+  fromKind: workflowNodeKindEnum('from_kind').notNull(),
+  fromId: bigint('from_id', { mode: 'number' }).notNull(),
+  toKind: workflowNodeKindEnum('to_kind').notNull(),
+  toId: bigint('to_id', { mode: 'number' }).notNull(),
+  branchKey: varchar('branch_key', { length: 40 }),
+  condition: jsonb('condition'),
+  isDefault: boolean('is_default').notNull().default(false),
+  active: boolean('active'),
+  conditionResult: boolean('condition_result'),
+});
+
+export const spkJunctionDecisions = pgTable('spk_junction_decisions', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  spkId: bigint('spk_id', { mode: 'number' }).notNull(),
+  ownerKind: workflowNodeKindEnum('owner_kind').notNull(),
+  ownerId: bigint('owner_id', { mode: 'number' }).notNull(),
+  deciderRole: roleEnum('decider_role').notNull(),
+  defaultBranchKey: varchar('default_branch_key', { length: 40 }),
+  decidedBy: bigint('decided_by', { mode: 'number' }),
+  decidedAt: timestamp('decided_at'),
+  decisionSource: junctionDecisionSourceEnum('decision_source'),
+  conditionSnapshot: jsonb('condition_snapshot').notNull(),
+  activeBranchKeys: text('active_branch_keys').array(),
+  supersededAt: timestamp('superseded_at'),
+});
+
+export const spkWorkflowEvents = pgTable('spk_workflow_events', {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  spkId: bigint('spk_id', { mode: 'number' }).notNull(),
+  event: varchar('event', { length: 40 }).notNull(),
+  nodeKind: workflowNodeKindEnum('node_kind').notNull(),
+  nodeId: bigint('node_id', { mode: 'number' }).notNull(),
+  edgeId: bigint('edge_id', { mode: 'number' }),
+  decisionId: bigint('decision_id', { mode: 'number' }),
+  outcome: varchar('outcome', { length: 16 }),
+  detail: jsonb('detail').notNull().default({}),
+  actorId: bigint('actor_id', { mode: 'number' }),
+  at: timestamp('at').notNull().defaultNow(),
+});
 
 export const spkDocuments = pgTable('spk_documents', {
   id: id(),
@@ -922,6 +991,10 @@ export const allTables: readonly PgTable[] = [
   mobilisationLocationTrail,
   spkChangeRequests,
   spkCheckItems,
+  spkGateways,
+  spkWorkflowEdges,
+  spkJunctionDecisions,
+  spkWorkflowEvents,
   partsCatalog,
   goodsReceipts,
   goodsReceiptItems,

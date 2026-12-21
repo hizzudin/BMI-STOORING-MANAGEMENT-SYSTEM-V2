@@ -24,6 +24,7 @@ import { testPool } from '../harness/database.js';
 import { FakeClock } from '../harness/fake-clock.js';
 import { seedRolePermissions } from '../harness/role-permissions.js';
 import { FakeEmail, insertAccount, postJson } from '../iam/auth-harness.js';
+import { insertLinearWorkflowEdges } from '../harness/workflow.js';
 
 // TASK-202: the engine core on the tests' dummy module (REQ-ENG-001 to 003, BR-05, T7, T11,
 // DEC-139, DEC-145, DEC-146). The module 'Dummy' is registered by this harness only (DEC-144).
@@ -158,6 +159,7 @@ async function insertSpk(
       );
     }
   }
+  await insertLinearWorkflowEdges(spkId);
   await testPool().query(`UPDATE spks SET status = $2 WHERE id = $1`, [spkId, status]);
   return { spkId, stepIds };
 }

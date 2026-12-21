@@ -1,4 +1,12 @@
-import type { AsgStatus, AttachmentType, PermissionCode, Role, SpkStatus } from '@bmi/shared';
+import type {
+  AsgStatus,
+  AttachmentType,
+  JunctionMode,
+  NextUnlock,
+  PermissionCode,
+  Role,
+  SpkStatus,
+} from '@bmi/shared';
 import { Logger } from '@nestjs/common';
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type {
@@ -15,9 +23,11 @@ import type {
 import type { FileStatus } from '../../ports/files.js';
 import type { TxHandle } from '../../ports/unit-of-work.js';
 import { DrizzleAuditGateway } from './account-gateways.js';
+import { CORE_CONDITION_REGISTRY, DrizzleConditionProvider } from './condition-providers.js';
 import { DrizzleIdempotencyGateway } from './idempotency-gateway.js';
 import { DrizzleNotificationGateway } from './notification-gateways.js';
 import { updateWithVersion } from './optimistic-lock.js';
+import { DrizzleWorkflowGateway } from './workflow-gateways.js';
 import {
   assignmentModules,
   rolePermissions,
@@ -95,6 +105,12 @@ export class DrizzleStepGateway implements StepGateway {
         executedBy: spkAssignments.executedBy,
         returnNote: spkAssignments.returnNote,
         verifierRole: spkAssignments.verifierRole,
+        title: spkAssignments.title,
+        nextUnlock: spkAssignments.nextUnlock,
+        joinMode: spkAssignments.joinMode,
+        splitMode: spkAssignments.splitMode,
+        splitDeciderRole: spkAssignments.splitDeciderRole,
+        splitDefaultBranchKey: spkAssignments.splitDefaultBranchKey,
       })
       .from(spkAssignments)
       .innerJoin(assignmentModules, eq(assignmentModules.code, spkAssignments.module))
@@ -120,6 +136,10 @@ export class DrizzleStepGateway implements StepGateway {
         status: row.status as AsgStatus,
         executorRoles: row.executorRoles as Role[],
         verifierRole: row.verifierRole as Role,
+        nextUnlock: row.nextUnlock as NextUnlock,
+        joinMode: row.joinMode as JunctionMode,
+        splitMode: row.splitMode as JunctionMode,
+        splitDeciderRole: (row.splitDeciderRole as Role | null | undefined) ?? null,
         assigneeName: person?.name ?? null,
         assigneeRole: (person?.role as Role | null | undefined) ?? null,
         ...(facts.get(row.id) ?? {
@@ -418,4 +438,9 @@ export const engineGateways = (tx: DbTransaction): EngineGateways => ({
   audit: new DrizzleAuditGateway(tx),
   notifications: new DrizzleNotificationGateway(tx),
   idempotency: new DrizzleIdempotencyGateway(tx),
+  workflow: new DrizzleWorkflowGateway(tx),
+  conditions: {
+    registry: CORE_CONDITION_REGISTRY,
+    provider: new DrizzleConditionProvider(tx),
+  },
 });

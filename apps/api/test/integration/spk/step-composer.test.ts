@@ -189,7 +189,7 @@ describe('TASK-207 the step composer routes', () => {
     const spk = await create([fieldsStep, step('Dummy')]);
     const response = await update(spk, [step('Dummy'), fieldsStep]);
     expect(response.status, await response.clone().text()).toBe(200);
-    expect((await spkOf(response)).steps).toEqual([
+    expect((await spkOf(response)).steps).toMatchObject([
       { sequenceNo: 1, ...step('Dummy') },
       { sequenceNo: 2, ...fieldsStep },
     ]);

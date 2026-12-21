@@ -1,4 +1,9 @@
-import type { CompletionRow, ModuleRow, PermissionCode } from '@bmi/shared';
+import type {
+  CompletionRow,
+  ConditionFieldDeclaration,
+  ModuleRow,
+  PermissionCode,
+} from '@bmi/shared';
 import type {
   BoundHooksFactory,
   DocumentContext,
@@ -20,6 +25,8 @@ export interface ModuleContract<G = void> {
   executeCapability: PermissionCode;
   /** The values the module's migration writes into its registry row. */
   row: ModuleRow;
+  /** TASK-318 (REQ-ENG-025): the read-only condition fields this module's step outputs may expose. */
+  declaresConditionFields?(): readonly ConditionFieldDeclaration[];
   /** A refusal leaves the step as it was (400 or 409 with its sentence). */
   validateSubmit?(ctx: SubmitContext, gateways: G): Promise<ModuleRefusal | null>;
   /** The module's TX; database work only, through `G` (DEC-149). A throw rolls the submit back. */

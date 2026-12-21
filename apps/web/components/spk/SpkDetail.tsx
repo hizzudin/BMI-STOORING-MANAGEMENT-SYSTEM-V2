@@ -25,6 +25,7 @@ import {
   STATUS_TONES,
   statusText,
   timeEventText,
+  workflowEventText,
 } from './spk-format';
 import { SpkRejected } from './SpkRejected';
 import { logOf } from './step-card-times';
@@ -110,7 +111,7 @@ export function SpkDetail({
     return <SpkRejected api={api} detail={detail} navigate={navigate} />;
   }
 
-  const { spk, vehicle, createdBy, steps, approvals, costs, timeEvents } = detail;
+  const { spk, vehicle, createdBy, steps, approvals, costs, timeEvents, workflow } = detail;
   const approved = approvalOf(approvals, 'Creation');
   // TASK-204 (DEC-152): the approval rows and the step time log with its corrections, newest first.
   const history = [
@@ -131,6 +132,11 @@ export function SpkDetail({
         what: correctionText(event, correction),
       })),
     ]),
+    ...workflow.events.map((event) => ({
+      at: event.at,
+      who: event.actor ? personText(event.actor) : 'System',
+      what: workflowEventText(event),
+    })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const assignApi =
     stepsApi?.assignees && stepsApi.assign
@@ -192,7 +198,11 @@ export function SpkDetail({
                         spkId={spk.id}
                         variant={verifying ? 'verify' : 'detail'}
                         log={logOf(timeEvents, step.id)}
-                        previousName={index === 0 ? null : (steps[index - 1]?.name ?? null)}
+                        previousName={
+                          index === 0
+                            ? null
+                            : steps[index - 1]?.title?.trim() || steps[index - 1]?.name || null
+                        }
                         now={now}
                         {...(assignApi ? { onAssign: () => setAssigning(step.id) } : {})}
                       />

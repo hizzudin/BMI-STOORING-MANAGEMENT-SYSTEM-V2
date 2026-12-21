@@ -2,8 +2,11 @@ import type {
   DocumentCap,
   DocumentStep,
   DocumentStepV2,
+  DocumentStepV3,
+  DocumentWorkflowDecision,
   SpkDocument,
   SpkDocumentV2,
+  SpkDocumentV3,
 } from '../schemas/documents.js';
 
 /**
@@ -630,4 +633,99 @@ export const maximalDocumentV2Fixture: SpkDocumentV2 = {
   },
   checksum: 'ABCDEF12' + '0'.repeat(56),
   templateVersion: 2,
+};
+
+const normalWorkflowDecisions: DocumentWorkflowDecision[] = [
+  {
+    key: 'Step:1',
+    title: 'Stock check and parts',
+    mode: 'XOR',
+    direction: 'Split',
+    status: 'Done',
+    activeBranchKeys: ['stock'],
+    notTakenBranchKeys: ['purchase'],
+    decider: null,
+    decidedAt: '2026-10-30T08:38:40+07:00',
+    source: 'Auto',
+  },
+  {
+    key: 'Gateway:902',
+    title: 'XOR split',
+    mode: 'XOR',
+    direction: 'Split',
+    status: 'Done',
+    activeBranchKeys: ['repair'],
+    notTakenBranchKeys: ['skip'],
+    decider: { name: 'Hendra W.', role: 'Supervisor' },
+    decidedAt: '2026-10-30T09:12:00+07:00',
+    source: 'Manual',
+  },
+];
+
+const normalV3Steps: DocumentStepV3[] = normalDocumentV2Fixture.steps.map((step, index) => ({
+  ...step,
+  title: index === 0 ? 'Stock check and parts' : step.name,
+  label: String(step.sequenceNo),
+}));
+
+/** TASK-318, DEC-193: the normal v3 document with frozen Titles and Workflow decisions. */
+export const normalDocumentV3Fixture: SpkDocumentV3 = {
+  ...normalDocumentV2Fixture,
+  steps: normalV3Steps,
+  workflowDecisions: normalWorkflowDecisions,
+  checksum: '1234ABCD' + '0'.repeat(56),
+  templateVersion: 3,
+};
+
+const maximalV3Steps: DocumentStepV3[] = maximalDocumentV2Fixture.steps.map((step, index) => ({
+  ...step,
+  title: `Frozen step title ${index + 1}`,
+  label: String(step.sequenceNo),
+}));
+
+/** TASK-318, DEC-193: the maximal v3 document keeps 30 cost-bearing steps and adds decisions. */
+export const maximalDocumentV3Fixture: SpkDocumentV3 = {
+  ...maximalDocumentV2Fixture,
+  steps: maximalV3Steps,
+  workflowDecisions: [
+    ...normalWorkflowDecisions,
+    {
+      key: 'Gateway:903',
+      title: 'OR join',
+      mode: 'OR',
+      direction: 'Join',
+      status: 'Locked',
+      activeBranchKeys: [],
+      notTakenBranchKeys: [],
+      decider: null,
+      decidedAt: null,
+      source: null,
+    },
+    {
+      key: 'Gateway:904',
+      title: 'OR split',
+      mode: 'OR',
+      direction: 'Split',
+      status: 'Needs_Decision',
+      activeBranchKeys: [],
+      notTakenBranchKeys: [],
+      decider: null,
+      decidedAt: null,
+      source: null,
+    },
+    {
+      key: 'Gateway:905',
+      title: 'Default branch review',
+      mode: 'XOR',
+      direction: 'Split',
+      status: 'Done',
+      activeBranchKeys: ['workshop'],
+      notTakenBranchKeys: ['field'],
+      decider: { name: 'Sari Planner', role: 'Planner' },
+      decidedAt: '2026-10-30T10:00:00+07:00',
+      source: 'Default',
+    },
+  ],
+  checksum: '5678CAFE' + '0'.repeat(56),
+  templateVersion: 3,
 };

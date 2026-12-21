@@ -2,7 +2,7 @@ import {
   composerChecks,
   SPK_MACHINE,
   transition,
-  type AsgStatus,
+  workflowBlockers,
   type AttachmentType,
   type ComposerStep,
 } from '@bmi/shared';
@@ -63,11 +63,6 @@ export class ApprovalStepCheckError extends Error {
 /** DEC-127, DEC-128: Urgent and High first. */
 const URGENCY_RANK: Readonly<Record<string, number>> = { Urgent: 0, High: 1, Normal: 2 };
 const rankOf = (priority: string) => URGENCY_RANK[priority] ?? 3;
-
-/** AC-ENG-002, BR-05: a step is done when it is Verified or Skipped. */
-const DONE: readonly AsgStatus[] = ['Verified', 'Skipped'];
-const allDone = (steps: readonly { status: AsgStatus }[]) =>
-  steps.every((step) => DONE.includes(step.status));
 
 const person = (row: PersonRow) => ({ name: row.name, role: row.role });
 const iso = (date: Date | null) => (date ? date.toISOString() : null);
@@ -259,7 +254,7 @@ export class ApprovalService {
       const now = this.clock.now();
       const selfApproved = isSelfDecision(actor, row.createdBy);
       await gateways.spks.setStatus(spkId, request.version, 'Active');
-      await gateways.spks.openFirstStep(spkId, now);
+      await gateways.workflow.openStartSteps(spkId, now);
       await gateways.spks.insertApproval({
         spkId,
         stage: 'Creation',
@@ -279,7 +274,6 @@ export class ApprovalService {
         userId: actor.user.id,
         userRole: role,
       });
-      await this.notifyFirstStep(gateways, row);
       return { status: 200, body: { review: await this.reviewOf(gateways, actor, spkId) } };
     });
   }
@@ -403,6 +397,8 @@ export class ApprovalService {
         });
         // TX-13: the effects run in this order, inside the completion transaction, after the stamp.
         const effects = gateways.completionEffects;
+        // TASK-318 (DEC-191, DEC-198): the Stock Opname hook is the first effect after the stamp.
+        await effects.postStockOpnameOnCompletion(spkId, actor, now);
         await effects.recalculateVehicleStatus(spk.vehicleId, now);
         await effects.resetPartItems(spkId, now);
         await effects.releaseIssuedTyres(spkId, now);
@@ -647,7 +643,9 @@ export class ApprovalService {
   private completionRefusal(actor: Actor, item: ApprovalItem, row: SpkDetailRow): string | null {
     if (!actor.capabilities.has('spk.approve')) return null;
     if (!item.waiting) return APPROVAL_MESSAGES.completionNotWaiting;
-    if (!allDone(row.steps)) return APPROVAL_MESSAGES.completionNotAllVerified;
+    if (workflowBlockers(row.workflow, 'T13').length > 0) {
+      return APPROVAL_MESSAGES.completionIncomplete;
+    }
     const refusal = refusalOf(APPROVAL_POLICIES, actor, item, 'approve');
     return refusal === APPROVAL_MESSAGES.ownWork || refusal === APPROVAL_MESSAGES.ownRequest
       ? null
@@ -672,6 +670,7 @@ export class ApprovalService {
   ) {
     const spk = await gateways.spks.findById(spkId, { forUpdate: true });
     if (!spk) throw new SpkNotFoundError();
+    const workflow = await gateways.workflow.lockState(spkId);
     const row = await gateways.approvals.completionReview(spkId);
     if (!row) throw new SpkNotFoundError();
     const asked = lastRequest(row.approvals);
@@ -682,8 +681,8 @@ export class ApprovalService {
     const waiting = isWaiting(row, asked, decision);
     const item = completionItemOf(row, asked.actedById, await this.plannerKinds(gateways), waiting);
     assertAllowed(APPROVAL_POLICIES, actor, item, action);
-    if (!allDone(row.steps)) {
-      throw new CompletionConflictError(APPROVAL_MESSAGES.completionNotAllVerified);
+    if (workflowBlockers(workflow, 'T13').length > 0) {
+      throw new CompletionConflictError(APPROVAL_MESSAGES.completionIncomplete);
     }
     const role = actor.user.role;
     if (!role) throw new ActionRefusedError(action, NOT_ALLOWED);
@@ -694,20 +693,6 @@ export class ApprovalService {
   private async plannerKinds(gateways: ApprovalGateways): Promise<readonly ApprovalKind[]> {
     const state = await gateways.plannerApproval.read();
     return plannerApprovalOn(state, this.clock.now()) ? state.kinds : [];
-  }
-
-  /** TX-02: the executor of step 1 (its assignee, or the users of its roles) is told it is open. */
-  private async notifyFirstStep(gateways: ApprovalGateways, row: WaitingSpkRow): Promise<void> {
-    const first = row.steps.find((step) => step.sequenceNo === 1);
-    if (!first) return;
-    const recipients = await gateways.notifications.activeUsersWithRoles(first.executorRoles);
-    await gateways.notifications.send(recipients, {
-      kind: 'Step',
-      title: `${row.spkNumber} step 1 is open`,
-      body: `${first.name} · ${row.vehicle.licensePlate} · ${row.title}`,
-      linkRecord: `/spk/${row.id}`,
-      dedupeKey: `spk:${row.id}:step-1-open`,
-    });
   }
 
   private itemView(

@@ -94,6 +94,24 @@ function service(
           })),
         ),
     },
+    workflow: {
+      lockState: () => {
+        const statuses = options.steps ?? ['Verified', 'Verified'];
+        return Promise.resolve({
+          steps: statuses.map((status, index) => ({
+            id: index + 1,
+            sequenceNo: index + 1,
+            status,
+            nextUnlock: 'On_Submit',
+            joinMode: 'AND',
+            splitMode: 'AND',
+          })),
+          gateways: [],
+          edges: [],
+          decisions: [],
+        });
+      },
+    },
     audit: {
       write: (entry: Record<string, unknown>) => {
         calls.audits.push(entry);
@@ -182,7 +200,7 @@ describe('TASK-210 the completion request service', () => {
   it('AC-ENG-002 a step not Verified is refused with the sentence and writes nothing', async () => {
     const { calls, request } = service({ steps: ['Verified', 'Submitted'] });
     await expect(request()).rejects.toThrow(
-      new CompletionConflictError(COMPLETION_MESSAGES.notAllVerified),
+      new CompletionConflictError(COMPLETION_MESSAGES.incomplete),
     );
     expect(calls.requested).toEqual([]);
     expect(calls.approvals).toEqual([]);

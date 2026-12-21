@@ -44,6 +44,7 @@ const source = (change: Partial<DocumentSource> = {}): DocumentSource => ({
       sequenceNo: 1,
       module: 'Rows',
       name: 'Measured step',
+      title: null,
       status: 'Verified',
       tracksWorkTime: true,
       stepConfig: {
@@ -76,12 +77,14 @@ const source = (change: Partial<DocumentSource> = {}): DocumentSource => ({
       placement: null,
     },
   ],
+  stepLabels: new Map([[11, '1']]),
   costs: {
     parts: '250000.00',
     services: '0.00',
     document: '0.00',
     stooring: '50000.00',
   },
+  workflowDecisions: [],
   ...change,
 });
 

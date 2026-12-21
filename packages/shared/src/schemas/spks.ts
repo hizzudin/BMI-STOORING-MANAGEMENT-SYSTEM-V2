@@ -15,6 +15,13 @@ import { StoredFileSchema } from './files.js';
 import { PersonSchema } from './person.js';
 import { PAUSE_REASONS, StepTimeEventViewSchema } from './step-time.js';
 import { UNIT_KINDS } from './vehicle-classes.js';
+import {
+  EdgeInputSchema,
+  GatewayInputSchema,
+  SpkDetailWorkflowSchema,
+  SpkPlanStepSchema,
+  SpkWorkflowSchema,
+} from './workflow.js';
 
 /** REQ-SPK-015, DEC-92: the urgency label of an SPK; Normal is the default. */
 export const SPK_PRIORITIES = ['Low', 'Normal', 'High', 'Urgent'] as const;
@@ -81,8 +88,17 @@ export type SpksPageAction = (typeof SPKS_PAGE_ACTIONS)[number];
  * Planner or System Admin, but a stored step is shown as it is.
  */
 export const SpkStepSchema = ComposerStepSchema.extend({
+  /** TASK-318: the canonical node key when a DAG plan is read. */
+  key: z.string().optional(),
   sequenceNo: z.number().int().min(1),
   verifierRole: z.enum(ROLES),
+  title: z.string().nullable().optional(),
+  instructions: z.string().nullable().optional(),
+  nextUnlock: z.string().optional(),
+  joinMode: z.string().optional(),
+  splitMode: z.string().optional(),
+  splitDeciderRole: z.enum(ROLES).nullable().optional(),
+  splitDefaultBranchKey: z.string().nullable().optional(),
 });
 export type SpkStep = z.infer<typeof SpkStepSchema>;
 
@@ -101,6 +117,8 @@ export const SpkSchema = z.object({
   stepCount: z.number().int(),
   /** REQ-SPK-017, DEC-159: the composed steps in order, 1 to n. */
   steps: z.array(SpkStepSchema),
+  /** TASK-318: the saved graph (always sent by the API; optional on old in-memory fixtures). */
+  workflow: SpkWorkflowSchema.optional(),
   /** REQ-ENG-004, DEC-163: the preset version the SPK started from; never followed. */
   presetId: z.number().int().nullable(),
   /** NFR-03: sent back with a save. */
@@ -110,7 +128,7 @@ export const SpkSchema = z.object({
 export type Spk = z.infer<typeof SpkSchema>;
 
 /** The SPK without its steps: SPKList rows and SPKDetail, which shows the steps on their own. */
-export const SpkHeaderSchema = SpkSchema.omit({ steps: true });
+export const SpkHeaderSchema = SpkSchema.omit({ steps: true, workflow: true });
 export type SpkHeader = z.infer<typeof SpkHeaderSchema>;
 
 export const SpkResponseSchema = z.object({ spk: SpkSchema });
@@ -144,7 +162,10 @@ const fields = {
   requiresDowntime: z.boolean(),
   description: z.string().trim().min(1, { error: 'Enter a description.' }),
   /** REQ-SPK-017, DEC-159: the whole step list; at most 50 as an input bound (DEC-160 nit 4). */
-  steps: z.array(ComposerStepSchema).max(50, { error: 'An SPK has at most 50 steps.' }).default([]),
+  steps: z.array(SpkPlanStepSchema).max(50, { error: 'An SPK has at most 50 steps.' }).default([]),
+  /** TASK-318: both graph arrays or neither; the service refuses half of a graph. */
+  gateways: z.array(GatewayInputSchema).optional(),
+  edges: z.array(EdgeInputSchema).optional(),
 };
 
 /** REQ-SPK-001, T1: the common fields of a new SPK (Save draft). */
@@ -201,7 +222,13 @@ export type SpkListQuery = z.infer<typeof SpkListQuerySchema>;
 export const SpkListItemSchema = SpkHeaderSchema.extend({
   /** The first step that is not Verified or Skipped; null without steps or when all are done. */
   currentStep: z
-    .object({ sequenceNo: z.number().int(), name: z.string(), status: z.enum(ASG_STATUSES) })
+    .object({
+      sequenceNo: z.number().int(),
+      name: z.string(),
+      title: z.string().optional(),
+      label: z.string().optional(),
+      status: z.enum(ASG_STATUSES),
+    })
     .nullable(),
   /** A person (role and name), a role, or "Approvers"; null when nothing is waited on. */
   waitingOn: z.string().nullable(),
@@ -253,6 +280,10 @@ export type SpkApproverCancelRequest = SpkCancelRequest;
 export const SpkDetailStepSchema = z.object({
   id: z.number().int(),
   sequenceNo: z.number().int(),
+  /** TASK-318: derived start label (1a/1b) or the ordinary sequence number. */
+  label: z.string().optional(),
+  /** TASK-318: display name COALESCE(title, module name). */
+  title: z.string().optional(),
   name: z.string(),
   status: z.enum(ASG_STATUSES),
   executorRoles: z.array(z.enum(ROLES)),
@@ -392,6 +423,8 @@ export const SpkDetailSchema = z.object({
   }),
   /** DEC-166, DEC-167: the completion card's actions and the reason a request is disabled. */
   completion: CompletionBlockSchema,
+  /** TASK-318: the current graph, live split decisions and read-only workflow history. */
+  workflow: SpkDetailWorkflowSchema,
 });
 export type SpkDetail = z.infer<typeof SpkDetailSchema>;
 

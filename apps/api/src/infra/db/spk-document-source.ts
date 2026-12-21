@@ -7,6 +7,7 @@ import {
   type PauseReason,
   parseDecimal,
   type Role,
+  stepLabels,
 } from '@bmi/shared';
 import { and, asc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type {
@@ -15,6 +16,7 @@ import type {
   DocumentPerson,
   DocumentSource,
   DocumentStepSource,
+  DocumentWorkflowDecisionSource,
   SpkDocumentSourceGateway,
 } from '../../ports/spk-documents.js';
 import {
@@ -31,6 +33,13 @@ import {
 } from './schema/index.js';
 import { readStepEvents } from './step-time-events.js';
 import type { DbTransaction } from './unit-of-work.js';
+import { DrizzleWorkflowGateway } from './workflow-gateways.js';
+
+function gatewayLabel(kind: string): string {
+  const mode = kind.startsWith('And_') ? 'AND' : kind.startsWith('Xor_') ? 'XOR' : 'OR';
+  const direction = kind.endsWith('_Join') ? 'join' : 'split';
+  return `${mode} ${direction}`;
+}
 
 /**
  * TASK-212 (DEC-172 [S2], [S12]): the reads the SPK document model is built from, in one
@@ -74,6 +83,8 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
         sequenceNo: spkAssignments.sequenceNo,
         module: spkAssignments.module,
         name: assignmentModules.name,
+        title: spkAssignments.title,
+        splitMode: spkAssignments.splitMode,
         status: spkAssignments.status,
         tracksWorkTime: assignmentModules.tracksWorkTime,
         creationSchema: assignmentModules.creationSchema,
@@ -218,6 +229,7 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
       sequenceNo: row.sequenceNo,
       module: row.module,
       name: row.name,
+      title: row.title,
       status: row.status as AsgStatus,
       tracksWorkTime: row.tracksWorkTime,
       stepConfig: row.stepConfig,
@@ -245,6 +257,78 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
         row.stooringFee === null || parseDecimal(row.stooringFee).eq(0) ? null : row.stooringFee,
     }));
 
+    const graph = await new DrizzleWorkflowGateway(this.tx).readGraph(spkId);
+    const labels = stepLabels({
+      steps: stepRows.map((row) => ({ id: row.id, sequenceNo: row.sequenceNo })),
+      edges: graph.edges.map((edge) => ({
+        fromKey: `${edge.fromKind}:${edge.fromId}`,
+        toKey: `${edge.toKind}:${edge.toId}`,
+      })),
+    });
+    const decisionPeople = await this.people(graph.decisions.map((decision) => decision.decidedBy));
+    const outgoing = (kind: 'Step' | 'Gateway', id: number) =>
+      graph.edges.filter((edge) => edge.fromKind === kind && edge.fromId === id);
+    const branchKeys = (edges: typeof graph.edges, active: boolean): string[] =>
+      edges
+        .filter((edge) => edge.active === active && edge.branchKey !== null)
+        .map((edge) => edge.branchKey as string);
+    const deciderOf = (
+      decision: (typeof graph.decisions)[number] | undefined,
+    ): DocumentWorkflowDecisionSource['decider'] => {
+      if (!decision || decision.decidedBy === null) return null;
+      const person = decisionPeople.get(decision.decidedBy);
+      return person
+        ? { name: person.name, role: person.role }
+        : { name: `User ${decision.decidedBy}`, role: decision.deciderRole };
+    };
+    const workflowDecisions: DocumentWorkflowDecisionSource[] = [
+      ...graph.gateways.map((gateway) => {
+        const decision = graph.decisions.find(
+          (one) => one.ownerKind === 'Gateway' && one.ownerId === gateway.id,
+        );
+        const edges = outgoing('Gateway', gateway.id);
+        return {
+          key: `Gateway:${gateway.id}`,
+          title: gatewayLabel(gateway.kind),
+          mode: gateway.kind.startsWith('And_')
+            ? ('AND' as const)
+            : gateway.kind.startsWith('Xor_')
+              ? ('XOR' as const)
+              : ('OR' as const),
+          direction: gateway.kind.endsWith('_Join') ? ('Join' as const) : ('Split' as const),
+          status: gateway.status as DocumentWorkflowDecisionSource['status'],
+          activeBranchKeys: branchKeys(edges, true),
+          notTakenBranchKeys: branchKeys(edges, false),
+          decider: deciderOf(decision),
+          decidedAt: decision?.decidedAt ?? null,
+          source: decision?.decisionSource ?? null,
+        };
+      }),
+      ...graph.decisions.flatMap((decision) => {
+        if (decision.ownerKind !== 'Step') return [];
+        const step = stepRows.find((row) => row.id === decision.ownerId);
+        if (!step) return [];
+        const edges = outgoing('Step', step.id);
+        const title = step.title?.trim() || step.name;
+        const status: DocumentWorkflowDecisionSource['status'] =
+          decision.decisionSource === null ? 'Needs_Decision' : 'Done';
+        return [
+          {
+            key: `Step:${step.id}`,
+            title,
+            mode: step.splitMode as 'AND' | 'XOR' | 'OR',
+            direction: 'Split' as const,
+            status,
+            activeBranchKeys: branchKeys(edges, true),
+            notTakenBranchKeys: branchKeys(edges, false),
+            decider: deciderOf(decision),
+            decidedAt: decision.decidedAt,
+            source: decision.decisionSource,
+          },
+        ];
+      }),
+    ];
+
     return {
       spk: {
         id: header.id,
@@ -264,6 +348,8 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
       creationApproval: approvalOf(creation, 'Creation'),
       completionApproval: approvalOf(completion, 'Completion'),
       steps,
+      stepLabels: labels,
+      workflowDecisions,
       costs: {
         parts: header.partsCost,
         services: header.laborCost,

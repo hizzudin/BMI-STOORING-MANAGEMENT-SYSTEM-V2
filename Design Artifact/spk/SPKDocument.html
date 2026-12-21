@@ -77,6 +77,15 @@ table.ptable col.p{width:11%} table.ptable col.o{width:22%} table.ptable col.n{w
 table.ptable col.a{width:14%} table.ptable col.b{width:22%} table.ptable col.t{width:18%}
 .totals{font-size:6.8px;margin-top:2px;padding-top:1px}
 .totals b{font-weight:700}
+.workflow{margin:2px 0 4px;font-size:6.2px}
+.workflow th:nth-child(1),.workflow td:nth-child(1){width:16%}
+.workflow th:nth-child(2),.workflow td:nth-child(2){width:11%}
+.workflow th:nth-child(3),.workflow td:nth-child(3){width:11%}
+.workflow th:nth-child(4),.workflow td:nth-child(4){width:12%}
+.workflow th:nth-child(5),.workflow td:nth-child(5){width:12%}
+.workflow th:nth-child(6),.workflow td:nth-child(6){width:17%}
+.workflow th:nth-child(7),.workflow td:nth-child(7){width:15%}
+.workflow th:nth-child(8),.workflow td:nth-child(8){width:8%}
 /* ---------- placement: only inside a Part Replacement step ---------- */
 .placement{margin-top:2px;padding-top:2px;border-top:1px dotted #999;display:grid;grid-template-columns:78px minmax(0,1fr);gap:6px;align-items:center}
 .placement .lbl{font-size:6.2px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
@@ -133,7 +142,7 @@ svg.docmap{width:100%;height:auto;display:block}
   <div class="docrow first">
     <div class="docmain">
       <div class="step"><div class="n">1</div><div>
-        <div class="nm">Stock <span class="tag dark">Verified</span></div>
+        <div class="nm">Stock check and parts <span class="tag dark">Verified</span></div>
         <div class="fields">
           <div class="lbl">Work</div><div class="val">Issue the PM parts for the unit and update the stock balance.</div>
           <div class="lbl">Spare parts</div><div class="val">Oil filter × 1 · Engine oil 15W-40 × 18 L</div>
@@ -155,7 +164,7 @@ svg.docmap{width:100%;height:auto;display:block}
   <div class="docrow">
     <div class="docmain">
       <div class="step"><div class="n">2</div><div>
-        <div class="nm">Part Purchase <span class="tag dark">Verified</span></div>
+        <div class="nm">Part sourcing <span class="tag dark">Verified</span></div>
         <div class="fields">
           <div class="lbl">Work</div><div class="val">Buy the brake hose from the local vendor.</div>
           <div class="lbl">Spare parts</div><div class="val">Brake hose × 1</div>
@@ -178,7 +187,7 @@ svg.docmap{width:100%;height:auto;display:block}
   <div class="docrow">
     <div class="docmain">
       <div class="step"><div class="n">3</div><div>
-        <div class="nm">Mobilisasi <span class="tag dark">Verified</span></div>
+        <div class="nm">Transport to Bekasi <span class="tag dark">Verified</span></div>
         <div class="fields">
           <div class="lbl">Work</div><div class="val">Transport the unit to the Bekasi stooring area for the brake work.</div>
           <div class="lbl">Results</div><div class="val">Unit arrived at the Bekasi stooring area.</div>
@@ -200,7 +209,7 @@ svg.docmap{width:100%;height:auto;display:block}
   <div class="docrow">
     <div class="docmain">
       <div class="step"><div class="n">4</div><div>
-        <div class="nm">Mechanic Action <span class="tag dark">Verified</span></div>
+        <div class="nm">Brake replacement <span class="tag dark">Verified</span></div>
         <div class="fields">
           <div class="lbl">Work</div><div class="val">PM 20.000 km and brake adjustment.</div>
           <div class="lbl">Results</div><div class="val">PM completed; brake adjusted; clutch inspected.</div>
@@ -267,6 +276,17 @@ svg.docmap{width:100%;height:auto;display:block}
   <div class="totals"><b>Total working</b> 4:12:34 · <b>Paused</b> 1:20:00 · <b>Waiting</b> 19:30:47 · <b>Lead time to now</b> 1 d 1:20:00</div>
 
   <div class="sect">
+    <h2>Workflow decisions</h2>
+    <table class="doc workflow"><thead><tr><th>Node</th><th>Junction</th><th>Status</th><th>Active branches</th><th>Not taken</th><th>Decider</th><th>Decided at</th><th>Source</th></tr></thead><tbody>
+      <tr><td>Stock check and parts</td><td>XOR split</td><td>Done</td><td>stock</td><td>purchase</td><td>—</td><td>2026-10-31 08:45:00 WIB</td><td>Auto</td></tr>
+      <tr><td>XOR split</td><td>XOR split</td><td>Done</td><td>repair</td><td>skip</td><td>Supervisor Budi S.</td><td>2026-10-31 09:12:00 WIB</td><td>Manual</td></tr>
+      <tr><td>OR join</td><td>OR join</td><td>Locked</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Default branch review</td><td>XOR split</td><td>Done</td><td>workshop</td><td>field</td><td>Planner Sari</td><td>2026-10-31 09:20:00 WIB</td><td>Default</td></tr>
+      <tr><td>OR split · Towing</td><td>OR split</td><td>Needs_Decision</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="sect">
     <h2>Cost</h2>
     <table class="doc cost"><colgroup><col class="s"><col class="c"><col class="c"><col class="c"><col class="c"></colgroup><thead><tr><th>Step</th><th class="r">Parts</th><th class="r">Services</th><th class="r">Stooring</th><th class="r">Amount</th></tr></thead><tbody>
       <tr><td>1 Stock</td><td class="r">Rp 958.000</td><td class="r">—</td><td class="r">—</td><td class="r">Rp 958.000</td></tr>
@@ -315,7 +335,7 @@ svg.docmap{width:100%;height:auto;display:block}
   <div class="docrow first">
     <div class="docmain">
       <div class="step"><div class="n">1</div><div>
-        <div class="nm">Stock <span class="tag dark">Verified</span></div>
+        <div class="nm">Stock check and parts <span class="tag dark">Verified</span></div>
         <div class="fields">
           <div class="lbl">Work</div><div class="val">Issue the PM parts for the unit and update the stock balance.</div>
           <div class="lbl">Spare parts</div><div class="val">Oil filter × 1 · Engine oil 15W-40 × 18 L</div>
@@ -337,7 +357,7 @@ svg.docmap{width:100%;height:auto;display:block}
   <div class="docrow">
     <div class="docmain">
       <div class="step"><div class="n">2</div><div>
-        <div class="nm">Part Purchase <span class="tag dark">Verified</span></div>
+        <div class="nm">Part sourcing <span class="tag dark">Verified</span></div>
         <div class="fields">
           <div class="lbl">Work</div><div class="val">Buy the brake hose from the local vendor.</div>
           <div class="lbl">Spare parts</div><div class="val">Brake hose × 1</div>
@@ -360,7 +380,7 @@ svg.docmap{width:100%;height:auto;display:block}
   <div class="docrow">
     <div class="docmain">
       <div class="step"><div class="n">3</div><div>
-        <div class="nm">Mobilisasi <span class="tag dark">Verified</span></div>
+        <div class="nm">Transport to Bekasi <span class="tag dark">Verified</span></div>
         <div class="fields">
           <div class="lbl">Work</div><div class="val">Transport the unit to the Bekasi stooring area for the brake work.</div>
           <div class="lbl">Results</div><div class="val">Unit arrived at the Bekasi stooring area.</div>
@@ -382,7 +402,7 @@ svg.docmap{width:100%;height:auto;display:block}
   <div class="docrow">
     <div class="docmain">
       <div class="step"><div class="n">4</div><div>
-        <div class="nm">Mechanic Action <span class="tag dark">Verified</span></div>
+        <div class="nm">Brake replacement <span class="tag dark">Verified</span></div>
         <div class="fields">
           <div class="lbl">Work</div><div class="val">PM 20.000 km and brake adjustment.</div>
           <div class="lbl">Results</div><div class="val">PM completed; brake adjusted; clutch inspected.</div>
@@ -447,6 +467,16 @@ svg.docmap{width:100%;height:auto;display:block}
   </div>
 
   <div class="totals"><b>Total working</b> 4:12:34 · <b>Paused</b> 1:20:00 · <b>Waiting</b> 19:45:47 · <b>Lead time</b> 1 d 8:17:33</div>
+
+  <div class="sect">
+    <h2>Workflow decisions</h2>
+    <table class="doc workflow"><thead><tr><th>Node</th><th>Junction</th><th>Status</th><th>Active branches</th><th>Not taken</th><th>Decider</th><th>Decided at</th><th>Source</th></tr></thead><tbody>
+      <tr><td>Stock check and parts</td><td>XOR split</td><td>Done</td><td>stock</td><td>purchase</td><td>—</td><td>2026-10-31 08:45:00 WIB</td><td>Auto</td></tr>
+      <tr><td>XOR split</td><td>XOR split</td><td>Done</td><td>repair</td><td>skip</td><td>Supervisor Budi S.</td><td>2026-10-31 09:12:00 WIB</td><td>Manual</td></tr>
+      <tr><td>OR join</td><td>OR join</td><td>Locked</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Default branch review</td><td>XOR split</td><td>Done</td><td>workshop</td><td>field</td><td>Planner Sari</td><td>2026-10-31 09:20:00 WIB</td><td>Default</td></tr>
+    </tbody></table>
+  </div>
 
   <div class="sect">
     <h2>Cost</h2>

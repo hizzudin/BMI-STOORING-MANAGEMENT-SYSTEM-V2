@@ -12,12 +12,16 @@ export function timeEventView(
   event: StoredTimeEvent,
   step: { sequenceNo: number; name: string },
   stepCorrectable: boolean,
+  label?: string,
+  title?: string,
 ): StepTimeEventView {
   return {
     id: event.id,
     stepId: event.stepId,
     sequenceNo: step.sequenceNo,
     stepName: step.name,
+    ...(label === undefined ? {} : { label }),
+    ...(title === undefined ? {} : { title }),
     attemptNo: event.attemptNo,
     event: event.event,
     at: event.at.toISOString(),

@@ -255,7 +255,9 @@ function Row({ item }: { item: SpkListItem }) {
       <td>
         <StatusPill tone={STATUS_TONES[item.status]}>{statusText(item.status)}</StatusPill>
       </td>
-      <td>{step ? `Step ${step.sequenceNo} ${step.name}` : '—'}</td>
+      <td>
+        {step ? `Step ${step.label ?? step.sequenceNo} ${step.title?.trim() || step.name}` : '—'}
+      </td>
       <td>{item.waitingOn ?? '—'}</td>
       <td>
         <a className="btn" href={href}>

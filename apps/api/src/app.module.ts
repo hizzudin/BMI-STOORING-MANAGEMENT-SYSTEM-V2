@@ -64,6 +64,7 @@ import {
   CompletionErrorFilter,
   SpkErrorFilter,
   SpksController,
+  WorkflowPlanErrorFilter,
 } from './http/spks/spks.controller.js';
 import { SpkDocumentsController } from './http/spk-documents/spk-documents.controller.js';
 import { SpkListService } from './core/spk/spk-list-service.js';
@@ -88,6 +89,8 @@ import { StepService } from './engine/step-service.js';
 import { StepAssignService } from './engine/step-assign-service.js';
 import { StepTimeService } from './engine/step-time-service.js';
 import { StepVerifyService } from './engine/step-verify-service.js';
+import { SplitDecisionService } from './engine/workflow/split-decision-service.js';
+import { JunctionDecisionsController } from './http/spks/junction-decisions.controller.js';
 import { StepErrorFilter, StepsController } from './http/spks/steps.controller.js';
 import {
   AssignmentModulesController,
@@ -234,6 +237,7 @@ const authHttpConfig = (): AuthHttpConfig => ({
     SpksController,
     SpkDocumentsController,
     StepsController,
+    JunctionDecisionsController,
     AssignmentModulesController,
     SpkPresetsController,
     PmPackagesController,
@@ -259,6 +263,7 @@ const authHttpConfig = (): AuthHttpConfig => ({
     { provide: APP_FILTER, useClass: VehicleErrorFilter },
     { provide: APP_FILTER, useClass: NotificationErrorFilter },
     { provide: APP_FILTER, useClass: SpkErrorFilter },
+    { provide: APP_FILTER, useClass: WorkflowPlanErrorFilter },
     { provide: APP_FILTER, useClass: CompletionErrorFilter },
     { provide: APP_FILTER, useClass: ApprovalStepCheckFilter },
     { provide: APP_FILTER, useClass: StepErrorFilter },
@@ -467,6 +472,12 @@ const authHttpConfig = (): AuthHttpConfig => ({
       inject: [PG_POOL, CLOCK, MODULE_CATALOG, FileService],
       useFactory: (pool: pg.Pool, clock: ClockPort, catalog: ModuleCatalog, files: FileService) =>
         new StepVerifyService(new DrizzleUnitOfWork(pool, engineGateways), clock, catalog, files),
+    },
+    {
+      provide: SplitDecisionService,
+      inject: [PG_POOL, CLOCK],
+      useFactory: (pool: pg.Pool, clock: ClockPort) =>
+        new SplitDecisionService(new DrizzleUnitOfWork(pool, engineGateways), clock),
     },
     // TASK-203, DEC-148, DEC-149: the modules in code and the catalog the engine reads.
     { provide: MODULE_LIST, useValue: MODULES },

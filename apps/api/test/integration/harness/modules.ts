@@ -22,6 +22,7 @@ import { FakeEmail, insertAccount, postJson } from '../iam/auth-harness.js';
 import { testPool } from './database.js';
 import type { FakeClock } from './fake-clock.js';
 import { seedRolePermissions } from './role-permissions.js';
+import { insertLinearWorkflowEdges } from './workflow.js';
 
 /**
  * TASK-203: the module tests' harness. A module row is inserted from its contract's `row` (DEC-148:
@@ -251,6 +252,7 @@ export async function insertSpkWithSteps(
       );
     }
   }
+  await insertLinearWorkflowEdges(spkId);
   await testPool().query(`UPDATE spks SET status = $2 WHERE id = $1`, [spkId, status]);
   return { spkId, stepIds };
 }

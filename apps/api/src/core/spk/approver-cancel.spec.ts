@@ -88,7 +88,10 @@ function recorder(status: SpkStatus, failAt?: keyof SpkCancelSteps) {
       stepPeople: () => Promise.resolve([]),
     },
     // TASK-207: the response carries the saved steps.
-    steps: { list: () => Promise.resolve([]) },
+    steps: {
+      list: () => Promise.resolve([]),
+      readPlan: () => Promise.resolve({ steps: [], gateways: [], edges: [] }),
+    },
     audit: { write: (entry: unknown) => record('audit', entry) },
     notifications: {
       send: (userIds: readonly number[], notice: unknown) => record('notify', { userIds, notice }),

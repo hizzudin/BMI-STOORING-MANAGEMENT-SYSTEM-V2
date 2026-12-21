@@ -163,6 +163,23 @@ const APPROVED = new Set([
 
 type Db = Pick<pg.ClientBase, 'query'>;
 
+/** TASK-318: the trial's direct step fixtures also write their explicit linear graph edges. */
+async function addLinearWorkflowEdges(db: Db, spkId: number): Promise<void> {
+  await db.query(
+    `WITH chain AS (
+       SELECT spk_id, id, opened_at,
+              LAG(id) OVER (PARTITION BY spk_id ORDER BY sequence_no) AS previous_id
+       FROM spk_assignments WHERE spk_id = $1
+     )
+     INSERT INTO spk_workflow_edges
+       (spk_id, from_kind, from_id, to_kind, to_id, branch_key, condition, is_default, active, condition_result)
+     SELECT spk_id, 'Step', previous_id, 'Step', id, NULL, NULL, false,
+            CASE WHEN opened_at IS NOT NULL THEN true ELSE NULL END, NULL
+     FROM chain WHERE previous_id IS NOT NULL`,
+    [spkId],
+  );
+}
+
 /** Seeds an empty trial database in one transaction and returns the accounts with their passwords. */
 export async function seedTrial(
   db: Db,
@@ -387,6 +404,7 @@ export async function seedTrial(
           ],
         );
       }
+      await addLinearWorkflowEdges(db, Number(spkId));
       // TASK-204 (DEC-87): every opened step has its Open event, where its waiting time starts.
       await db.query(
         `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at)

@@ -111,6 +111,7 @@ const detail: Detail = {
   },
   // DEC-166, DEC-167: the server answers the completion card's actions and disabled reason.
   completion: { refusal: null, allowedActions: [] },
+  workflow: { gateways: [], edges: [], decisions: [], events: [] },
 };
 
 const ok = <T,>(data: T) => Promise.resolve({ ok: true as const, data });
@@ -136,6 +137,62 @@ const timeEvent = (change: Partial<StepTimeEventView> = {}): StepTimeEventView =
   corrections: [],
   correctable: false,
   ...change,
+});
+
+describe('TASK-318 workflow decision History', () => {
+  it('REQ-ENG-021/REQ-ENG-024 merges read-only workflow events newest first with WIB time, source and branch outcome', async () => {
+    const workflow = {
+      gateways: [],
+      edges: [],
+      decisions: [],
+      events: [
+        {
+          id: 2,
+          event: 'decision_recorded',
+          nodeKind: 'Step' as const,
+          nodeId: 2,
+          nodeTitle: 'Pick parts',
+          edgeId: null,
+          decisionId: 7,
+          actor: { name: 'Sari', role: 'Planner' as const },
+          at: '2026-11-03T03:00:00Z',
+          outcome: 'Manual',
+          source: 'Manual',
+          activeBranchKeys: ['parts'],
+          notTakenBranchKeys: ['skip'],
+          detail: {},
+        },
+        {
+          id: 1,
+          event: 'split_evaluated',
+          nodeKind: 'Step' as const,
+          nodeId: 2,
+          nodeTitle: 'Pick parts',
+          edgeId: null,
+          decisionId: 7,
+          actor: null,
+          at: '2026-11-03T02:00:00Z',
+          outcome: 'Needs_Decision',
+          source: null,
+          activeBranchKeys: [],
+          notTakenBranchKeys: [],
+          detail: {},
+        },
+      ],
+    };
+    await show(vi.fn(() => ok({ detail: { ...detail, workflow } })));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: 'History' }));
+    });
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(rows[0]?.textContent).toBe(
+      '2026-11-03 10:00:00Planner SariPick parts decided · Manual · source Manual · taken parts · not taken skip',
+    );
+    expect(rows[1]?.textContent).toBe(
+      '2026-11-03 09:00:00SystemPick parts evaluated · Needs_Decision',
+    );
+    expect(screen.queryByRole('button', { name: /Decide/i })).toBeNull();
+  });
 });
 
 /** 12:00 WIB on 2026-11-03, the day of the fixtures; the card dates stay off that day. */

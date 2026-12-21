@@ -32,6 +32,23 @@ const testUrl = process.env.TEST_DATABASE_URL;
 if (!testUrl) throw new Error('TEST_DATABASE_URL is required');
 const accounts = JSON.parse(process.env.E2E_ACCOUNTS ?? '[]') as Account[];
 
+/** TASK-318: seed fixtures written step-by-step also write their explicit linear graph edges. */
+async function addLinearWorkflowEdges(db: pg.Client, spkId: number): Promise<void> {
+  await db.query(
+    `WITH chain AS (
+       SELECT spk_id, id, opened_at,
+              LAG(id) OVER (PARTITION BY spk_id ORDER BY sequence_no) AS previous_id
+       FROM spk_assignments WHERE spk_id = $1
+     )
+     INSERT INTO spk_workflow_edges
+       (spk_id, from_kind, from_id, to_kind, to_id, branch_key, condition, is_default, active, condition_result)
+     SELECT spk_id, 'Step', previous_id, 'Step', id, NULL, NULL, false,
+            CASE WHEN opened_at IS NOT NULL THEN true ELSE NULL END, NULL
+     FROM chain WHERE previous_id IS NOT NULL`,
+    [spkId],
+  );
+}
+
 // Drop and create through the postgres database, so TEST_DATABASE_URL may name any database.
 const adminUrl = new URL(testUrl);
 adminUrl.pathname = '/postgres';
@@ -235,6 +252,7 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
               ($1, 2, 'Etest_Mechanic', '{Mechanic}', 'Planner', 'Locked')`,
       [spkId],
     );
+    await addLinearWorkflowEdges(db, Number(spkId));
     // DEC-145: the steps are written while Draft, then the SPK takes its status.
     await db.query(`UPDATE spks SET status = $2 WHERE id = $1`, [
       spkId,
@@ -357,6 +375,7 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
     );
     const first = steps.find((step) => step.sequence_no === 1)?.id;
     const second = steps.find((step) => step.sequence_no === 2)?.id;
+    await addLinearWorkflowEdges(db, Number(spkId));
     await db.query(
       `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
        SELECT id, 1, 'Open', opened_at, opened_at, NULL::bigint FROM spk_assignments WHERE id = $1
@@ -435,6 +454,7 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
           [spkId, index + 1, stepStatus, mechanicId, done ? supervisorId : null, done],
         );
       }
+      await addLinearWorkflowEdges(db, Number(spkId));
       await db.query(
         `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
          SELECT id, 1, 'Open', opened_at, opened_at, NULL::bigint FROM spk_assignments
@@ -490,6 +510,7 @@ async function seedApprovalFixtures(db: pg.Client): Promise<void> {
           [spkId, index + 1, mechanicId, supervisorId],
         );
       }
+      await addLinearWorkflowEdges(db, Number(spkId));
       await db.query(
         `INSERT INTO step_time_events (assignment_id, attempt_no, event, at, recorded_at, actor_id)
          SELECT id, 1, 'Open', opened_at, opened_at, NULL::bigint FROM spk_assignments

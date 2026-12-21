@@ -2,7 +2,10 @@ import {
   APPROVER_CANCEL_STATUSES,
   composerChecks,
   sameSteps,
+  type ConditionField,
+  type ConditionFieldRegistry,
   type ComposerStep,
+  type SpkPlanStep,
 } from '@bmi/shared';
 import type {
   ApprovalStage,
@@ -26,7 +29,14 @@ import type { ModuleCatalog, StoredModuleRow } from '../../ports/registry.js';
 import { composeSteps, SpkInvalidError, UNKNOWN_MODULE } from './compose-steps.js';
 
 export { SpkInvalidError } from './compose-steps.js';
-import type { SavedStep, SpkGateways, SpkRow } from '../../ports/spks.js';
+import type {
+  SavedEdge,
+  SavedGateway,
+  SavedStep,
+  SpkGateways,
+  SpkPlanWrite,
+  SpkRow,
+} from '../../ports/spks.js';
 import { PresetNotOfferedError, PresetUnknownError } from '../../ports/spk-presets.js';
 import type { UnitOfWork } from '../../ports/unit-of-work.js';
 import {
@@ -42,6 +52,7 @@ import {
 
 export { allowedActions, type Actor } from '../iam/actions.js';
 import { plannerApprovalOn } from '../iam/capabilities.js';
+import { buildWorkflowPlan } from './workflow-plan.js';
 
 export const SPK_MESSAGES = {
   notFound: 'This SPK does not exist.',
@@ -124,11 +135,47 @@ type Key = Omit<IdempotentRequest, 'userId'>;
 interface Snapshot {
   row: SpkRow;
   steps: SavedStep[];
+  gateways: SavedGateway[];
+  edges: SavedEdge[];
 }
 
 /** A saved step as the composer compares it; a stored verifier is read as it is. */
-const composed = ({ id: _id, sequenceNo: _no, ...step }: SavedStep): ComposerStep =>
+const composed = ({ id: _id, sequenceNo: _no, key: _key, ...step }: SavedStep): ComposerStep =>
   step as ComposerStep;
+
+const legacyGraphUnchanged = (before: Snapshot): boolean => {
+  if (before.gateways.length > 0) return false;
+  if (before.edges.length !== Math.max(0, before.steps.length - 1)) return false;
+  return before.steps.slice(0, -1).every((from, index) => {
+    const to = before.steps[index + 1];
+    const edge = before.edges[index];
+    return (
+      to !== undefined &&
+      edge !== undefined &&
+      edge.fromKey === `Step:${from.id}` &&
+      edge.toKey === `Step:${to.id}` &&
+      edge.branchKey === null &&
+      edge.condition === null &&
+      !edge.isDefault
+    );
+  });
+};
+
+const sameStepSettings = (before: readonly SavedStep[], next: SpkPlanWrite['steps']): boolean =>
+  before.length === next.length &&
+  before.every((old, index) => {
+    const changed = next[index];
+    return (
+      changed !== undefined &&
+      (old.title ?? null) === (changed.title ?? null) &&
+      (old.instructions ?? null) === (changed.instructions ?? null) &&
+      old.nextUnlock === changed.nextUnlock &&
+      old.joinMode === changed.joinMode &&
+      old.splitMode === changed.splitMode &&
+      old.splitDeciderRole === changed.splitDeciderRole &&
+      old.splitDefaultBranchKey === changed.splitDefaultBranchKey
+    );
+  });
 
 const fieldsOf = (
   request: Pick<
@@ -197,6 +244,7 @@ export class SpkService {
       await this.checkVehicle(gateways, request.vehicleId);
       const presetId = await this.presetFor(gateways, request.presetId, null);
       const { steps } = await composeSteps(gateways.modules, this.catalog, request.steps, []);
+      const plan = this.planFor(gateways, steps, request);
       const spkNumber = await gateways.numbers.next('SPK', this.clock.now());
       const id = await gateways.spks.insert({
         ...fieldsOf(request),
@@ -205,7 +253,7 @@ export class SpkService {
         createdBy: actor.user.id,
         spkNumber,
       });
-      if (steps.length > 0) await gateways.steps.replace(id, steps);
+      await gateways.steps.replacePlan(id, plan.write);
       const after = await this.snapshot(gateways, id);
       await this.audit(gateways, actor, id, 'create', null, after);
       return { status: 201, body: { spk: this.view(actor, after) } };
@@ -280,14 +328,68 @@ export class SpkService {
     if (before.row.version !== request.version) throw new ConcurrentUpdateError();
     await this.checkVehicle(gateways, request.vehicleId);
     const presetId = await this.presetFor(gateways, request.presetId, before.row.presetId);
+    await gateways.workflow.lockState(before.row.id);
     const saved = before.steps.map(composed);
     const result = await composeSteps(gateways.modules, this.catalog, request.steps, saved);
+    const plan = this.planFor(gateways, result.steps, request, before.steps);
     await gateways.spks.update(before.row.id, request.version, {
       ...fieldsOf(request),
       presetId,
     });
-    if (!sameSteps(saved, result.steps)) await gateways.steps.replace(before.row.id, result.steps);
+    const explicit = request.gateways !== undefined || request.edges !== undefined;
+    if (
+      explicit ||
+      !sameSteps(saved, result.steps) ||
+      !sameStepSettings(before.steps, plan.write.steps) ||
+      !legacyGraphUnchanged(before)
+    ) {
+      await gateways.steps.replacePlan(before.row.id, plan.write);
+    }
     return result;
+  }
+
+  private planFor(
+    gateways: SpkGateways,
+    steps: readonly ComposerStep[],
+    request: Pick<SpkRequest, 'gateways' | 'edges'>,
+    saved: readonly SavedStep[] = [],
+  ) {
+    const declared = new Map<string, ConditionField>();
+    for (const step of steps) {
+      for (const field of this.catalog.conditionFieldsOf?.(step.module) ?? []) {
+        declared.set(field.key, { ...field, provider: 'step' });
+      }
+    }
+    const base = gateways.conditionsRegistry;
+    const registry: ConditionFieldRegistry = {
+      list: () => [...base.list(), ...declared.values()],
+      resolve: (key) => base.resolve(key) ?? declared.get(key),
+    };
+    const explicit = request.gateways !== undefined || request.edges !== undefined;
+    const planned = (steps as readonly SpkPlanStep[]).map((step, index) => {
+      const old = explicit ? undefined : saved[index];
+      if (!old) return step;
+      return {
+        ...step,
+        title: step.title === undefined ? old.title : step.title,
+        instructions: step.instructions === undefined ? old.instructions : step.instructions,
+        nextUnlock: step.nextUnlock ?? old.nextUnlock,
+        joinMode: step.joinMode ?? old.joinMode,
+        splitMode: step.splitMode ?? old.splitMode,
+        splitDeciderRole:
+          step.splitDeciderRole === undefined ? old.splitDeciderRole : step.splitDeciderRole,
+        splitDefaultBranchKey:
+          step.splitDefaultBranchKey === undefined
+            ? old.splitDefaultBranchKey
+            : step.splitDefaultBranchKey,
+      };
+    });
+    return buildWorkflowPlan({
+      steps: planned,
+      gateways: request.gateways,
+      edges: request.edges,
+      registry,
+    });
   }
 
   /** T6, DEC-129: Cancelled with the reason and one audit record; nobody is notified. */
@@ -317,7 +419,7 @@ export class SpkService {
       });
       return {
         status: 200,
-        body: { spk: this.view(actor, { row: after, steps: await gateways.steps.list(id) }) },
+        body: { spk: this.view(actor, await this.snapshot(gateways, id)) },
       };
     });
   }
@@ -383,7 +485,7 @@ export class SpkService {
       }
       return {
         status: 200,
-        body: { spk: this.view(actor, { row: after, steps: await gateways.steps.list(id) }) },
+        body: { spk: this.view(actor, await this.snapshot(gateways, id)) },
       };
     });
   }
@@ -408,7 +510,7 @@ export class SpkService {
     });
   }
 
-  private view(actor: Actor, { row, steps }: Snapshot): Spk {
+  private view(actor: Actor, { row, steps, gateways, edges }: Snapshot): Spk {
     return {
       id: row.id,
       spkNumber: row.spkNumber,
@@ -422,6 +524,7 @@ export class SpkService {
       status: row.status,
       stepCount: row.stepCount,
       steps: steps.map(({ id: _id, ...step }) => step),
+      workflow: { gateways, edges },
       presetId: row.presetId,
       version: row.version,
       allowedActions: allowedActions(SPK_POLICIES, actor, row),
@@ -430,7 +533,13 @@ export class SpkService {
 
   private async snapshot(gateways: SpkGateways, id: number, forUpdate = false): Promise<Snapshot> {
     const row = await this.load(gateways, id, forUpdate);
-    return { row, steps: await gateways.steps.list(id) };
+    const plan = await gateways.steps.readPlan(id);
+    return {
+      row,
+      steps: plan.steps,
+      gateways: plan.gateways,
+      edges: plan.edges,
+    };
   }
 
   private async load(gateways: SpkGateways, id: number, forUpdate = false): Promise<SpkRow> {

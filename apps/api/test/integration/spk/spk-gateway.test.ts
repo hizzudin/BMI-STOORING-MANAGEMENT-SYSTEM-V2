@@ -232,10 +232,20 @@ describe('SpkGateway (§9.6, DEC-124)', () => {
         { sequence_no: 3, step_config: { options: {}, details: { note: 'Check the brakes' } } },
       ]);
       const listed = await unitOfWork().run(({ steps }) => steps.list(id));
-      expect(listed.map(({ id: _id, ...rest }) => rest)).toEqual([
-        { sequenceNo: 1, ...step() },
-        { sequenceNo: 2, ...step({ size: 1 }) },
-        { sequenceNo: 3, ...step() },
+      expect(listed.map(({ key, id: _id }) => key)).toEqual(listed.map(({ id }) => `Step:${id}`));
+      const defaults = {
+        instructions: null,
+        joinMode: 'AND' as const,
+        nextUnlock: 'On_Submit' as const,
+        splitDeciderRole: null,
+        splitDefaultBranchKey: null,
+        splitMode: 'AND' as const,
+        title: null,
+      };
+      expect(listed.map(({ id: _id, key: _key, ...rest }) => rest)).toEqual([
+        { sequenceNo: 1, ...step(), ...defaults },
+        { sequenceNo: 2, ...step({ size: 1 }), ...defaults },
+        { sequenceNo: 3, ...step(), ...defaults },
       ]);
     });
 

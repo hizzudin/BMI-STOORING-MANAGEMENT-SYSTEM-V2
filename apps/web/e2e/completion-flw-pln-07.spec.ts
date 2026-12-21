@@ -37,7 +37,7 @@ test('FLW-PLN-07 AC-ENG-002 the request is disabled with its reason while a step
   await expect(card.getByRole('button', { name: 'Request completion approval' })).toBeDisabled();
   await expect(
     card.getByText(
-      'Every step must be verified or skipped before you can request completion approval.',
+      'Every required step, gateway and split decision must be complete before completion approval can be requested or approved.',
     ),
   ).toBeVisible();
 });

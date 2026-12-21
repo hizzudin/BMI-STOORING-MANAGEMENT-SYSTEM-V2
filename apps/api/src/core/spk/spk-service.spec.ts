@@ -104,7 +104,27 @@ function service(rows: StoredModuleRow[], saved: SavedStep[] = []) {
       list: () => Promise.resolve(steps),
       replace: (_id: number, next: ComposerStep[]) => {
         replaced.push(next);
-        steps = next.map((item, index) => ({ ...item, id: 100 + index, sequenceNo: index + 1 }));
+        steps = next.map((item, index) => savedStep(item.module, index + 1, item));
+        return Promise.resolve();
+      },
+      readPlan: () =>
+        Promise.resolve({
+          steps,
+          gateways: [],
+          edges: steps.slice(0, -1).map((item, index) => ({
+            id: index + 1,
+            fromKey: item.key,
+            toKey: steps[index + 1]?.key ?? item.key,
+            branchKey: null,
+            condition: null,
+            isDefault: false,
+            active: null,
+            conditionResult: null,
+          })),
+        }),
+      replacePlan: (_id: number, plan: { steps: ComposerStep[] }) => {
+        replaced.push(plan.steps);
+        steps = plan.steps.map((item, index) => savedStep(item.module, index + 1, item));
         return Promise.resolve();
       },
     },
@@ -122,6 +142,10 @@ function service(rows: StoredModuleRow[], saved: SavedStep[] = []) {
       claim: () => Promise.resolve({ kind: 'new' as const }),
       store: () => Promise.resolve(),
     },
+    workflow: {
+      lockState: () => Promise.resolve({ steps: [], gateways: [], edges: [], decisions: [] }),
+    },
+    conditionsRegistry: { list: () => [], resolve: () => undefined },
   } as unknown as SpkGateways;
   const unitOfWork: UnitOfWork<SpkGateways> = { run: (work) => work(gateways) };
   const catalog = { isImplemented: (code: string) => code !== 'Rowonly' } as ModuleCatalog;
@@ -152,16 +176,28 @@ function service(rows: StoredModuleRow[], saved: SavedStep[] = []) {
   return { save, replaced, audits };
 }
 
-const saved = (module: string, sequenceNo: number): SavedStep => ({
-  ...step(module),
+const savedStep = (
+  module: string,
+  sequenceNo: number,
+  change: Partial<ComposerStep> = {},
+): SavedStep => ({
+  ...step(module, change),
   id: sequenceNo,
+  key: `Step:${sequenceNo}`,
   sequenceNo,
+  title: null,
+  instructions: null,
+  nextUnlock: 'On_Submit',
+  joinMode: 'AND',
+  splitMode: 'AND',
+  splitDeciderRole: null,
+  splitDefaultBranchKey: null,
 });
 
 describe('TASK-207 the SPK service composes steps', () => {
   it('REQ-REG-005 only a module that gets more steps than it had is a new use', async () => {
     const off = moduleRow('Off', { isActive: false });
-    const { save } = service([off, moduleRow('Dummy')], [saved('Off', 1)]);
+    const { save } = service([off, moduleRow('Dummy')], [savedStep('Off', 1)]);
     await expect(save([step('Dummy'), step('Off')])).resolves.toMatchObject({ status: 200 });
     await expect(save([step('Off'), step('Off')])).rejects.toBeInstanceOf(ModuleUnavailableError);
   });
@@ -181,16 +217,16 @@ describe('TASK-207 the SPK service composes steps', () => {
   });
 
   it('DEC-160 an unchanged list is not replaced, so the step ids stay', async () => {
-    const { save, replaced } = service([moduleRow('Dummy')], [saved('Dummy', 1)]);
+    const { save, replaced } = service([moduleRow('Dummy')], [savedStep('Dummy', 1)]);
     await save([step('Dummy')]);
     expect(replaced).toEqual([]);
   });
 
   it('REQ-SPK-017 the audit record carries the steps before and after', async () => {
-    const { save, audits } = service([moduleRow('Dummy')], [saved('Dummy', 1)]);
+    const { save, audits } = service([moduleRow('Dummy')], [savedStep('Dummy', 1)]);
     await save([step('Dummy'), step('Dummy')]);
     expect(audits[0]?.before?.steps).toHaveLength(1);
-    expect(audits[0]?.after.steps).toEqual([
+    expect(audits[0]?.after.steps).toMatchObject([
       { sequenceNo: 1, ...step('Dummy') },
       { sequenceNo: 2, ...step('Dummy') },
     ]);

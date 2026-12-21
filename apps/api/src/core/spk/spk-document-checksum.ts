@@ -1,4 +1,9 @@
-import { canonicalDocumentJson, type SpkDocument, type SpkDocumentV2 } from '@bmi/shared';
+import {
+  canonicalDocumentJson,
+  type SpkDocument,
+  type SpkDocumentV2,
+  type SpkDocumentV3,
+} from '@bmi/shared';
 import { createHash } from 'node:crypto';
 
 /**
@@ -8,7 +13,7 @@ import { createHash } from 'node:crypto';
  * SHA-256 is stored, the footer prints its first 8 uppercase hex.
  */
 export function documentChecksum(
-  model: SpkDocument | SpkDocumentV2,
+  model: SpkDocument | SpkDocumentV2 | SpkDocumentV3,
   version: number = model.templateVersion,
 ): string {
   return createHash('sha256').update(canonicalDocumentJson(model, version)).digest('hex');

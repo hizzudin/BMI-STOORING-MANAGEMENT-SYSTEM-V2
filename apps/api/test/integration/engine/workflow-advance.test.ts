@@ -1,7 +1,11 @@
 import type { ConditionExpr, Role } from '@bmi/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from '../../../src/core/iam/actions.js';
-import { StepConflictError } from '../../../src/engine/step-context.js';
+import {
+  StepConflictError,
+  StepInvalidError,
+  StepNotFoundError,
+} from '../../../src/engine/step-context.js';
 import { WorkflowEngine } from '../../../src/engine/workflow/workflow-engine.js';
 import { DrizzleUnitOfWork } from '../../../src/infra/db/unit-of-work.js';
 import { engineGateways } from '../../../src/infra/db/engine-gateways.js';
@@ -584,5 +588,83 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     expect(
       result.state.decisions.some((row) => row.ownerKind === 'Gateway' && row.ownerId === gateway),
     ).toBe(false);
+  });
+
+  it('AC-ENG-017/AC-021/AC-027 decides a held gateway split manually and runs an automatic AND gateway', async () => {
+    const spkId = await draft();
+    const source = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+    const gateway = await addGateway(spkId, 'Or_Split', 'Planner');
+    const left = await addStep(spkId, 2);
+    const right = await addStep(spkId, 3);
+    await addEdge(spkId, 'Step', source, 'Gateway', gateway);
+    await addEdge(spkId, 'Gateway', gateway, 'Step', left, {
+      branchKey: 'left',
+      condition: { field: 'spk.off_days', op: 'eq', value: 99 },
+    });
+    await addEdge(spkId, 'Gateway', gateway, 'Step', right, {
+      branchKey: 'right',
+      condition: { field: 'spk.off_days', op: 'eq', value: 98 },
+    });
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    expect(await gatewayRow(gateway)).toBe('Needs_Decision');
+    const [held] = await decisionRows(spkId);
+    if (!held) throw new Error('the held gateway decision is missing');
+    await expect(
+      decide(spkId, held.id, ['not-a-branch'], actor(planner, 'Planner')),
+    ).rejects.toBeInstanceOf(StepInvalidError);
+    const result = await decide(spkId, held.id, ['left'], actor(planner, 'Planner'));
+    expect(result.source).toBe('Manual');
+    expect(await gatewayRow(gateway)).toBe('Done');
+    expect((await stepRow(left)).status).toBe('Open');
+    expect((await stepRow(right)).status).toBe('Locked');
+    const { rows: done } = await query(
+      `SELECT detail FROM spk_workflow_events
+       WHERE spk_id = $1 AND event = 'gateway_done' ORDER BY id DESC LIMIT 1`,
+      [spkId],
+    );
+    expect(done[0]?.detail).toMatchObject({ kind: 'Or_Split', source: 'Manual' });
+
+    const autoId = await draft();
+    const autoSource = await addStep(autoId, 1, { status: 'Submitted', openedAt: at });
+    const andGateway = await addGateway(autoId, 'And_Split');
+    const a = await addStep(autoId, 2);
+    const b = await addStep(autoId, 3);
+    await addEdge(autoId, 'Step', autoSource, 'Gateway', andGateway);
+    await addEdge(autoId, 'Gateway', andGateway, 'Step', a, { branchKey: 'a' });
+    await addEdge(autoId, 'Gateway', andGateway, 'Step', b, { branchKey: 'b' });
+    await setStatus(autoId, 'In_Progress');
+    await advance(autoId);
+    expect(await gatewayRow(andGateway)).toBe('Done');
+    expect((await stepRow(a)).status).toBe('Open');
+    expect((await stepRow(b)).status).toBe('Open');
+    const { rows: autoDone } = await query(
+      `SELECT detail FROM spk_workflow_events
+       WHERE spk_id = $1 AND event = 'gateway_done' ORDER BY id DESC LIMIT 1`,
+      [autoId],
+    );
+    expect(autoDone[0]?.detail).toMatchObject({ kind: 'And_Split', source: 'Auto' });
+  });
+
+  it('REQ-ENG-021 reports a missing SPK and leaves an owner without an open evaluation untouched', async () => {
+    await expect(decide(999_999_999, 1, ['a'], actor(planner, 'Planner'))).rejects.toBeInstanceOf(
+      StepNotFoundError,
+    );
+    const spkId = await draft();
+    const submitted = await addStep(spkId, 1, {
+      status: 'Submitted',
+      splitMode: 'XOR',
+      deciderRole: 'Planner',
+      openedAt: at,
+    });
+    const untouchedGateway = await addGateway(spkId, 'And_Join');
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    const result = await supersede(spkId, [
+      { kind: 'Step', id: submitted },
+      { kind: 'Gateway', id: untouchedGateway },
+    ]);
+    expect(await eventNames(spkId)).not.toContain('split_superseded');
+    expect(result.state.decisions).toEqual([]);
   });
 });

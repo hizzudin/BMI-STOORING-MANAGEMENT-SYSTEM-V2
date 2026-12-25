@@ -18,6 +18,7 @@ import {
   type ComposerPlan,
 } from './model';
 import { StepDetailOverlay } from './StepDetailOverlay';
+import { GatewayEditor } from './GatewayEditor';
 
 const gatewayName = (kind: ComposerPlan['gateways'][number]['kind']) =>
   kind
@@ -50,6 +51,7 @@ export function Composer({
   const [redo, setRedo] = useState<ComposerPlan[]>([]);
   const [layoutTick, setLayoutTick] = useState(0);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [gatewayKey, setGatewayKey] = useState<string | null>(null);
   const layout = useMemo(() => autoLayout(plan), [plan, layoutTick]);
   const stepsByKey = useMemo(() => new Map(plan.steps.map((step) => [step.key, step])), [plan]);
   const gatewaysByKey = useMemo(
@@ -217,6 +219,13 @@ export function Composer({
               >
                 <Icon name="route" size={16} />
                 <b>{gatewayName(gateway.kind)}</b>
+                <button
+                  type="button"
+                  aria-label={`Edit gateway ${key}`}
+                  onClick={() => setGatewayKey(key)}
+                >
+                  Details
+                </button>
                 {!readOnly && (
                   <>
                     <label>
@@ -312,6 +321,13 @@ export function Composer({
         readOnly={readOnly}
         onChange={commit}
         onClose={() => setSelectedKey(null)}
+      />
+      <GatewayEditor
+        plan={plan}
+        gatewayKey={gatewayKey}
+        readOnly={readOnly}
+        onChange={commit}
+        onClose={() => setGatewayKey(null)}
       />
     </div>
   );

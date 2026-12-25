@@ -61,3 +61,8 @@ Status: **IN PROGRESS / NOT READY FOR PR**. This file records executed evidence 
 - StepCard summary controls are inert inside the overlay; Flow controls own node remove/move.
 - List view shares the same pure model as Flow; dependency edits validate on save consistently.
 - RuntimeWorkflow is a reusable component wired by Task 9 into SPKDetail read-only overview.
+
+## Post-lint rerun
+
+- Ran the composer/decision suite after lint cleanup with `--maxWorkers=1 --pool=threads`: 7 files / **16 tests passed**; `flow-canvas.test.tsx` hit a transient worker-start timeout in the combined run, then passed separately **4/4**.
+- Thus all eight targeted composer/decision test files are green after lint cleanup: model 5, create-spk-plan 2, flow-canvas 4, step-detail-overlay 3, gateway-editor 2, condition-editor 2, decision-dialog 1, runtime-workflow 1 — **20 tests**.

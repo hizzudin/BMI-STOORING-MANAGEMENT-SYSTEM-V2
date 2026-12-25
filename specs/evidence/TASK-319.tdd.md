@@ -74,3 +74,13 @@ Root cause found via systematic debugging: an earlier `pnpm install` invoked thr
 Verified after retargeting with the standard relative CLI:
 `cd apps/web && CI=true node node_modules/next/dist/bin/next build --webpack` → **exit 0**, `BUILD_ID=True`, 31 static pages generated, compiled in 103s and TypeScript build check passed.
 Note: `pnpm --filter @bmi/web build` itself refuses the junction with `ERR_PNPM_UNSAFE_TASK_RUN_STATE_PATH`; the underlying Next build is green via the direct CLI. Restoring real node_modules remains separate environment work.
+
+Further environment repair (after the note above): replaced the five top-level `node_modules` junctions with real directories containing direct child junctions to TASK-318 packages, and made `node_modules/.pnpm-task-run-state-v1` a real directory. `pnpm --filter @bmi/web exec next --version` then worked (Next 16.4.6). A failed default-Turbopack `pnpm --filter @bmi/web build` showed Turbopack refuses files outside the workspace root; `next build --webpack` remains the working production build command. Re-ran after that fix: exit 0, BUILD_ID=True.
+
+## Final E2E executed in this environment
+
+- `TEST_DATABASE_URL=postgres://bmi:bmi_local_dev@localhost:5432/bmi_dev`.
+- Existing `e2e/create-spk.spec.ts` (updated to Flow/Details overlay semantics): **2 passed**. First test exposed a real API refusal for empty plan payload (`Add at least one step to the plan.`); fixed CreateSpk to omit `gateways`/`edges` when the plan is empty. Re-ran: both tests passed (1.2m).
+- New `e2e/workflow-composer.spec.ts` (`FLW-PLN-12` partial scope): planner adds two steps, edits titles/next unlock via StepDetailOverlay, saves the DAG through real API, reloads and reads Flow + List readiness/dependency chips. **1 passed** (49.5s). First run failed only because saved keys canonicalise from `step-1` to `Step:<id>`; assertion corrected to `/Step:\d+/` and rerun passed.
+
+Still not executed: `FLW-PLN-14` held-split decision E2E (Default/Manual/409 conflict), `FLW-MEC-12` mechanic path E2E, DEC-199 overview E2E and legacy linear detail E2E; five artboards/1440×900 evidence; full build/lint/format/layers/client/secrets/coverage gate suite; CONTEXT/AGENT_LOG/task source closure and final whole-branch review.

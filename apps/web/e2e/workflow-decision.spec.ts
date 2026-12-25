@@ -63,6 +63,7 @@ test.describe('TASK-319 runtime decisions', () => {
     await openSpk(mechanic, spkId, title);
     await expect(mechanic.getByLabel('Workflow overview')).toBeVisible();
     await expect(mechanic.getByRole('region', { name: 'Workflow Flow' })).toBeVisible();
+    await expect(mechanic.getByRole('list', { name: 'Steps' })).toHaveCount(0);
     await expect(mechanic.getByRole('button', { name: 'Add gateway' })).toHaveCount(0);
     await expect(mechanic.getByRole('button', { name: 'Undo' })).toHaveCount(0);
     await expect(mechanic.getByRole('button', { name: 'Remove node' })).toHaveCount(0);

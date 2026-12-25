@@ -17,6 +17,7 @@ import {
   rewire,
   type ComposerPlan,
 } from './model';
+import { StepDetailOverlay } from './StepDetailOverlay';
 
 const gatewayName = (kind: ComposerPlan['gateways'][number]['kind']) =>
   kind
@@ -48,6 +49,7 @@ export function Composer({
   const [undo, setUndo] = useState<ComposerPlan[]>([]);
   const [redo, setRedo] = useState<ComposerPlan[]>([]);
   const [layoutTick, setLayoutTick] = useState(0);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const layout = useMemo(() => autoLayout(plan), [plan, layoutTick]);
   const stepsByKey = useMemo(() => new Map(plan.steps.map((step) => [step.key, step])), [plan]);
   const gatewaysByKey = useMemo(
@@ -165,6 +167,13 @@ export function Composer({
                 >
                   <h4>{display}</h4>
                   <p className="small muted">{moduleName(step.module)}</p>
+                  <button
+                    type="button"
+                    aria-label={`Edit details ${key}`}
+                    onClick={() => setSelectedKey(key)}
+                  >
+                    Details
+                  </button>
                   {!readOnly && (
                     <>
                       <label>
@@ -296,6 +305,14 @@ export function Composer({
           {groups.map((group) => `${group.label}: ${group.nodes.length}`).join('; ')}
         </p>
       )}
+      <StepDetailOverlay
+        plan={plan}
+        stepKey={selectedKey}
+        modules={modules}
+        readOnly={readOnly}
+        onChange={commit}
+        onClose={() => setSelectedKey(null)}
+      />
     </div>
   );
 }

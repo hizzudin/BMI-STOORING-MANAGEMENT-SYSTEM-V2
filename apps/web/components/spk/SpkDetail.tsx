@@ -31,6 +31,7 @@ import { SpkRejected } from './SpkRejected';
 import { logOf } from './step-card-times';
 import { StepCard, StepTracker } from './StepTracker';
 import { CorrectStepTimeDialog } from './CorrectStepTimeDialog';
+import { isLinearWorkflow, SpkWorkflowOverview } from './composer/SpkWorkflowOverview';
 
 const CRUMB = 'Surat Perintah Kerja';
 
@@ -188,7 +189,17 @@ export function SpkDetail({
             label: 'Steps',
             content: (
               <>
-                {steps.length > 0 && !verifying && <StepTracker steps={steps} />}
+                {steps.length > 0 &&
+                  !verifying &&
+                  (isLinearWorkflow(steps, workflow) ? (
+                    <StepTracker steps={steps} />
+                  ) : (
+                    <SpkWorkflowOverview
+                      detail={{ spk, steps, workflow }}
+                      api={api}
+                      onDecided={() => setLoads((count) => count + 1)}
+                    />
+                  ))}
                 <div className="grid g2 spk-body">
                   <div>
                     {steps.map((step, index) => (

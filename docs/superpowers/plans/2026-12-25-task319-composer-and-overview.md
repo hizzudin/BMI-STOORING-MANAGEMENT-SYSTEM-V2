@@ -8,7 +8,15 @@
 
 **Tech Stack:** TypeScript, Next.js React client components, `@bmi/shared` graph/condition functions (`validateDag`, `validateCondition`, `readinessLevels`, `evaluateCondition`, `stepLabels`), existing CSS design tokens, Vitest + Testing Library, Playwright. No new role, permission, enum, status, table or migration.
 
-**Spec:** `specs/design.md` §5.44 (DEC-184, ADR-0004, R-10..R-17, R-72, R-74, R-21/R-22/R-25/R-29/R-30/M5) and the DEC-199 paragraph in §5.44; §5.43 read model; `PRD.md` DEC-199 (v2.111) and DEC-184; REQ-SPK-018..023, REQ-ENG-018..025, AC-SPK-007..019, AC-REG-006; REQ-CHK/Part Check are not changed. Artboards: `Design Artifact/spk/CreateSPK.html`, `WorkflowComposerList.html`, `GatewayCondition.html`, `SPKDetail.html`, `SPKDetailVerify.html`.
+**Spec:** `specs/design.md` §5.44 (DEC-184, ADR-0004, R-10..R-17, R-72, R-74, R-21/R-22/R-25/R-29/R-30/M5) and the DEC-199 paragraph in §5.44; §5.43 read model; `PRD.md` DEC-184, DEC-199 (v2.111) and DEC-200..DEC-204 (v2.112..v2.116); REQ-SPK-018..023, REQ-ENG-018..025, AC-SPK-007..019, AC-REG-006; REQ-CHK/Part Check are not changed. Artboards: `Design Artifact/spk/CreateSPK.html`, `WorkflowComposerList.html`, `GatewayCondition.html`, `SPKDetail.html`, `SPKDetailVerify.html`.
+
+## Owner decisions (asked one at a time; recorded before code)
+
+- **DEC-200:** TASK-319 builds the structured condition builder against the already registered typed field catalogue only; no real Part Check, battery-age or later-module provider/field is added here. Provider adapters remain with their owning module/task (DEC-196), separate design decision.
+- **DEC-201:** shared steps are only a composer hook and conditional shared badge/row when shared data already exists; creation, selection and editing stay with the Plan D shared-step tasks; Optional is not offered on a shared step.
+- **DEC-202:** the DAG Flow/List composer applies to both New SPK and Edit Draft rendered by CreateSPK (`/spk/new`, `/spk/[id]/edit`); CreateSPKFromAlert, CreateSPKFromReport and CreateSPKRevision keep the ordered composer until their owning tasks; TASK-611 still owns revision adoption.
+- **DEC-203:** the typed condition catalogue is exposed read-only as `conditionFields` on the existing `GET /spks/options` (core fields plus module declarations), with no dedicated route; client regenerated.
+- **DEC-204:** the DEC-199 overview is a Flow/List read-only rendering in the Steps panel using the composer vocabulary and existing `SpkDetail.workflow`; for a non-linear graph it replaces only the linear StepTracker, keeps step cards and verification cards below, and has no edit controls; `Decide…` remains only on a held split allowed to the actor.
 
 ## Global constraints
 

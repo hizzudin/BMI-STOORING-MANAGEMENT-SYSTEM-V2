@@ -19,6 +19,7 @@ import {
 } from './model';
 import { StepDetailOverlay } from './StepDetailOverlay';
 import { GatewayEditor } from './GatewayEditor';
+import { ConditionEditor } from './ConditionEditor';
 
 const gatewayName = (kind: ComposerPlan['gateways'][number]['kind']) =>
   kind
@@ -39,6 +40,7 @@ export function Composer({
   readOnly,
   onChange,
   onAddModule,
+  catalogue = [],
 }: {
   plan: ComposerPlan;
   modules: readonly ComposerModule[];
@@ -52,6 +54,7 @@ export function Composer({
   const [layoutTick, setLayoutTick] = useState(0);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [gatewayKey, setGatewayKey] = useState<string | null>(null);
+  const [conditionEdge, setConditionEdge] = useState<string | null>(null);
   const layout = useMemo(() => autoLayout(plan), [plan, layoutTick]);
   const stepsByKey = useMemo(() => new Map(plan.steps.map((step) => [step.key, step])), [plan]);
   const gatewaysByKey = useMemo(
@@ -300,6 +303,13 @@ export function Composer({
                   >
                     Insert here
                   </button>
+                  <button
+                    type="button"
+                    aria-label={`Edit condition ${edge.from} to ${edge.to}`}
+                    onClick={() => setConditionEdge(edge.key)}
+                  >
+                    Edit condition
+                  </button>
                 </>
               )}
             </span>
@@ -328,6 +338,14 @@ export function Composer({
         readOnly={readOnly}
         onChange={commit}
         onClose={() => setGatewayKey(null)}
+      />
+      <ConditionEditor
+        plan={plan}
+        edgeKey={conditionEdge}
+        catalogue={catalogue}
+        readOnly={readOnly}
+        onChange={commit}
+        onClose={() => setConditionEdge(null)}
       />
     </div>
   );

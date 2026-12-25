@@ -509,6 +509,7 @@ export function CreateSpk({
               readOnly={!editable}
               onChange={changePlan}
               onAddModule={addModule}
+              catalogue={options.conditionFields}
             />
           </section>
         </div>

@@ -14,6 +14,7 @@ import {
   newGatewayDraft,
   newStepDraft,
   removeNode,
+  removeEdge,
   rewire,
   type ComposerPlan,
 } from './model';
@@ -350,9 +351,41 @@ export function Composer({
                             {incoming.map((edge) => (
                               <span key={edge.key} className="chip">
                                 {edge.from}
+                                {!readOnly && (
+                                  <button
+                                    type="button"
+                                    aria-label={`Remove dependency ${edge.from} to ${nodeKey}`}
+                                    onClick={() => commit(removeEdge(plan, edge.key))}
+                                  >
+                                    Remove
+                                  </button>
+                                )}
                               </span>
                             ))}
                           </span>
+                        )}
+                        {!readOnly && (
+                          <select
+                            aria-label={`Add dependency to ${nodeKey}`}
+                            value=""
+                            onChange={(event) => {
+                              if (event.target.value)
+                                commit(connect(plan, event.target.value, nodeKey));
+                            }}
+                          >
+                            <option value="">Add dependency…</option>
+                            {nodeIds
+                              .filter(
+                                (candidate) =>
+                                  candidate !== nodeKey &&
+                                  !incoming.some((edge) => edge.from === candidate),
+                              )
+                              .map((candidate) => (
+                                <option key={candidate} value={candidate}>
+                                  {candidate}
+                                </option>
+                              ))}
+                          </select>
                         )}
                         {step && (
                           <button

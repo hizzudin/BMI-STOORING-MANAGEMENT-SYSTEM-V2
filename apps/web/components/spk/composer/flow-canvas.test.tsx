@@ -75,4 +75,18 @@ describe('TASK-319 Flow canvas', () => {
     expect(within(readOnly.container).getAllByText('Dummy step').length).toBeGreaterThan(0);
     rerender(<Composer plan={plan()} modules={modules} readOnly={false} onChange={onChange} />);
   });
+
+  it('AC-SPK-007/AC-SPK-008 List view shows readiness groups, dependency chips and edits dependencies', () => {
+    const onChange = vi.fn();
+    render(<Composer plan={plan()} modules={modules} readOnly={false} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    expect(screen.getByRole('region', { name: 'Workflow List' })).toBeTruthy();
+    expect(screen.getByText('START STEPS')).toBeTruthy();
+    expect(screen.getByText('NEXT 1')).toBeTruthy();
+    expect(screen.getAllByText(/Depends on:/).length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText('Add dependency to a'), {
+      target: { value: 'b' },
+    });
+    expect(onChange).toHaveBeenCalled();
+  });
 });

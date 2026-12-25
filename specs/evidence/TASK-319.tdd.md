@@ -66,3 +66,11 @@ Status: **IN PROGRESS / NOT READY FOR PR**. This file records executed evidence 
 
 - Ran the composer/decision suite after lint cleanup with `--maxWorkers=1 --pool=threads`: 7 files / **16 tests passed**; `flow-canvas.test.tsx` hit a transient worker-start timeout in the combined run, then passed separately **4/4**.
 - Thus all eight targeted composer/decision test files are green after lint cleanup: model 5, create-spk-plan 2, flow-canvas 4, step-detail-overlay 3, gateway-editor 2, condition-editor 2, decision-dialog 1, runtime-workflow 1 — **20 tests**.
+
+## Production web build fixed (local environment)
+
+Root cause found via systematic debugging: an earlier `pnpm install` invoked through the fresh worktree's `node_modules` junction rewrote 35 dependency junctions in the TASK-318 `node_modules` to targets under `D:\project\bmi-deepseek-task319\node_modules\.pnpm`; with the fresh worktree's `node_modules` later restored as a junction to TASK-318, those links formed nested junction chains and Next/ESLint startup stalled on the linked filesystem path. Retargeting those 35 dependency junctions directly to TASK-318's own `.pnpm` paths (keeping the workspace package links used for TASK-319 source) removed the chain. Also built the missing `packages/chassis-map` `dist` required by web (tsc exit 0).
+
+Verified after retargeting with the standard relative CLI:
+`cd apps/web && CI=true node node_modules/next/dist/bin/next build --webpack` → **exit 0**, `BUILD_ID=True`, 31 static pages generated, compiled in 103s and TypeScript build check passed.
+Note: `pnpm --filter @bmi/web build` itself refuses the junction with `ERR_PNPM_UNSAFE_TASK_RUN_STATE_PATH`; the underlying Next build is green via the direct CLI. Restoring real node_modules remains separate environment work.

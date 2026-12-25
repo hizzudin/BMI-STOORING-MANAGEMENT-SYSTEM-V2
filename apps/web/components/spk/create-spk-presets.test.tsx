@@ -190,7 +190,20 @@ describe('Create SPK with presets (TASK-208, REQ-ENG-004, REQ-REG-003, DEC-162, 
     expect(api.create).toHaveBeenCalledWith(
       expect.objectContaining({
         presetId: 12,
-        steps: [composed(), { ...composed(), isOptional: true }],
+        steps: [
+          expect.objectContaining(composed()),
+          expect.objectContaining({ ...composed(), isOptional: true }),
+        ],
+        gateways: [],
+        edges: [
+          expect.objectContaining({
+            from: 'preset-step-1',
+            to: 'preset-step-2',
+            branchKey: null,
+            condition: null,
+            isDefault: false,
+          }),
+        ],
       }),
       expect.any(String),
     );

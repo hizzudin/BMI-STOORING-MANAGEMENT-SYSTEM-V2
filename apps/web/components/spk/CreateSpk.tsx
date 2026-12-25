@@ -32,7 +32,17 @@ import { PRIORITY_TONES, STATUS_TONES, statusText } from './spk-format';
 import { SavePresetPanel } from './SavePresetPanel';
 import { latestRejection, RejectionNote } from './SpkRejected';
 import { StartFromPresetDialog } from './StartFromPresetDialog';
-import { newStep, StepComposer } from './StepComposer';
+import { StepComposer } from './StepComposer';
+import {
+  addStep,
+  connect,
+  emptyPlan,
+  fromSpk,
+  newStepDraft,
+  toPlanPayload,
+  type ComposerPlan,
+} from './composer/model';
+import { isLinearPlan, linearPlanFromSteps, linearPresetPlan } from './composer/create-spk-plan';
 
 /** REQ-REG-005, DEC-149: the sentence of a preset no longer offered (409). */
 const PRESET_NOT_OFFERED = 'This preset is no longer offered.';
@@ -82,17 +92,6 @@ const draftOf = (spk: Spk): Draft => ({
   description: spk.description,
 });
 
-/** The saved steps as the composer edits them: the number is the place (AC-REG-004). */
-const stepsOf = (spk: Spk): ComposerStep[] =>
-  spk.steps.map((step) => ({
-    module: step.module,
-    executorRoles: step.executorRoles,
-    verifierRole: step.verifierRole as ComposerStep['verifierRole'],
-    isOptional: step.isOptional,
-    options: step.options,
-    details: step.details,
-  }));
-
 /** `from: 'presets'`: opened from SPK presets, where Cancel returns (C-12, DEC-163). */
 type From = { from?: 'presets' };
 type Mode =
@@ -122,7 +121,8 @@ export function CreateSpk({
   const [options, setOptions] = useState<SpkFormOptionsResponse | null>(null);
   const [spk, setSpk] = useState<Spk | null>(null);
   const [draft, setDraft] = useState<Draft>(blank(mode.kind === 'new' ? mode.vehicleId : null));
-  const [steps, setSteps] = useState<ComposerStep[]>([]);
+  const [plan, setPlan] = useState<ComposerPlan>(() => emptyPlan());
+  const steps = plan.steps;
   // NFR-01: one key per request; a retry of the same request sends the same key.
   const attempt = useRef<{ what: string; key: string } | null>(null);
   const keyFor = (what: string) => {
@@ -157,8 +157,10 @@ export function CreateSpk({
 
   /** DEC-162 (5): the preset's offered steps replace the form's; title and category fill empty. */
   const applyPreset = (preset: SpkPreset, modules: SpkFormOptionsResponse['modules']) => {
-    const { steps: copied, leftOut } = startFromPreset(preset, modules);
-    setSteps(copied);
+    const copiedPlan = linearPresetPlan(preset, modules);
+    const copied = copiedPlan.steps;
+    const { leftOut } = startFromPreset(preset, modules);
+    setPlan(copiedPlan);
     setDraft((current) => ({
       ...current,
       title: current.title.trim() === '' ? preset.name : current.title,
@@ -201,7 +203,7 @@ export function CreateSpk({
       if (!one.ok) return setLoadError(one.message);
       setSpk(one.data.spk);
       setDraft(draftOf(one.data.spk));
-      setSteps(stepsOf(one.data.spk));
+      setPlan(fromSpk(one.data.spk));
       setPresetId(one.data.spk.presetId);
       // DEC-129: a Rejected SPK shows the latest rejection note above the form.
       if (one.data.spk.status === 'Rejected') {
@@ -266,9 +268,25 @@ export function CreateSpk({
     changed();
   };
   const changeSteps = (next: ComposerStep[]) => {
-    setSteps(next);
+    setPlan(linearPlanFromSteps(next));
     changed();
   };
+  const addModule = (module: SpkFormOptionsResponse['modules'][number]) => {
+    setPlan((current) => {
+      const added = addStep(current, newStepDraft(module));
+      const last = current.steps[current.steps.length - 1];
+      return last ? connect(added, last.key, added.steps[added.steps.length - 1]!.key) : added;
+    });
+    changed();
+  };
+  const presetSteps = steps.map((step) => ({
+    module: step.module,
+    executorRoles: step.executorRoles,
+    verifierRole: step.verifierRole,
+    isOptional: step.isOptional,
+    options: step.options,
+    details: step.details,
+  }));
 
   const request = () =>
     SpkRequestSchema.safeParse({
@@ -278,7 +296,7 @@ export function CreateSpk({
       priority: draft.priority,
       requiresDowntime: draft.requiresDowntime,
       description: draft.description,
-      steps,
+      ...toPlanPayload(plan),
       presetId,
     });
 
@@ -286,7 +304,7 @@ export function CreateSpk({
   const show = (saved: Spk) => {
     setSpk(saved);
     setDraft(draftOf(saved));
-    setSteps(stepsOf(saved));
+    setPlan(fromSpk(saved));
     setPresetId(saved.presetId);
     setDirty(false);
   };
@@ -481,7 +499,7 @@ export function CreateSpk({
                   Start from preset
                 </Button>
               )}
-              {presetList?.allowedActions.includes('create') && (
+              {presetList?.allowedActions.includes('create') && isLinearPlan(plan) && (
                 <Button ref={saveRef} variant="ghost" onClick={() => setSavingPreset(true)}>
                   Save as preset
                 </Button>
@@ -503,7 +521,7 @@ export function CreateSpk({
           <ModulePalette
             modules={options.modules}
             readOnly={!editable}
-            onAdd={(module) => changeSteps([...steps, newStep(module)])}
+            onAdd={addModule}
           />
           {editable && <ChecksPanel checks={checks} />}
         </div>
@@ -564,7 +582,7 @@ export function CreateSpk({
           initialName={presetName}
           category={draft.category}
           requiresDowntime={draft.requiresDowntime}
-          steps={steps}
+          steps={presetSteps}
           onClose={() => {
             setSavingPreset(false);
             saveRef.current?.focus();

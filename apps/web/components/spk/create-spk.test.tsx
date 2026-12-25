@@ -135,6 +135,8 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
         requiresDowntime: false,
         description: 'Service per PM package TH-20K.',
         steps: [],
+        gateways: [],
+        edges: [],
         presetId: null,
       },
       expect.any(String),
@@ -167,7 +169,14 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
     await click('Save draft');
     expect(update).toHaveBeenCalledTimes(2);
     const [first, second] = update.mock.calls as [number, unknown, string][];
-    expect(first[1]).toEqual(expect.objectContaining({ version: 1, steps: [composed] }));
+    expect(first[1]).toEqual(
+      expect.objectContaining({
+        version: 1,
+        steps: [expect.objectContaining(composed)],
+        gateways: [],
+        edges: [],
+      }),
+    );
     expect(second[2]).toBe(first[2]);
     expect(screen.getByRole('status').textContent).toBe('Saved.');
   });
@@ -183,7 +192,13 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
     expect(api.update).not.toHaveBeenCalled();
     expect(api.submit).toHaveBeenCalledWith(
       41,
-      expect.objectContaining({ title: 'PM 20.000 km and brakes', version: 1, steps: [composed] }),
+      expect.objectContaining({
+        title: 'PM 20.000 km and brakes',
+        version: 1,
+        steps: [expect.objectContaining(composed)],
+        gateways: [],
+        edges: [],
+      }),
       expect.any(String),
     );
     expect(screen.getByRole('alert').textContent).toBe('This vehicle is Inactive.');
@@ -215,12 +230,17 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
     await click('Add step: Dummy step');
     await click('Submit for approval');
     expect(api.create).toHaveBeenCalledWith(
-      expect.objectContaining({ steps: [composed] }),
+      expect.objectContaining({ steps: [expect.objectContaining(composed)], gateways: [], edges: [] }),
       expect.any(String),
     );
     expect(api.submit).toHaveBeenCalledWith(
       41,
-      expect.objectContaining({ version: 1, steps: [composed] }),
+      expect.objectContaining({
+        version: 1,
+        steps: [expect.objectContaining(composed)],
+        gateways: [],
+        edges: [],
+      }),
       expect.any(String),
     );
     // The page follows the SPK only once the submit is answered.

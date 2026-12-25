@@ -27,7 +27,6 @@ import { useLeaveGuard } from '../kit/useLeaveGuard';
 import { PageHead } from '../shell/AppShell';
 import { CancelSpkDialog } from './CancelSpkDialog';
 import { ChecksPanel } from './ChecksPanel';
-import { ModulePalette } from './ModulePalette';
 import { PRIORITY_TONES, STATUS_TONES, statusText } from './spk-format';
 import { SavePresetPanel } from './SavePresetPanel';
 import { latestRejection, RejectionNote } from './SpkRejected';
@@ -43,6 +42,7 @@ import {
   type ComposerPlan,
 } from './composer/model';
 import { isLinearPlan, linearPlanFromSteps, linearPresetPlan } from './composer/create-spk-plan';
+import { Composer } from './composer/Composer';
 
 /** REQ-REG-005, DEC-149: the sentence of a preset no longer offered (409). */
 const PRESET_NOT_OFFERED = 'This preset is no longer offered.';
@@ -269,6 +269,10 @@ export function CreateSpk({
   };
   const changeSteps = (next: ComposerStep[]) => {
     setPlan(linearPlanFromSteps(next));
+    changed();
+  };
+  const changePlan = (next: ComposerPlan) => {
+    setPlan(next);
     changed();
   };
   const addModule = (module: SpkFormOptionsResponse['modules'][number]) => {
@@ -508,6 +512,13 @@ export function CreateSpk({
             <p className="sr-only" aria-live="polite" data-testid="preset-live">
               {presetMessage}
             </p>
+            <Composer
+              plan={plan}
+              modules={options.modules}
+              readOnly={!editable}
+              onChange={changePlan}
+              onAddModule={addModule}
+            />
             <StepComposer
               key={composerRun}
               steps={steps}
@@ -517,14 +528,7 @@ export function CreateSpk({
             />
           </section>
         </div>
-        <div className="compose-side">
-          <ModulePalette
-            modules={options.modules}
-            readOnly={!editable}
-            onAdd={addModule}
-          />
-          {editable && <ChecksPanel checks={checks} />}
-        </div>
+        <div className="compose-side">{editable && <ChecksPanel checks={checks} />}</div>
       </div>
 
       <div className="bar">

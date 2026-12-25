@@ -9,6 +9,7 @@ import {
   addStep,
   autoLayout,
   connect,
+  insertNodeOnEdge,
   listGroups,
   newGatewayDraft,
   newStepDraft,
@@ -35,11 +36,13 @@ export function Composer({
   modules,
   readOnly,
   onChange,
+  onAddModule,
 }: {
   plan: ComposerPlan;
   modules: readonly ComposerModule[];
   readOnly: boolean;
   onChange: (plan: ComposerPlan) => void;
+  onAddModule?: (module: ComposerModule) => void;
   catalogue?: readonly ConditionFieldOption[];
 }) {
   const [undo, setUndo] = useState<ComposerPlan[]>([]);
@@ -105,7 +108,9 @@ export function Composer({
             <ModulePalette
               modules={modules}
               readOnly={false}
-              onAdd={(module) => commit(addStep(plan, newStepDraft(module)))}
+              onAdd={(module) =>
+                onAddModule ? onAddModule(module) : commit(addStep(plan, newStepDraft(module)))
+              }
             />
           </div>
         )}
@@ -121,7 +126,8 @@ export function Composer({
             const module = modules.find((item) => item.code === code);
             if (module) {
               event.preventDefault();
-              commit(addStep(plan, newStepDraft(module)));
+              if (onAddModule) onAddModule(module);
+              else commit(addStep(plan, newStepDraft(module)));
             }
           }}
         >
@@ -246,21 +252,37 @@ export function Composer({
             >
               {edge.branchKey ?? ''}
               {!readOnly && (
-                <select
-                  aria-label={`Rewire ${edge.key}`}
-                  value={edge.to}
-                  onChange={(event) => {
-                    if (event.target.value) commit(rewire(plan, edge.key, event.target.value));
-                  }}
-                >
-                  {nodeIds
-                    .filter((candidate) => candidate !== edge.from)
-                    .map((candidate) => (
-                      <option key={candidate} value={candidate}>
-                        {candidate}
-                      </option>
-                    ))}
-                </select>
+                <>
+                  <select
+                    aria-label={`Rewire ${edge.key}`}
+                    value={edge.to}
+                    onChange={(event) => {
+                      if (event.target.value) commit(rewire(plan, edge.key, event.target.value));
+                    }}
+                  >
+                    {nodeIds
+                      .filter((candidate) => candidate !== edge.from)
+                      .map((candidate) => (
+                        <option key={candidate} value={candidate}>
+                          {candidate}
+                        </option>
+                      ))}
+                  </select>
+                  <button
+                    type="button"
+                    aria-label={`Insert on edge ${edge.from} to ${edge.to}`}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={(event) => {
+                      const code = event.dataTransfer.getData(MODULE_DRAG);
+                      const module = modules.find((item) => item.code === code);
+                      if (!module) return;
+                      event.preventDefault();
+                      commit(insertNodeOnEdge(plan, edge.key, 'after', newStepDraft(module)));
+                    }}
+                  >
+                    Insert here
+                  </button>
+                </>
               )}
             </span>
           ))}

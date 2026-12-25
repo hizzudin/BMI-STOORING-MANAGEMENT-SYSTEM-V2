@@ -2,7 +2,7 @@
 
 import type { Spk, WorkflowDecision } from '@bmi/shared';
 import { useState } from 'react';
-import type { SpksApi } from '../../lib/spks-api';
+import type { SpksApi } from '../../../lib/spks-api';
 import { DecisionDialog } from './DecisionDialog';
 
 const kindLabel = (kind: string) =>

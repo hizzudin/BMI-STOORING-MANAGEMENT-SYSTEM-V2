@@ -2,7 +2,7 @@
 
 import type { WorkflowDecision } from '@bmi/shared';
 import { useRef, useState } from 'react';
-import type { SpksApi } from '../../lib/spks-api';
+import type { SpksApi } from '../../../lib/spks-api';
 
 const STALE = 'already decided or superseded — reload';
 

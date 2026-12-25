@@ -46,6 +46,7 @@ const options: SpkFormOptionsResponse = {
   ],
   allowedActions: ['create'],
   modules: [dummy],
+  conditionFields: [],
 };
 
 const draft: Spk = {

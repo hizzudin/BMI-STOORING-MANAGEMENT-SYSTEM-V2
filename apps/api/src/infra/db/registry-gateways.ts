@@ -4,6 +4,7 @@ import {
   CreationSchemaSchema,
   NOT_FINAL_SPK_STATUSES,
   ScopeRulesSchema,
+  type ConditionFieldDeclaration,
   type Role,
 } from '@bmi/shared';
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
@@ -35,6 +36,7 @@ const columns = {
   isActive: assignmentModules.isActive,
   sortOrder: assignmentModules.sortOrder,
   icon: assignmentModules.icon,
+  conditionFields: assignmentModules.conditionFields,
   version: assignmentModules.version,
 };
 
@@ -53,6 +55,7 @@ interface Selected {
   isActive: boolean;
   sortOrder: number;
   icon: string | null;
+  conditionFields: unknown;
   version: number;
 }
 
@@ -93,6 +96,9 @@ function toRow(row: Selected): StoredModuleRow {
     isActive: row.isActive,
     sortOrder: row.sortOrder,
     icon: row.icon,
+    conditionFields: Array.isArray(row.conditionFields)
+      ? (row.conditionFields as ConditionFieldDeclaration[])
+      : [],
     version: row.version,
   };
 }

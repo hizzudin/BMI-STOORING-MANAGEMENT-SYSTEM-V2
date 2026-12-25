@@ -16,6 +16,7 @@ import { PersonSchema } from './person.js';
 import { PAUSE_REASONS, StepTimeEventViewSchema } from './step-time.js';
 import { UNIT_KINDS } from './vehicle-classes.js';
 import {
+  ConditionFieldOptionSchema,
   EdgeInputSchema,
   GatewayInputSchema,
   SpkDetailWorkflowSchema,
@@ -147,6 +148,8 @@ export const SpkFormOptionsResponseSchema = z.object({
   allowedActions: z.array(z.enum(SPKS_PAGE_ACTIONS)),
   /** REQ-REG-002, DEC-159: every registry row in palette order; the palette shows the offered. */
   modules: z.array(ComposerModuleSchema),
+  /** TASK-319 DEC-203: the typed catalogue the condition builder may offer. */
+  conditionFields: z.array(ConditionFieldOptionSchema),
 });
 export type SpkFormOptionsResponse = z.infer<typeof SpkFormOptionsResponseSchema>;
 

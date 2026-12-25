@@ -8,11 +8,23 @@ import {
   SPK_STATUSES,
 } from '../enums/index.js';
 import { ComposerStepSchema } from '../registry/composer.js';
+import { CONDITION_FIELD_TYPES, CONDITION_PROVIDERS } from '../workflow/conditions.js';
 
 // TASK-318 (DEC-183, DEC-198): the DAG plan input and the read-only plan rows.
 
 const stepKey = z.string().trim().min(1).max(80);
 const branchKey = z.string().trim().min(1).max(40);
+
+/** TASK-319 DEC-203: read-only typed condition field catalogue sent by GET /spks/options. */
+export const ConditionFieldOptionSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  type: z.enum(CONDITION_FIELD_TYPES),
+  unit: z.string().optional(),
+  enumValues: z.array(z.string()).optional(),
+  provider: z.enum(CONDITION_PROVIDERS),
+});
+export type ConditionFieldOption = z.infer<typeof ConditionFieldOptionSchema>;
 
 export const SpkPlanStepSchema = ComposerStepSchema.extend({
   /** Client-side node key; required in explicit-DAG mode, optional for the legacy ordered list. */

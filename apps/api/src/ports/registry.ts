@@ -86,7 +86,12 @@ export interface ModuleCatalog {
 }
 
 /** A row as stored, with its id for the audit record and its optimistic lock (DEC-150). */
-export type StoredModuleRow = ModuleRow & { id: number; version: number };
+export type StoredModuleRow = ModuleRow & {
+  id: number;
+  version: number;
+  /** TASK-319: the declaration persisted from the module contract (DEC-203). */
+  conditionFields?: ConditionFieldDeclaration[];
+};
 
 /** DEC-150, DEC-151: the SPKs not Completed or Cancelled with a step of one module. */
 export interface OpenSpks {

@@ -34,6 +34,7 @@ const options: SpkFormOptionsResponse = {
   vehicles: [{ id: 7, licensePlate: 'B 9012 KX', className: 'Tractor head', status: 'Active' }],
   allowedActions: ['create'],
   modules: [dummy, retired],
+  conditionFields: [],
 };
 
 const composed = (code = 'Dummy') => ({

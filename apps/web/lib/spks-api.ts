@@ -4,6 +4,7 @@ import type {
   SpkCancelRequest,
   SpkListQuery,
   SpkRequest,
+  SplitDecisionRequest,
   SpkSubmitRequest,
   SpkUpdateRequest,
 } from '@bmi/shared';
@@ -35,6 +36,15 @@ export function spksApi(given?: ApiClient) {
       ),
     list: (query?: SpkListQuery) => settle(client().GET('/spks', { params: { query } })),
     getDetail: (id: number) => settle(client().GET('/spks/{id}/detail', path(id))),
+    /** TASK-319, REQ-SPK-022: the held-split decision command; NFR-01 key per attempt. */
+    decideSplit: (id: number, decisionId: number, body: SplitDecisionRequest, key: string) =>
+      settle(
+        client().POST('/spks/{id}/junction-decisions/{decisionId}/decide', {
+          params: { path: { id: String(id), decisionId: String(decisionId) } },
+          body,
+          headers: { 'Idempotency-Key': key },
+        }),
+      ),
     /** T6, DEC-129; NFR-01: a retry of the same cancel sends the same key. */
     cancel: (id: number, body: SpkCancelRequest, key: string) =>
       settle(

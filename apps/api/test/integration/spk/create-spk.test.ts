@@ -806,4 +806,42 @@ describe('TASK-318 DAG plan save and read', () => {
       nextUnlock: 'After_Verified',
     });
   });
+
+  it('REQ-SPK-022/REQ-ENG-025 options lists typed core and module condition fields read-only', async () => {
+    await testPool().query(
+      `INSERT INTO assignment_modules
+         (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind,
+          condition_fields, is_active)
+       VALUES ('Cond_Mod', 'Condition test', 'DummyStep', '{Mechanic}', '{}', '{"rows":[]}',
+               'None', '[{"key":"step.Cond_Mod.finding","label":"Finding","type":"boolean"}]', false)
+       ON CONFLICT (code) DO UPDATE SET condition_fields = EXCLUDED.condition_fields,
+         is_active = EXCLUDED.is_active`,
+    );
+    try {
+      const response = await call('rina', 'GET', '/spks/options');
+      expect(response.status).toBe(200);
+      const body = await json<SpkFormOptionsResponse>(response);
+      const fields = new Map(body.conditionFields.map((field) => [field.key, field]));
+      expect(fields.get('spk.priority')).toMatchObject({
+        label: 'Priority',
+        type: 'enum',
+        provider: 'spk',
+        enumValues: ['Low', 'Normal', 'High', 'Urgent'],
+      });
+      expect(fields.get('vehicle.odometer')).toMatchObject({
+        type: 'integer',
+        provider: 'vehicle',
+        unit: 'km',
+      });
+      expect(fields.get('cost.total')).toMatchObject({ type: 'money', provider: 'cost' });
+      expect(fields.get('step.Cond_Mod.finding')).toEqual({
+        key: 'step.Cond_Mod.finding',
+        label: 'Finding',
+        type: 'boolean',
+        provider: 'step',
+      });
+    } finally {
+      await testPool().query(`DELETE FROM assignment_modules WHERE code = 'Cond_Mod'`);
+    }
+  });
 });

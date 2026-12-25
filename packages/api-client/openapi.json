@@ -8861,12 +8861,68 @@
               ],
               "additionalProperties": false
             }
+          },
+          "conditionFields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "integer",
+                    "number",
+                    "boolean",
+                    "date",
+                    "datetime",
+                    "enum",
+                    "money",
+                    "quantity"
+                  ]
+                },
+                "unit": {
+                  "type": "string"
+                },
+                "enumValues": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "spk",
+                    "vehicle",
+                    "history",
+                    "stock",
+                    "cost",
+                    "step"
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "type",
+                "provider"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
           "vehicles",
           "allowedActions",
-          "modules"
+          "modules",
+          "conditionFields"
         ],
         "additionalProperties": false
       },

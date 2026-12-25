@@ -2545,6 +2545,16 @@ export interface components {
                 icon: string | null;
                 offered: boolean;
             }[];
+            conditionFields: {
+                key: string;
+                label: string;
+                /** @enum {string} */
+                type: "text" | "integer" | "number" | "boolean" | "date" | "datetime" | "enum" | "money" | "quantity";
+                unit?: string;
+                enumValues?: string[];
+                /** @enum {string} */
+                provider: "spk" | "vehicle" | "history" | "stock" | "cost" | "step";
+            }[];
         };
         SpkResponse: {
             spk: {

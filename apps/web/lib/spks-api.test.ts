@@ -51,4 +51,18 @@ describe('REQ-SPK-010 SPKList asks the API through the generated client', () => 
     expect(request.headers.get('Idempotency-Key')).toBe('key-15');
     expect(await request.json()).toEqual({ version: 3, reason: 'Vehicle sold' });
   });
+
+  it('REQ-SPK-022 decideSplit sends branchKeys to the decision route with its Idempotency-Key', async () => {
+    const fetchStub = vi.fn<typeof fetch>(() =>
+      Promise.resolve(
+        new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+      ),
+    );
+    const api = spksApi(createApiClient('http://web.test/api', { fetch: fetchStub }));
+    await api.decideSplit(7, 42, { branchKeys: ['yes'] }, 'key-22');
+    const request = fetchStub.mock.calls[0]?.[0] as Request;
+    expect(new URL(request.url).pathname).toBe('/api/spks/7/junction-decisions/42/decide');
+    expect(request.headers.get('Idempotency-Key')).toBe('key-22');
+    expect(await request.json()).toEqual({ branchKeys: ['yes'] });
+  });
 });

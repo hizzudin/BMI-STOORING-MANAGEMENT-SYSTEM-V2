@@ -205,9 +205,28 @@ export class SpkService {
    */
   options(actor: Actor): Promise<SpkFormOptionsResponse> {
     this.requireCreate(actor);
-    return this.unitOfWork.run(async ({ spks, modules }) => ({
-      vehicles: await spks.vehiclesForNewSpk(),
-      modules: (await modules.rows()).map((row) => ({
+    return this.unitOfWork.run(async ({ spks, modules, conditionsRegistry }) => {
+      const rows = await modules.rows();
+      const declared = new Map<string, ConditionField>();
+      for (const row of rows) {
+        const fields = row.conditionFields ?? this.catalog.conditionFieldsOf?.(row.code) ?? [];
+        for (const field of fields) {
+          if (!declared.has(field.key)) declared.set(field.key, { ...field, provider: 'step' });
+        }
+      }
+      const conditionFields = [...conditionsRegistry.list(), ...declared.values()].map(
+        (field) => ({
+          key: field.key,
+          label: field.label,
+          type: field.type,
+          ...(field.unit === undefined ? {} : { unit: field.unit }),
+          ...(field.enumValues === undefined ? {} : { enumValues: [...field.enumValues] }),
+          provider: field.provider,
+        }),
+      );
+      return {
+        vehicles: await spks.vehiclesForNewSpk(),
+        modules: rows.map((row) => ({
         code: row.code,
         name: row.name,
         uiComponent: row.uiComponent,
@@ -220,9 +239,11 @@ export class SpkService {
         sortOrder: row.sortOrder,
         icon: row.icon,
         offered: row.isActive && this.catalog.isImplemented(row.code),
-      })),
-      allowedActions: ['create'],
-    }));
+        })),
+        conditionFields,
+        allowedActions: ['create'],
+      };
+    });
   }
 
   get(actor: Actor, id: number): Promise<Spk> {

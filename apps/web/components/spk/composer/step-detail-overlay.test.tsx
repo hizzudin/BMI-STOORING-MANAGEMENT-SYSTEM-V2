@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ComposerModule } from '@bmi/shared';
@@ -95,4 +96,3 @@ describe('TASK-319 step detail overlay', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
-/* eslint-disable @typescript-eslint/no-non-null-assertion */

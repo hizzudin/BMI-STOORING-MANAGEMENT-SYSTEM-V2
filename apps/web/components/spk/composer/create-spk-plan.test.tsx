@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 import { describe, expect, it } from 'vitest';
 import { emptyPlan, toPlanPayload } from './model';
 import { isLinearPlan, linearPresetPlan } from './create-spk-plan';
@@ -78,4 +79,3 @@ describe('TASK-319 CreateSPK plan adapter', () => {
     expect(isLinearPlan(multiStart)).toBe(false);
   });
 });
-/* eslint-disable @typescript-eslint/no-non-null-assertion */

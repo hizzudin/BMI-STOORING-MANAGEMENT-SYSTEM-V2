@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -85,4 +86,3 @@ describe('TASK-319 structured condition editor', () => {
     });
   });
 });
-/* eslint-disable @typescript-eslint/no-non-null-assertion */

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ComposerModule } from '@bmi/shared';
@@ -90,4 +91,3 @@ describe('TASK-319 Flow canvas', () => {
     expect(onChange).toHaveBeenCalled();
   });
 });
-/* eslint-disable @typescript-eslint/no-non-null-assertion */

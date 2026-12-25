@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 import { describe, expect, it } from 'vitest';
 import {
   addGateway,
@@ -127,4 +128,3 @@ describe('TASK-319 composer pure plan', () => {
     expect(twice.plan.edges).toEqual([]);
   });
 });
-/* eslint-disable @typescript-eslint/no-non-null-assertion */

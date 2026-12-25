@@ -2,7 +2,15 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ComposerModule } from '@bmi/shared';
 import { Composer } from './Composer';
-import { addGateway, addStep, connect, emptyPlan, newGatewayDraft, newStepDraft, type ComposerPlan } from './model';
+import {
+  addGateway,
+  addStep,
+  connect,
+  emptyPlan,
+  newGatewayDraft,
+  newStepDraft,
+  type ComposerPlan,
+} from './model';
 
 const modules = [
   { code: 'Dummy', name: 'Dummy step', executorRoles: ['Mechanic'], offered: true },
@@ -41,7 +49,7 @@ describe('TASK-319 Flow canvas', () => {
     expect(screen.getByRole('region', { name: 'Workflow Flow' })).toBeTruthy();
     expect(screen.getAllByText('Dummy step').length).toBeGreaterThan(0);
     expect(screen.getByText('XOR split')).toBeTruthy();
-    expect(screen.getByText('b')).toBeTruthy();
+    expect(screen.getAllByText('b').length).toBeGreaterThan(0);
     const removeButtons = screen.getAllByRole('button', { name: 'Remove node' });
     fireEvent.click(removeButtons[removeButtons.length - 1]!);
     const removed = onChange.mock.calls[0]?.[0] as ComposerPlan;
@@ -56,8 +64,12 @@ describe('TASK-319 Flow canvas', () => {
       <Composer plan={plan()} modules={modules} readOnly={false} onChange={onChange} />,
     );
     expect(screen.getAllByRole('button', { name: 'Undo' }).length).toBeGreaterThan(0);
-    const readOnly = render(<Composer plan={plan()} modules={modules} readOnly onChange={vi.fn()} />);
-    expect(within(readOnly.container).queryByRole('button', { name: 'Add step: Dummy step' })).toBeNull();
+    const readOnly = render(
+      <Composer plan={plan()} modules={modules} readOnly onChange={vi.fn()} />,
+    );
+    expect(
+      within(readOnly.container).queryByRole('button', { name: 'Add step: Dummy step' }),
+    ).toBeNull();
     expect(within(readOnly.container).queryByRole('button', { name: 'Add gateway' })).toBeNull();
     expect(within(readOnly.container).queryByRole('button', { name: 'Undo' })).toBeNull();
     expect(within(readOnly.container).getAllByText('Dummy step').length).toBeGreaterThan(0);

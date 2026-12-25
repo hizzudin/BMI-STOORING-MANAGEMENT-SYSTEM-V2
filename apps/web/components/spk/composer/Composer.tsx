@@ -8,10 +8,12 @@ import {
   addGateway,
   addStep,
   autoLayout,
+  connect,
   listGroups,
   newGatewayDraft,
   newStepDraft,
   removeNode,
+  rewire,
   type ComposerPlan,
 } from './model';
 
@@ -42,7 +44,8 @@ export function Composer({
 }) {
   const [undo, setUndo] = useState<ComposerPlan[]>([]);
   const [redo, setRedo] = useState<ComposerPlan[]>([]);
-  const layout = useMemo(() => autoLayout(plan), [plan]);
+  const [layoutTick, setLayoutTick] = useState(0);
+  const layout = useMemo(() => autoLayout(plan), [plan, layoutTick]);
   const stepsByKey = useMemo(() => new Map(plan.steps.map((step) => [step.key, step])), [plan]);
   const gatewaysByKey = useMemo(
     () => new Map(plan.gateways.map((gateway) => [gateway.key, gateway])),
@@ -71,9 +74,11 @@ export function Composer({
     setUndo((current) => [...current, plan]);
     onChange(next);
   };
-  const nodeIds = [...plan.steps.map((step) => step.key), ...plan.gateways.map((gateway) => gateway.key)];
-  const position = (key: string, index: number) =>
-    layout[key] ?? { x: 64 + index * 240, y: 64 };
+  const nodeIds = [
+    ...plan.steps.map((step) => step.key),
+    ...plan.gateways.map((gateway) => gateway.key),
+  ];
+  const position = (key: string, index: number) => layout[key] ?? { x: 64 + index * 240, y: 64 };
 
   return (
     <div className={readOnly ? 'composer-flow is-readonly' : 'composer-flow'}>
@@ -89,12 +94,19 @@ export function Composer({
           <button type="button" onClick={() => commit(addGateway(plan, newGatewayDraft()))}>
             Add gateway
           </button>
+          <button type="button" onClick={() => setLayoutTick((tick) => tick + 1)}>
+            Auto layout
+          </button>
         </div>
       )}
       <div className="composer-flow-body">
         {!readOnly && (
           <div className="composer-palette">
-            <ModulePalette modules={modules} readOnly={false} onAdd={(module) => commit(addStep(plan, newStepDraft(module)))} />
+            <ModulePalette
+              modules={modules}
+              readOnly={false}
+              onAdd={(module) => commit(addStep(plan, newStepDraft(module)))}
+            />
           </div>
         )}
         <section
@@ -129,18 +141,45 @@ export function Composer({
               );
             })}
           </svg>
-          {[...plan.steps.map((step) => ({ key: step.key, kind: 'Step' as const })), ...plan.gateways.map((gateway) => ({ key: gateway.key, kind: 'Gateway' as const }))].map(
-            (node, index) => {
-              const { key } = node;
-              const style = { left: position(key, index).x, top: position(key, index).y };
-              if (node.kind === 'Step') {
-                const step = stepsByKey.get(key)!;
-                const display = step.title?.trim() || moduleName(step.module);
-                return (
-                  <article key={key} className="flow-node flow-step" style={style} data-node-key={key}>
-                    <h4>{display}</h4>
-                    <p className="small muted">{moduleName(step.module)}</p>
-                    {!readOnly && (
+          {[
+            ...plan.steps.map((step) => ({ key: step.key, kind: 'Step' as const })),
+            ...plan.gateways.map((gateway) => ({ key: gateway.key, kind: 'Gateway' as const })),
+          ].map((node, index) => {
+            const { key } = node;
+            const style = { left: position(key, index).x, top: position(key, index).y };
+            if (node.kind === 'Step') {
+              const step = stepsByKey.get(key)!;
+              const display = step.title?.trim() || moduleName(step.module);
+              return (
+                <article
+                  key={key}
+                  className="flow-node flow-step"
+                  style={style}
+                  data-node-key={key}
+                >
+                  <h4>{display}</h4>
+                  <p className="small muted">{moduleName(step.module)}</p>
+                  {!readOnly && (
+                    <>
+                      <label>
+                        <span className="sr-only">Connect from {key}</span>
+                        <select
+                          aria-label={`Connect from ${key}`}
+                          value=""
+                          onChange={(event) => {
+                            if (event.target.value) commit(connect(plan, key, event.target.value));
+                          }}
+                        >
+                          <option value="">Connect to…</option>
+                          {nodeIds
+                            .filter((candidate) => candidate !== key)
+                            .map((candidate) => (
+                              <option key={candidate} value={candidate}>
+                                {candidate}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
                       <button
                         type="button"
                         aria-label="Remove node"
@@ -148,16 +187,42 @@ export function Composer({
                       >
                         Remove
                       </button>
-                    )}
-                  </article>
-                );
-              }
-              const gateway = gatewaysByKey.get(key)!;
-              return (
-                <article key={key} className="flow-node flow-gateway" style={style} data-node-key={key}>
-                  <Icon name="route" size={16} />
-                  <b>{gatewayName(gateway.kind)}</b>
-                  {!readOnly && (
+                    </>
+                  )}
+                </article>
+              );
+            }
+            const gateway = gatewaysByKey.get(key)!;
+            return (
+              <article
+                key={key}
+                className="flow-node flow-gateway"
+                style={style}
+                data-node-key={key}
+              >
+                <Icon name="route" size={16} />
+                <b>{gatewayName(gateway.kind)}</b>
+                {!readOnly && (
+                  <>
+                    <label>
+                      <span className="sr-only">Connect from {key}</span>
+                      <select
+                        aria-label={`Connect from ${key}`}
+                        value=""
+                        onChange={(event) => {
+                          if (event.target.value) commit(connect(plan, key, event.target.value));
+                        }}
+                      >
+                        <option value="">Connect to…</option>
+                        {nodeIds
+                          .filter((candidate) => candidate !== key)
+                          .map((candidate) => (
+                            <option key={candidate} value={candidate}>
+                              {candidate}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
                     <button
                       type="button"
                       aria-label="Remove node"
@@ -165,11 +230,11 @@ export function Composer({
                     >
                       Remove
                     </button>
-                  )}
-                </article>
-              );
-            },
-          )}
+                  </>
+                )}
+              </article>
+            );
+          })}
           {plan.edges.map((edge) => (
             <span
               key={`label-${edge.key}`}
@@ -180,6 +245,23 @@ export function Composer({
               }}
             >
               {edge.branchKey ?? ''}
+              {!readOnly && (
+                <select
+                  aria-label={`Rewire ${edge.key}`}
+                  value={edge.to}
+                  onChange={(event) => {
+                    if (event.target.value) commit(rewire(plan, edge.key, event.target.value));
+                  }}
+                >
+                  {nodeIds
+                    .filter((candidate) => candidate !== edge.from)
+                    .map((candidate) => (
+                      <option key={candidate} value={candidate}>
+                        {candidate}
+                      </option>
+                    ))}
+                </select>
+              )}
             </span>
           ))}
           {plan.steps.length === 0 && plan.gateways.length === 0 && (

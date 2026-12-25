@@ -55,6 +55,7 @@ export function Composer({
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [gatewayKey, setGatewayKey] = useState<string | null>(null);
   const [conditionEdge, setConditionEdge] = useState<string | null>(null);
+  const [view, setView] = useState<'Flow' | 'List'>('Flow');
   const layout = useMemo(() => autoLayout(plan), [plan, layoutTick]);
   const stepsByKey = useMemo(() => new Map(plan.steps.map((step) => [step.key, step])), [plan]);
   const gatewaysByKey = useMemo(
@@ -94,7 +95,12 @@ export function Composer({
     <div className={readOnly ? 'composer-flow is-readonly' : 'composer-flow'}>
       {!readOnly && (
         <div className="composer-toolbar" role="toolbar" aria-label="Workflow composer">
-          <span className="flow-view-label">Flow</span>
+          <button type="button" aria-pressed={view === 'Flow'} onClick={() => setView('Flow')}>
+            Flow
+          </button>
+          <button type="button" aria-pressed={view === 'List'} onClick={() => setView('List')}>
+            List
+          </button>
           <button type="button" onClick={undoOne} disabled={undo.length === 0}>
             Undo
           </button>
@@ -124,6 +130,7 @@ export function Composer({
         <section
           className="flow-canvas"
           aria-label="Workflow Flow"
+          hidden={view === 'List'}
           onDragOver={(event) => {
             if (!readOnly && event.dataTransfer.types.includes(MODULE_DRAG)) event.preventDefault();
           }}
@@ -318,6 +325,61 @@ export function Composer({
             <p className="drop">Drag a module here or press Add step.</p>
           )}
         </section>
+        {view === 'List' && (
+          <section className="flow-list" aria-label="Workflow List">
+            {groups.map((group) => (
+              <div key={group.label} className="flow-group">
+                <h4>{group.label}</h4>
+                <ul>
+                  {group.nodes.map((nodeKey) => {
+                    const step = stepsByKey.get(nodeKey);
+                    const gateway = gatewaysByKey.get(nodeKey);
+                    const incoming = plan.edges.filter((edge) => edge.to === nodeKey);
+                    return (
+                      <li key={nodeKey}>
+                        <b>
+                          {step
+                            ? step.title?.trim() || moduleName(step.module)
+                            : gateway
+                              ? gatewayName(gateway.kind)
+                              : nodeKey}
+                        </b>
+                        {incoming.length > 0 && (
+                          <span className="dependency-chips">
+                            Depends on:{' '}
+                            {incoming.map((edge) => (
+                              <span key={edge.key} className="chip">
+                                {edge.from}
+                              </span>
+                            ))}
+                          </span>
+                        )}
+                        {step && (
+                          <button
+                            type="button"
+                            aria-label={`Details ${nodeKey}`}
+                            onClick={() => setSelectedKey(nodeKey)}
+                          >
+                            Details
+                          </button>
+                        )}
+                        {gateway && (
+                          <button
+                            type="button"
+                            aria-label={`Gateway details ${nodeKey}`}
+                            onClick={() => setGatewayKey(nodeKey)}
+                          >
+                            Details
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </section>
+        )}
       </div>
       {groups.length > 0 && (
         <p className="sr-only" aria-live="polite">

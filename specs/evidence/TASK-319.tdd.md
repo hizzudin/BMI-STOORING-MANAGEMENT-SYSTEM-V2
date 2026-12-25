@@ -1,0 +1,63 @@
+# TASK-319 — Workflow Composer & DAG Overview — TDD evidence (in progress)
+
+Status: **IN PROGRESS / NOT READY FOR PR**. This file records executed evidence only; pending gates are listed at the end.
+
+## Scope gates
+
+- Handoff read from the primary checkout before planning: `HANDOFF_PROMPT.md`, `docs/handoff/DEEPSEEK_HANDOFF.md`, `DEEPSEEK_TASK-318_HANDOFF.md`.
+- Owner answered five scope questions one at a time via interactive question; recorded as **DEC-200..DEC-204** in `PRD.md`, `docs/prd/history.md` v2.112–v2.116, `specs/design.md` §5.44, and task/decision indexes.
+- Owner approved design note with **“Ya, setujui”** and implementation plan with **“Ya, setujui (Native)”** before production code.
+- Baseline: branch `feat/phase3-task319-workflow-composer` from `origin/main` `7b34b25`; plan commit `5aa2ec6`, clarifications `05ece3d`.
+
+## Implementation commits
+
+- `0b08054` Task 1 — `GET /spks/options` returns read-only `conditionFields` (core + persisted module declarations); `spksApi.decideSplit`; client regenerated/built.
+- `9d86d5c` Task 2 core — pure `ComposerPlan` model: drafts, connect/remove/rewire, insert-on-arrow, M5 cleanup, branch keys, shared validation, readiness groups, auto-layout, undo/redo, fromSpk/toPlanPayload.
+- `b181922` Task 3 — CreateSPK plan state, preset linear chain, plan payload save/submit, Save-as-preset linear-only, plain steps for preset panel.
+- `a6067e8`, `9409a80`, `188da31` Task 4 — Flow canvas, palette/drag/add, Add gateway, Remove, Connect-to, Rewire, arrow-drop Insert here, Auto layout, Undo/Redo, read-only; wired into CreateSPK and palette side panel removed.
+- `71cc808`, `1d7ce1b` Task 5 — `StepDetailOverlay`; `StepComposer` removed from CreateSPK; Flow is the only steps surface; overlay includes title/instructions/next unlock, conditional join/split/decider/default branch, StepCard executor/verifier/module fields/Optional (`hideOptional` for shared).
+- `f04a48e`, `2a887c6` Task 6 — `GatewayEditor` (kind/decider/default via saveGateway); `ConditionEditor` using options.conditionFields, typed leaf value inputs, recursive all/any/not groups, group/negate/remove, catalogue-only fields, validation messages, read-only.
+- `8f0e5c3`, `de50d7a` Task 7 — Flow/List toggle, readiness groups, dependency chips, Remove and Add dependency edits, Details buttons.
+- `a36ae8f`, `b776701` Task 8 — `DecisionDialog` (default-only preselect, XOR radio/others checkbox, decideSplit with key, exact 409 sentence, allowedActions) and `RuntimeWorkflow` after-run read-only display with active/skipped/pending edges, condition labels, Held/Decided decisions; permitted held split opens DecisionDialog.
+- `02b7225`, `f4d0c40` Task 9 — `SpkWorkflowOverview` read-only Composer+RuntimeWorkflow in SPKDetail Steps; linear keeps StepTracker; non-linear replaces only tracker; StepCards stay; verify mode unchanged; allowed Decide reloads detail.
+- `5c3fa35`, `a8c6028` QA lint fixes — removed forbidden non-null assertions in Task 319 production/test files and moved test lint directives to file top.
+
+## Executed RED/GREEN checks
+
+- API condition catalogue: RED observed `body.conditionFields` undefined before implementation; GREEN focused integration `REQ-SPK-022/REQ-ENG-025 options lists` passed (16-file suite: 1 passed focused, 15 skipped).
+- Web `spks-api.test.ts`: RED `api.decideSplit is not a function`; GREEN all **4/4**.
+- Composer model: RED module missing; GREEN **5/5** in Node environment.
+- CreateSPK plan adapter: RED module missing; GREEN **2/2**.
+- CreateSPK suite after plan wiring/Flow integration: **13/13**; presets suite **16/16**.
+- Flow canvas suite: **3/3**, then **4/4** after List view/dependency editing test added.
+- Step detail overlay suite: **3/3**.
+- Gateway editor suite: **2/2**.
+- Condition editor suite: **2/2** (after stateful test harness corrected).
+- Decision dialog suite: **1/1**.
+- Runtime workflow suite: **1/1** (threads pool; transient forks worker timeout locally).
+- SPKDetail regression after DEC-199 wiring: **35/35**; overview plan unit test **1/1**.
+- Web typecheck (`tsc -p apps/web/tsconfig.json --noEmit`): green after implementation and after lint fixes.
+- Targeted ESLint on the 10 previously failing Task 319 web files (`--no-cache`): **0 errors, 0 warnings** after `a8c6028`.
+
+## Local environment limitations
+
+- Fresh worktree dependency install (`pnpm install --offline --frozen-lockfile`) stalled repeatedly; worktree used junctions to the already-installed TASK-318 `node_modules`. Some Vitest forks worker starts timed out transiently; reruns with `--pool=threads` or a retry passed as noted above.
+- Bulk ESLint over all changed files hung locally; targeted lint over the 10 flagged files completed. This is an environment/tooling limitation, not recorded as a code pass for the full gate.
+
+## Pending — Task 10 NOT done
+
+- Playwright specs not yet written/executed: `FLW-PLN-12`, `FLW-PLN-14`, `FLW-MEC-12`, DEC-199 overview E2E on approved DAG SPK, legacy linear detail regression.
+- Five artboards not yet refreshed; no 1440×900 seeded browser evidence with console/page-error checks.
+- Full verification not yet run: all touched unit/E2E, API/client/shared regression, `pnpm build`, full `typecheck`, full `lint`, `format:check`, `check:layers`, `check:client`, `check:secrets`, coverage.
+- `specs/CONTEXT.md`, `AGENT_LOG.md`, task source `done: true`, plan ledger pending; final fresh whole-branch review pending.
+- PR requires literal owner **“Ya, buat PR”**; merge requires literal **“Ya, merge setelah hijau”**. Neither has been asked.
+
+## Rulings recorded in `.superpowers/sdd/2026-12-25-task319-composer-and-overview/progress.md`
+
+- Options read persisted `assignment_modules.condition_fields` first, fallback to catalog contract declaration (DEC-203/DEC-196).
+- Generated branch keys default to sanitized target keys with `branch-N` collision fallback.
+- Ordered StepComposer was an interim bridge until Task 4/5 overlay replaced it.
+- Gateway editor fields and structured condition builder landed as separate increments; final Task 6 commit is `2a887c6`.
+- StepCard summary controls are inert inside the overlay; Flow controls own node remove/move.
+- List view shares the same pure model as Flow; dependency edits validate on save consistently.
+- RuntimeWorkflow is a reusable component wired by Task 9 into SPKDetail read-only overview.

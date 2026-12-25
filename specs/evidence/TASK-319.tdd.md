@@ -87,4 +87,6 @@ Further environment repair (after the note above): replaced the five top-level `
 
 - DEC-199 E2E extension: workflow-decision re-run after asserting `getByRole('list', { name: 'Steps' })` is absent on the non-linear overview — **1 passed (1.7m)**. New `e2e/spk-detail-dag.spec.ts` legacy linear regression: create one-step SPK, submit, supervisor approve, planner opens detail, `Steps` StepTracker list visible and no `Workflow overview` — **1 passed (59.1s)**.
 
-Still not executed: default-branch variant of `FLW-PLN-14`; five artboards/1440×900 evidence; full build/lint/format/layers/client/secrets/coverage gate suite; CONTEXT/AGENT_LOG/task source closure and final whole-branch review.
+- FLW-PLN-14 default-branch variant added and run: `e2e/workflow-decision.spec.ts` **2/2 passed (3.8m)** — second test sets Default branch in StepDetailOverlay, exits held XOR decision with the default radio preselected, decides without changing selection, and asserts the runtime shows source `Default · …`. Manual + Default + stale-conflict paths are now covered.
+
+Still not executed: five artboards/1440×900 evidence; full build/lint/format/layers/client/secrets/coverage gate suite; CONTEXT/AGENT_LOG/task source closure and final whole-branch review.

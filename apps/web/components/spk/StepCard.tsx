@@ -149,6 +149,7 @@ export function StepCard({
   dragged = false,
   landed = false,
   onLanded,
+  hideOptional = false,
 }: {
   stepKey: string;
   step: ComposerStep;
@@ -165,6 +166,8 @@ export function StepCard({
   dragged?: boolean;
   landed?: boolean;
   onLanded?: () => void;
+  /** TASK-319 DEC-201: Optional is not offered on a shared step. */
+  hideOptional?: boolean;
 }) {
   const verifierId = useId();
   const optionalId = useId();
@@ -319,18 +322,20 @@ export function StepCard({
             />
           ))}
         </div>
-        <div className="field">
-          <label className="row" htmlFor={optionalId}>
-            <input
-              id={optionalId}
-              type="checkbox"
-              checked={step.isOptional}
-              disabled={readOnly}
-              onChange={(event) => onChange({ ...step, isOptional: event.target.checked })}
-            />
-            Optional
-          </label>
-        </div>
+        {!hideOptional && (
+          <div className="field">
+            <label className="row" htmlFor={optionalId}>
+              <input
+                id={optionalId}
+                type="checkbox"
+                checked={step.isOptional}
+                disabled={readOnly}
+                onChange={(event) => onChange({ ...step, isOptional: event.target.checked })}
+              />
+              Optional
+            </label>
+          </div>
+        )}
       </div>
     </div>
   );

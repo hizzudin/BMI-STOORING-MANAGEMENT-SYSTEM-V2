@@ -146,7 +146,8 @@ const click = async (name: string, inside: HTMLElement = document.body) => {
     fireEvent.click(within(inside).getByRole('button', { name }));
   });
 };
-const steps = () => within(screen.getByRole('list', { name: 'Steps' })).queryAllByRole('listitem');
+const steps = () =>
+  within(screen.getByRole('region', { name: 'Workflow Flow' })).queryAllByRole('article');
 const startDialog = () => screen.getByRole('dialog', { name: 'Start from preset' });
 const savePanel = () => screen.getByRole('dialog', { name: 'Save as preset' });
 

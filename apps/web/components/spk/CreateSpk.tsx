@@ -7,7 +7,6 @@ import {
   canSubmit as checksPass,
   composerChecks,
   startFromPreset,
-  type ComposerStep,
   type Spk,
   type SpkCategory,
   type SpkDetailApproval,
@@ -31,7 +30,6 @@ import { PRIORITY_TONES, STATUS_TONES, statusText } from './spk-format';
 import { SavePresetPanel } from './SavePresetPanel';
 import { latestRejection, RejectionNote } from './SpkRejected';
 import { StartFromPresetDialog } from './StartFromPresetDialog';
-import { StepComposer } from './StepComposer';
 import {
   addStep,
   connect,
@@ -41,7 +39,7 @@ import {
   toPlanPayload,
   type ComposerPlan,
 } from './composer/model';
-import { isLinearPlan, linearPlanFromSteps, linearPresetPlan } from './composer/create-spk-plan';
+import { isLinearPlan, linearPresetPlan } from './composer/create-spk-plan';
 import { Composer } from './composer/Composer';
 
 /** REQ-REG-005, DEC-149: the sentence of a preset no longer offered (409). */
@@ -142,8 +140,6 @@ export function CreateSpk({
   const [starting, setStarting] = useState(false);
   const [savingPreset, setSavingPreset] = useState(false);
   const [presetMessage, setPresetMessage] = useState('');
-  // A replaced list is a new composer, so it does not announce the copied steps as added.
-  const [composerRun, setComposerRun] = useState(0);
   const focusSteps = useRef(false);
   // C-14: a closed preset dialog gives focus back to the button that opened it.
   const startRef = useRef<HTMLButtonElement>(null);
@@ -169,7 +165,6 @@ export function CreateSpk({
     }));
     // REQ-REG-005: an inactive preset (Edit steps on it) copies its steps but is not referenced.
     setPresetId(preset.status === 'Active' ? preset.id : null);
-    setComposerRun((run) => run + 1);
     setDirty(true);
     setSaved(false);
     setPresetMessage(startedText(preset, copied.length, leftOut));
@@ -265,10 +260,6 @@ export function CreateSpk({
   };
   const edit = (change: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...change }));
-    changed();
-  };
-  const changeSteps = (next: ComposerStep[]) => {
-    setPlan(linearPlanFromSteps(next));
     changed();
   };
   const changePlan = (next: ComposerPlan) => {
@@ -518,13 +509,6 @@ export function CreateSpk({
               readOnly={!editable}
               onChange={changePlan}
               onAddModule={addModule}
-            />
-            <StepComposer
-              key={composerRun}
-              steps={steps}
-              modules={options.modules}
-              readOnly={!editable}
-              onChange={changeSteps}
             />
           </section>
         </div>

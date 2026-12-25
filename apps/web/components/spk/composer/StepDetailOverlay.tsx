@@ -4,11 +4,13 @@ import {
   JUNCTION_MODES,
   NEXT_UNLOCK_OPTIONS,
   type ComposerModule,
+  type ComposerStep,
   type JunctionMode,
   type NextUnlock,
   type Role,
 } from '@bmi/shared';
 import { setSplitMode, setStepField, type ComposerPlan } from './model';
+import { StepCard } from '../StepCard';
 
 /**
  * TASK-319 §5.44 step detail surface. Task 5 keeps this overlay independent so Task 6 can add
@@ -38,6 +40,14 @@ export function StepDetailOverlay({
   const outgoing = plan.edges.filter((edge) => edge.from === step.key);
   const update = (patch: Parameters<typeof setStepField>[2]) =>
     onChange(setStepField(plan, step.key, patch));
+  const composerStep: ComposerStep = {
+    module: step.module,
+    executorRoles: step.executorRoles,
+    verifierRole: step.verifierRole,
+    isOptional: step.isOptional,
+    options: step.options,
+    details: step.details,
+  };
 
   return (
     <div
@@ -70,6 +80,29 @@ export function StepDetailOverlay({
             onChange={(event) => update({ title: event.target.value || null })}
           />
         </div>
+        <StepCard
+          stepKey={step.key}
+          step={composerStep}
+          module={modules.find((candidate) => candidate.code === step.module)}
+          number={plan.steps.indexOf(step) + 1}
+          count={plan.steps.length}
+          readOnly={readOnly}
+          onChange={(changed) =>
+            update({
+              module: changed.module,
+              executorRoles: changed.executorRoles,
+              verifierRole: changed.verifierRole,
+              isOptional: changed.isOptional,
+              options: changed.options,
+              details: changed.details,
+            })
+          }
+          onMove={() => undefined}
+          onRemove={() => undefined}
+          onDragStart={() => undefined}
+          onDragEnd={() => undefined}
+          hideOptional={Boolean((step as unknown as { shared?: unknown }).shared)}
+        />
         <div className="field">
           <label htmlFor="step-instructions">Instructions</label>
           <textarea

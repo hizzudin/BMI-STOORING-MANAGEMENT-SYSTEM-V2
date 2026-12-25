@@ -165,7 +165,7 @@ export function Composer({
                   style={style}
                   data-node-key={key}
                 >
-                  <h4>{display}</h4>
+                  <h4 data-testid="step-name">{display}</h4>
                   <p className="small muted">{moduleName(step.module)}</p>
                   <button
                     type="button"

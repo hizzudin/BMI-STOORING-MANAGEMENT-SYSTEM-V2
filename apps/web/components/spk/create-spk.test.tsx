@@ -111,7 +111,7 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
       (screen.getByLabelText('Vehicle goes to the workshop') as HTMLInputElement).checked,
     ).toBe(true);
     // TASK-207: Steps, the palette and Checks; with no preset list there are no preset buttons.
-    expect(screen.getByRole('list', { name: 'Steps' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Workflow Flow' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Add step: Dummy step' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Start from preset' })).toBeNull();
     // REQ-REG-004: Submit is off while a check is an error.

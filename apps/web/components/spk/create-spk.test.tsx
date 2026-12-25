@@ -135,8 +135,6 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
         requiresDowntime: false,
         description: 'Service per PM package TH-20K.',
         steps: [],
-        gateways: [],
-        edges: [],
         presetId: null,
       },
       expect.any(String),
@@ -230,7 +228,11 @@ describe('CreateSPK (REQ-SPK-001, REQ-SPK-013, REQ-SPK-015, DEC-126)', () => {
     await click('Add step: Dummy step');
     await click('Submit for approval');
     expect(api.create).toHaveBeenCalledWith(
-      expect.objectContaining({ steps: [expect.objectContaining(composed)], gateways: [], edges: [] }),
+      expect.objectContaining({
+        steps: [expect.objectContaining(composed)],
+        gateways: [],
+        edges: [],
+      }),
       expect.any(String),
     );
     expect(api.submit).toHaveBeenCalledWith(

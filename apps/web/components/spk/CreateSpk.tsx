@@ -284,17 +284,20 @@ export function CreateSpk({
     details: step.details,
   }));
 
-  const request = () =>
-    SpkRequestSchema.safeParse({
+  const request = () => {
+    const planFields =
+      plan.steps.length === 0 && plan.gateways.length === 0 ? { steps: [] } : toPlanPayload(plan);
+    return SpkRequestSchema.safeParse({
       vehicleId: draft.vehicleId === '' ? undefined : Number(draft.vehicleId),
       title: draft.title,
       category: draft.category === '' ? undefined : draft.category,
       priority: draft.priority,
       requiresDowntime: draft.requiresDowntime,
       description: draft.description,
-      ...toPlanPayload(plan),
+      ...planFields,
       presetId,
     });
+  };
 
   /** The SPK as the server answered it is what the form shows again. */
   const show = (saved: Spk) => {

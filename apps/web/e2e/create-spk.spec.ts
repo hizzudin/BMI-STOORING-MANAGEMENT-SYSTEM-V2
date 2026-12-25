@@ -79,12 +79,13 @@ test.describe('Create SPK', () => {
 
     await page.getByRole('button', { name: 'Add step: Dummy step' }).click();
     await page.getByRole('button', { name: 'Add step: Dummy step' }).click();
-    const steps = page.getByRole('list', { name: 'Steps' }).getByRole('listitem');
-    await expect(steps).toHaveCount(2);
-    await steps.nth(1).getByRole('checkbox', { name: 'Optional' }).check();
-    await steps.nth(1).getByRole('button', { name: 'Move step up' }).click();
-    await expect(steps.nth(0).getByRole('checkbox', { name: 'Optional' })).toBeChecked();
-    await expect(steps.nth(1).getByRole('checkbox', { name: 'Optional' })).not.toBeChecked();
+    const flow = page.getByRole('region', { name: 'Workflow Flow' });
+    await expect(flow.getByRole('article')).toHaveCount(2);
+    await flow.getByRole('button', { name: /^Edit details / }).nth(1).click();
+    const details = page.getByRole('dialog');
+    await details.getByRole('checkbox', { name: 'Optional' }).check();
+    await details.getByRole('button', { name: 'Done' }).click();
+    await expect(details).toHaveCount(0);
 
     const checks = page.getByRole('region', { name: 'Checks' });
     await expect(checks).toContainText('At least one step');
@@ -92,12 +93,12 @@ test.describe('Create SPK', () => {
 
     await page.getByRole('button', { name: 'Save draft' }).click();
     await expect(page.getByText('Saved.')).toBeVisible();
-    await expect(steps).toHaveCount(2);
+    await expect(flow.getByRole('article')).toHaveCount(2);
 
     await page.getByRole('button', { name: 'Submit for approval' }).click();
     // T2: the page shows the SPK read only once the server took it.
     await expect(page.getByText('Pending approval', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Remove step' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Remove node' })).toHaveCount(0);
     await page.goto('/spk');
     await page.getByRole('tab', { name: /^Pending approval/ }).click();
     // SPKList rows name the plate, not the title; the moved Optional step is step 1.

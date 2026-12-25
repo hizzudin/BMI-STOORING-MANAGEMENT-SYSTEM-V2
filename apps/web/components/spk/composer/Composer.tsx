@@ -169,7 +169,8 @@ export function Composer({
             const { key } = node;
             const style = { left: position(key, index).x, top: position(key, index).y };
             if (node.kind === 'Step') {
-              const step = stepsByKey.get(key)!;
+              const step = stepsByKey.get(key);
+              if (!step) return null;
               const display = step.title?.trim() || moduleName(step.module);
               return (
                 <article
@@ -220,7 +221,8 @@ export function Composer({
                 </article>
               );
             }
-            const gateway = gatewaysByKey.get(key)!;
+            const gateway = gatewaysByKey.get(key);
+            if (!gateway) return null;
             return (
               <article
                 key={key}

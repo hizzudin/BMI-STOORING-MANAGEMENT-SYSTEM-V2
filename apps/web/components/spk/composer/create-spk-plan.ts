@@ -22,7 +22,10 @@ export function linearPresetPlan(
 ): ComposerPlan {
   const copied = startFromPreset(preset, modules).steps;
   const steps: ComposerStepDraft[] = copied.map((step, index) => ({
-    ...newStepDraft({ code: step.module, executorRoles: step.executorRoles }, `preset-step-${index + 1}`),
+    ...newStepDraft(
+      { code: step.module, executorRoles: step.executorRoles },
+      `preset-step-${index + 1}`,
+    ),
     executorRoles: [...step.executorRoles],
     verifierRole: step.verifierRole,
     isOptional: step.isOptional,
@@ -31,7 +34,9 @@ export function linearPresetPlan(
   }));
   let plan = normalizePlan({ steps, gateways: [], edges: [] });
   for (let index = 0; index < steps.length - 1; index += 1) {
-    plan = connect(plan, steps[index]!.key, steps[index + 1]!.key);
+    const from = steps[index];
+    const to = steps[index + 1];
+    if (from && to) plan = connect(plan, from.key, to.key);
   }
   return plan;
 }
@@ -48,7 +53,9 @@ export function linearPlanFromSteps(steps: readonly ComposerStep[]): ComposerPla
   }));
   let plan = normalizePlan({ steps: drafts, gateways: [], edges: [] });
   for (let index = 0; index < drafts.length - 1; index += 1) {
-    plan = connect(plan, drafts[index]!.key, drafts[index + 1]!.key);
+    const from = drafts[index];
+    const to = drafts[index + 1];
+    if (from && to) plan = connect(plan, from.key, to.key);
   }
   return plan;
 }
@@ -57,7 +64,9 @@ export function linearPlanFromSteps(steps: readonly ComposerStep[]): ComposerPla
 export function isLinearPlan(plan: ComposerPlan): boolean {
   if (plan.gateways.length > 0) return false;
   if (plan.steps.some((step) => step.splitMode !== 'AND' || step.joinMode !== 'AND')) return false;
-  if (plan.edges.some((edge) => edge.branchKey !== null || edge.condition !== null || edge.isDefault)) {
+  if (
+    plan.edges.some((edge) => edge.branchKey !== null || edge.condition !== null || edge.isDefault)
+  ) {
     return false;
   }
   if (plan.steps.length === 0) return plan.edges.length === 0;

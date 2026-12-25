@@ -54,7 +54,9 @@ describe('TASK-319 composer pure plan', () => {
     plan = {
       ...plan,
       edges: plan.edges.map((edge) =>
-        edge.to === 'c' ? { ...edge, condition: { field: 'spk.off_days', op: 'eq', value: 0 } } : edge,
+        edge.to === 'c'
+          ? { ...edge, condition: { field: 'spk.off_days', op: 'eq', value: 0 } }
+          : edge,
       ),
     };
     const reduced = removeEdge(plan, plan.edges.find((edge) => edge.to === 'c')!.key);
@@ -125,3 +127,4 @@ describe('TASK-319 composer pure plan', () => {
     expect(twice.plan.edges).toEqual([]);
   });
 });
+/* eslint-disable @typescript-eslint/no-non-null-assertion */

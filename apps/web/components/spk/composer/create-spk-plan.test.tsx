@@ -13,8 +13,24 @@ const preset = {
   category: 'Corrective',
   requiresDowntime: true,
   steps: [
-    { sequenceNo: 1, module: 'Dummy', executorRoles: ['Mechanic'], verifierRole: 'Planner', isOptional: false, options: {}, details: {} },
-    { sequenceNo: 2, module: 'Dummy', executorRoles: ['Mechanic'], verifierRole: 'Planner', isOptional: false, options: {}, details: {} },
+    {
+      sequenceNo: 1,
+      module: 'Dummy',
+      executorRoles: ['Mechanic'],
+      verifierRole: 'Planner',
+      isOptional: false,
+      options: {},
+      details: {},
+    },
+    {
+      sequenceNo: 2,
+      module: 'Dummy',
+      executorRoles: ['Mechanic'],
+      verifierRole: 'Planner',
+      isOptional: false,
+      options: {},
+      details: {},
+    },
   ],
 } as never;
 
@@ -30,7 +46,10 @@ describe('TASK-319 CreateSPK plan adapter', () => {
       ['AND', 'AND', 'On_Submit'],
     ]);
     expect(isLinearPlan(plan)).toBe(true);
-    expect(toPlanPayload(plan).steps[0]).toMatchObject({ key: plan.steps[0]?.key, module: 'Dummy' });
+    expect(toPlanPayload(plan).steps[0]).toMatchObject({
+      key: plan.steps[0]?.key,
+      module: 'Dummy',
+    });
   });
 
   it('REQ-SPK-019 rejects gateways, branches and multiple starts from Save as preset', () => {
@@ -41,7 +60,14 @@ describe('TASK-319 CreateSPK plan adapter', () => {
     expect(isLinearPlan(branched)).toBe(false);
     const gateway = {
       ...linear,
-      gateways: [{ key: 'g', kind: 'And_Join' as const, splitDeciderRole: null, splitDefaultBranchKey: null }],
+      gateways: [
+        {
+          key: 'g',
+          kind: 'And_Join' as const,
+          splitDeciderRole: null,
+          splitDefaultBranchKey: null,
+        },
+      ],
     };
     expect(isLinearPlan(gateway)).toBe(false);
     const multiStart = {
@@ -52,3 +78,4 @@ describe('TASK-319 CreateSPK plan adapter', () => {
     expect(isLinearPlan(multiStart)).toBe(false);
   });
 });
+/* eslint-disable @typescript-eslint/no-non-null-assertion */

@@ -270,7 +270,8 @@ export function CreateSpk({
     setPlan((current) => {
       const added = addStep(current, newStepDraft(module));
       const last = current.steps[current.steps.length - 1];
-      return last ? connect(added, last.key, added.steps[added.steps.length - 1]!.key) : added;
+      const newStep = added.steps[added.steps.length - 1];
+      return last && newStep ? connect(added, last.key, newStep.key) : added;
     });
     changed();
   };

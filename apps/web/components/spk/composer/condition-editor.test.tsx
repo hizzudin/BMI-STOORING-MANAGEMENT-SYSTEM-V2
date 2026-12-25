@@ -85,3 +85,4 @@ describe('TASK-319 structured condition editor', () => {
     });
   });
 });
+/* eslint-disable @typescript-eslint/no-non-null-assertion */

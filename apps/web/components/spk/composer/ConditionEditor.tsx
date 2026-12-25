@@ -58,7 +58,7 @@ function Builder({
         <div className="row">
           <b className="grow">{kind === 'all' ? 'Match all' : 'Match any'}</b>
           {!readOnly && (
-            <button type="button" onClick={() => onChange(children[0]!)}>
+            <button type="button" onClick={() => children[0] && onChange(children[0])}>
               Remove group
             </button>
           )}
@@ -257,32 +257,36 @@ export function ConditionEditor({
             )}
           </div>
         )}
-        {edge.condition !== null && (
-          <>
-            <Builder
-              expr={edge.condition}
-              fields={catalogue}
-              readOnly={readOnly}
-              onChange={(next) => setCondition(next)}
-            />
-            {!readOnly && (
-              <div className="row">
-                <button type="button" onClick={() => setCondition({ all: [edge.condition!] })}>
-                  Group all
-                </button>
-                <button type="button" onClick={() => setCondition({ any: [edge.condition!] })}>
-                  Group any
-                </button>
-                <button type="button" onClick={() => setCondition({ not: edge.condition! })}>
-                  Negate
-                </button>
-                <button type="button" onClick={() => setCondition(null)}>
-                  Remove condition
-                </button>
-              </div>
-            )}
-          </>
-        )}
+        {edge.condition !== null &&
+          (() => {
+            const current = edge.condition;
+            return (
+              <>
+                <Builder
+                  expr={current}
+                  fields={catalogue}
+                  readOnly={readOnly}
+                  onChange={(next) => setCondition(next)}
+                />
+                {!readOnly && (
+                  <div className="row">
+                    <button type="button" onClick={() => setCondition({ all: [current] })}>
+                      Group all
+                    </button>
+                    <button type="button" onClick={() => setCondition({ any: [current] })}>
+                      Group any
+                    </button>
+                    <button type="button" onClick={() => setCondition({ not: current })}>
+                      Negate
+                    </button>
+                    <button type="button" onClick={() => setCondition(null)}>
+                      Remove condition
+                    </button>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         {messages.length > 0 && (
           <ul role="alert">
             {messages.map((message) => (

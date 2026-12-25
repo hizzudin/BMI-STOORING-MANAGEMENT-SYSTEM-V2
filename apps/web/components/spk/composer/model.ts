@@ -94,7 +94,10 @@ export function newStepDraft(
   };
 }
 
-export const newGatewayDraft = (key = localKey('gateway'), kind: JunctionKind = 'And_Join'): GatewayDraft => ({
+export const newGatewayDraft = (
+  key = localKey('gateway'),
+  kind: JunctionKind = 'And_Join',
+): GatewayDraft => ({
   key,
   kind,
   splitDeciderRole: null,
@@ -150,14 +153,18 @@ function ensureBranchKeys(plan: ComposerPlan, nodeKey: string, outgoing: EdgeDra
     assigned.set(edge.key, branch);
   }
   return plan.edges.map((edge) =>
-    edge.from === nodeKey && assigned.has(edge.key) ? { ...edge, branchKey: assigned.get(edge.key)! } : edge,
+    edge.from === nodeKey && assigned.has(edge.key)
+      ? { ...edge, branchKey: assigned.get(edge.key) ?? edge.branchKey ?? cleanBranch(edge.to) }
+      : edge,
   );
 }
 
 /** One normalization point after every edit: M5 cleanup, single-edge attributes and branch keys. */
 export function normalizePlan(plan: ComposerPlan): ComposerPlan {
   const keys = new Set(nodesOf(plan).map((node) => node.key));
-  let edges = plan.edges.filter((edge) => keys.has(edge.from) && keys.has(edge.to) && edge.from !== edge.to);
+  let edges = plan.edges.filter(
+    (edge) => keys.has(edge.from) && keys.has(edge.to) && edge.from !== edge.to,
+  );
   const incoming = new Map<string, number>();
   const outgoing = new Map<string, EdgeDraft[]>();
   for (const node of nodesOf(plan)) {
@@ -271,7 +278,8 @@ export function removeNode(plan: ComposerPlan, nodeKey: string): ComposerPlan {
 export function rewire(plan: ComposerPlan, edgeKey: string, to: string): ComposerPlan {
   const edge = plan.edges.find((item) => item.key === edgeKey);
   if (!edge || edge.from === to || !nodesOf(plan).some((node) => node.key === to)) return plan;
-  if (plan.edges.some((item) => item.key !== edgeKey && item.from === edge.from && item.to === to)) return plan;
+  if (plan.edges.some((item) => item.key !== edgeKey && item.from === edge.from && item.to === to))
+    return plan;
   return normalizePlan({
     ...plan,
     edges: plan.edges.map((item) => (item.key === edgeKey ? { ...item, to } : item)),
@@ -288,12 +296,14 @@ export function insertNodeOnEdge(
   if (!edge || nodesOf(plan).some((node) => node.key === stepOrGateway.key)) return plan;
   if (at !== 'before' && at !== 'after') return plan;
   const inserted =
-    'module' in stepOrGateway
-      ? addStep(plan, stepOrGateway)
-      : addGateway(plan, stepOrGateway);
+    'module' in stepOrGateway ? addStep(plan, stepOrGateway) : addGateway(plan, stepOrGateway);
   const old = inserted.edges.find((item) => item.key === edgeKey);
   if (!old) return inserted;
-  const splitAttrs = { branchKey: old.branchKey, condition: old.condition, isDefault: old.isDefault };
+  const splitAttrs = {
+    branchKey: old.branchKey,
+    condition: old.condition,
+    isDefault: old.isDefault,
+  };
   const plain = { branchKey: null, condition: null, isDefault: false };
   const nextEdges = inserted.edges.flatMap((item) => {
     if (item.key !== edgeKey) return [item];
@@ -316,23 +326,36 @@ export function insertNodeOnEdge(
  */
 export const insertOntoArrow = insertNodeOnEdge;
 
-export function setSplitMode(plan: ComposerPlan, nodeKey: string, mode: JunctionMode): ComposerPlan {
+export function setSplitMode(
+  plan: ComposerPlan,
+  nodeKey: string,
+  mode: JunctionMode,
+): ComposerPlan {
   const step = plan.steps.find((item) => item.key === nodeKey);
   if (step) {
     const next = {
       ...step,
       splitMode: mode,
-      splitDeciderRole: mode === 'AND' ? step.splitDeciderRole : (step.splitDeciderRole ?? 'Planner'),
+      splitDeciderRole:
+        mode === 'AND' ? step.splitDeciderRole : (step.splitDeciderRole ?? 'Planner'),
     };
-    return normalizePlan({ ...plan, steps: plan.steps.map((item) => (item.key === nodeKey ? next : item)) });
+    return normalizePlan({
+      ...plan,
+      steps: plan.steps.map((item) => (item.key === nodeKey ? next : item)),
+    });
   }
   const gateway = plan.gateways.find((item) => item.key === nodeKey);
   if (!gateway) return plan;
-  const kind: JunctionKind = mode === 'AND' ? 'And_Split' : mode === 'XOR' ? 'Xor_Split' : 'Or_Split';
+  const kind: JunctionKind =
+    mode === 'AND' ? 'And_Split' : mode === 'XOR' ? 'Xor_Split' : 'Or_Split';
   return setGatewayKind(plan, nodeKey, kind);
 }
 
-export function setGatewayKind(plan: ComposerPlan, nodeKey: string, kind: JunctionKind): ComposerPlan {
+export function setGatewayKind(
+  plan: ComposerPlan,
+  nodeKey: string,
+  kind: JunctionKind,
+): ComposerPlan {
   const gateway = plan.gateways.find((item) => item.key === nodeKey);
   if (!gateway) return plan;
   const split = isGatewaySplit(kind);
@@ -348,7 +371,8 @@ export function setGatewayKind(plan: ComposerPlan, nodeKey: string, kind: Juncti
                 ? null
                 : (item.splitDeciderRole ?? 'Planner')
               : null,
-            splitDefaultBranchKey: split && kind !== 'And_Split' ? item.splitDefaultBranchKey : null,
+            splitDefaultBranchKey:
+              split && kind !== 'And_Split' ? item.splitDefaultBranchKey : null,
           }
         : item,
     ),
@@ -367,9 +391,7 @@ export function saveGateway(
   return normalizePlan({
     ...plan,
     gateways: plan.gateways.map((item) =>
-      item.key === nodeKey
-        ? { ...item, kind, splitDeciderRole, splitDefaultBranchKey }
-        : item,
+      item.key === nodeKey ? { ...item, kind, splitDeciderRole, splitDefaultBranchKey } : item,
     ),
   });
 }
@@ -392,11 +414,16 @@ export function setStepField(
   return normalizePlan({
     ...plan,
     edges: nextEdges,
-    steps: plan.steps.map((item) => (item.key === nodeKey ? { ...item, ...patch, key: item.key } : item)),
+    steps: plan.steps.map((item) =>
+      item.key === nodeKey ? { ...item, ...patch, key: item.key } : item,
+    ),
   });
 }
 
-export function validatePlan(plan: ComposerPlan, catalogue: readonly ConditionFieldOption[]): PlanValidation {
+export function validatePlan(
+  plan: ComposerPlan,
+  catalogue: readonly ConditionFieldOption[],
+): PlanValidation {
   const nodes: GraphNode[] = [
     ...plan.steps.map((step) => ({
       key: step.key,
@@ -449,7 +476,9 @@ export function validatePlan(plan: ComposerPlan, catalogue: readonly ConditionFi
   return { ok: violations.length === 0, violations, messagesByNode, messagesByEdge };
 }
 
-export function listGroups(plan: ComposerPlan): { label: string; level: number; nodes: string[] }[] {
+export function listGroups(
+  plan: ComposerPlan,
+): { label: string; level: number; nodes: string[] }[] {
   const nodes: GraphNode[] = [
     ...plan.steps.map((step) => ({ key: step.key, kind: 'Step' as const })),
     ...plan.gateways.map((gateway) => ({ key: gateway.key, kind: 'Gateway' as const })),
@@ -496,7 +525,7 @@ export function autoLayout(plan: ComposerPlan): Record<string, { x: number; y: n
 
 export function fromSpk(spk: Pick<Spk, 'steps' | 'workflow'>): ComposerPlan {
   const workflow = spk.workflow ?? { gateways: [], edges: [] };
-  const steps: ComposerStepDraft[] = spk.steps.map((step, index) => ({
+  const steps: ComposerStepDraft[] = spk.steps.map((step) => ({
     key: step.key ?? `Step:${step.sequenceNo}`,
     module: step.module,
     executorRoles: [...step.executorRoles],
@@ -530,7 +559,9 @@ export function fromSpk(spk: Pick<Spk, 'steps' | 'workflow'>): ComposerPlan {
   if (edges.length === 0 && steps.length > 1) {
     let linear = normalizePlan({ steps, gateways, edges: [] });
     for (let index = 0; index < steps.length - 1; index += 1) {
-      linear = connect(linear, steps[index]!.key, steps[index + 1]!.key);
+      const from = steps[index];
+      const to = steps[index + 1];
+      if (from && to) linear = connect(linear, from.key, to.key);
     }
     return linear;
   }
@@ -569,6 +600,8 @@ export function conditionLabel(
     return `${fieldLabel(expr.field)} ${expr.op.replace('_', ' ')} ${value}`;
   }
   if ('not' in expr) return `not (${conditionLabel(expr.not, catalogue)})`;
-  const parts = ('all' in expr ? expr.all : expr.any).map((child) => conditionLabel(child, catalogue));
+  const parts = ('all' in expr ? expr.all : expr.any).map((child) =>
+    conditionLabel(child, catalogue),
+  );
   return `${'all' in expr ? 'all' : 'any'} (${parts.join('; ')})`;
 }

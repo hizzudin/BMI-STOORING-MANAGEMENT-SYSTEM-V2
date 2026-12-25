@@ -90,3 +90,4 @@ describe('TASK-319 Flow canvas', () => {
     expect(onChange).toHaveBeenCalled();
   });
 });
+/* eslint-disable @typescript-eslint/no-non-null-assertion */

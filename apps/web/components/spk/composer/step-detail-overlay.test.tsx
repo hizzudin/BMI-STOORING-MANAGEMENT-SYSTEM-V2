@@ -95,3 +95,4 @@ describe('TASK-319 step detail overlay', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+/* eslint-disable @typescript-eslint/no-non-null-assertion */

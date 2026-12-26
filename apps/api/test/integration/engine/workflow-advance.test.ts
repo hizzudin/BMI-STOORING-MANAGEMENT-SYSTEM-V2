@@ -1027,4 +1027,61 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     expect((await stepRow(added)).status).toBe('Open');
     expect(result.openedStepIds).toContain(added);
   });
+
+  it('DEC-205/DEC-206 runtime gateway writes are scoped to their SPK', async () => {
+    const spkId = await draft();
+    const otherId = await draft();
+    const first = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+    const second = await addStep(spkId, 2);
+    const edge = await addEdge(spkId, 'Step', first, 'Step', second);
+    const gateway = await addGateway(spkId, 'And_Split');
+    await expect(
+      unitOfWork.run((gateways) => gateways.workflow.updateEdge(otherId, edge, { active: true })),
+    ).rejects.toThrow(/does not belong/);
+    await expect(
+      unitOfWork.run((gateways) => gateways.workflow.setGatewayStatus(otherId, gateway, 'Done')),
+    ).rejects.toThrow(/does not belong/);
+  });
+
+  it('DEC-206/AC-ENG-027 serializes a manual decision against an R12 supersede', async () => {
+    const spkId = await draft();
+    const split = await addStep(spkId, 1, {
+      status: 'Submitted',
+      splitMode: 'OR',
+      deciderRole: 'Planner',
+      openedAt: at,
+    });
+    const a = await addStep(spkId, 2);
+    const b = await addStep(spkId, 3);
+    await addEdge(spkId, 'Step', split, 'Step', a, {
+      branchKey: 'a',
+      condition: { field: 'spk.off_days', op: 'eq', value: 99 },
+    });
+    await addEdge(spkId, 'Step', split, 'Step', b, {
+      branchKey: 'b',
+      condition: { field: 'spk.off_days', op: 'eq', value: 98 },
+    });
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    const [held] = await decisionRows(spkId);
+    if (!held) throw new Error('The held decision is missing.');
+    const [decisionOutcome, supersedeOutcome] = await Promise.allSettled([
+      decide(spkId, held.id, ['a'], actor(planner, 'Planner'), at2),
+      supersede(spkId, [{ kind: 'Step', id: split }]),
+    ]);
+    expect(supersedeOutcome.status).toBe('fulfilled');
+    const { rows } = await query(
+      `SELECT decision_source, superseded_at FROM spk_junction_decisions WHERE spk_id = $1 ORDER BY id`,
+      [spkId],
+    );
+    const decided = rows.filter((row) => row.decision_source !== null);
+    const superseded = rows.filter((row) => row.superseded_at !== null);
+    if (decisionOutcome.status === 'fulfilled') {
+      expect(decided).toHaveLength(1);
+      expect(superseded).toHaveLength(0);
+    } else {
+      expect(decided).toHaveLength(0);
+      expect(superseded).toHaveLength(1);
+    }
+  });
 });

@@ -98,13 +98,15 @@ export interface WorkflowDataGateway {
   readGraph(spkId: number): Promise<WorkflowGraphRows>;
   /** TASK-318 command read: includes a superseded row so it can be refused 409, not 404. */
   findDecision(spkId: number, decisionId: number): Promise<EngineDecisionRow | null>;
-  setGatewayStatus(id: number, status: GatewayStatus): Promise<void>;
+  setGatewayStatus(spkId: number, id: number, status: GatewayStatus): Promise<void>;
   updateEdge(
+    spkId: number,
     id: number,
     values: { active?: boolean | null; conditionResult?: boolean | null },
   ): Promise<void>;
   insertDecision(row: NewJunctionDecision): Promise<number>;
   closeDecision(
+    spkId: number,
     id: number,
     row: {
       decidedBy: number | null;
@@ -113,7 +115,7 @@ export interface WorkflowDataGateway {
       activeBranchKeys: readonly string[];
     },
   ): Promise<void>;
-  supersedeDecision(id: number, at: Date): Promise<void>;
+  supersedeDecision(spkId: number, id: number, at: Date): Promise<void>;
   appendEvent(row: NewWorkflowEvent): Promise<number>;
   /** Active users of the decider role holding the capability, plus every active System Admin. */
   decisionRecipients(role: Role, capability: PermissionCode): Promise<number[]>;

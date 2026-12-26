@@ -142,25 +142,30 @@ export class DrizzleWorkflowGateway implements WorkflowDataGateway {
     };
   }
 
-  async setGatewayStatus(id: number, status: GatewayStatus): Promise<void> {
-    await this.db
+  async setGatewayStatus(spkId: number, id: number, status: GatewayStatus): Promise<void> {
+    const updated = await this.db
       .update(spkGateways)
       .set({ status, updatedAt: new Date() })
-      .where(eq(spkGateways.id, id));
+      .where(and(eq(spkGateways.spkId, spkId), eq(spkGateways.id, id)))
+      .returning({ id: spkGateways.id });
+    if (updated.length === 0) throw new Error('The gateway does not belong to this SPK.');
   }
 
   async updateEdge(
+    spkId: number,
     id: number,
     values: { active?: boolean | null; conditionResult?: boolean | null },
   ): Promise<void> {
-    await this.db
+    const updated = await this.db
       .update(spkWorkflowEdges)
       .set({
         ...('active' in values ? { active: values.active } : {}),
         ...('conditionResult' in values ? { conditionResult: values.conditionResult } : {}),
         updatedAt: new Date(),
       })
-      .where(eq(spkWorkflowEdges.id, id));
+      .where(and(eq(spkWorkflowEdges.spkId, spkId), eq(spkWorkflowEdges.id, id)))
+      .returning({ id: spkWorkflowEdges.id });
+    if (updated.length === 0) throw new Error('The edge does not belong to this SPK.');
   }
 
   async insertDecision(row: NewJunctionDecision): Promise<number> {
@@ -184,6 +189,7 @@ export class DrizzleWorkflowGateway implements WorkflowDataGateway {
   }
 
   async closeDecision(
+    spkId: number,
     id: number,
     row: {
       decidedBy: number | null;
@@ -203,6 +209,7 @@ export class DrizzleWorkflowGateway implements WorkflowDataGateway {
       })
       .where(
         and(
+          eq(spkJunctionDecisions.spkId, spkId),
           eq(spkJunctionDecisions.id, id),
           isNull(spkJunctionDecisions.decisionSource),
           isNull(spkJunctionDecisions.supersededAt),
@@ -212,12 +219,13 @@ export class DrizzleWorkflowGateway implements WorkflowDataGateway {
     if (updated.length === 0) throw new Error('The split decision is no longer open.');
   }
 
-  async supersedeDecision(id: number, at: Date): Promise<void> {
+  async supersedeDecision(spkId: number, id: number, at: Date): Promise<void> {
     const updated = await this.db
       .update(spkJunctionDecisions)
       .set({ supersededAt: at, updatedAt: new Date() })
       .where(
         and(
+          eq(spkJunctionDecisions.spkId, spkId),
           eq(spkJunctionDecisions.id, id),
           isNull(spkJunctionDecisions.decisionSource),
           isNull(spkJunctionDecisions.supersededAt),

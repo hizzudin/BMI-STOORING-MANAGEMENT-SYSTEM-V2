@@ -14,7 +14,7 @@ import {
   removeEdge,
   removeNode,
   rewire,
-  setGatewayKind,
+  changeGatewayKind,
   setStepSplitMode,
   updateEdge,
   validatePlan,
@@ -155,7 +155,7 @@ describe('TASK-319 composer model', () => {
       condition: { field: 'spk.off_days', op: 'gte', value: 0 },
       isDefault: true,
     });
-    const cleaned = setGatewayKind(branch, gateway, 'And_Split');
+    const cleaned = changeGatewayKind(branch, gateway, 'And_Split');
     expect(cleaned.gateways[0]).toMatchObject({
       splitDeciderRole: null,
       splitDefaultBranchKey: null,
@@ -164,7 +164,7 @@ describe('TASK-319 composer model', () => {
       true,
     );
     expect(cleaned.edges.every((one) => one.branchKey !== null)).toBe(true);
-    expect(setGatewayKind(branch, gateway, 'Xor_Join').gateways[0]).toMatchObject({
+    expect(changeGatewayKind(branch, gateway, 'Xor_Join').gateways[0]).toMatchObject({
       kind: 'Xor_Join',
       splitDeciderRole: null,
       splitDefaultBranchKey: null,

@@ -425,7 +425,7 @@ export const setStepJoinMode = (
     steps: plan.steps.map((step) => (step.key === nodeKey ? { ...step, joinMode: mode } : step)),
   });
 
-export const setGatewayKind = (
+export const changeGatewayKind = (
   plan: ComposerPlanDraft,
   gatewayKey: string,
   kind: JunctionKind,

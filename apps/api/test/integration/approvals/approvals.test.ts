@@ -99,7 +99,13 @@ async function setting(key: string, value: unknown): Promise<void> {
 /** An SPK waiting for creation approval: its Submit row and, as DEC-126 allows, its steps. */
 async function waitingSpk(
   creator: string,
-  values: { priority?: string; minutesAgo?: number; steps?: number; title?: string } = {},
+  values: {
+    priority?: string;
+    minutesAgo?: number;
+    steps?: number;
+    title?: string;
+    module?: string;
+  } = {},
 ): Promise<number> {
   sequence += 1;
   const minutesAgo = values.minutesAgo ?? 10;
@@ -123,8 +129,13 @@ async function waitingSpk(
   for (let step = 1; step <= (values.steps ?? 3); step += 1) {
     await testPool().query(
       `INSERT INTO spk_assignments (spk_id, sequence_no, module, executor_roles, verifier_role, status)
-       VALUES ($1, $2, 'Test_Step', $3::role_t[], 'Planner', 'Locked')`,
-      [spkId, step, step === 1 ? '{Warehouse_Manager}' : '{Mechanic}'],
+       VALUES ($1, $2, $4, $3::role_t[], 'Planner', 'Locked')`,
+      [
+        spkId,
+        step,
+        step === 1 ? '{Warehouse_Manager}' : '{Mechanic}',
+        values.module ?? 'Test_Step',
+      ],
     );
   }
   // DEC-145: the steps are written while Draft, then the SPK waits for approval.
@@ -275,6 +286,62 @@ describe('FLW-APR-01 ApprovalReview (REQ-SPK-005, REQ-SPK-006, REQ-SPK-007, C-24
       [ids.get('wati'), `/spk/${spkId}`],
     );
     expect(notices[0]?.n).toBe('1');
+  });
+
+  it('T3/TX-02/DEC-206 holds the workflow graph locks before waiting for a module row', async () => {
+    await testPool().query(
+      `INSERT INTO assignment_modules (code, name, ui_component, executor_roles, scope_rules, completion_section, cost_kind)
+       VALUES ('T3_Lock_Step', 'T3 Lock', 'TestStep', '{Warehouse_Manager}', '{}', '{"rows":[]}', 'None')`,
+    );
+    const spkId = await waitingSpk('rina', { module: 'T3_Lock_Step' });
+    const before = await review('budi', spkId);
+    const holder = await testPool().connect();
+    let approval: Promise<Response> | undefined;
+    let approvalPid = 0;
+    try {
+      await holder.query('BEGIN');
+      const { rows: held } = await holder.query<{ id: string }>(
+        `SELECT id FROM assignment_modules WHERE code = 'T3_Lock_Step' FOR NO KEY UPDATE`,
+      );
+      expect(held).toHaveLength(1);
+      const holderPid = Number(
+        (await holder.query<{ pid: number }>(`SELECT pg_backend_pid() AS pid`)).rows[0]?.pid,
+      );
+      approval = decide('budi', spkId, 'approve', { version: before.version });
+      const deadline = Date.now() + 20_000;
+      while (Date.now() < deadline) {
+        const { rows } = await testPool().query<{ pid: number }>(
+          `SELECT pid FROM pg_stat_activity
+           WHERE datname = current_database()
+             AND pid <> $1
+             AND $1 = ANY(pg_blocking_pids(pid))`,
+          [holderPid],
+        );
+        if (rows[0]) {
+          approvalPid = Number(rows[0].pid);
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      expect(approvalPid).toBeGreaterThan(0);
+      // While the approval waits for the module row, the step locks it took are already granted.
+      const { rows: stepLocks } = await testPool().query(
+        `SELECT 1 FROM pg_locks l
+         JOIN pg_class c ON c.oid = l.relation
+         WHERE l.pid = $1 AND l.granted AND c.relname = 'spk_assignments'
+         LIMIT 1`,
+        [approvalPid],
+      );
+      expect(stepLocks).toHaveLength(1);
+    } finally {
+      await holder.query('ROLLBACK').catch(() => undefined);
+      holder.release();
+    }
+    if (!approval) throw new Error('The approval request was not started.');
+    const accepted = await approval;
+    expect(accepted.status, await accepted.clone().text()).toBe(200);
+    const after = (await json<ApprovalReviewResponse>(accepted)).review;
+    expect(after.status).toBe('Active');
   });
 
   it('AC-APR-004 C-25 a rejection without a reason, or with spaces only, is refused', async () => {

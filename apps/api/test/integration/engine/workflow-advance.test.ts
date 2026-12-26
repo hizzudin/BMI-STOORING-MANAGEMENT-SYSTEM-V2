@@ -126,8 +126,10 @@ const advance = (spkId: number, when = at) =>
 const supersede = (spkId: number, owners: { kind: 'Step' | 'Gateway'; id: number }[]) =>
   unitOfWork.run(async (gateways) => {
     const engine = new WorkflowEngine(gateways);
-    return engine.supersedeForRevision(spkId, owners, at2, null);
+    return engine.supersedeForRevision(spkId, owners, at2, null, { changeRequestId: 7 });
   });
+const openStarts = (spkId: number, when = at2) =>
+  unitOfWork.run(async (gateways) => new WorkflowEngine(gateways).openStartSteps(spkId, when));
 const actor = (id: number, role: Role): Actor => ({
   user: { id, name: 'Actor', email: 'actor@test.local', role, mustChangePassword: false },
   capabilities: new Set(['spk.create'] as const),
@@ -246,7 +248,7 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     expect(await eventNames(spkId)).toEqual(['step_opened', 'step_opened']);
   });
 
-  it('AC-ENG-024/AC-ENG-029/AC-ENG-030/DEC-198 After_Verified: Submit moves T11, Verify evaluates the held XOR split, repeated advance does not duplicate', async () => {
+  it('AC-ENG-024/DEC-205/AC-ENG-029/AC-ENG-030 After_Verified: Submit stays In_Progress, Verify evaluates the held XOR split, decide opens the chosen step, repeated advance does not duplicate', async () => {
     const spkId = await draft();
     const gate = await addStep(spkId, 1, {
       status: 'Submitted',
@@ -266,13 +268,16 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     });
     await setStatus(spkId, 'In_Progress');
     const afterSubmit = await advance(spkId);
-    expect(afterSubmit.spk.status).toBe('Pending_Verification');
+    expect(afterSubmit.spk.status).toBe('In_Progress');
     expect(await decisionRows(spkId)).toEqual([]);
+    expect((await stepRow(b)).status).toBe('Locked');
+    expect((await stepRow(c)).status).toBe('Locked');
     await query(
       `UPDATE spk_assignments SET status = 'Verified', verified_by = $2, verified_at = $3 WHERE id = $1`,
       [gate, planner, at],
     );
-    await advance(spkId, at2);
+    const afterVerify = await advance(spkId, at2);
+    expect(afterVerify.spk.status).toBe('In_Progress');
     const decisions = await decisionRows(spkId);
     expect(decisions).toHaveLength(1);
     expect(decisions[0]?.decision_source).toBeNull();
@@ -289,6 +294,12 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     await advance(spkId, at2);
     expect(await eventNames(spkId)).toEqual(eventsBefore);
     expect(await decisionRows(spkId)).toHaveLength(1);
+    const held = decisions[0];
+    if (!held) throw new Error('The held decision is missing.');
+    const decided = await decide(spkId, held.id, ['b'], actor(planner, 'Planner'), at2);
+    expect(decided.spk.status).toBe('In_Progress');
+    expect((await stepRow(b)).status).toBe('Open');
+    expect((await stepRow(c)).status).toBe('Locked');
   });
 
   it('AC-ENG-019/AC-ENG-020/AC-ENG-031/REQ-ENG-025 reads a real cost total and a missing warehouse key at split evaluation', async () => {
@@ -663,7 +674,11 @@ describe('WorkflowEngine starts, joins and conditions', () => {
        WHERE spk_id = $1 AND event = 'gateway_done' ORDER BY id DESC LIMIT 1`,
       [autoId],
     );
-    expect(autoDone[0]?.detail).toMatchObject({ kind: 'And_Split', source: 'Auto' });
+    expect(autoDone[0]?.detail).toMatchObject({
+      kind: 'And_Split',
+      source: null,
+      activeBranchKeys: ['a', 'b'],
+    });
   });
 
   it('REQ-ENG-021 reports a missing SPK and leaves an owner without an open evaluation untouched', async () => {
@@ -970,5 +985,151 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     await advance(spkId);
     expect(await gatewayRow(join)).toBe('Done');
     expect((await stepRow(after)).status).toBe('Open');
+  });
+
+  it('AC-ENG-022/DEC-205 an XOR join completes on the first satisfied active branch', async () => {
+    const spkId = await draft();
+    const left = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+    const right = await addStep(spkId, 2, { status: 'Submitted', openedAt: at });
+    const join = await addGateway(spkId, 'Xor_Join');
+    const after = await addStep(spkId, 3);
+    await addEdge(spkId, 'Step', left, 'Gateway', join);
+    await addEdge(spkId, 'Step', right, 'Gateway', join);
+    await addEdge(spkId, 'Gateway', join, 'Step', after);
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    expect(await gatewayRow(join)).toBe('Done');
+    expect((await stepRow(after)).status).toBe('Open');
+  });
+
+  it('AC-ENG-025/DEC-205 an opened On_Submit successor stays Open after a Return', async () => {
+    const spkId = await draft();
+    const first = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+    const second = await addStep(spkId, 2);
+    await addEdge(spkId, 'Step', first, 'Step', second);
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    expect((await stepRow(second)).status).toBe('Open');
+    await query(
+      `UPDATE spk_assignments SET status = 'Open', return_note = 'Try again', attempt_no = attempt_no + 1 WHERE id = $1`,
+      [first],
+    );
+    await advance(spkId, at2);
+    expect((await stepRow(second)).status).toBe('Open');
+  });
+
+  it('AC-ENG-028/DEC-205 opens a newly added start on an In_Progress SPK and notifies once', async () => {
+    const spkId = await draft();
+    await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+    const added = await addStep(spkId, 2);
+    await setStatus(spkId, 'In_Progress');
+    const result = await openStarts(spkId);
+    expect((await stepRow(added)).status).toBe('Open');
+    expect(result.openedStepIds).toContain(added);
+  });
+
+  it('DEC-205/DEC-206 runtime gateway writes are scoped to their SPK', async () => {
+    const spkId = await draft();
+    const otherId = await draft();
+    const first = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+    const second = await addStep(spkId, 2);
+    const edge = await addEdge(spkId, 'Step', first, 'Step', second);
+    const gateway = await addGateway(spkId, 'And_Split');
+    await expect(
+      unitOfWork.run((gateways) => gateways.workflow.updateEdge(otherId, edge, { active: true })),
+    ).rejects.toThrow(/does not belong/);
+    await expect(
+      unitOfWork.run((gateways) => gateways.workflow.setGatewayStatus(otherId, gateway, 'Done')),
+    ).rejects.toThrow(/does not belong/);
+  });
+
+  it('DEC-206/AC-ENG-027 serializes a manual decision against an R12 supersede', async () => {
+    const spkId = await draft();
+    const split = await addStep(spkId, 1, {
+      status: 'Submitted',
+      splitMode: 'OR',
+      deciderRole: 'Planner',
+      openedAt: at,
+    });
+    const a = await addStep(spkId, 2);
+    const b = await addStep(spkId, 3);
+    await addEdge(spkId, 'Step', split, 'Step', a, {
+      branchKey: 'a',
+      condition: { field: 'spk.off_days', op: 'eq', value: 99 },
+    });
+    await addEdge(spkId, 'Step', split, 'Step', b, {
+      branchKey: 'b',
+      condition: { field: 'spk.off_days', op: 'eq', value: 98 },
+    });
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    const [held] = await decisionRows(spkId);
+    if (!held) throw new Error('The held decision is missing.');
+    const [decisionOutcome, supersedeOutcome] = await Promise.allSettled([
+      decide(spkId, held.id, ['a'], actor(planner, 'Planner'), at2),
+      supersede(spkId, [{ kind: 'Step', id: split }]),
+    ]);
+    expect(supersedeOutcome.status).toBe('fulfilled');
+    const { rows } = await query(
+      `SELECT decision_source, superseded_at FROM spk_junction_decisions WHERE spk_id = $1 ORDER BY id`,
+      [spkId],
+    );
+    const decided = rows.filter((row) => row.decision_source !== null);
+    const superseded = rows.filter((row) => row.superseded_at !== null);
+    if (decisionOutcome.status === 'fulfilled') {
+      expect(decided).toHaveLength(1);
+      expect(superseded).toHaveLength(0);
+    } else {
+      expect(decided).toHaveLength(0);
+      expect(superseded).toHaveLength(1);
+    }
+  });
+
+  it('DEC-205/AC-ENG-025 a held ambiguous XOR gateway records true branch results and a manual choice', async () => {
+    const spkId = await draft();
+    const start = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+    const gateway = await addGateway(spkId, 'Xor_Split', 'Planner');
+    const a = await addStep(spkId, 2);
+    const b = await addStep(spkId, 3);
+    await addEdge(spkId, 'Step', start, 'Gateway', gateway);
+    await addEdge(spkId, 'Gateway', gateway, 'Step', a, {
+      branchKey: 'a',
+      condition: { field: 'spk.off_days', op: 'eq', value: 0 },
+    });
+    await addEdge(spkId, 'Gateway', gateway, 'Step', b, {
+      branchKey: 'b',
+      condition: { field: 'spk.off_days', op: 'eq', value: 0 },
+    });
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    expect(await gatewayRow(gateway)).toBe('Needs_Decision');
+    const { rows: heldDetail } = await query(
+      `SELECT detail FROM spk_workflow_events
+       WHERE spk_id = $1 AND event = 'gateway_needs_decision' ORDER BY id DESC LIMIT 1`,
+      [spkId],
+    );
+    expect(heldDetail[0]?.detail).toMatchObject({
+      outcome: 'Ambiguous',
+      source: null,
+      branchResults: { a: 'true', b: 'true' },
+    });
+    const [held] = await decisionRows(spkId);
+    if (!held) throw new Error('The ambiguous gateway decision is missing.');
+    await decide(spkId, held.id, ['b'], actor(planner, 'Planner'));
+    const { rows: doneDetail } = await query(
+      `SELECT detail FROM spk_workflow_events
+       WHERE spk_id = $1 AND event = 'gateway_done' ORDER BY id DESC LIMIT 1`,
+      [spkId],
+    );
+    expect(doneDetail[0]?.detail).toMatchObject({
+      outcome: 'Active',
+      source: 'Manual',
+      activeBranchKeys: ['b'],
+      notTakenBranchKeys: ['a'],
+      branchResults: { a: 'true', b: 'true' },
+    });
+    expect(await gatewayRow(gateway)).toBe('Done');
+    expect((await stepRow(b)).status).toBe('Open');
+    expect((await stepRow(a)).status).toBe('Locked');
   });
 });

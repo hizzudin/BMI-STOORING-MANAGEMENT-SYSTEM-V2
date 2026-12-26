@@ -47,7 +47,13 @@ import {
 import { plannerApprovalOn } from '../iam/capabilities.js';
 import { CompletionConflictError } from '../spk/completion-policies.js';
 import { SpkInvalidError, SpkNotFoundError } from '../spk/spk-service.js';
-import { APPROVAL_MESSAGES, APPROVAL_POLICIES, inInbox, type ApprovalItem } from './can-approve.js';
+import {
+  APPROVAL_MESSAGES,
+  APPROVAL_POLICIES,
+  approvalEligibilityRefusal,
+  inInbox,
+  type ApprovalItem,
+} from './can-approve.js';
 
 /**
  * HTTP 409 (TX-02, DEC-160 S4): a step of the waiting SPK no longer passes the checks of
@@ -250,6 +256,9 @@ export class ApprovalService {
       assertAllowed(APPROVAL_POLICIES, actor, item, 'approve');
       const role = actor.user.role;
       if (!role) throw new ActionRefusedError('approve', NOT_ALLOWED);
+      // DEC-206 (N1/S1 lock order): graph rows (steps, gateways, edges, decisions) are locked
+      // before the module rows held by checkSteps, in the fixed order SPK → steps → graph → modules.
+      await gateways.workflow.lockState(spkId);
       await this.checkSteps(gateways, spkId);
       const now = this.clock.now();
       const selfApproved = isSelfDecision(actor, row.createdBy);
@@ -642,10 +651,12 @@ export class ApprovalService {
   /** DEC-167 [N4]: the approve conflict sentence, or null when the actor may not decide at all. */
   private completionRefusal(actor: Actor, item: ApprovalItem, row: SpkDetailRow): string | null {
     if (!actor.capabilities.has('spk.approve')) return null;
-    if (!item.waiting) return APPROVAL_MESSAGES.completionNotWaiting;
+    const eligibility = approvalEligibilityRefusal(actor, item);
+    if (eligibility) return eligibility;
     if (workflowBlockers(row.workflow, 'T13').length > 0) {
       return APPROVAL_MESSAGES.completionIncomplete;
     }
+    if (!item.waiting) return APPROVAL_MESSAGES.completionNotWaiting;
     const refusal = refusalOf(APPROVAL_POLICIES, actor, item, 'approve');
     return refusal === APPROVAL_MESSAGES.ownWork || refusal === APPROVAL_MESSAGES.ownRequest
       ? null
@@ -675,15 +686,26 @@ export class ApprovalService {
     if (!row) throw new SpkNotFoundError();
     const asked = lastRequest(row.approvals);
     const decision = lastDecision(row.approvals);
+    const plannerKinds = await this.plannerKinds(gateways);
+    const waiting = asked !== null && isWaiting(row, asked, decision);
+    if (action === 'approve') {
+      // DEC-205 (4)/DEC-206 (S1): capability and kind/planner eligibility are the 403 gate, then
+      // the graph-aware sentence is the 409 before waiting/own-work/own-request. Reject is unchanged.
+      if (!actor.capabilities.has('spk.approve')) {
+        throw new ActionRefusedError(action, APPROVAL_MESSAGES.noKindCapability);
+      }
+      if (actor.user.role === 'Planner' && !plannerKinds.includes('spk_completion')) {
+        throw new ActionRefusedError(action, APPROVAL_MESSAGES.plannerKind);
+      }
+      if (workflowBlockers(workflow, 'T13').length > 0) {
+        throw new CompletionConflictError(APPROVAL_MESSAGES.completionIncomplete);
+      }
+    }
     // DEC-167 [I4]: a completion that was never requested is the 409 conflict; a request that was
     // already decided (the loser of two parallel decisions) falls to the policy's 403.
     if (asked === null) throw new CompletionConflictError(APPROVAL_MESSAGES.completionNotWaiting);
-    const waiting = isWaiting(row, asked, decision);
-    const item = completionItemOf(row, asked.actedById, await this.plannerKinds(gateways), waiting);
+    const item = completionItemOf(row, asked.actedById, plannerKinds, waiting);
     assertAllowed(APPROVAL_POLICIES, actor, item, action);
-    if (workflowBlockers(workflow, 'T13').length > 0) {
-      throw new CompletionConflictError(APPROVAL_MESSAGES.completionIncomplete);
-    }
     const role = actor.user.role;
     if (!role) throw new ActionRefusedError(action, NOT_ALLOWED);
     return { spk, row, request: asked, role };

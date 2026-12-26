@@ -212,9 +212,11 @@ describe('TASK-210 the completion request service', () => {
     await expect(request()).rejects.toThrow(COMPLETION_MESSAGES.alreadyWaiting);
   });
 
-  it('DEC-166 an SPK that is not Pending_Verification is refused', async () => {
-    const { request } = service({ status: 'In_Progress', steps: ['Open'] });
-    await expect(request()).rejects.toThrow(COMPLETION_MESSAGES.requestNotNow);
+  it('DEC-205/DEC-206 the graph sentence wins; a complete In_Progress SPK still gets the status sentence', async () => {
+    const incomplete = service({ status: 'In_Progress', steps: ['Open'] });
+    await expect(incomplete.request()).rejects.toThrow(COMPLETION_MESSAGES.incomplete);
+    const complete = service({ status: 'In_Progress' });
+    await expect(complete.request()).rejects.toThrow(COMPLETION_MESSAGES.requestNotNow);
   });
 
   it('DEC-166 without step.request_completion the request is 403', async () => {

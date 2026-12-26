@@ -178,6 +178,22 @@ describe('TASK-318 workflow decision History', () => {
           notTakenBranchKeys: [],
           detail: {},
         },
+        {
+          id: 3,
+          event: 'gateway_done',
+          nodeKind: 'Gateway' as const,
+          nodeId: 1,
+          nodeTitle: 'AND split',
+          edgeId: null,
+          decisionId: null,
+          actor: null,
+          at: '2026-11-03T01:00:00Z',
+          outcome: 'Done',
+          source: 'Auto',
+          activeBranchKeys: ['a'],
+          notTakenBranchKeys: ['b'],
+          detail: {},
+        },
       ],
     };
     await show(vi.fn(() => ok({ detail: { ...detail, workflow } })));
@@ -190,6 +206,9 @@ describe('TASK-318 workflow decision History', () => {
     );
     expect(rows[1]?.textContent).toBe(
       '2026-11-03 09:00:00SystemPick parts evaluated · Needs_Decision',
+    );
+    expect(rows[2]?.textContent).toBe(
+      '2026-11-03 08:00:00SystemAND split done · Done · source Auto · taken a · not taken b',
     );
     expect(screen.queryByRole('button', { name: /Decide/i })).toBeNull();
   });

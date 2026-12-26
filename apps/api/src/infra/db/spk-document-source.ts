@@ -4,8 +4,11 @@ import {
   type AsgStatus,
   CreationSchemaSchema,
   formatQuantity,
+  type JunctionMode,
+  type NextUnlock,
   type PauseReason,
   parseDecimal,
+  requiredNodeKeys,
   type Role,
   stepLabels,
 } from '@bmi/shared';
@@ -85,6 +88,8 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
         name: assignmentModules.name,
         title: spkAssignments.title,
         splitMode: spkAssignments.splitMode,
+        joinMode: spkAssignments.joinMode,
+        nextUnlock: spkAssignments.nextUnlock,
         status: spkAssignments.status,
         tracksWorkTime: assignmentModules.tracksWorkTime,
         creationSchema: assignmentModules.creationSchema,
@@ -224,40 +229,53 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
       return times.length > 0 ? new Date(Math.min(...times.map((at) => at.getTime()))) : null;
     };
 
-    const steps: DocumentStepSource[] = stepRows.map((row) => ({
-      id: row.id,
-      sequenceNo: row.sequenceNo,
-      module: row.module,
-      name: row.name,
-      title: row.title,
-      status: row.status as AsgStatus,
-      tracksWorkTime: row.tracksWorkTime,
-      stepConfig: row.stepConfig,
-      creationSchema: creationFields(row.creationSchema),
-      partLines: partLinesByStep.get(row.id) ?? [],
-      firstActionAt: firstActionOf(row.id),
-      stooringArea: null,
-      executedBy: person(row.executedBy),
-      verifiedBy: person(row.verifiedBy),
-      selfVerified: row.selfVerified,
-      events: (eventsByStep.get(row.id) ?? []).map((event) => ({
-        attemptNo: event.attemptNo,
-        event: event.event,
-        at: event.at,
-        enteredLate: event.enteredLate,
-        reason: (event.pauseReason ?? undefined) as PauseReason | undefined,
-        note: event.note,
-      })),
-      files: filesByStep.get(row.id) ?? [],
-      // DEC-174 [S2]: the placement is a generic per-step read; it stays null until TASK-508/509.
-      placement: null,
-      partsCost: partsByStep.get(row.id) ?? null,
-      // DEC-172 [S2]: a zero fee is no line; the column stores 0 rather than NULL.
-      stooringFee:
-        row.stooringFee === null || parseDecimal(row.stooringFee).eq(0) ? null : row.stooringFee,
-    }));
-
     const graph = await new DrizzleWorkflowGateway(this.tx).readGraph(spkId);
+    const required = requiredNodeKeys({
+      steps: stepRows.map((row) => ({
+        id: row.id,
+        status: row.status as AsgStatus,
+        nextUnlock: row.nextUnlock as NextUnlock,
+        joinMode: row.joinMode as JunctionMode,
+        splitMode: row.splitMode as JunctionMode,
+      })),
+      gateways: graph.gateways,
+      edges: graph.edges,
+    });
+    const steps: DocumentStepSource[] = stepRows
+      .filter((row) => required.has(`Step:${row.id}`))
+      .map((row) => ({
+        id: row.id,
+        sequenceNo: row.sequenceNo,
+        module: row.module,
+        name: row.name,
+        title: row.title,
+        status: row.status as AsgStatus,
+        tracksWorkTime: row.tracksWorkTime,
+        stepConfig: row.stepConfig,
+        creationSchema: creationFields(row.creationSchema),
+        partLines: partLinesByStep.get(row.id) ?? [],
+        firstActionAt: firstActionOf(row.id),
+        stooringArea: null,
+        executedBy: person(row.executedBy),
+        verifiedBy: person(row.verifiedBy),
+        selfVerified: row.selfVerified,
+        events: (eventsByStep.get(row.id) ?? []).map((event) => ({
+          attemptNo: event.attemptNo,
+          event: event.event,
+          at: event.at,
+          enteredLate: event.enteredLate,
+          reason: (event.pauseReason ?? undefined) as PauseReason | undefined,
+          note: event.note,
+        })),
+        files: filesByStep.get(row.id) ?? [],
+        // DEC-174 [S2]: the placement is a generic per-step read; it stays null until TASK-508/509.
+        placement: null,
+        partsCost: partsByStep.get(row.id) ?? null,
+        // DEC-172 [S2]: a zero fee is no line; the column stores 0 rather than NULL.
+        stooringFee:
+          row.stooringFee === null || parseDecimal(row.stooringFee).eq(0) ? null : row.stooringFee,
+      }));
+
     const labels = stepLabels({
       steps: stepRows.map((row) => ({ id: row.id, sequenceNo: row.sequenceNo })),
       edges: graph.edges.map((edge) => ({

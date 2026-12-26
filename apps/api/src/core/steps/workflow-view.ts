@@ -144,12 +144,13 @@ function eventView(
     : gateway
       ? gatewayTitle(gateway.kind)
       : `#${event.nodeId}`;
+  const frozenTitle = stringValue(detail.displayName) ?? stringValue(detail.nodeTitle);
   return {
     id: event.id,
     event: event.event,
     nodeKind: event.nodeKind,
     nodeId: event.nodeId,
-    nodeTitle: fallback,
+    nodeTitle: frozenTitle ?? fallback,
     label:
       event.nodeKind === 'Step'
         ? (stringValue(detail.label) ?? labels.get(event.nodeId) ?? null)

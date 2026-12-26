@@ -6,6 +6,7 @@ import {
   evaluateJoin,
   evaluateSplit,
   nextStepUnlock,
+  requiredNodeKeys,
   stepLabels,
   transition,
   workflowBlockers,
@@ -29,6 +30,7 @@ import type {
   EngineDecisionRow,
   EngineEdgeRow,
   EngineGatewayRow,
+  RevisionRef,
   WorkflowResult,
   WorkflowRuntime,
   WorkflowState,
@@ -98,10 +100,18 @@ export class WorkflowEngine implements WorkflowRuntime {
     changedOwners: readonly { kind: WorkflowNodeKind; id: number }[],
     at: Date,
     actor: Actor | null,
+    revisionRef: RevisionRef,
   ): Promise<WorkflowResult> {
     const spk = await this.gateways.steps.lockSpk(spkId);
     if (!spk) throw new Error(`SPK ${spkId} does not exist.`);
     let state = await this.lockState(spkId);
+    const labels = stepLabels({
+      steps: state.steps.map((step) => ({ id: step.id, sequenceNo: step.sequenceNo })),
+      edges: state.edges.map((edge) => ({
+        fromKey: key(edge.fromKind, edge.fromId),
+        toKey: key(edge.toKind, edge.toId),
+      })),
+    });
     for (const owner of changedOwners) {
       const open = state.decisions.find(
         (decision) =>
@@ -111,32 +121,30 @@ export class WorkflowEngine implements WorkflowRuntime {
           decision.supersededAt === null,
       );
       if (!open) continue;
-      await this.gateways.workflow.supersedeDecision(open.id, at);
+      await this.gateways.workflow.supersedeDecision(spk.id, open.id, at);
       state.decisions = state.decisions.filter((decision) => decision.id !== open.id);
       const outEdges = state.edges.filter(
         (edge) => edge.fromKind === owner.kind && edge.fromId === owner.id,
       );
       for (const edge of outEdges) {
-        await this.gateways.workflow.updateEdge(edge.id, { active: null, conditionResult: null });
+        await this.gateways.workflow.updateEdge(spk.id, edge.id, {
+          active: null,
+          conditionResult: null,
+        });
         edge.active = null;
         edge.conditionResult = null;
       }
       if (owner.kind === 'Gateway') {
         const gatewayOwner = state.gateways.find((gateway) => gateway.id === owner.id);
         if (gatewayOwner && gatewayOwner.status !== 'Locked') {
-          await this.setGateway(state, gatewayOwner, 'Locked');
+          await this.setGateway(spk.id, state, gatewayOwner, 'Locked');
         }
       }
       const ownerMode =
         owner.kind === 'Step'
           ? state.steps.find((step) => step.id === owner.id)?.splitMode
           : modeOf(state.gateways.find((gateway) => gateway.id === owner.id)?.kind ?? 'And_Split');
-      const label =
-        owner.kind === 'Step'
-          ? this.nodeTitle(state, owner.kind, owner.id)
-          : gatewayDisplayName(
-              state.gateways.find((gateway) => gateway.id === owner.id)?.kind ?? 'And_Split',
-            );
+      const label = this.nodeTitle(state, owner.kind, owner.id);
       await this.recordEvent(
         spk.id,
         {
@@ -148,7 +156,11 @@ export class WorkflowEngine implements WorkflowRuntime {
           detail: {
             mode: ownerMode,
             nodeTitle: label,
+            displayName: label,
+            label: owner.kind === 'Step' ? labels.get(owner.id) : undefined,
             retainedSnapshot: open.conditionSnapshot,
+            clearedEdges: outEdges.map((edge) => ({ edgeId: edge.id, branchKey: edge.branchKey })),
+            revisionRef,
             source: null,
             activeBranchKeys: [],
             notTakenBranchKeys: [],
@@ -221,7 +233,7 @@ export class WorkflowEngine implements WorkflowRuntime {
       if (error instanceof DecisionInputError) throw new StepInvalidError(error.message);
       throw error;
     }
-    await this.gateways.workflow.closeDecision(target.id, {
+    await this.gateways.workflow.closeDecision(spk.id, target.id, {
       decidedBy: actor.user.id,
       decidedAt: at,
       decisionSource: picked.source,
@@ -239,11 +251,18 @@ export class WorkflowEngine implements WorkflowRuntime {
     for (const edge of outgoing) {
       const wanted = edge.branchKey !== null && activeKeys.has(edge.branchKey);
       if (edge.active !== wanted) {
-        await this.gateways.workflow.updateEdge(edge.id, { active: wanted });
+        await this.gateways.workflow.updateEdge(spk.id, edge.id, { active: wanted });
         edge.active = wanted;
         await this.auditEdge(spk, edge, actor);
       }
     }
+    const labels = stepLabels({
+      steps: state.steps.map((step) => ({ id: step.id, sequenceNo: step.sequenceNo })),
+      edges: state.edges.map((edge) => ({
+        fromKey: key(edge.fromKind, edge.fromId),
+        toKey: key(edge.toKind, edge.toId),
+      })),
+    });
     const ownerTitle =
       target.ownerKind === 'Step'
         ? stepDisplayName(owner as EngineStepRow)
@@ -269,6 +288,8 @@ export class WorkflowEngine implements WorkflowRuntime {
         detail: {
           mode,
           nodeTitle: ownerTitle,
+          displayName: ownerTitle,
+          label: target.ownerKind === 'Step' ? labels.get(target.ownerId) : undefined,
           source: picked.source,
           activeBranchKeys: picked.activeBranchKeys,
           notTakenBranchKeys: outgoing
@@ -306,7 +327,7 @@ export class WorkflowEngine implements WorkflowRuntime {
       changed = false;
       passes += 1;
       const order = this.topoOrder(state);
-      const required = this.required(order, state);
+      const required = requiredNodeKeys(state);
       const labels = stepLabels({
         steps: state.steps.map((step) => ({ id: step.id, sequenceNo: step.sequenceNo })),
         edges: state.edges.map((edge) => ({
@@ -346,7 +367,7 @@ export class WorkflowEngine implements WorkflowRuntime {
                   nodeKind: 'Step',
                   nodeId: step.id,
                   detail: {
-                    nodeTitle: labels.get(step.id) ?? String(step.sequenceNo),
+                    nodeTitle: stepDisplayName(step),
                     displayName: stepDisplayName(step),
                     label: labels.get(step.id) ?? String(step.sequenceNo),
                   },
@@ -441,23 +462,6 @@ export class WorkflowEngine implements WorkflowRuntime {
     return state.edges.filter((edge) => key(edge.fromKind, edge.fromId) === nodeKey);
   }
 
-  private required(order: readonly string[], state: WorkflowState): Set<string> {
-    const required = new Set<string>();
-    for (const nodeKey of order) {
-      const incoming = this.incoming(state, nodeKey);
-      if (nodeKey.startsWith('Step:') && incoming.length === 0) {
-        required.add(nodeKey);
-      } else if (
-        incoming.some(
-          (edge) => required.has(key(edge.fromKind, edge.fromId)) && edge.active === true,
-        )
-      ) {
-        required.add(nodeKey);
-      }
-    }
-    return required;
-  }
-
   private sourceSatisfied(state: WorkflowState, edge: EngineEdgeRow): boolean {
     if (edge.fromKind === 'Step') {
       const source = state.steps.find((step) => step.id === edge.fromId);
@@ -514,9 +518,10 @@ export class WorkflowEngine implements WorkflowRuntime {
     if (mode === 'AND') {
       for (const edge of outgoing) {
         if (edge.active === null) {
-          await this.gateways.workflow.updateEdge(edge.id, { active: true });
+          await this.gateways.workflow.updateEdge(spk.id, edge.id, { active: true });
           edge.active = true;
-          await this.auditEdge(spk, edge, actor);
+          await this.auditEdge(spk, edge, null);
+          await this.edgeEvent(spk, edge, mode, at);
         }
       }
       return true;
@@ -542,7 +547,14 @@ export class WorkflowEngine implements WorkflowRuntime {
       return true;
     }
     if (live.decisionSource !== null) {
-      await this.applyDecidedEdges(state, outgoing, live.activeBranchKeys ?? [], actor, spk);
+      // DEC-198's CHECK constraint guarantees keys for every decided row.
+      await this.applyDecidedEdges(
+        state,
+        outgoing,
+        live.activeBranchKeys as readonly string[],
+        actor,
+        spk,
+      );
       return true;
     }
     return false;
@@ -577,15 +589,21 @@ export class WorkflowEngine implements WorkflowRuntime {
       if (mode === 'AND') {
         for (const edge of outgoing) {
           if (edge.active === null) {
-            await this.gateways.workflow.updateEdge(edge.id, { active: true });
+            await this.gateways.workflow.updateEdge(spk.id, edge.id, { active: true });
             edge.active = true;
-            await this.auditEdge(spk, edge, actor);
+            await this.auditEdge(spk, edge, null);
+            await this.edgeEvent(spk, edge, 'AND', at);
           }
         }
-        await this.setGateway(state, gateway, 'Done');
-        await this.gatewayEvent(spk, gateway, 'gateway_done', at, actor, {
-          kind: gateway.kind,
-          source: 'Auto',
+        await this.setGateway(spk.id, state, gateway, 'Done');
+        await this.gatewayEvent(spk, gateway, 'gateway_done', at, null, {
+          mode: 'AND',
+          outcome: 'Done',
+          source: null,
+          activeBranchKeys: outgoing
+            .map((edge) => edge.branchKey)
+            .filter((branchKey): branchKey is string => branchKey !== null),
+          notTakenBranchKeys: [],
         });
         return true;
       }
@@ -608,33 +626,77 @@ export class WorkflowEngine implements WorkflowRuntime {
           actor,
         );
         await this.setGateway(
+          spk.id,
           state,
           gateway,
           evaluation.outcome === 'Active' ? 'Done' : 'Needs_Decision',
         );
+        const active = evaluation.outcome === 'Active';
+        const activeKeys = new Set(evaluation.activeBranchKeys);
+        const notTaken = active
+          ? outgoing
+              .map((edge) => edge.branchKey)
+              .filter(
+                (branchKey): branchKey is string =>
+                  branchKey !== null && !activeKeys.has(branchKey),
+              )
+          : [];
         await this.gatewayEvent(
           spk,
           gateway,
-          evaluation.outcome === 'Active' ? 'gateway_done' : 'gateway_needs_decision',
+          active ? 'gateway_done' : 'gateway_needs_decision',
           at,
           null,
-          { kind: gateway.kind, outcome: evaluation.outcome, source: 'Auto' },
+          {
+            mode,
+            outcome: evaluation.outcome,
+            source: active ? 'Auto' : null,
+            activeBranchKeys: active ? evaluation.activeBranchKeys : [],
+            notTakenBranchKeys: notTaken,
+            branchResults: evaluation.branchResults,
+          },
         );
         return true;
       }
       if (live.decisionSource !== null) {
-        await this.applyDecidedEdges(state, outgoing, live.activeBranchKeys ?? [], actor, spk);
-        await this.setGateway(state, gateway, 'Done');
+        const activeBranchKeys = live.activeBranchKeys as readonly string[];
+        await this.applyDecidedEdges(state, outgoing, activeBranchKeys, actor, spk);
+        await this.setGateway(spk.id, state, gateway, 'Done');
+        const activeKeys = new Set(activeBranchKeys);
+        const branchResults = Object.fromEntries(
+          outgoing.map((edge) => [
+            edge.branchKey ?? '',
+            edge.conditionResult === true ? 'true' : 'false',
+          ]),
+        );
         await this.gatewayEvent(spk, gateway, 'gateway_done', at, actor, {
-          kind: gateway.kind,
+          mode,
+          outcome: 'Active',
           source: live.decisionSource,
+          activeBranchKeys,
+          notTakenBranchKeys: outgoing
+            .map((edge) => edge.branchKey)
+            .filter(
+              (branchKey): branchKey is string => branchKey !== null && !activeKeys.has(branchKey),
+            ),
+          branchResults,
         });
         return true;
       }
       if (gateway.status !== 'Needs_Decision') {
-        await this.setGateway(state, gateway, 'Needs_Decision');
+        await this.setGateway(spk.id, state, gateway, 'Needs_Decision');
         await this.gatewayEvent(spk, gateway, 'gateway_needs_decision', at, null, {
-          kind: gateway.kind,
+          mode,
+          outcome: 'Needs_Decision',
+          source: null,
+          activeBranchKeys: [],
+          notTakenBranchKeys: [],
+          branchResults: Object.fromEntries(
+            outgoing.map((edge) => [
+              edge.branchKey ?? '',
+              edge.conditionResult === true ? 'true' : 'false',
+            ]),
+          ),
         });
         return true;
       }
@@ -647,42 +709,59 @@ export class WorkflowEngine implements WorkflowRuntime {
     if (ready) {
       for (const edge of outgoing) {
         if (edge.active === null) {
-          await this.gateways.workflow.updateEdge(edge.id, { active: true });
+          await this.gateways.workflow.updateEdge(spk.id, edge.id, { active: true });
           edge.active = true;
-          await this.auditEdge(spk, edge, actor);
+          await this.auditEdge(spk, edge, null);
+          await this.edgeEvent(spk, edge, modeOf(gateway.kind), at);
         }
       }
-      await this.setGateway(state, gateway, 'Done');
+      await this.setGateway(spk.id, state, gateway, 'Done');
       await this.gatewayEvent(spk, gateway, 'join_readiness', at, null, {
-        kind: gateway.kind,
+        mode: modeOf(gateway.kind),
         outcome: 'Ready',
+        source: null,
+        activeBranchKeys: [],
+        notTakenBranchKeys: [],
         incomingStates: states,
       });
       await this.gatewayEvent(spk, gateway, 'gateway_done', at, null, {
-        kind: gateway.kind,
-        source: 'Auto',
+        mode: modeOf(gateway.kind),
+        outcome: 'Ready',
+        source: null,
+        activeBranchKeys: [],
+        notTakenBranchKeys: [],
       });
       return true;
     }
     if (gateway.status === 'Locked' && anyActive) {
-      await this.setGateway(state, gateway, 'Pending');
+      await this.setGateway(spk.id, state, gateway, 'Pending');
       await this.gatewayEvent(spk, gateway, 'join_readiness', at, null, {
-        kind: gateway.kind,
+        mode: modeOf(gateway.kind),
         outcome: 'Waiting',
+        source: null,
+        activeBranchKeys: [],
+        notTakenBranchKeys: [],
         incomingStates: states,
       });
-      await this.gatewayEvent(spk, gateway, 'gateway_pending', at, null, { kind: gateway.kind });
+      await this.gatewayEvent(spk, gateway, 'gateway_pending', at, null, {
+        mode: modeOf(gateway.kind),
+        outcome: 'Waiting',
+        source: null,
+        activeBranchKeys: [],
+        notTakenBranchKeys: [],
+      });
       return true;
     }
     return false;
   }
 
   private async setGateway(
+    spkId: number,
     state: WorkflowState,
     gateway: EngineGatewayRow,
     status: GatewayStatus,
   ): Promise<void> {
-    await this.gateways.workflow.setGatewayStatus(gateway.id, status);
+    await this.gateways.workflow.setGatewayStatus(spkId, gateway.id, status);
     gateway.status = status;
     void state;
   }
@@ -699,7 +778,7 @@ export class WorkflowEngine implements WorkflowRuntime {
     for (const edge of outgoing) {
       const wanted = edge.branchKey !== null && active.has(edge.branchKey);
       if (edge.active !== wanted) {
-        await this.gateways.workflow.updateEdge(edge.id, { active: wanted });
+        await this.gateways.workflow.updateEdge(spk.id, edge.id, { active: wanted });
         edge.active = wanted;
         await this.auditEdge(spk, edge, actor);
         changed = true;
@@ -793,7 +872,7 @@ export class WorkflowEngine implements WorkflowRuntime {
       const branchKey = edge.branchKey ?? '';
       const result = evaluation.branchResults[branchKey] === 'true';
       const nextActive = active ? activeKeys.has(branchKey) : null;
-      await this.gateways.workflow.updateEdge(edge.id, {
+      await this.gateways.workflow.updateEdge(spk.id, edge.id, {
         active: nextActive,
         conditionResult: result,
       });
@@ -823,6 +902,7 @@ export class WorkflowEngine implements WorkflowRuntime {
         detail: {
           mode,
           nodeTitle: ownerTitle,
+          displayName: ownerTitle,
           label: ownerKind === 'Step' ? labels.get(ownerId) : undefined,
           source: active ? 'Auto' : null,
           branchResults: evaluation.branchResults,
@@ -851,6 +931,8 @@ export class WorkflowEngine implements WorkflowRuntime {
           detail: {
             mode,
             nodeTitle: ownerTitle,
+            displayName: ownerTitle,
+            label: ownerKind === 'Step' ? labels.get(ownerId) : undefined,
             source: 'Auto',
             activeBranchKeys,
             notTakenBranchKeys: notTaken,
@@ -881,6 +963,36 @@ export class WorkflowEngine implements WorkflowRuntime {
       userId: actor?.user.id ?? null,
       userRole: actor?.user.role ?? null,
     });
+  }
+
+  /** DEC-205/206 (S2, N1): an automatic edge activation that no split decision event covers. */
+  private async edgeEvent(
+    spk: EngineSpkRow,
+    edge: EngineEdgeRow,
+    mode: string,
+    at: Date,
+  ): Promise<void> {
+    await this.recordEvent(
+      spk.id,
+      {
+        event: 'edge_activated',
+        nodeKind: edge.fromKind,
+        nodeId: edge.fromId,
+        edgeId: edge.id,
+        outcome: 'Activated',
+        detail: {
+          branchKey: edge.branchKey,
+          mode,
+          outcome: 'Activated',
+          source: null,
+          activeBranchKeys: [],
+          notTakenBranchKeys: [],
+        },
+        actorId: null,
+        at,
+      },
+      null,
+    );
   }
 
   private async gatewayEvent(
@@ -924,9 +1036,20 @@ export class WorkflowEngine implements WorkflowRuntime {
     await this.gateways.workflow.appendEvent({ spkId, ...row });
     const isDecision = row.event.startsWith('split_') || row.event === 'decision_recorded';
     const isGateway = row.event.startsWith('gateway_') || row.event === 'join_readiness';
+    const isEdge = row.event.startsWith('edge_');
     await this.gateways.audit.write({
-      entity: isDecision ? 'spk_junction_decision' : isGateway ? 'spk_gateway' : 'spk_assignment',
-      entityId: isDecision ? (row.decisionId ?? row.nodeId) : row.nodeId,
+      entity: isDecision
+        ? 'spk_junction_decision'
+        : isGateway
+          ? 'spk_gateway'
+          : isEdge
+            ? 'spk_workflow_edge'
+            : 'spk_assignment',
+      entityId: isDecision
+        ? (row.decisionId ?? row.nodeId)
+        : isEdge
+          ? (row.edgeId ?? row.nodeId)
+          : row.nodeId,
       action: row.event,
       after: {
         outcome: row.outcome ?? null,

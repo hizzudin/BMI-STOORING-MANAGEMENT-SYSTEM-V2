@@ -6,6 +6,7 @@ import {
   evaluateSplit,
   nextStepUnlock,
   readinessLevels,
+  requiredNodeKeys,
   stepLabels,
   validateCondition,
   validateDag,
@@ -413,6 +414,47 @@ describe('split, join and next unlock', () => {
     expect(held).toMatchObject({ outcome: 'Needs_Decision', activeBranchKeys: [] });
   });
 
+  it('AC-ENG-016/AC-ENG-019/DEC-205 activates every true OR branch and treats a condition-less branch as true', () => {
+    const allTrue = evaluateSplit(
+      'Gateway',
+      1,
+      branches('OR', [
+        ['a', always],
+        ['b', always],
+        ['c', { field: 'spk.off_days', op: 'gte', value: 1 }],
+      ]),
+      values({ 'spk.off_days': 1 }),
+      now,
+    );
+    expect(allTrue).toMatchObject({
+      outcome: 'Active',
+      activeBranchKeys: ['a', 'b', 'c'],
+      branchResults: { a: 'true', b: 'true', c: 'true' },
+    });
+    expect(
+      evaluateSplit(
+        'Gateway',
+        1,
+        branches('XOR', [['a'], ['b', never]]),
+        values({ 'spk.off_days': 3 }),
+        now,
+      ),
+    ).toMatchObject({
+      outcome: 'Active',
+      activeBranchKeys: ['a'],
+      branchResults: { a: 'true', b: 'false' },
+    });
+    expect(
+      evaluateSplit(
+        'Gateway',
+        1,
+        branches('OR', [['a'], ['b', never]]),
+        values({ 'spk.off_days': 3 }),
+        now,
+      ),
+    ).toMatchObject({ outcome: 'Active', activeBranchKeys: ['a'] });
+  });
+
   it('AC-ENG-017/AC-ENG-018/AC-ENG-023 normalises manual choices, enforces arity/membership and records Default source', () => {
     const split = {
       mode: 'XOR' as const,
@@ -514,8 +556,24 @@ describe('workflow obligations and start labels', () => {
     },
   ];
 
-  it('AC-ENG-021/AC-ENG-029 does not hold T11 for an unevaluated After_Verified split', () => {
-    expect(workflowBlockers(state(), 'T11')).toEqual([]);
+  it('AC-ENG-024/DEC-205/AC-029 keeps the After_Verified successors required while the split is unevaluated', () => {
+    const blockers = workflowBlockers(state(), 'T11');
+    expect(blockers.map((blocker) => blocker.code)).toEqual([
+      'STEP_NOT_SUBMITTED',
+      'STEP_NOT_SUBMITTED',
+    ]);
+    expect(blockers.map((blocker) => blocker.id)).toEqual([2, 3]);
+    expect(blockers.some((blocker) => blocker.code === 'SPLIT_UNDECIDED')).toBe(false);
+  });
+
+  it('AC-ENG-024/DEC-205/AC-029 counts a null edge from a required source and drops an inactive branch', () => {
+    const base = state();
+    expect([...requiredNodeKeys(base)]).toEqual(['Step:1', 'Step:2', 'Step:3']);
+    const inactive: WorkflowRuntimeState = {
+      ...base,
+      edges: base.edges.map((edge, index) => (index === 0 ? { ...edge, active: false } : edge)),
+    };
+    expect([...requiredNodeKeys(inactive)]).toEqual(['Step:1', 'Step:3']);
   });
 
   it('AC-ENG-026/AC-ENG-029/AC-ENG-030 holds T11 and T13 for an open evaluated split, and excludes inactive branches', () => {

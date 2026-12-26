@@ -35,11 +35,12 @@ export const COMPLETION_MESSAGES = {
 
 /** AC-ENG-002, DEC-166: the one sentence that refuses the request, or null. */
 export function completionConflict(record: CompletionRecord): string | null {
-  if (record.status !== 'Pending_Verification') return COMPLETION_MESSAGES.requestNotNow;
-  if (record.completionRequestedAt !== null) return COMPLETION_MESSAGES.alreadyWaiting;
+  // DEC-205 (4) / DEC-206 (S1): after the capability gate, the graph-aware sentence wins.
   if (workflowBlockers(record.workflow, 'T13').length > 0) {
     return COMPLETION_MESSAGES.incomplete;
   }
+  if (record.status !== 'Pending_Verification') return COMPLETION_MESSAGES.requestNotNow;
+  if (record.completionRequestedAt !== null) return COMPLETION_MESSAGES.alreadyWaiting;
   return null;
 }
 

@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import type { Role, Spk, SpkDetail, SpkFormOptionsResponse } from '@bmi/shared';
+import {
+  parseStoredDocument,
+  type Role,
+  type Spk,
+  type SpkDetail,
+  type SpkFormOptionsResponse,
+} from '@bmi/shared';
+import { documentChecksum } from '../../../src/core/spk/spk-document-checksum.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../../../src/app.module.js';
 import {
@@ -805,5 +812,86 @@ describe('TASK-318 DAG plan save and read', () => {
       instructions: 'Check torque',
       nextUnlock: 'After_Verified',
     });
+  });
+});
+
+describe('TASK-318 post-merge DAG document snapshot (DEC-205)', () => {
+  it('AC-ENG-027/AC-ENG-030 freezes a completed DAG with the inactive step excluded', async () => {
+    const { spk, stepId, detail } = await heldXorSplit();
+    const decision = detail.workflow.decisions[0];
+    if (!decision) throw new Error('held decision missing');
+    const decided = await call(
+      'rina',
+      'POST',
+      `/spks/${spk.id}/junction-decisions/${decision.id}/decide`,
+      { branchKeys: ['yes'] },
+    );
+    expect(decided.status, await decided.clone().text()).toBe(200);
+    const verifiedSplit = await call('rina', 'POST', `/spks/${spk.id}/steps/${stepId}/verify`, {});
+    expect(verifiedSplit.status, await verifiedSplit.clone().text()).toBe(200);
+    const stepRows = await testPool().query<{ id: string; sequence_no: number; status: string }>(
+      `SELECT id, sequence_no, status FROM spk_assignments WHERE spk_id = $1 ORDER BY sequence_no`,
+      [spk.id],
+    );
+    const yesId = Number(stepRows.rows.find((row) => row.sequence_no === 2)?.id);
+    const noId = Number(stepRows.rows.find((row) => row.sequence_no === 3)?.id);
+    expect((await call('andi', 'POST', `/spks/${spk.id}/steps/${yesId}/start`, {})).status).toBe(
+      200,
+    );
+    expect(
+      (await call('andi', 'POST', `/spks/${spk.id}/steps/${yesId}/submit`, { fileIds: [] })).status,
+    ).toBe(200);
+    expect((await call('rina', 'POST', `/spks/${spk.id}/steps/${yesId}/verify`, {})).status).toBe(
+      200,
+    );
+    const waiting = await testPool().query<{ status: string; version: number }>(
+      `SELECT status, version FROM spks WHERE id = $1`,
+      [spk.id],
+    );
+    expect(waiting.rows[0]?.status).toBe('Pending_Verification');
+    const requested = await call('rina', 'POST', `/spks/${spk.id}/request-completion`, {
+      version: Number(waiting.rows[0]?.version),
+    });
+    expect(requested.status, await requested.clone().text()).toBe(200);
+    const requestedVersion = await testPool().query<{ version: number }>(
+      `SELECT version FROM spks WHERE id = $1`,
+      [spk.id],
+    );
+    const approved = await call('budi', 'POST', `/approvals/spk/${spk.id}/completion/approve`, {
+      version: Number(requestedVersion.rows[0]?.version),
+    });
+    expect(approved.status, await approved.clone().text()).toBe(200);
+    const { rows } = await testPool().query<{
+      snapshot: {
+        steps: { sequenceNo: number; label?: string; title?: string }[];
+        workflowDecisions: Record<string, unknown>[];
+      };
+      checksum: string;
+      template_version: number;
+    }>(`SELECT snapshot, checksum, template_version FROM spk_documents WHERE spk_id = $1`, [
+      spk.id,
+    ]);
+    expect(rows).toHaveLength(1);
+    const snapshot = rows[0]?.snapshot;
+    if (!snapshot || !rows[0]) throw new Error('stored snapshot missing');
+    expect(rows[0].template_version).toBe(3);
+    expect(snapshot.steps).toHaveLength(2);
+    expect(snapshot.steps.every((step) => step.sequenceNo !== 3)).toBe(true);
+    expect(snapshot.workflowDecisions).toEqual([
+      expect.objectContaining({
+        mode: 'XOR',
+        direction: 'Split',
+        status: 'Done',
+        source: 'Manual',
+        activeBranchKeys: ['yes'],
+        notTakenBranchKeys: ['no'],
+      }),
+    ]);
+    expect(documentChecksum(parseStoredDocument(snapshot, 3), 3)).toBe(rows[0].checksum);
+    const { rows: inactive } = await testPool().query<{ status: string }>(
+      `SELECT status FROM spk_assignments WHERE id = $1`,
+      [noId],
+    );
+    expect(inactive[0]?.status).toBe('Locked');
   });
 });

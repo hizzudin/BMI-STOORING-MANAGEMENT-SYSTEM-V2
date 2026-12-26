@@ -76,15 +76,15 @@ export function evaluateSplit(
         code: 'UNKNOWN',
         message: `Branch ${branch.branchKey} is unknown.`,
       });
-      if (branch.condition) {
-        for (const field of new Set(conditionFieldKeys(branch.condition))) {
-          if (!fieldValues.has(field)) {
-            reasons.push({
-              branchKey: branch.branchKey,
-              code: 'MISSING_FIELD',
-              message: `Field ${field} is missing.`,
-            });
-          }
+    }
+    if (branch.condition) {
+      for (const field of new Set(conditionFieldKeys(branch.condition))) {
+        if (!fieldValues.has(field)) {
+          reasons.push({
+            branchKey: branch.branchKey,
+            code: 'MISSING_FIELD',
+            message: `Field ${field} is missing.`,
+          });
         }
       }
     }

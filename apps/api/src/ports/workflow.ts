@@ -18,6 +18,12 @@ export interface WorkflowResult {
   openedStepIds: number[];
 }
 
+/** DEC-205/206 (S5): the revision reference TASK-611 supplies to supersedeForRevision. */
+export interface RevisionRef {
+  changeRequestId: number;
+  revision?: number;
+}
+
 /** The methods core may call on its tx-scoped runtime. All writes stay inside WorkflowEngine. */
 export interface WorkflowRuntime {
   readState(spkId: number): Promise<WorkflowState>;
@@ -29,6 +35,7 @@ export interface WorkflowRuntime {
     changedOwners: readonly { kind: WorkflowNodeKind; id: number }[],
     at: Date,
     actor: Actor | null,
+    revisionRef: RevisionRef,
   ): Promise<WorkflowResult>;
 }
 

@@ -574,6 +574,89 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
     );
     expect(breaks).toEqual([]);
   });
+
+  it('AC-ENG-024/DEC-205 After_Verified through Submit and Verify keeps In_Progress until Verify opens the successor', async () => {
+    const { spkId, stepIds } = await insertSpk('Draft', [
+      { status: 'In_Progress' },
+      { status: 'Locked' },
+    ]);
+    const [first = 0, second = 0] = stepIds;
+    await testPool().query(
+      `UPDATE spk_assignments SET next_unlock = 'After_Verified' WHERE id = $1`,
+      [first],
+    );
+    await testPool().query(`UPDATE spks SET status = 'In_Progress' WHERE id = $1`, [spkId]);
+    const submitted = await submit('joko', spkId, first);
+    expect(submitted.status, await submitted.clone().text()).toBe(200);
+    expect((await spkStatus(spkId)).status).toBe('In_Progress');
+    expect((await stepStatuses(spkId))[1]).toBe('Locked');
+    const verified = await sendAction('rina', spkId, first, 'verify');
+    expect(verified.status, await verified.clone().text()).toBe(200);
+    expect((await spkStatus(spkId)).status).toBe('In_Progress');
+    expect((await stepStatuses(spkId))[1]).toBe('Open');
+    expect(second).toBeGreaterThan(0);
+  });
+
+  it('AC-ENG-024/DEC-205 a held After_Verified XOR split is decided in In_Progress and opens the chosen step', async () => {
+    const { spkId, stepIds } = await insertSpk('Draft', [
+      { status: 'In_Progress' },
+      { status: 'Locked' },
+      { status: 'Locked' },
+    ]);
+    const [first = 0, second = 0, third = 0] = stepIds;
+    await testPool().query(`DELETE FROM spk_workflow_edges WHERE spk_id = $1`, [spkId]);
+    await testPool().query(
+      `UPDATE spk_assignments SET next_unlock = 'After_Verified', split_mode = 'XOR',
+         split_decider_role = 'Planner' WHERE id = $1`,
+      [first],
+    );
+    await testPool().query(
+      `INSERT INTO spk_workflow_edges
+         (spk_id, from_kind, from_id, to_kind, to_id, branch_key, condition, is_default)
+       VALUES ($1, 'Step', $2, 'Step', $3, 'b', $4::jsonb, false),
+              ($1, 'Step', $2, 'Step', $5, 'c', $6::jsonb, false)`,
+      [
+        spkId,
+        first,
+        second,
+        JSON.stringify({ field: 'spk.off_days', op: 'eq', value: 99 }),
+        third,
+        JSON.stringify({ field: 'spk.off_days', op: 'eq', value: 98 }),
+      ],
+    );
+    await testPool().query(`UPDATE spks SET status = 'In_Progress' WHERE id = $1`, [spkId]);
+    const submitted = await submit('joko', spkId, first);
+    expect(submitted.status, await submitted.clone().text()).toBe(200);
+    expect((await spkStatus(spkId)).status).toBe('In_Progress');
+    expect(await stepStatuses(spkId)).toEqual(['Submitted', 'Locked', 'Locked']);
+
+    const verified = await sendAction('rina', spkId, first, 'verify');
+    expect(verified.status, await verified.clone().text()).toBe(200);
+    expect((await spkStatus(spkId)).status).toBe('In_Progress');
+    const { rows: decisions } = await testPool().query<{
+      id: string;
+      decision_source: string | null;
+    }>(`SELECT id, decision_source FROM spk_junction_decisions WHERE spk_id = $1`, [spkId]);
+    expect(decisions).toHaveLength(1);
+    expect(decisions[0]?.decision_source).toBeNull();
+    expect(await stepStatuses(spkId)).toEqual(['Verified', 'Locked', 'Locked']);
+
+    const decided = await fetch(
+      `${baseUrl}/spks/${spkId}/junction-decisions/${decisions[0]?.id}/decide`,
+      {
+        method: 'POST',
+        headers: {
+          ...auth('rina'),
+          'Content-Type': 'application/json',
+          'Idempotency-Key': `decide-${(keys += 1)}`,
+        },
+        body: JSON.stringify({ branchKeys: ['b'] }),
+      },
+    );
+    expect(decided.status, await decided.clone().text()).toBe(200);
+    expect((await spkStatus(spkId)).status).toBe('In_Progress');
+    expect(await stepStatuses(spkId)).toEqual(['Verified', 'Open', 'Locked']);
+  });
 });
 
 /** TASK-204: one step action through its route, with a body the action accepts. */

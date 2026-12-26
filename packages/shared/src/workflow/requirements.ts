@@ -59,14 +59,14 @@ const directionOfKind = (kind: JunctionKind): 'Join' | 'Split' =>
   kind.endsWith('_Join') ? 'Join' : 'Split';
 
 /**
- * Returns the obligations still unmet. The required set is computed topologically and excludes
- * every node reachable only through an inactive branch. T11 accepts Submitted/Verified/Skipped
- * steps; T13 accepts Verified/Skipped. Both require every required gateway Done.
+ * The one required-set rule (DEC-205): a start step is required; any other node is required when
+ * at least one incoming edge comes from a required node and is not dead. An edge is dead when
+ * `active === false` or its source is not required; `active === null` from a required source is
+ * still undecided and its target stays required. Computed in topological order (Kahn).
  */
-export function workflowBlockers(
-  state: WorkflowRuntimeState,
-  phase: 'T11' | 'T13',
-): WorkflowBlocker[] {
+export function requiredNodeKeys(
+  state: Pick<WorkflowRuntimeState, 'steps' | 'gateways' | 'edges'>,
+): Set<string> {
   const nodeKind = new Map<string, WorkflowNodeKind>();
   const nodeOrder: string[] = [];
   for (const step of state.steps) {
@@ -109,11 +109,34 @@ export function workflowBlockers(
     if (nodeKind.get(key) === 'Step' && ins.length === 0) {
       required.add(key);
     } else if (
-      ins.some((edge) => required.has(keyOf(edge.fromKind, edge.fromId)) && edge.active === true)
+      ins.some((edge) => required.has(keyOf(edge.fromKind, edge.fromId)) && edge.active !== false)
     ) {
       required.add(key);
     }
   }
+  return required;
+}
+
+/**
+ * Returns the obligations still unmet. The required set comes from `requiredNodeKeys` and
+ * excludes every node reachable only through an inactive branch. T11 accepts
+ * Submitted/Verified/Skipped steps; T13 accepts Verified/Skipped. Both require every required
+ * gateway Done.
+ */
+export function workflowBlockers(
+  state: WorkflowRuntimeState,
+  phase: 'T11' | 'T13',
+): WorkflowBlocker[] {
+  const outgoing = new Map<string, WorkflowRuntimeEdge[]>();
+  for (const step of state.steps) outgoing.set(keyOf('Step', step.id), []);
+  for (const gateway of state.gateways) outgoing.set(keyOf('Gateway', gateway.id), []);
+  for (const edge of state.edges) {
+    const from = keyOf(edge.fromKind, edge.fromId);
+    const to = keyOf(edge.toKind, edge.toId);
+    if (!outgoing.has(from) || !outgoing.has(to)) continue;
+    outgoing.get(from)?.push(edge);
+  }
+  const required = requiredNodeKeys(state);
   const blockers: WorkflowBlocker[] = [];
   const requiredSteps = state.steps
     .filter((step) => required.has(keyOf('Step', step.id)))

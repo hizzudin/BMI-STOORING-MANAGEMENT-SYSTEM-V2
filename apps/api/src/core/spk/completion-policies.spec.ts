@@ -76,6 +76,15 @@ describe('TASK-210 the completion request policy', () => {
     );
   });
 
+  it('DEC-205/DEC-206 the graph sentence comes before the status sentence when required work is incomplete', () => {
+    expect(completionConflict(record('In_Progress', ['Verified', 'Submitted']))).toBe(
+      COMPLETION_MESSAGES.incomplete,
+    );
+    expect(
+      completionConflict(record('Pending_Verification', ['Verified', 'Submitted'], new Date())),
+    ).toBe(COMPLETION_MESSAGES.incomplete);
+  });
+
   it('DEC-167 completionRefusal is null when the actor cannot request, so no control shows', () => {
     expect(completionRefusal(actor([]), record('In_Progress'))).toBeNull();
     expect(completionRefusal(actor(['step.request_completion']), record('In_Progress'))).toBe(

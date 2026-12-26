@@ -82,7 +82,9 @@ describe('workflow condition literal and operator branches', () => {
     expect(messages({ field: 'i', op: 'eq', value: '1' })).toEqual(['Int must be a whole number.']);
     expect(messages({ field: 'n', op: 'eq', value: 1.5 })).toEqual([]);
     expect(messages({ field: 'm', op: 'eq', value: '10.00' })).toEqual([]);
-    expect(messages({ field: 'm', op: 'eq', value: 10 })).toEqual([]);
+    expect(messages({ field: 'm', op: 'eq', value: 10 })).toEqual([
+      'Money must be a decimal value.',
+    ]);
     expect(messages({ field: 'm', op: 'eq', value: true })).toEqual([
       'Money must be a decimal value.',
     ]);
@@ -90,7 +92,7 @@ describe('workflow condition literal and operator branches', () => {
       'Money must be a decimal value.',
     ]);
     expect(messages({ field: 'q', op: 'eq', value: '1.5' })).toEqual([]);
-    expect(messages({ field: 'q', op: 'eq', value: 2 })).toEqual([]);
+    expect(messages({ field: 'q', op: 'eq', value: 2 })).toEqual(['Qty must be a decimal value.']);
     expect(messages({ field: 'q', op: 'eq', value: 'abc' })).toEqual([
       'Qty must be a decimal value.',
     ]);
@@ -104,7 +106,13 @@ describe('workflow condition literal and operator branches', () => {
     expect(messages({ field: 'd', op: 'eq', value: '2026-2-1' })).toEqual([
       'Date must be a date as YYYY-MM-DD.',
     ]);
-    expect(messages({ field: 'dt', op: 'eq', value: '2026-12-20T10:00' })).toEqual([]);
+    expect(messages({ field: 'dt', op: 'eq', value: '2026-12-20T10:00' })).toEqual([
+      'DateTime must be an ISO date-time.',
+    ]);
+    expect(messages({ field: 'dt', op: 'eq', value: '2026-12-20T10:00:00Z' })).toEqual([]);
+    expect(messages({ field: 'dt', op: 'eq', value: '2026-02-30T10:00:00Z' })).toEqual([
+      'DateTime must be an ISO date-time.',
+    ]);
     expect(messages({ field: 'dt', op: 'eq', value: 5 })).toEqual([
       'DateTime must be an ISO date-time.',
     ]);
@@ -209,15 +217,24 @@ describe('workflow condition literal and operator branches', () => {
     expect(
       evaluateCondition(
         { field: 'dt', op: 'eq', value: '2026-12-19T00:00:00.000Z' },
-        vals({ dt: '2026-12-20T00:00' }),
+        vals({ dt: '2026-12-20T00:00:00Z' }),
       ),
     ).toBe('false');
     expect(
       evaluateCondition(
         { field: 'dt', op: 'gt', value: '2026-12-19T00:00:00.000Z' },
-        vals({ dt: '2026-12-20T00:00' }),
+        vals({ dt: '2026-12-20T00:00:00Z' }),
       ),
     ).toBe('true');
+    expect(
+      evaluateCondition(
+        { field: 'dt', op: 'ne', value: '2026-12-19T00:00:00.000Z' },
+        vals({ dt: '2026-12-20T00:00' }),
+      ),
+    ).toBe('unknown');
+    expect(
+      evaluateCondition({ field: 'd', op: 'ne', value: '2026-12-19' }, vals({ d: '2026-02-30' })),
+    ).toBe('unknown');
     expect(
       evaluateCondition(
         { field: 'dt', op: 'gt', value: '2026-12-19T00:00:00.000Z' },
@@ -239,7 +256,23 @@ describe('workflow condition literal and operator branches', () => {
         { field: 'm', op: 'eq', value: 'x' },
         rawValues([['m', { type: 'money', value: 'bad' }]]),
       ),
-    ).toBe('false');
+    ).toBe('unknown');
+    const badMoney = rawValues([['m', { type: 'money', value: 'bad' }]]);
+    expect(evaluateCondition({ field: 'm', op: 'gt', value: '1.00' }, badMoney)).toBe('unknown');
+    expect(evaluateCondition({ field: 'm', op: 'ne', value: '1.00' }, badMoney)).toBe('unknown');
+    expect(evaluateCondition({ field: 'm', op: 'not_in', value: ['1.00'] }, badMoney)).toBe(
+      'unknown',
+    );
+    for (const [op, expected] of [
+      ['gt', 'false'],
+      ['gte', 'true'],
+      ['lt', 'false'],
+      ['lte', 'true'],
+    ] as const) {
+      expect(
+        evaluateCondition({ field: 'd', op, value: '2026-12-20' }, vals({ d: '2026-12-20' })),
+      ).toBe(expected);
+    }
   });
 
   it('AC-020/AC-025 treats missing, incompatible and malformed snapshots as unknown and evaluates boolean combinators', () => {

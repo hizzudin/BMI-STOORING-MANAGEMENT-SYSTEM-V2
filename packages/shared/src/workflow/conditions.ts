@@ -103,7 +103,7 @@ export const ConditionExprSchema: z.ZodType<ConditionExpr> = z.lazy(() =>
 );
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+const DATETIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?Z$/;
 
 function validDate(value: string): boolean {
   const match = DATE.exec(value);
@@ -117,8 +117,16 @@ function validDate(value: string): boolean {
   );
 }
 
+/** DEC-205 (N2): canonical UTC datetime with a real calendar date and clock values. */
 function validDatetime(value: string): boolean {
-  return DATETIME.test(value) && !Number.isNaN(Date.parse(value));
+  const match = DATETIME.exec(value);
+  if (!match) return false;
+  if (!validDate(`${match[1]}-${match[2]}-${match[3]}`)) return false;
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6] ?? '0');
+  if (hour > 23 || minute > 59 || second > 59) return false;
+  return !Number.isNaN(Date.parse(value));
 }
 
 function scalarProblem(field: ConditionField, value: ConditionLiteral): string | null {
@@ -141,7 +149,7 @@ function scalarProblem(field: ConditionField, value: ConditionLiteral): string |
         : `${field.label} must be a number.`;
     case 'money':
     case 'quantity':
-      if (typeof value !== 'string' && typeof value !== 'number') {
+      if (typeof value !== 'string') {
         return `${field.label} must be a decimal value.`;
       }
       try {
@@ -284,9 +292,25 @@ function ordered(
     return actual - literalValue;
   }
   if (typeof actual === 'string' && typeof literalValue === 'string') {
-    return actual < literalValue ? -1 : 1;
+    return actual === literalValue ? 0 : actual < literalValue ? -1 : 1;
   }
   return Number.NaN;
+}
+
+/** DEC-205 (N2): a snapshot value must parse as its declared type before any operator runs. */
+function usable(fieldType: ConditionFieldType, actual: FieldValue['value']): boolean {
+  if (!compatible(fieldType, actual)) return false;
+  if (fieldType === 'money' || fieldType === 'quantity') {
+    try {
+      parseDecimal(actual as string | number);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  if (fieldType === 'date') return typeof actual === 'string' && validDate(actual);
+  if (fieldType === 'datetime') return typeof actual === 'string' && validDatetime(actual);
+  return true;
 }
 
 function compatible(fieldType: ConditionFieldType, actual: FieldValue['value']): boolean {
@@ -308,7 +332,7 @@ export function evaluateCondition(
     const actual = fieldValues.get(expr.field);
     if (!actual) return 'unknown';
     const declared = registry?.resolve(expr.field) ?? actual;
-    if (declared.type !== actual.type || !compatible(declared.type, actual.value)) return 'unknown';
+    if (declared.type !== actual.type || !usable(declared.type, actual.value)) return 'unknown';
     const isList = expr.op === 'in' || expr.op === 'not_in';
     if (isList) {
       if (!Array.isArray(expr.value)) return 'unknown';

@@ -470,7 +470,7 @@ describe('TASK-210 completion request and approval', () => {
     ).toHaveLength(1);
   });
 
-  it('DEC-167 [I7] a request after a Return is refused while the SPK is In_Progress', async () => {
+  it('DEC-205/DEC-206 [I7] a request after a Return is refused with the graph sentence while the SPK is In_Progress', async () => {
     const { spkId, stepIds } = await seedSpk({ steps: ['Verified', 'Submitted'] });
     const version = (await spkRow(spkId))?.version ?? 1;
     const returned = await post('admin', `/spks/${spkId}/steps/${stepIds[1]}/return`, {
@@ -481,7 +481,7 @@ describe('TASK-210 completion request and approval', () => {
     const response = await request('planner', spkId, after);
     expect(response.status).toBe(409);
     expect(await messageOf(response)).toBe(
-      'Completion can be requested only while the SPK is pending verification.',
+      'Every required step, gateway and split decision must be complete before completion approval can be requested or approved.',
     );
   });
 

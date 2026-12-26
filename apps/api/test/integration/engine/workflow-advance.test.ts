@@ -246,7 +246,7 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     expect(await eventNames(spkId)).toEqual(['step_opened', 'step_opened']);
   });
 
-  it('AC-ENG-024/AC-ENG-029/AC-ENG-030/DEC-198 After_Verified: Submit moves T11, Verify evaluates the held XOR split, repeated advance does not duplicate', async () => {
+  it('DEC-205/AC-ENG-024/AC-ENG-029/AC-ENG-030 After_Verified: Submit stays In_Progress, Verify evaluates the held XOR split, decide opens the chosen step, repeated advance does not duplicate', async () => {
     const spkId = await draft();
     const gate = await addStep(spkId, 1, {
       status: 'Submitted',
@@ -266,13 +266,16 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     });
     await setStatus(spkId, 'In_Progress');
     const afterSubmit = await advance(spkId);
-    expect(afterSubmit.spk.status).toBe('Pending_Verification');
+    expect(afterSubmit.spk.status).toBe('In_Progress');
     expect(await decisionRows(spkId)).toEqual([]);
+    expect((await stepRow(b)).status).toBe('Locked');
+    expect((await stepRow(c)).status).toBe('Locked');
     await query(
       `UPDATE spk_assignments SET status = 'Verified', verified_by = $2, verified_at = $3 WHERE id = $1`,
       [gate, planner, at],
     );
-    await advance(spkId, at2);
+    const afterVerify = await advance(spkId, at2);
+    expect(afterVerify.spk.status).toBe('In_Progress');
     const decisions = await decisionRows(spkId);
     expect(decisions).toHaveLength(1);
     expect(decisions[0]?.decision_source).toBeNull();
@@ -289,6 +292,10 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     await advance(spkId, at2);
     expect(await eventNames(spkId)).toEqual(eventsBefore);
     expect(await decisionRows(spkId)).toHaveLength(1);
+    const decided = await decide(spkId, decisions[0]!.id, ['b'], actor(planner, 'Planner'), at2);
+    expect(decided.spk.status).toBe('In_Progress');
+    expect((await stepRow(b)).status).toBe('Open');
+    expect((await stepRow(c)).status).toBe('Locked');
   });
 
   it('AC-ENG-019/AC-ENG-020/AC-ENG-031/REQ-ENG-025 reads a real cost total and a missing warehouse key at split evaluation', async () => {

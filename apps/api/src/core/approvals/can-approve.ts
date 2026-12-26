@@ -81,6 +81,11 @@ export const APPROVAL_POLICIES: Policies<ApprovalItem, ApprovalReviewAction> = {
   reject: decision,
 };
 
+/** DEC-205 (S1): capability + planner-kind eligibility is the 403 gate before any state conflict. */
+export function approvalEligibilityRefusal(actor: Actor, item: ApprovalItem): string | null {
+  return kindCapability(actor, item) ?? plannerKind(actor, item);
+}
+
 /** True when this actor may see the item in its inbox: it may decide it now (REQ-APR-006). */
 export function inInbox(actor: Actor, item: ApprovalItem): boolean {
   return refusalOf(APPROVAL_POLICIES, actor, item, 'approve') === null;

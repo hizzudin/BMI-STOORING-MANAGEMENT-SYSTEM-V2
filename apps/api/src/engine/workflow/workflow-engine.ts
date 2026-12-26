@@ -6,6 +6,7 @@ import {
   evaluateJoin,
   evaluateSplit,
   nextStepUnlock,
+  requiredNodeKeys,
   stepLabels,
   transition,
   workflowBlockers,
@@ -306,7 +307,7 @@ export class WorkflowEngine implements WorkflowRuntime {
       changed = false;
       passes += 1;
       const order = this.topoOrder(state);
-      const required = this.required(order, state);
+      const required = requiredNodeKeys(state);
       const labels = stepLabels({
         steps: state.steps.map((step) => ({ id: step.id, sequenceNo: step.sequenceNo })),
         edges: state.edges.map((edge) => ({
@@ -439,23 +440,6 @@ export class WorkflowEngine implements WorkflowRuntime {
 
   private outgoing(state: WorkflowState, nodeKey: string): EngineEdgeRow[] {
     return state.edges.filter((edge) => key(edge.fromKind, edge.fromId) === nodeKey);
-  }
-
-  private required(order: readonly string[], state: WorkflowState): Set<string> {
-    const required = new Set<string>();
-    for (const nodeKey of order) {
-      const incoming = this.incoming(state, nodeKey);
-      if (nodeKey.startsWith('Step:') && incoming.length === 0) {
-        required.add(nodeKey);
-      } else if (
-        incoming.some(
-          (edge) => required.has(key(edge.fromKind, edge.fromId)) && edge.active === true,
-        )
-      ) {
-        required.add(nodeKey);
-      }
-    }
-    return required;
   }
 
   private sourceSatisfied(state: WorkflowState, edge: EngineEdgeRow): boolean {

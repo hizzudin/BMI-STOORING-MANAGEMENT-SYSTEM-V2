@@ -19,11 +19,13 @@ import {
   addStartStep,
   connect,
   emptyPlan,
+  gatewayFromKind,
   insertStepOnEdge,
   layoutPositions,
   readinessGroups,
   removeEdge,
   removeNode,
+  rewire,
   changeGatewayKind,
   setStepJoinMode,
   setStepSplitMode,
@@ -33,8 +35,10 @@ import {
   validatePlan,
   type ComposerPlanDraft,
   type EdgeDraft,
+  type GatewayDraft,
   type NodePosition,
 } from './model';
+import { GatewayDialog, type GatewayDialogResult } from './GatewayDialog';
 
 type View = 'Flow' | 'List';
 
@@ -74,6 +78,19 @@ export function WorkflowComposer({
   const [gatewayKind, setGatewayKindChoice] = useState<JunctionKind>('And_Split');
   const [connectFrom, setConnectFrom] = useState('');
   const [connectTo, setConnectTo] = useState('');
+  const [gatewayDialog, setGatewayDialog] = useState<{
+    key: string | null;
+    gateway: GatewayDraft;
+  } | null>(null);
+  const [dragModuleCode, setDragModuleCode] = useState<string | null>(null);
+  const [filter, setFilter] = useState('All');
+  const [rowOrder, setRowOrder] = useState<Record<number, string[]>>({});
+  const [draggedRow, setDraggedRow] = useState<{ key: string; level: number } | null>(null);
+  const [dependencyEditor, setDependencyEditor] = useState<{
+    nodeKey: string;
+    side: 'in' | 'out';
+  } | null>(null);
+  const [dependencyTarget, setDependencyTarget] = useState('');
 
   const positions = useMemo(() => ({ ...layoutPositions(plan), ...layout }), [plan, layout]);
   const violations = useMemo(() => validatePlan(plan, conditionFields), [plan, conditionFields]);
@@ -126,6 +143,7 @@ export function WorkflowComposer({
   };
   const dropOnCanvas = (event: DragEvent<HTMLElement>) => {
     event.preventDefault();
+    setDragModuleCode(null);
     if (readOnly) return;
     const code = event.dataTransfer.getData('application/x-bmi-module');
     addStep(modules.find((one) => one.code === code));
@@ -133,6 +151,7 @@ export function WorkflowComposer({
   const dropOnEdge = (event: DragEvent<HTMLElement>, edge: EdgeDraft) => {
     event.preventDefault();
     event.stopPropagation();
+    setDragModuleCode(null);
     if (readOnly) return;
     const code = event.dataTransfer.getData('application/x-bmi-module');
     const module = modules.find((one) => one.code === code);
@@ -140,13 +159,39 @@ export function WorkflowComposer({
   };
   const addNewGateway = () => {
     if (readOnly) return;
-    const next = addGateway(plan, gatewayKind);
-    const added = next.gateways[next.gateways.length - 1];
-    apply(next, `Added ${kindLabel(gatewayKind)}.`);
-    if (added) {
-      setSelected(added.key);
-      setOverlayFor(added.key);
+    setGatewayDialog({ key: null, gateway: gatewayFromKind(gatewayKind) });
+  };
+  const saveGateway = (result: GatewayDialogResult) => {
+    if (!gatewayDialog) return;
+    if (gatewayDialog.key === null) {
+      let next = addGateway(plan, result.kind);
+      const added = next.gateways[next.gateways.length - 1];
+      if (added) {
+        next = updateGateway(next, added.key, {
+          splitDeciderRole: result.splitDeciderRole,
+          splitDefaultBranchKey: result.splitDefaultBranchKey,
+        });
+        apply(next, `Added ${kindLabel(result.kind)}.`);
+        setSelected(added.key);
+        setOverlayFor(added.key);
+      }
+    } else {
+      const key = gatewayDialog.key;
+      let next = changeGatewayKind(plan, key, result.kind);
+      for (const branch of result.branches) {
+        next = updateEdge(next, branch.edgeKey, {
+          branchKey: branch.branchKey.trim() || null,
+          condition: branch.condition,
+          isDefault: branch.isDefault,
+        });
+      }
+      next = updateGateway(next, key, {
+        splitDeciderRole: result.splitDeciderRole,
+        splitDefaultBranchKey: result.splitDefaultBranchKey,
+      });
+      apply(next, 'Gateway saved.');
     }
+    setGatewayDialog(null);
   };
   const doConnect = () => {
     if (readOnly || !connectFrom || !connectTo) return;
@@ -341,42 +386,17 @@ export function WorkflowComposer({
     }
     const gateway = plan.gateways.find((one) => one.key === key);
     if (!gateway) return null;
-    const isSplit = gateway.kind.endsWith('_Split');
-    const conditional = isSplit && !gateway.kind.startsWith('And_');
     return (
       <div className="composer-settings" data-testid="detail-overlay">
         <h4>{kindLabel(gateway.kind)} settings</h4>
-        <label>
-          Kind
-          <select
-            className="input"
-            value={gateway.kind}
-            disabled={readOnly}
-            onChange={(event) =>
-              apply(
-                changeGatewayKind(plan, key, event.target.value as JunctionKind),
-                'Gateway kind updated.',
-              )
-            }
-          >
-            {kindOptions.map((kind) => (
-              <option key={kind} value={kind}>
-                {kindLabel(kind)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {conditional && (
-          <GatewayBranchSettings
-            plan={plan}
-            nodeKey={key}
-            readOnly={readOnly}
-            deciderRole={gateway.splitDeciderRole}
-            defaultBranchKey={gateway.splitDefaultBranchKey}
-            conditionFields={conditionFields}
-            apply={apply}
-          />
-        )}
+        <p className="small">
+          {gateway.kind} ·{' '}
+          {gateway.splitDeciderRole ? `decider ${gateway.splitDeciderRole}` : 'no decider'} ·
+          default {gateway.splitDefaultBranchKey ?? 'none'}
+        </p>
+        <Button disabled={readOnly} onClick={() => setGatewayDialog({ key, gateway })}>
+          Edit gateway…
+        </Button>
       </div>
     );
   };
@@ -401,7 +421,7 @@ export function WorkflowComposer({
     return (
       <li
         key={key}
-        className="composer-node card white"
+        className={`composer-node card white${dragModuleCode ? ' is-drop-target' : ''}`}
         style={{
           position: 'absolute',
           left: positions[key]?.x ?? 0,
@@ -409,6 +429,23 @@ export function WorkflowComposer({
           width: 210,
         }}
         data-node-key={key}
+        onMouseLeave={(event) => {
+          if (!event.currentTarget.contains(document.activeElement)) {
+            setOverlayFor((current) => (current === key ? null : current));
+          }
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setOverlayFor((current) => (current === key ? null : current));
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && overlayFor === key) {
+            event.stopPropagation();
+            setOverlayFor(null);
+            event.currentTarget.querySelector<HTMLElement>('.composer-node-title')?.focus();
+          }
+        }}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
@@ -470,8 +507,68 @@ export function WorkflowComposer({
             </Button>
           </div>
         )}
+        {overlayFor === key && (
+          <div
+            className="composer-overlay card white"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                setOverlayFor(null);
+              }
+            }}
+            style={{
+              position: 'absolute',
+              zIndex: 20,
+              width: 300,
+              left: (positions[key]?.x ?? 0) > 480 ? 'auto' : '220px',
+              right: (positions[key]?.x ?? 0) > 480 ? '220px' : 'auto',
+              top: (positions[key]?.y ?? 0) > 280 ? 'auto' : '0px',
+              bottom: (positions[key]?.y ?? 0) > 280 ? '0px' : 'auto',
+            }}
+          >
+            {settingsOf(key)}
+          </div>
+        )}
       </li>
     );
+  };
+
+  const visibleKeys = (keys: readonly string[]) =>
+    keys.filter((nodeKey) => {
+      if (filter === 'All' || filter === 'My steps') return true;
+      if (filter === 'Verify first') {
+        return plan.steps.some((step) => step.key === nodeKey && step.verifierRole === 'Planner');
+      }
+      return plan.steps.some((step) => step.key === nodeKey && step.module === filter);
+    });
+  const orderedRowKeys = (level: number, keys: readonly string[]) => {
+    const visible = visibleKeys(keys);
+    const order = rowOrder[level];
+    if (!order) return visible;
+    return [
+      ...order.filter((nodeKey) => visible.includes(nodeKey)),
+      ...visible.filter((nodeKey) => !order.includes(nodeKey)),
+    ];
+  };
+  const reorderRow = (level: number, keys: readonly string[], fromKey: string, toKey: string) => {
+    const current = orderedRowKeys(level, keys);
+    if (fromKey === toKey) return;
+    const from = current.indexOf(fromKey);
+    const to = current.indexOf(toKey);
+    if (from < 0 || to < 0) return;
+    const next = current.filter((nodeKey) => nodeKey !== fromKey);
+    next.splice(to, 0, fromKey);
+    setRowOrder((all) => ({ ...all, [level]: next }));
+    setMessage(`Moved ${nameOf(fromKey)} within its readiness group. Display order only.`);
+  };
+  const addDependency = (nodeKey: string, side: 'in' | 'out') => {
+    if (!dependencyTarget || readOnly) return;
+    const from = side === 'in' ? dependencyTarget : nodeKey;
+    const to = side === 'in' ? nodeKey : dependencyTarget;
+    const result = connect(plan, from, to);
+    if (result.violation) return setMessage(result.violation.message);
+    apply(result.plan, `Connected ${nameOf(from)} to ${nameOf(to)}.`);
+    setDependencyTarget('');
   };
 
   return (
@@ -534,9 +631,12 @@ export function WorkflowComposer({
                 className="composer-palette-card"
                 aria-label={`Add step: ${module.name}`}
                 draggable
-                onDragStart={(event) =>
-                  event.dataTransfer.setData('application/x-bmi-module', module.code)
-                }
+                onDragStart={(event) => {
+                  setDragModuleCode(module.code);
+                  event.dataTransfer.setData('application/x-bmi-module', module.code);
+                  event.dataTransfer.effectAllowed = 'copy';
+                }}
+                onDragEnd={() => setDragModuleCode(null)}
                 onClick={() => addStep(module)}
               >
                 {module.name}
@@ -571,10 +671,19 @@ export function WorkflowComposer({
               Drop a module here or use the palette to add a start step.
             </p>
           )}
+          {dragModuleCode && (
+            <p className="composer-drag-preview" role="status">
+              Drop {modules.find((one) => one.code === dragModuleCode)?.name ?? dragModuleCode} on
+              the canvas or an arrow to add it. Esc cancels.
+            </p>
+          )}
           <ul
             aria-label="Steps"
-            className="composer-canvas"
+            className={`composer-canvas${dragModuleCode ? ' is-drop-target' : ''}`}
             data-testid="flow-canvas"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setDragModuleCode(null);
+            }}
             onDragOver={(event) => event.preventDefault()}
             onDrop={dropOnCanvas}
             style={{ position: 'relative', minHeight: 360, marginTop: 16, listStyle: 'none' }}
@@ -584,53 +693,256 @@ export function WorkflowComposer({
         </>
       ) : (
         <div className="composer-list" data-testid="list-view">
-          {readinessGroups(plan).map((group) => (
-            <section key={group.level} aria-label={group.label}>
-              <h4>{group.label}</h4>
-              <ul>
-                {group.keys.map((key) => (
-                  <li key={key} className="composer-row card white">
-                    <button
-                      type="button"
-                      onClick={() => choose(key)}
-                      aria-expanded={overlayFor === key}
-                    >
-                      <b>{nameOf(key)}</b>
-                      <span className="small muted">
-                        {' '}
-                        {key.startsWith('Gateway:') ? 'Gateway' : 'Step'}
-                      </span>
-                    </button>
-                    <span className="small">
-                      {' '}
-                      Opens when:{' '}
-                      {plan.edges
-                        .filter((edge) => edge.to === key)
-                        .map((edge) => nameOf(edge.from))
-                        .join(', ') || '— none · start step'}
-                      {' · '}Feeds into:{' '}
-                      {plan.edges
-                        .filter((edge) => edge.from === key)
-                        .map((edge) => nameOf(edge.to))
-                        .join(', ') || 'End/Completion'}
-                    </span>
-                    {selected === key && (
-                      <Button
-                        disabled={readOnly}
-                        onClick={() => {
-                          const next = removeNode(plan, key);
-                          apply(next, `Removed ${nameOf(key)}.`);
-                          setSelected(null);
+          <div className="composer-list-controls">
+            <label>
+              Filter
+              <select
+                className="input"
+                aria-label="Filter rows"
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+              >
+                {['All', 'My steps', 'Verify first', ...modules.map((module) => module.code)].map(
+                  (option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+            <span className="small muted">Group by: readiness level</span>
+          </div>
+          {readinessGroups(plan).map((group) => {
+            const visible = orderedRowKeys(group.level, group.keys);
+            return (
+              <section key={group.level} aria-label={group.label}>
+                <h4>{group.label}</h4>
+                <ul>
+                  {visible.map((key, index) => {
+                    const incoming = plan.edges.filter((edge) => edge.to === key);
+                    const outgoing = plan.edges.filter((edge) => edge.from === key);
+                    const step = plan.steps.find((one) => one.key === key);
+                    const badges = [
+                      step && incoming.length === 0 ? 'START' : '',
+                      step?.verifierRole === 'Planner' ? 'VERIFY FIRST' : '',
+                      step?.isOptional ? 'OPTIONAL' : '',
+                      step && incoming.length >= 2 ? `JOIN ${step.joinMode}` : '',
+                      step && outgoing.length >= 2 ? `SPLIT ${step.splitMode}` : '',
+                    ].filter(Boolean);
+                    return (
+                      <li
+                        key={key}
+                        className={`composer-row card white${draggedRow?.key === key ? ' is-dragging' : ''}`}
+                        draggable={!readOnly}
+                        onDragStart={(event) => {
+                          if (readOnly) return;
+                          setDraggedRow({ key, level: group.level });
+                          event.dataTransfer.setData('application/x-bmi-row', key);
+                          event.dataTransfer.effectAllowed = 'move';
+                        }}
+                        onDragEnd={() => setDraggedRow(null)}
+                        onDragOver={(event) => event.preventDefault()}
+                        onDrop={(event) => {
+                          event.preventDefault();
+                          if (readOnly || !draggedRow) return;
+                          if (draggedRow.level !== group.level) {
+                            setMessage('Rows move only within their own readiness group.');
+                            setDraggedRow(null);
+                            return;
+                          }
+                          reorderRow(group.level, group.keys, draggedRow.key, key);
+                          setDraggedRow(null);
                         }}
                       >
-                        Remove
-                      </Button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+                        <button
+                          type="button"
+                          onClick={() => choose(key)}
+                          aria-expanded={overlayFor === key}
+                          onMouseEnter={() => setOverlayFor(key)}
+                          onFocus={() => choose(key)}
+                        >
+                          <b>{nameOf(key)}</b>
+                          <span className="small muted">
+                            {' '}
+                            {key.startsWith('Gateway:') ? 'Gateway' : (step?.module ?? 'Step')}
+                            {step && outgoing.length === 0 ? ' · FINAL STEP' : ''}
+                          </span>
+                          <span className="small">{badges.join(' · ')}</span>
+                        </button>
+                        <div className="composer-chips">
+                          <span className="small">
+                            Opens when:{' '}
+                            {incoming.length === 0
+                              ? '— none · start step'
+                              : incoming.map((edge) => (
+                                  <span key={edge.key} className="chip">
+                                    {nameOf(edge.from)}
+                                    {edge.branchKey ? ` · ${edge.branchKey}` : ''}
+                                    <button
+                                      type="button"
+                                      aria-label={`Remove dependency ${nameOf(edge.from)} to ${nameOf(key)}`}
+                                      disabled={readOnly}
+                                      onClick={() =>
+                                        apply(removeEdge(plan, edge.key), 'Dependency removed.')
+                                      }
+                                    >
+                                      ×
+                                    </button>
+                                  </span>
+                                ))}
+                            <button
+                              type="button"
+                              aria-label={`Add predecessor to ${nameOf(key)}`}
+                              disabled={readOnly}
+                              onClick={() => {
+                                setSelected(key);
+                                setDependencyEditor({ nodeKey: key, side: 'in' });
+                                setDependencyTarget('');
+                              }}
+                            >
+                              ＋
+                            </button>
+                          </span>
+                          <span className="small">
+                            Feeds into:{' '}
+                            {outgoing.length === 0
+                              ? 'End/Completion'
+                              : outgoing.map((edge) => (
+                                  <span key={edge.key} className="chip">
+                                    {nameOf(edge.to)}
+                                    <button
+                                      type="button"
+                                      aria-label={`Remove dependency ${nameOf(key)} to ${nameOf(edge.to)}`}
+                                      disabled={readOnly}
+                                      onClick={() =>
+                                        apply(removeEdge(plan, edge.key), 'Dependency removed.')
+                                      }
+                                    >
+                                      ×
+                                    </button>
+                                  </span>
+                                ))}
+                            <button
+                              type="button"
+                              aria-label={`Add successor to ${nameOf(key)}`}
+                              disabled={readOnly}
+                              onClick={() => {
+                                setSelected(key);
+                                setDependencyEditor({ nodeKey: key, side: 'out' });
+                                setDependencyTarget('');
+                              }}
+                            >
+                              ＋
+                            </button>
+                          </span>
+                        </div>
+                        {selected === key && (
+                          <div className="composer-row-actions">
+                            <select
+                              className="input"
+                              aria-label={`Next step opens for ${nameOf(key)}`}
+                              value={step?.nextUnlock ?? 'On_Submit'}
+                              disabled={readOnly || !step || outgoing.length === 0}
+                              onChange={(event) =>
+                                apply(
+                                  updateStep(plan, key, {
+                                    nextUnlock: event.target.value as NextUnlock,
+                                  }),
+                                  'Next step opens updated.',
+                                )
+                              }
+                            >
+                              <option value="On_Submit">ON SUBMIT</option>
+                              <option value="After_Verified">VERIFY FIRST</option>
+                            </select>
+                            <Button
+                              disabled={readOnly || index === 0}
+                              onClick={() => {
+                                const before = visible[index - 1];
+                                if (before) reorderRow(group.level, group.keys, key, before);
+                              }}
+                            >
+                              Move row up
+                            </Button>
+                            <Button
+                              disabled={readOnly || index === visible.length - 1}
+                              onClick={() => {
+                                const after = visible[index + 1];
+                                if (after) reorderRow(group.level, group.keys, key, after);
+                              }}
+                            >
+                              Move row down
+                            </Button>
+                            <Button
+                              disabled={readOnly}
+                              onClick={() => {
+                                const next = removeNode(plan, key);
+                                apply(next, `Removed ${nameOf(key)}.`);
+                                setSelected(null);
+                                setOverlayFor(null);
+                              }}
+                            >
+                              Remove
+                            </Button>
+                          </div>
+                        )}
+                        {dependencyEditor?.nodeKey === key && selected === key && (
+                          <div className="composer-dependency-editor">
+                            <strong>
+                              {dependencyEditor.side === 'in' ? 'Add predecessor' : 'Add successor'}
+                            </strong>
+                            <select
+                              className="input"
+                              aria-label="Dependency target"
+                              value={dependencyTarget}
+                              disabled={readOnly}
+                              onChange={(event) => setDependencyTarget(event.target.value)}
+                            >
+                              <option value="">Choose…</option>
+                              {allNodes
+                                .filter(
+                                  (other) =>
+                                    other !== key &&
+                                    !(dependencyEditor.side === 'in'
+                                      ? incoming.some((edge) => edge.from === other)
+                                      : outgoing.some((edge) => edge.to === other)),
+                                )
+                                .map((other) => (
+                                  <option key={other} value={other}>
+                                    {nameOf(other)}
+                                  </option>
+                                ))}
+                            </select>
+                            <Button
+                              disabled={readOnly || !dependencyTarget}
+                              onClick={() => addDependency(key, dependencyEditor.side)}
+                            >
+                              Add dependency
+                            </Button>
+                          </div>
+                        )}
+                        {overlayFor === key && (
+                          <div
+                            className="composer-overlay card white"
+                            onKeyDown={(event) => {
+                              if (event.key === 'Escape') {
+                                event.stopPropagation();
+                                setOverlayFor(null);
+                              }
+                            }}
+                            style={{ position: 'relative', zIndex: 20 }}
+                          >
+                            {settingsOf(key)}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
         </div>
       )}
 
@@ -674,10 +986,55 @@ export function WorkflowComposer({
           {plan.edges.map((edge) => (
             <li
               key={edge.key}
+              className={dragModuleCode ? 'is-drop-target' : undefined}
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => dropOnEdge(event, edge)}
             >
               <span>{edgeLabel(edge)}</span>
+              <select
+                className="input"
+                aria-label={`Rewire target for ${edgeLabel(edge)}`}
+                value=""
+                disabled={readOnly}
+                onChange={(event) => {
+                  const target = event.target.value;
+                  if (!target) return;
+                  const result = rewire(plan, edge.key, 'to', target);
+                  if (result.violation) return setMessage(result.violation.message);
+                  apply(result.plan, `Rewired ${nameOf(edge.from)} to ${nameOf(target)}.`);
+                }}
+              >
+                <option value="">Rewire target…</option>
+                {allNodes
+                  .filter((nodeKey) => nodeKey !== edge.to)
+                  .map((nodeKey) => (
+                    <option key={nodeKey} value={nodeKey}>
+                      {nameOf(nodeKey)}
+                    </option>
+                  ))}
+              </select>
+              <select
+                className="input"
+                aria-label={`Rewire source for ${edgeLabel(edge)}`}
+                value=""
+                disabled={readOnly}
+                onChange={(event) => {
+                  const source = event.target.value;
+                  if (!source) return;
+                  const result = rewire(plan, edge.key, 'from', source);
+                  if (result.violation) return setMessage(result.violation.message);
+                  apply(result.plan, `Rewired the edge to start at ${nameOf(source)}.`);
+                }}
+              >
+                <option value="">Rewire source…</option>
+                {allNodes
+                  .filter((nodeKey) => nodeKey !== edge.from)
+                  .map((nodeKey) => (
+                    <option key={nodeKey} value={nodeKey}>
+                      {nameOf(nodeKey)}
+                    </option>
+                  ))}
+              </select>
               <Button
                 disabled={readOnly}
                 onClick={() => apply(removeEdge(plan, edge.key), 'Edge removed.')}
@@ -689,7 +1046,19 @@ export function WorkflowComposer({
         </ul>
       </div>
 
-      {overlayFor && allNodes.includes(overlayFor) && settingsOf(overlayFor)}
+      {gatewayDialog && (
+        <GatewayDialog
+          gateway={gatewayDialog.gateway}
+          outgoing={
+            gatewayDialog.key === null
+              ? []
+              : plan.edges.filter((edge) => edge.from === gatewayDialog.key)
+          }
+          fields={conditionFields}
+          onSave={saveGateway}
+          onClose={() => setGatewayDialog(null)}
+        />
+      )}
 
       {violations.length > 0 && (
         <div aria-live="polite" data-testid="composer-violations">

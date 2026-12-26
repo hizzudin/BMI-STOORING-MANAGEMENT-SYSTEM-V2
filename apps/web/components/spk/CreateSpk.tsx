@@ -7,7 +7,6 @@ import {
   canSubmit as checksPass,
   composerChecks,
   startFromPreset,
-  type ComposerStep,
   type ConditionExpr,
   type JunctionKind,
   type JunctionMode,

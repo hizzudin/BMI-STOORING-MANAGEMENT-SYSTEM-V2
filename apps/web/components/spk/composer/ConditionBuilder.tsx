@@ -1,10 +1,16 @@
 'use client';
 
 import {
+  CONDITION_MAX_DEPTH,
+  CONDITION_MAX_LEAVES,
   CONDITION_OPERATORS,
   ORDERED_CONDITION_TYPES,
+  validateCondition,
+  type ConditionAll,
+  type ConditionAny,
   type ConditionExpr,
   type ConditionField,
+  type ConditionFieldRegistry,
   type ConditionLeaf,
   type ConditionLiteral,
   type ConditionOperator,
@@ -12,6 +18,13 @@ import {
 import { useId } from 'react';
 
 const NUMERIC_LITERAL = new Set(['integer', 'number']);
+const EQ_OPS: readonly string[] = ['eq', 'ne', 'in', 'not_in'];
+
+function allowedOps(field: ConditionField | null): ConditionOperator[] {
+  return CONDITION_OPERATORS.filter(
+    (op) => !field || EQ_OPS.includes(op) || ORDERED_CONDITION_TYPES.includes(field.type),
+  );
+}
 
 function literalOf(
   field: ConditionField,
@@ -33,10 +46,20 @@ function literalOf(
   return one(raw);
 }
 
-/**
- * TASK-319/REQ-SPK-022: a typed, structured condition only. There is no script or free-form
- * expression input; an empty field means the branch is always true.
- */
+function leafFor(field: ConditionField | undefined): ConditionLeaf | null {
+  if (!field) return null;
+  const op = allowedOps(field)[0];
+  if (!op) return null;
+  const raw = field.enumValues?.[0] ?? (field.type === 'boolean' ? 'true' : '');
+  return { field: field.key, op, value: literalOf(field, op, raw) };
+}
+
+function countLeaves(expr: ConditionExpr): number {
+  if ('field' in expr) return 1;
+  if ('not' in expr) return countLeaves(expr.not);
+  return ('all' in expr ? expr.all : expr.any).reduce((sum, child) => sum + countLeaves(child), 0);
+}
+
 export function ConditionBuilder({
   fields,
   value,
@@ -51,165 +74,344 @@ export function ConditionBuilder({
   readOnly?: boolean;
 }) {
   const id = useId();
-  const leaf: ConditionLeaf | null =
-    value !== null && 'field' in value && 'op' in value && 'value' in value
-      ? (value as ConditionLeaf)
-      : null;
-  const field = fields.find((one) => one.key === leaf?.field) ?? null;
-  const operators = field
-    ? CONDITION_OPERATORS.filter(
-        (op) =>
-          ['eq', 'ne', 'in', 'not_in'].includes(op) || ORDERED_CONDITION_TYPES.includes(field.type),
-      )
-    : CONDITION_OPERATORS;
-  const shownValue = leaf
-    ? Array.isArray(leaf.value)
-      ? leaf.value.join(', ')
-      : String(leaf.value)
-    : '';
-
-  const chooseField = (key: string) => {
-    const nextField = fields.find((one) => one.key === key);
-    if (!nextField) return onChange(null);
-    const firstOp = CONDITION_OPERATORS.find(
-      (op) =>
-        ['eq', 'ne', 'in', 'not_in'].includes(op) ||
-        ORDERED_CONDITION_TYPES.includes(nextField.type),
-    ) as ConditionOperator;
-    const raw = nextField.enumValues?.[0] ?? '';
-    onChange({
-      field: nextField.key,
-      op: firstOp,
-      value: literalOf(nextField, firstOp, raw),
-    });
+  const registry: ConditionFieldRegistry = {
+    list: () => [...fields],
+    resolve: (key) => fields.find((field) => field.key === key),
   };
-
+  const errors = value === null ? [] : validateCondition(value, registry);
+  const first = leafFor(fields[0]);
+  const addLeaf = (): void => {
+    if (!first || value === null) return;
+    if (value === null) onChange(first);
+  };
   return (
     <fieldset className="composer-condition" aria-label={label}>
       <legend>{label}</legend>
+      {value === null ? (
+        <>
+          <p className="small muted">Always true</p>
+          {!readOnly && (
+            <div className="composer-condition-actions">
+              <button type="button" disabled={!first} onClick={() => addLeaf()}>
+                Add condition
+              </button>
+              <button
+                type="button"
+                disabled={!first}
+                onClick={() => onChange({ all: [first as ConditionLeaf] })}
+              >
+                Add all group
+              </button>
+              <button
+                type="button"
+                disabled={!first}
+                onClick={() => onChange({ any: [first as ConditionLeaf] })}
+              >
+                Add any group
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <ExprEditor
+          id={id}
+          expr={value}
+          depth={0}
+          fields={fields}
+          readOnly={readOnly}
+          onChange={onChange}
+          onRemove={() => onChange(null)}
+          label={label}
+        />
+      )}
+      {errors.length > 0 && (
+        <ul className="condition-errors" aria-live="polite">
+          {errors.map((error, index) => (
+            <li key={`${error.code}-${index}`}>{error.message}</li>
+          ))}
+        </ul>
+      )}
+    </fieldset>
+  );
+}
+
+function ExprEditor({
+  id,
+  expr,
+  depth,
+  fields,
+  readOnly,
+  onChange,
+  onRemove,
+  label,
+}: {
+  id: string;
+  expr: ConditionExpr;
+  depth: number;
+  fields: readonly ConditionField[];
+  readOnly: boolean;
+  onChange: (value: ConditionExpr) => void;
+  onRemove: () => void;
+  label: string;
+}) {
+  if ('field' in expr) {
+    return (
+      <div className="composer-condition-leaf">
+        <LeafEditor id={id} leaf={expr} fields={fields} readOnly={readOnly} onChange={onChange} />
+        {!readOnly && (
+          <div className="composer-condition-actions">
+            <button type="button" aria-label={`Remove ${label}`} onClick={onRemove}>
+              Remove
+            </button>
+            {depth < CONDITION_MAX_DEPTH && (
+              <button type="button" onClick={() => onChange({ all: [expr] })}>
+                Wrap in all
+              </button>
+            )}
+            {depth < CONDITION_MAX_DEPTH && (
+              <button type="button" onClick={() => onChange({ any: [expr] })}>
+                Wrap in any
+              </button>
+            )}
+            {depth < CONDITION_MAX_DEPTH && (
+              <button type="button" onClick={() => onChange({ not: expr })}>
+                Wrap in not
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+  if ('not' in expr) {
+    return (
+      <fieldset className="composer-condition-group">
+        <legend>Not</legend>
+        <ExprEditor
+          id={`${id}-not`}
+          expr={expr.not}
+          depth={depth + 1}
+          fields={fields}
+          readOnly={readOnly}
+          onChange={(child) => onChange({ not: child })}
+          onRemove={onRemove}
+          label={`${label} not`}
+        />
+      </fieldset>
+    );
+  }
+  const mode = 'all' in expr ? 'all' : 'any';
+  const children = 'all' in expr ? expr.all : expr.any;
+  const first = leafFor(fields[0]);
+  const leaves = countLeaves(expr);
+  const canAdd = depth < CONDITION_MAX_DEPTH && leaves < CONDITION_MAX_LEAVES;
+  const replace = (index: number, child: ConditionExpr): void => {
+    const next = [...children];
+    next[index] = child;
+    onChange(mode === 'all' ? ({ all: next } as ConditionAll) : ({ any: next } as ConditionAny));
+  };
+  const removeAt = (index: number): void => {
+    const next = children.filter((_, at) => at !== index);
+    const only = next[0];
+    if (next.length === 0) {
+      if (first) onChange(first);
+      return;
+    }
+    if (next.length === 1 && only) {
+      onChange(only);
+      return;
+    }
+    onChange(mode === 'all' ? ({ all: next } as ConditionAll) : ({ any: next } as ConditionAny));
+  };
+  return (
+    <fieldset className="composer-condition-group">
+      <legend>{mode === 'all' ? 'All of' : 'Any of'}</legend>
+      {!readOnly && (
+        <div className="composer-condition-actions">
+          <button
+            type="button"
+            disabled={!first || !canAdd}
+            onClick={() =>
+              first &&
+              onChange(
+                mode === 'all'
+                  ? ({ all: [...children, first] } as ConditionAll)
+                  : ({ any: [...children, first] } as ConditionAny),
+              )
+            }
+          >
+            Add condition
+          </button>
+          <button
+            type="button"
+            disabled={!first || !canAdd}
+            onClick={() =>
+              first &&
+              onChange(
+                mode === 'all'
+                  ? ({ all: [...children, { any: [first] }] } as ConditionAll)
+                  : ({ any: [...children, { all: [first] }] } as ConditionAny),
+              )
+            }
+          >
+            Add nested group
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              onChange(
+                mode === 'all'
+                  ? ({ any: children } as ConditionAny)
+                  : ({ all: children } as ConditionAll),
+              )
+            }
+          >
+            Use {mode === 'all' ? 'any' : 'all'}
+          </button>
+          <button type="button" aria-label={`Remove ${label}`} onClick={onRemove}>
+            Remove group
+          </button>
+        </div>
+      )}
+      {children.map((child, index) => (
+        <ExprEditor
+          key={`${id}-child-${index}`}
+          id={`${id}-child-${index}`}
+          expr={child}
+          depth={depth + 1}
+          fields={fields}
+          readOnly={readOnly}
+          onChange={(next) => replace(index, next)}
+          onRemove={() => removeAt(index)}
+          label={`${label} child ${index + 1}`}
+        />
+      ))}
+      {children.length >= CONDITION_MAX_LEAVES && (
+        <p className="small muted">
+          A condition may contain at most {CONDITION_MAX_LEAVES} fields.
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+function LeafEditor({
+  id,
+  leaf,
+  fields,
+  readOnly,
+  onChange,
+}: {
+  id: string;
+  leaf: ConditionLeaf;
+  fields: readonly ConditionField[];
+  readOnly: boolean;
+  onChange: (value: ConditionExpr) => void;
+}) {
+  const field = fields.find((one) => one.key === leaf.field) ?? null;
+  const operators = allowedOps(field);
+  const effectiveOp = operators.includes(leaf.op) ? leaf.op : (operators[0] ?? leaf.op);
+  const shownValue = Array.isArray(leaf.value) ? leaf.value.join(', ') : String(leaf.value);
+  return (
+    <>
       <label htmlFor={`${id}-field`}>Field</label>
       <select
         id={`${id}-field`}
         className="input"
-        value={leaf?.field ?? ''}
+        value={leaf.field}
         disabled={readOnly}
-        onChange={(event) => chooseField(event.target.value)}
+        onChange={(event) => {
+          const nextField = fields.find((one) => one.key === event.target.value);
+          const nextLeaf = leafFor(nextField);
+          if (nextLeaf) onChange(nextLeaf);
+        }}
       >
-        <option value="">Always true</option>
         {fields.map((one) => (
           <option key={one.key} value={one.key}>
             {one.label} ({one.key})
           </option>
         ))}
       </select>
-      {leaf && field ? (
-        <>
-          <label htmlFor={`${id}-op`}>Operator</label>
-          <select
-            id={`${id}-op`}
-            className="input"
-            value={leaf.op}
-            disabled={readOnly}
-            onChange={(event) =>
-              onChange({
-                field: leaf.field,
-                op: event.target.value as ConditionOperator,
-                value:
-                  event.target.value === 'in' || event.target.value === 'not_in' ? [] : leaf.value,
-              })
-            }
-          >
-            {operators.map((op) => (
-              <option key={op} value={op}>
-                {op}
-              </option>
-            ))}
-          </select>
-          <label htmlFor={`${id}-value`}>Value</label>
-          {field.type === 'enum' ? (
-            leaf.op === 'in' || leaf.op === 'not_in' ? (
-              <input
-                id={`${id}-value`}
-                className="input"
-                value={shownValue}
-                disabled={readOnly}
-                placeholder={field.enumValues?.join(', ')}
-                onChange={(event) =>
-                  onChange({
-                    field: leaf.field,
-                    op: leaf.op,
-                    value: literalOf(field, leaf.op, event.target.value),
-                  })
-                }
-              />
-            ) : (
-              <select
-                id={`${id}-value`}
-                className="input"
-                value={shownValue}
-                disabled={readOnly}
-                onChange={(event) =>
-                  onChange({
-                    field: leaf.field,
-                    op: leaf.op,
-                    value: literalOf(field, leaf.op, event.target.value),
-                  })
-                }
-              >
-                {(field.enumValues ?? []).map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            )
-          ) : field.type === 'boolean' && leaf.op !== 'in' && leaf.op !== 'not_in' ? (
-            <select
-              id={`${id}-value`}
-              className="input"
-              value={shownValue}
-              disabled={readOnly}
-              onChange={(event) =>
-                onChange({
-                  field: leaf.field,
-                  op: leaf.op,
-                  value: event.target.value === 'true',
-                })
-              }
-            >
-              <option value="true">true</option>
-              <option value="false">false</option>
-            </select>
-          ) : (
-            <input
-              id={`${id}-value`}
-              className="input"
-              type={
-                field.type === 'date'
-                  ? 'date'
-                  : field.type === 'datetime'
-                    ? 'datetime-local'
-                    : 'text'
-              }
-              inputMode={NUMERIC_LITERAL.has(field.type) ? 'decimal' : undefined}
-              value={shownValue}
-              disabled={readOnly}
-              placeholder={
-                leaf.op === 'in' || leaf.op === 'not_in' ? 'value 1, value 2' : undefined
-              }
-              onChange={(event) =>
-                onChange({
-                  field: leaf.field,
-                  op: leaf.op,
-                  value: literalOf(field, leaf.op, event.target.value),
-                })
-              }
-            />
-          )}
-        </>
+      <label htmlFor={`${id}-op`}>Operator</label>
+      <select
+        id={`${id}-op`}
+        className="input"
+        value={effectiveOp}
+        disabled={readOnly}
+        onChange={(event) =>
+          onChange({
+            field: leaf.field,
+            op: event.target.value as ConditionOperator,
+            value:
+              event.target.value === 'in' || event.target.value === 'not_in'
+                ? []
+                : field && event.target.value !== 'in' && event.target.value !== 'not_in'
+                  ? literalOf(field, event.target.value as ConditionOperator, shownValue)
+                  : leaf.value,
+          })
+        }
+      >
+        {operators.map((op) => (
+          <option key={op} value={op}>
+            {op}
+          </option>
+        ))}
+      </select>
+      <label htmlFor={`${id}-value`}>Value</label>
+      {field?.type === 'enum' && leaf.op !== 'in' && leaf.op !== 'not_in' ? (
+        <select
+          id={`${id}-value`}
+          className="input"
+          value={shownValue}
+          disabled={readOnly}
+          onChange={(event) =>
+            onChange({
+              field: leaf.field,
+              op: leaf.op,
+              value: literalOf(field, leaf.op, event.target.value),
+            })
+          }
+        >
+          {(field.enumValues ?? []).map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+      ) : field?.type === 'boolean' && leaf.op !== 'in' && leaf.op !== 'not_in' ? (
+        <select
+          id={`${id}-value`}
+          className="input"
+          value={shownValue}
+          disabled={readOnly}
+          onChange={(event) =>
+            onChange({ field: leaf.field, op: leaf.op, value: event.target.value === 'true' })
+          }
+        >
+          <option value="true">true</option>
+          <option value="false">false</option>
+        </select>
       ) : (
-        <p className="small muted">Always true</p>
+        <input
+          id={`${id}-value`}
+          className="input"
+          type={
+            field?.type === 'date' ? 'date' : field?.type === 'datetime' ? 'datetime-local' : 'text'
+          }
+          inputMode={field && NUMERIC_LITERAL.has(field.type) ? 'decimal' : undefined}
+          value={shownValue}
+          disabled={readOnly}
+          placeholder={leaf.op === 'in' || leaf.op === 'not_in' ? 'value 1, value 2' : undefined}
+          onChange={(event) => {
+            if (!field) return;
+            onChange({
+              field: leaf.field,
+              op: effectiveOp,
+              value: literalOf(field, effectiveOp, event.target.value),
+            });
+          }}
+        />
       )}
-    </fieldset>
+    </>
   );
 }

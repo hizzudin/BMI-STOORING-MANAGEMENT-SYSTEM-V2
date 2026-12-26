@@ -90,6 +90,6 @@ Further environment repair (after the note above): replaced the five top-level `
 - FLW-PLN-14 default-branch variant added and run: `e2e/workflow-decision.spec.ts` **2/2 passed (3.8m)** — second test sets Default branch in StepDetailOverlay, exits held XOR decision with the default radio preselected, decides without changing selection, and asserts the runtime shows source `Default · …`. Manual + Default + stale-conflict paths are now covered.
 
 - Screenshot evidence captured via `e2e/workflow-artboards.spec.ts` (1 passed, 1.2m) at 1440×900 and committed under `specs/evidence/TASK-319/`: `CreateSPK.png`, `WorkflowComposerList.png`, `GatewayCondition.png`, `SPKDetail.png`, `SPKDetailVerify.png` (commit f651c62).
-- Artboard HTML files (`Design Artifact/spk/CreateSPK.html`, `WorkflowComposerList.html`, `GatewayCondition.html`, `SPKDetail.html`, `SPKDetailVerify.html`) were NOT modified yet; screenshot evidence exists but design-artboard refresh remains open.
+- Artboards: `CreateSPK.html`, `WorkflowComposerList.html`, `GatewayCondition.html` already contained TASK-319 Flow/List/GatewayCondition variants; added DEC-199 read-only overview variants to `SPKDetail.html` (`SPKDetailDagOverview`) and `SPKDetailVerify.html` (`SPKDetailVerifyDagOverview`) using existing kit classes/tokens. This is a lightweight artboard refresh, not a full visual redesign; screenshot evidence remains separate.
 
-Still not executed: five artboard HTML refresh; full build/lint/format/layers/client/secrets/coverage gate suite; CONTEXT/AGENT_LOG/task source closure and final whole-branch review.
+Still not executed: full build/lint/format/layers/client/secrets/coverage gate suite; CONTEXT/AGENT_LOG/task source closure and final whole-branch review.

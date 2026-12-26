@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   maximalDocumentV2Fixture,
@@ -22,6 +23,16 @@ const costPart = (doc: string): string =>
   doc.slice(doc.indexOf('<h2 class="spk-section-h">COST</h2>'));
 
 describe('TASK-216 the approved v2 SPK document (DEC-173, DEC-174)', () => {
+  it('DEC-206 pins the canonical v1 and v2 fixture checksums literally', () => {
+    const sha = (json: string) => createHash('sha256').update(json).digest('hex');
+    expect(sha(canonicalDocumentJson(normalDocumentFixture, 1))).toBe(
+      '7bb3c768d383becbce319e25f88d7eb4a7f9e55f08e84ee52a0309c5da6c526d',
+    );
+    expect(sha(canonicalDocumentJson(normalDocumentV2Fixture, 2))).toBe(
+      '8135a4083a48f48d9821fde165902729dfdc47895ece0ae4adcb359e37b47d35',
+    );
+  });
+
   it('DEC-174 [B1] the versioned schema/parser/renderer select v1 and v2', () => {
     expect(SpkDocumentSchemaV2.parse(normalDocumentV2Fixture)).toEqual(normalDocumentV2Fixture);
     expect(SpkDocumentSchemaV2.parse(maximalDocumentV2Fixture)).toEqual(maximalDocumentV2Fixture);

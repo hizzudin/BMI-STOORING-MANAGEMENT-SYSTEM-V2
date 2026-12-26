@@ -9,6 +9,8 @@ import {
   type JunctionMode,
   type NextUnlock,
   type Role,
+  type SpkDetailWorkflow,
+  type WorkflowDecision,
 } from '@bmi/shared';
 import { useMemo, useState, type DragEvent } from 'react';
 import { Button } from '../../kit/Button';
@@ -39,6 +41,7 @@ import {
   type NodePosition,
 } from './model';
 import { GatewayDialog, type GatewayDialogResult } from './GatewayDialog';
+import { DecideDialog, type DecideResult } from './DecideDialog';
 
 type View = 'Flow' | 'List';
 
@@ -59,12 +62,19 @@ export function WorkflowComposer({
   modules,
   conditionFields,
   readOnly = false,
+  runtime,
+  onDecide,
+  onDecided,
   onChange,
 }: {
   plan: ComposerPlanDraft;
   modules: readonly ComposerModule[];
   conditionFields: readonly ConditionField[];
   readOnly?: boolean;
+  /** TASK-319 after-run state from the existing SpkDetail.workflow read model. */
+  runtime?: SpkDetailWorkflow;
+  onDecide?: (decision: WorkflowDecision, branchKeys: string[]) => Promise<DecideResult>;
+  onDecided?: () => void;
   onChange: (plan: ComposerPlanDraft) => void;
 }) {
   const [view, setView] = useState<View>('Flow');
@@ -91,6 +101,7 @@ export function WorkflowComposer({
     side: 'in' | 'out';
   } | null>(null);
   const [dependencyTarget, setDependencyTarget] = useState('');
+  const [deciding, setDeciding] = useState<WorkflowDecision | null>(null);
 
   const positions = useMemo(() => ({ ...layoutPositions(plan), ...layout }), [plan, layout]);
   const violations = useMemo(() => validatePlan(plan, conditionFields), [plan, conditionFields]);
@@ -208,6 +219,65 @@ export function WorkflowComposer({
 
   const edgeLabel = (edge: EdgeDraft) =>
     `${nameOf(edge.from)} → ${nameOf(edge.to)}${edge.branchKey ? ` · branch ${edge.branchKey}` : ''}${edge.isDefault ? ' · default' : ''}${edge.condition ? ' · condition' : ''}`;
+  const runtimeDecision = (key: string): WorkflowDecision | undefined => {
+    if (!runtime) return undefined;
+    const [kind, rawId] = key.split(':');
+    const id = Number(rawId);
+    return runtime.decisions.find(
+      (decision) =>
+        decision.ownerKind === (kind === 'Gateway' ? 'Gateway' : 'Step') && decision.ownerId === id,
+    );
+  };
+  const runtimeEdge = (edge: EdgeDraft) =>
+    runtime?.edges.find(
+      (saved) =>
+        saved.fromKey === edge.from &&
+        saved.toKey === edge.to &&
+        saved.branchKey === edge.branchKey,
+    );
+  const runtimeEdgeText = (edge: EdgeDraft) => {
+    const saved = runtimeEdge(edge);
+    if (!runtime || !saved) return '';
+    const state =
+      saved.active === true ? 'Active' : saved.active === false ? 'Not taken' : 'Not evaluated';
+    const result =
+      saved.conditionResult === true
+        ? ' · condition true'
+        : saved.conditionResult === false
+          ? ' · condition false'
+          : ' · condition not evaluated';
+    return ` · ${state}${result}`;
+  };
+  const runtimeGatewayStatus = (key: string) =>
+    runtime?.gateways.find((gateway) => gateway.key === key)?.status;
+  const runtimeDecisionButton = (key: string) => {
+    const decision = runtimeDecision(key);
+    if (!decision) return null;
+    const canDecide =
+      decision.status === 'Held' &&
+      decision.allowedActions.includes('decide') &&
+      onDecide !== undefined;
+    return (
+      <div className="composer-runtime-decision">
+        <span className="small">
+          {decision.mode} split · {decision.status} · source {decision.source ?? 'none'}
+          {decision.decidedBy ? ` · ${decision.decidedBy.name}` : ''}
+          {decision.decidedAt ? ` · ${decision.decidedAt}` : ''}
+          {decision.defaultBranchKey ? ` · default ${decision.defaultBranchKey}` : ''}
+        </span>
+        {canDecide && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            aria-label={`Decide ${decision.mode} split at ${decision.nodeTitle}`}
+            onClick={() => setDeciding(decision)}
+          >
+            Decide…
+          </button>
+        )}
+      </div>
+    );
+  };
 
   const settingsOf = (key: string) => {
     const step = plan.steps.find((one) => one.key === key);
@@ -418,6 +488,14 @@ export function WorkflowComposer({
       step && incoming.length >= 2 ? `JOIN ${step.joinMode}` : '',
       step && outgoing.length >= 2 ? `SPLIT ${step.splitMode}` : '',
     ].filter(Boolean);
+    const activeBranches = outgoing
+      .filter((edge) => runtimeEdge(edge)?.active === true)
+      .map((edge) => edge.branchKey)
+      .filter(Boolean);
+    const notTakenBranches = outgoing
+      .filter((edge) => runtimeEdge(edge)?.active === false)
+      .map((edge) => edge.branchKey)
+      .filter(Boolean);
     return (
       <li
         key={key}
@@ -469,7 +547,17 @@ export function WorkflowComposer({
           <b data-testid={step ? 'step-name' : undefined}>{name}</b>
           <span className="small muted">{step ? step.module : gateway ? gateway.kind : ''}</span>
           <span className="small">{badges.join(' · ') || 'STEP'}</span>
+          {runtime && key.startsWith('Gateway:') && (
+            <span className="small">status {runtimeGatewayStatus(key) ?? 'Unknown'}</span>
+          )}
+          {activeBranches.length > 0 && (
+            <span className="small">Active: {activeBranches.join(', ')}</span>
+          )}
+          {notTakenBranches.length > 0 && (
+            <span className="small">Not taken: {notTakenBranches.join(', ')}</span>
+          )}
         </button>
+        {runtime && runtimeDecisionButton(key)}
         {selected === key && (
           <div className="composer-node-actions">
             <select
@@ -990,7 +1078,10 @@ export function WorkflowComposer({
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => dropOnEdge(event, edge)}
             >
-              <span>{edgeLabel(edge)}</span>
+              <span>
+                {edgeLabel(edge)}
+                {runtimeEdgeText(edge)}
+              </span>
               <select
                 className="input"
                 aria-label={`Rewire target for ${edgeLabel(edge)}`}
@@ -1045,6 +1136,18 @@ export function WorkflowComposer({
           ))}
         </ul>
       </div>
+
+      {deciding && onDecide && (
+        <DecideDialog
+          decision={deciding}
+          onCancel={() => setDeciding(null)}
+          onConfirm={async (branchKeys) => {
+            const outcome = await onDecide(deciding, branchKeys);
+            if (outcome.ok) onDecided?.();
+            return outcome;
+          }}
+        />
+      )}
 
       {gatewayDialog && (
         <GatewayDialog

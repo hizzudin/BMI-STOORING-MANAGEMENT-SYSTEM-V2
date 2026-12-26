@@ -1,4 +1,4 @@
-import type { ComposerModule, ConditionField, ConditionExpr } from '@bmi/shared';
+import type { ComposerModule, ConditionField, ConditionExpr, SpkDetailWorkflow } from '@bmi/shared';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -152,6 +152,59 @@ describe('TASK-319 composer UI', () => {
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'Xor_Split', splitDeciderRole: 'Planner' }),
     );
+  });
+
+  it('AC-SPK-016/018 overlays runtime gateway status and offers Decide only for an allowed held split in a read-only composer', () => {
+    const runtime = {
+      gateways: [
+        {
+          id: 1,
+          key: 'Gateway:1',
+          kind: 'Xor_Split',
+          status: 'Needs_Decision',
+          splitDeciderRole: 'Planner',
+          splitDefaultBranchKey: 'b',
+        },
+      ],
+      edges: [],
+      decisions: [
+        {
+          id: 5,
+          ownerKind: 'Gateway',
+          ownerId: 1,
+          nodeTitle: 'Pick parts',
+          mode: 'XOR',
+          direction: 'Split',
+          status: 'Held',
+          deciderRole: 'Planner',
+          defaultBranchKey: 'b',
+          decidedBy: null,
+          decidedAt: null,
+          source: null,
+          activeBranchKeys: [],
+          conditionSnapshot: {},
+          branches: [],
+          allowedActions: ['decide'],
+        },
+      ],
+      events: [],
+    } as unknown as SpkDetailWorkflow;
+    const plan = { steps: [], gateways: [gatewayFromKind('Xor_Split', 'Gateway:1')], edges: [] };
+    render(
+      <WorkflowComposer
+        readOnly
+        plan={plan}
+        modules={[stock, service]}
+        conditionFields={fields}
+        runtime={runtime}
+        onDecide={vi.fn(() => Promise.resolve({ ok: true }))}
+        onDecided={vi.fn()}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('status Needs_Decision')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Decide XOR split at Pick parts' }));
+    expect(screen.getByRole('dialog', { name: 'Decide split' })).toBeTruthy();
   });
 
   it('AC-SPK-015 condition builder creates all/any groups and shows typed validation messages', () => {

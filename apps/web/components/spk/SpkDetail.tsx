@@ -30,6 +30,7 @@ import {
 import { SpkRejected } from './SpkRejected';
 import { logOf } from './step-card-times';
 import { StepCard, StepTracker } from './StepTracker';
+import { isNonLinearWorkflow, WorkflowOverview } from './composer/WorkflowOverview';
 import { CorrectStepTimeDialog } from './CorrectStepTimeDialog';
 
 const CRUMB = 'Surat Perintah Kerja';
@@ -188,7 +189,17 @@ export function SpkDetail({
             label: 'Steps',
             content: (
               <>
-                {steps.length > 0 && !verifying && <StepTracker steps={steps} />}
+                {steps.length > 0 &&
+                  !verifying &&
+                  (isNonLinearWorkflow(detail) ? (
+                    <WorkflowOverview
+                      detail={detail}
+                      api={api}
+                      onDecided={() => setLoads((count) => count + 1)}
+                    />
+                  ) : (
+                    <StepTracker steps={steps} />
+                  ))}
                 <div className="grid g2 spk-body">
                   <div>
                     {steps.map((step, index) => (

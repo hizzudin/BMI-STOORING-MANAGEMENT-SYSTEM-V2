@@ -53,6 +53,15 @@ export function spksApi(given?: ApiClient) {
           headers: { 'Idempotency-Key': key },
         }),
       ),
+    /** TASK-319/DEC-198: a held split decision; NFR-01 as for `cancel`. */
+    decide: (id: number, decisionId: number, body: { branchKeys: string[] }, key: string) =>
+      settle(
+        client().POST('/spks/{id}/junction-decisions/{decisionId}/decide', {
+          params: { path: { id: String(id), decisionId: String(decisionId) } },
+          body,
+          headers: { 'Idempotency-Key': key },
+        }),
+      ),
     /** T13, DEC-166: the completion request at the version on screen; NFR-01 as for `cancel`. */
     requestCompletion: (id: number, body: CompletionRequest, key: string) =>
       settle(

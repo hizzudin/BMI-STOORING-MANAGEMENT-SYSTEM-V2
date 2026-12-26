@@ -38,3 +38,5 @@
 - Tests: `workflow-overview.test.tsx` **4/4**; `composer-ui.test.tsx` **6/6**; existing `spk-detail.test.tsx` **35/35**; web typecheck and lint passed. Combined earlier model/CreateSPK/presets 36/36 remain green.
 
 Still open before TASK-319 is done: artboards refresh (CreateSPK/WorkflowComposerList/GatewayCondition/SPKDetail/Verify), E2E FLW-PLN-12/14/FLW-MEC-12, live QA at 1440×900, full gates (build/typecheck/lint/format/layers/client/secrets/coverage/test), final evidence closure and PR gate. TASK-319 remains `[ ]`.
+
+- Artboards: CreateSPK.html, WorkflowComposerList.html, GatewayCondition.html already carried the Flow/List, after-run, gateway/condition variants; added the DEC-199 read-only Workflow overview + held-split Decide… variants to SPKDetail.html and SPKDetailVerify.html (268f8e0). E2E/QA for TASK-319 flows are still not green/run.\n

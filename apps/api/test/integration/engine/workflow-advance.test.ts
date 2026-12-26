@@ -1084,4 +1084,52 @@ describe('WorkflowEngine starts, joins and conditions', () => {
       expect(superseded).toHaveLength(1);
     }
   });
+
+  it('DEC-205/AC-ENG-025 a held ambiguous XOR gateway records true branch results and a manual choice', async () => {
+    const spkId = await draft();
+    const start = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+    const gateway = await addGateway(spkId, 'Xor_Split', 'Planner');
+    const a = await addStep(spkId, 2);
+    const b = await addStep(spkId, 3);
+    await addEdge(spkId, 'Step', start, 'Gateway', gateway);
+    await addEdge(spkId, 'Gateway', gateway, 'Step', a, {
+      branchKey: 'a',
+      condition: { field: 'spk.off_days', op: 'eq', value: 0 },
+    });
+    await addEdge(spkId, 'Gateway', gateway, 'Step', b, {
+      branchKey: 'b',
+      condition: { field: 'spk.off_days', op: 'eq', value: 0 },
+    });
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    expect(await gatewayRow(gateway)).toBe('Needs_Decision');
+    const { rows: heldDetail } = await query(
+      `SELECT detail FROM spk_workflow_events
+       WHERE spk_id = $1 AND event = 'gateway_needs_decision' ORDER BY id DESC LIMIT 1`,
+      [spkId],
+    );
+    expect(heldDetail[0]?.detail).toMatchObject({
+      outcome: 'Ambiguous',
+      source: null,
+      branchResults: { a: 'true', b: 'true' },
+    });
+    const [held] = await decisionRows(spkId);
+    if (!held) throw new Error('The ambiguous gateway decision is missing.');
+    await decide(spkId, held.id, ['b'], actor(planner, 'Planner'));
+    const { rows: doneDetail } = await query(
+      `SELECT detail FROM spk_workflow_events
+       WHERE spk_id = $1 AND event = 'gateway_done' ORDER BY id DESC LIMIT 1`,
+      [spkId],
+    );
+    expect(doneDetail[0]?.detail).toMatchObject({
+      outcome: 'Active',
+      source: 'Manual',
+      activeBranchKeys: ['b'],
+      notTakenBranchKeys: ['a'],
+      branchResults: { a: 'true', b: 'true' },
+    });
+    expect(await gatewayRow(gateway)).toBe('Done');
+    expect((await stepRow(b)).status).toBe('Open');
+    expect((await stepRow(a)).status).toBe('Locked');
+  });
 });

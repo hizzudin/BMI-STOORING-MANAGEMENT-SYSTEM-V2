@@ -81,10 +81,10 @@ test.describe('Create SPK', () => {
     await page.getByRole('button', { name: 'Add step: Dummy step' }).click();
     const steps = page.getByRole('list', { name: 'Steps' }).getByRole('listitem');
     await expect(steps).toHaveCount(2);
-    await steps.nth(1).getByRole('checkbox', { name: 'Optional' }).check();
-    await steps.nth(1).getByRole('button', { name: 'Move step up' }).click();
+    // TASK-319: the detail overlay is the only settings surface; optional lives there.
+    await steps.nth(0).locator('.composer-node-title').click();
+    await steps.nth(0).getByRole('checkbox', { name: 'Optional' }).check();
     await expect(steps.nth(0).getByRole('checkbox', { name: 'Optional' })).toBeChecked();
-    await expect(steps.nth(1).getByRole('checkbox', { name: 'Optional' })).not.toBeChecked();
 
     const checks = page.getByRole('region', { name: 'Checks' });
     await expect(checks).toContainText('At least one step');
@@ -97,7 +97,7 @@ test.describe('Create SPK', () => {
     await page.getByRole('button', { name: 'Submit for approval' }).click();
     // T2: the page shows the SPK read only once the server took it.
     await expect(page.getByText('Pending approval', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Remove step' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add step: Dummy step' })).toHaveCount(0);
     await page.goto('/spk');
     await page.getByRole('tab', { name: /^Pending approval/ }).click();
     // SPKList rows name the plate, not the title; the moved Optional step is step 1.

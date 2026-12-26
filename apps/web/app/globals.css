@@ -2019,6 +2019,317 @@ textarea:focus-visible {
   }
 }
 
+/* TASK-319 Flow/List composer and overlays. Existing tokens only; visual vocabulary follows the
+   CreateSPK / WorkflowComposerList / GatewayCondition / SPKDetail read-only artboards. */
+.composer-flow {
+  margin-top: 10px;
+}
+.composer-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.composer-toolbar button,
+.flow-node button,
+.flow-node select,
+.flow-edge-label select,
+.flow-list button,
+.flow-list select,
+.overlay-backdrop button:not(.btn),
+.overlay-backdrop select,
+.overlay-backdrop input:not([type='checkbox']),
+.overlay-backdrop textarea {
+  font: inherit;
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+}
+.composer-toolbar button[aria-pressed='true'] {
+  border-color: var(--brand-red);
+  background: var(--danger-tint);
+  color: var(--brand-red-deep);
+  font-weight: 700;
+}
+.composer-toolbar button:disabled {
+  opacity: 0.45;
+}
+.composer-flow-body {
+  display: grid;
+  grid-template-columns: minmax(200px, 250px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.composer-palette .card {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.composer-palette .card h3 {
+  margin-bottom: 8px;
+}
+.composer-palette .palette {
+  display: grid;
+  gap: 6px;
+}
+.composer-palette .palette-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--frost);
+}
+.composer-palette .palette-row .icon-btn {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--petrol);
+}
+.flow-canvas,
+.flow-list {
+  position: relative;
+  min-height: 480px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--frost);
+}
+.flow-canvas {
+  overflow: auto;
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.flow-canvas[hidden] {
+  display: none;
+}
+.flow-edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.flow-edges line {
+  stroke: var(--border-strong);
+  stroke-width: 1.6;
+}
+.flow-node {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 190px;
+  min-height: 80px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 2px 6px rgba(20, 38, 46, 0.06);
+}
+.flow-node:hover,
+.flow-node:focus-within {
+  border-color: var(--petrol);
+  box-shadow: var(--float);
+}
+.flow-node h4 {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.flow-node p {
+  margin: 0;
+}
+.flow-node button,
+.flow-node select {
+  min-height: 26px;
+  padding: 3px 7px;
+  font-size: 11px;
+}
+.flow-node select {
+  max-width: 155px;
+}
+.flow-gateway {
+  width: 150px;
+  min-height: 72px;
+  align-items: center;
+  border-radius: 28px;
+  background: var(--info-bg);
+  border-color: #a9cdd5;
+}
+.flow-gateway b {
+  font-size: 11px;
+  color: var(--info-text);
+}
+.flow-edge-label {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: 220px;
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.flow-edge-label button,
+.flow-edge-label select {
+  min-height: 22px;
+  padding: 1px 4px;
+  font-size: 10px;
+}
+.flow-list {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.flow-group {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.flow-group h4 {
+  margin: 0 0 8px;
+  color: var(--text-subtle);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+.flow-group ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.flow-group li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.dependency-chips {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.dependency-chips .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: var(--mist-light);
+}
+.dependency-chips .chip button {
+  min-height: 20px;
+  padding: 1px 4px;
+  font-size: 10px;
+}
+.overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--scrim);
+}
+.step-detail-overlay,
+.gateway-editor-overlay,
+.condition-editor-overlay,
+.decision-dialog {
+  display: grid;
+  gap: 12px;
+  width: min(680px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 22px 24px;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--dialog-lift);
+}
+.step-detail-overlay .step-item {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+  background: var(--frost);
+}
+.step-detail-overlay .stepcard {
+  display: none;
+}
+.condition-group {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--frost);
+}
+.condition-child {
+  display: grid;
+  gap: 6px;
+  padding-left: 8px;
+  border-left: 2px solid var(--mist);
+}
+.condition-leaf {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+}
+.condition-leaf .field {
+  display: grid;
+  gap: 4px;
+}
+.condition-leaf select,
+.condition-leaf input {
+  min-height: 32px;
+  border-radius: 12px;
+  width: 100%;
+}
+.gateway-editor-overlay .row,
+.condition-editor-overlay .row,
+.decision-dialog .row,
+.step-detail-overlay .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .composer-flow-body {
+    grid-template-columns: 1fr;
+  }
+  .flow-canvas {
+    min-height: 560px;
+  }
+  .flow-node {
+    width: 170px;
+  }
+  .condition-leaf {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* TASK-303: a sentence under its own field, the search of Add item and the lines of the form. */
 .field-problem {
   display: block;

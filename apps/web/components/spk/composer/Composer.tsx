@@ -302,6 +302,11 @@ export function Composer({
                   <button
                     type="button"
                     aria-label={`Insert on edge ${edge.from} to ${edge.to}`}
+                    onClick={() => {
+                      const module = modules.find((item) => item.offered);
+                      if (module)
+                        commit(insertNodeOnEdge(plan, edge.key, 'after', newStepDraft(module)));
+                    }}
                     onDragOver={(event) => event.preventDefault()}
                     onDrop={(event) => {
                       const code = event.dataTransfer.getData(MODULE_DRAG);

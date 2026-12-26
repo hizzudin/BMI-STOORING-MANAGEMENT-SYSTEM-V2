@@ -103,6 +103,6 @@ test.describe('Create SPK', () => {
     // SPKList rows name the plate, not the title; the moved Optional step is step 1.
     const row = page.getByRole('row').filter({ hasText: `B ${run}` });
     await expect(row).toContainText('Pending approval');
-    await expect(row).toContainText('Step 1 Dummy step');
+    await expect(row).toContainText('Step 1a Dummy step');
   });
 });

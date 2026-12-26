@@ -294,7 +294,9 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     await advance(spkId, at2);
     expect(await eventNames(spkId)).toEqual(eventsBefore);
     expect(await decisionRows(spkId)).toHaveLength(1);
-    const decided = await decide(spkId, decisions[0]!.id, ['b'], actor(planner, 'Planner'), at2);
+    const held = decisions[0];
+    if (!held) throw new Error('The held decision is missing.');
+    const decided = await decide(spkId, held.id, ['b'], actor(planner, 'Planner'), at2);
     expect(decided.spk.status).toBe('In_Progress');
     expect((await stepRow(b)).status).toBe('Open');
     expect((await stepRow(c)).status).toBe('Locked');

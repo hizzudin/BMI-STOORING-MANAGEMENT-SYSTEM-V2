@@ -580,17 +580,17 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
       { status: 'In_Progress' },
       { status: 'Locked' },
     ]);
-    const [first, second] = stepIds;
+    const [first = 0, second = 0] = stepIds;
     await testPool().query(
       `UPDATE spk_assignments SET next_unlock = 'After_Verified' WHERE id = $1`,
       [first],
     );
     await testPool().query(`UPDATE spks SET status = 'In_Progress' WHERE id = $1`, [spkId]);
-    const submitted = await submit('joko', spkId, first!);
+    const submitted = await submit('joko', spkId, first);
     expect(submitted.status, await submitted.clone().text()).toBe(200);
     expect((await spkStatus(spkId)).status).toBe('In_Progress');
     expect((await stepStatuses(spkId))[1]).toBe('Locked');
-    const verified = await sendAction('rina', spkId, first!, 'verify');
+    const verified = await sendAction('rina', spkId, first, 'verify');
     expect(verified.status, await verified.clone().text()).toBe(200);
     expect((await spkStatus(spkId)).status).toBe('In_Progress');
     expect((await stepStatuses(spkId))[1]).toBe('Open');
@@ -603,7 +603,7 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
       { status: 'Locked' },
       { status: 'Locked' },
     ]);
-    const [first, second, third] = stepIds;
+    const [first = 0, second = 0, third = 0] = stepIds;
     await testPool().query(`DELETE FROM spk_workflow_edges WHERE spk_id = $1`, [spkId]);
     await testPool().query(
       `UPDATE spk_assignments SET next_unlock = 'After_Verified', split_mode = 'XOR',
@@ -625,12 +625,12 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
       ],
     );
     await testPool().query(`UPDATE spks SET status = 'In_Progress' WHERE id = $1`, [spkId]);
-    const submitted = await submit('joko', spkId, first!);
+    const submitted = await submit('joko', spkId, first);
     expect(submitted.status, await submitted.clone().text()).toBe(200);
     expect((await spkStatus(spkId)).status).toBe('In_Progress');
     expect(await stepStatuses(spkId)).toEqual(['Submitted', 'Locked', 'Locked']);
 
-    const verified = await sendAction('rina', spkId, first!, 'verify');
+    const verified = await sendAction('rina', spkId, first, 'verify');
     expect(verified.status, await verified.clone().text()).toBe(200);
     expect((await spkStatus(spkId)).status).toBe('In_Progress');
     const { rows: decisions } = await testPool().query<{

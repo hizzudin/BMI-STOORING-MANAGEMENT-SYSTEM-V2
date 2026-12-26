@@ -414,6 +414,47 @@ describe('split, join and next unlock', () => {
     expect(held).toMatchObject({ outcome: 'Needs_Decision', activeBranchKeys: [] });
   });
 
+  it('DEC-205/AC-016/AC-019 activates every true OR branch and treats a condition-less branch as true', () => {
+    const allTrue = evaluateSplit(
+      'Gateway',
+      1,
+      branches('OR', [
+        ['a', always],
+        ['b', always],
+        ['c', { field: 'spk.off_days', op: 'gte', value: 1 }],
+      ]),
+      values({ 'spk.off_days': 1 }),
+      now,
+    );
+    expect(allTrue).toMatchObject({
+      outcome: 'Active',
+      activeBranchKeys: ['a', 'b', 'c'],
+      branchResults: { a: 'true', b: 'true', c: 'true' },
+    });
+    expect(
+      evaluateSplit(
+        'Gateway',
+        1,
+        branches('XOR', [['a'], ['b', never]]),
+        values({ 'spk.off_days': 3 }),
+        now,
+      ),
+    ).toMatchObject({
+      outcome: 'Active',
+      activeBranchKeys: ['a'],
+      branchResults: { a: 'true', b: 'false' },
+    });
+    expect(
+      evaluateSplit(
+        'Gateway',
+        1,
+        branches('OR', [['a'], ['b', never]]),
+        values({ 'spk.off_days': 3 }),
+        now,
+      ),
+    ).toMatchObject({ outcome: 'Active', activeBranchKeys: ['a'] });
+  });
+
   it('AC-ENG-017/AC-ENG-018/AC-ENG-023 normalises manual choices, enforces arity/membership and records Default source', () => {
     const split = {
       mode: 'XOR' as const,

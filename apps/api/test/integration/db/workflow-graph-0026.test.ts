@@ -360,3 +360,78 @@ describe('REQ-ENG-018 migration 0026 on a database that holds rows', () => {
     });
   });
 });
+
+describe('DEC-205/DEC-206 trigger hardening (migration 0027)', () => {
+  it('refuses moving Draft rows into a frozen SPK in one UPDATE', async () => {
+    const draft = await insertSpk();
+    const active = await insertSpk('Active');
+    const s1 = await addStep(draft, 1);
+    const s2 = await addStep(draft, 2);
+    const edge = await addEdge(draft, 'Step', s1, 'Step', s2, null);
+    const { rows: gateways } = await query(
+      `INSERT INTO spk_gateways (spk_id, kind) VALUES ($1, 'And_Split') RETURNING id`,
+      [draft],
+    );
+    const gate = Number(gateways[0]?.id);
+    await expect(
+      query(`UPDATE spk_assignments SET spk_id = $2, title = 'Moved' WHERE id = $1`, [s1, active]),
+    ).rejects.toThrow(/frozen/);
+    await expect(
+      query(`UPDATE spk_gateways SET spk_id = $2, status = 'Done' WHERE id = $1`, [gate, active]),
+    ).rejects.toThrow(/frozen/);
+    await expect(
+      query(`UPDATE spk_workflow_edges SET spk_id = $2, branch_key = 'x' WHERE id = $1`, [
+        edge,
+        active,
+      ]),
+    ).rejects.toThrow(/frozen/);
+    const other = await insertSpk();
+    await query(`UPDATE spk_assignments SET spk_id = $2 WHERE id = $1`, [s1, other]);
+    const { rows: moved } = await query(`SELECT spk_id FROM spk_assignments WHERE id = $1`, [s1]);
+    expect(moved[0]?.spk_id).toBe(String(other));
+  });
+
+  it('refuses changing id or created_at while closing a decision, and refuses spk_id in a revision', async () => {
+    const draft = await insertSpk();
+    const active = await insertSpk('Active');
+    const step = await addStep(draft, 1);
+    const { rows } = await query(
+      `INSERT INTO spk_junction_decisions (spk_id, owner_kind, owner_id, decider_role, condition_snapshot)
+       VALUES ($1, 'Step', $2, 'Planner', '{"values":{},"missing":[]}'::jsonb) RETURNING id`,
+      [draft, step],
+    );
+    const decisionId = Number(rows[0]?.id);
+    await expect(
+      query(
+        `UPDATE spk_junction_decisions SET decision_source = 'Manual', decided_by = $2,
+           decided_at = now(), active_branch_keys = ARRAY['a'], created_at = '2000-01-01'
+         WHERE id = $1`,
+        [decisionId, userId],
+      ),
+    ).rejects.toThrow(/immutable/);
+    await expect(
+      query(
+        `UPDATE spk_junction_decisions SET decision_source = 'Manual', decided_by = $2,
+           decided_at = now(), active_branch_keys = ARRAY['a'], id = id + 999999
+         WHERE id = $1`,
+        [decisionId, userId],
+      ),
+    ).rejects.toThrow(/immutable|can only be updated/);
+    await query(
+      `UPDATE spk_junction_decisions SET decision_source = 'Manual', decided_by = $2,
+         decided_at = now(), active_branch_keys = ARRAY['a'] WHERE id = $1`,
+      [decisionId, userId],
+    );
+    const client = await testPool().connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`SELECT set_config('bmi.step_revision', 'on', true)`);
+      await expect(
+        client.query(`UPDATE spk_assignments SET spk_id = $2 WHERE id = $1`, [step, active]),
+      ).rejects.toThrow(/move to another SPK/);
+      await client.query('ROLLBACK');
+    } finally {
+      client.release();
+    }
+  });
+});

@@ -256,6 +256,9 @@ export class ApprovalService {
       assertAllowed(APPROVAL_POLICIES, actor, item, 'approve');
       const role = actor.user.role;
       if (!role) throw new ActionRefusedError('approve', NOT_ALLOWED);
+      // DEC-206 (N1/S1 lock order): graph rows (steps, gateways, edges, decisions) are locked
+      // before the module rows held by checkSteps, in the fixed order SPK → steps → graph → modules.
+      await gateways.workflow.lockState(spkId);
       await this.checkSteps(gateways, spkId);
       const now = this.clock.now();
       const selfApproved = isSelfDecision(actor, row.createdBy);

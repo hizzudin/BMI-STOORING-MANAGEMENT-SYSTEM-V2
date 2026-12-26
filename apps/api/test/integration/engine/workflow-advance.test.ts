@@ -126,8 +126,10 @@ const advance = (spkId: number, when = at) =>
 const supersede = (spkId: number, owners: { kind: 'Step' | 'Gateway'; id: number }[]) =>
   unitOfWork.run(async (gateways) => {
     const engine = new WorkflowEngine(gateways);
-    return engine.supersedeForRevision(spkId, owners, at2, null);
+    return engine.supersedeForRevision(spkId, owners, at2, null, { changeRequestId: 7 });
   });
+const openStarts = (spkId: number, when = at2) =>
+  unitOfWork.run(async (gateways) => new WorkflowEngine(gateways).openStartSteps(spkId, when));
 const actor = (id: number, role: Role): Actor => ({
   user: { id, name: 'Actor', email: 'actor@test.local', role, mustChangePassword: false },
   capabilities: new Set(['spk.create'] as const),
@@ -670,7 +672,11 @@ describe('WorkflowEngine starts, joins and conditions', () => {
        WHERE spk_id = $1 AND event = 'gateway_done' ORDER BY id DESC LIMIT 1`,
       [autoId],
     );
-    expect(autoDone[0]?.detail).toMatchObject({ kind: 'And_Split', source: 'Auto' });
+    expect(autoDone[0]?.detail).toMatchObject({
+      kind: 'And_Split',
+      source: null,
+      activeBranchKeys: ['a', 'b'],
+    });
   });
 
   it('REQ-ENG-021 reports a missing SPK and leaves an owner without an open evaluation untouched', async () => {
@@ -977,5 +983,46 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     await advance(spkId);
     expect(await gatewayRow(join)).toBe('Done');
     expect((await stepRow(after)).status).toBe('Open');
+  });
+
+  it('AC-ENG-022/DEC-205 an XOR join completes on the first satisfied active branch', async () => {
+    const spkId = await draft();
+    const left = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+    const right = await addStep(spkId, 2, { status: 'Submitted', openedAt: at });
+    const join = await addGateway(spkId, 'Xor_Join');
+    const after = await addStep(spkId, 3);
+    await addEdge(spkId, 'Step', left, 'Gateway', join);
+    await addEdge(spkId, 'Step', right, 'Gateway', join);
+    await addEdge(spkId, 'Gateway', join, 'Step', after);
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    expect(await gatewayRow(join)).toBe('Done');
+    expect((await stepRow(after)).status).toBe('Open');
+  });
+
+  it('DEC-205/AC-ENG-025 an opened On_Submit successor stays Open after a Return', async () => {
+    const spkId = await draft();
+    const first = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+    const second = await addStep(spkId, 2);
+    await addEdge(spkId, 'Step', first, 'Step', second);
+    await setStatus(spkId, 'In_Progress');
+    await advance(spkId);
+    expect((await stepRow(second)).status).toBe('Open');
+    await query(
+      `UPDATE spk_assignments SET status = 'Open', return_note = 'Try again', attempt_no = attempt_no + 1 WHERE id = $1`,
+      [first],
+    );
+    await advance(spkId, at2);
+    expect((await stepRow(second)).status).toBe('Open');
+  });
+
+  it('DEC-205/AC-ENG-028 opens a newly added start on an In_Progress SPK and notifies once', async () => {
+    const spkId = await draft();
+    await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
+    const added = await addStep(spkId, 2);
+    await setStatus(spkId, 'In_Progress');
+    const result = await openStarts(spkId);
+    expect((await stepRow(added)).status).toBe('Open');
+    expect(result.openedStepIds).toContain(added);
   });
 });

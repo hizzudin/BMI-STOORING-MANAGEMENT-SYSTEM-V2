@@ -576,7 +576,7 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
   });
 
   it('DEC-205/AC-ENG-024 After_Verified through Submit and Verify keeps In_Progress until Verify opens the successor', async () => {
-    const { spkId, stepIds } = await insertSpk('In_Progress', [
+    const { spkId, stepIds } = await insertSpk('Draft', [
       { status: 'In_Progress' },
       { status: 'Locked' },
     ]);
@@ -585,6 +585,7 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
       `UPDATE spk_assignments SET next_unlock = 'After_Verified' WHERE id = $1`,
       [first],
     );
+    await testPool().query(`UPDATE spks SET status = 'In_Progress' WHERE id = $1`, [spkId]);
     const submitted = await submit('joko', spkId, first!);
     expect(submitted.status, await submitted.clone().text()).toBe(200);
     expect((await spkStatus(spkId)).status).toBe('In_Progress');
@@ -597,7 +598,7 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
   });
 
   it('DEC-205/AC-ENG-024 a held After_Verified XOR split is decided in In_Progress and opens the chosen step', async () => {
-    const { spkId, stepIds } = await insertSpk('In_Progress', [
+    const { spkId, stepIds } = await insertSpk('Draft', [
       { status: 'In_Progress' },
       { status: 'Locked' },
       { status: 'Locked' },
@@ -623,6 +624,7 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
         JSON.stringify({ field: 'spk.off_days', op: 'eq', value: 98 }),
       ],
     );
+    await testPool().query(`UPDATE spks SET status = 'In_Progress' WHERE id = $1`, [spkId]);
     const submitted = await submit('joko', spkId, first!);
     expect(submitted.status, await submitted.clone().text()).toBe(200);
     expect((await spkStatus(spkId)).status).toBe('In_Progress');

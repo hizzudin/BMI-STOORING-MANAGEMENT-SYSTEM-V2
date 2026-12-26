@@ -6,6 +6,10 @@ Date: 2026-12-26. Method: rendered all five `Design Artifact/spk` HTML files at 
 
 **FAIL / visual parity not achieved.** Functional E2E paths pass, but the implementation is still materially different from the artboards. This is a release blocker for TASK-319/S10; Task 10 remains open.
 
+### DAG mapping + full-width read-only canvas fix recapture
+
+`SpkWorkflowOverview` now maps `SpkDetailStep.id` to canonical workflow keys `Step:<assignment id>` (instead of `Step:<sequenceNo>`), and read-only `.composer-flow.is-readonly .composer-flow-body` uses one full-width canvas column. Unit test `spk-workflow-overview.test.tsx` was updated to real `SpkDetailStep` shape and passed 1/1; web typecheck green; production build exit 0; extended-timeout `workflow-artboards.spec.ts` recaptured the five screenshots **1 passed (1.9m)**. The current `SPKDetail.png` now visibly shows the read-only DAG Flow with three positioned nodes, two branch edges and `Decide…`; the verify conditional uses the same corrected `overviewPlan` for non-linear graphs. Remaining visual/UX findings below still apply.
+
 ### Post-fix recapture (commit 6c07a7e CSS)
 
 Extended-timeout recapture (`E2E_SERVER_START_MS=600000`) passed in 5.9m and replaced the five implementation screenshots. The composer now has styled toolbars, dotted canvas, node cards, pills and dialog chrome; overlays are usable and read-only can be distinguished. Remaining visual blockers after recapture: Flow canvas at 900px viewport still clips/overlaps the second node and its edge labels/controls, the palette is a vertical card rather than the artboard's horizontal strip, and the condition overlay is still a generic leaf dialog rather than the GatewayCondition branch-card UX. F1 is therefore **partially improved, still FAIL**; F2 remains open.

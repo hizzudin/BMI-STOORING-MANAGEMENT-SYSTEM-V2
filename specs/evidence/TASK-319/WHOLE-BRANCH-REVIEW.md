@@ -12,6 +12,11 @@ Reviewed branch `feat/phase3-task319-workflow-composer` at `65f308d` + working t
 - `/spks/options` catalogue contract and generated client are valid; API focused test + E2E save/load passed.
 - Web production build via `next build --webpack` exit 0; typecheck green.
 
+## Update after focused fix
+
+- Finding 6/7: `overviewPlan` now maps `SpkDetailStep.id` to canonical `Step:<id>` keys (not sequenceNo), fixing the orphaned-edge/misclassified-linear bug; unit test updated and passed 1/1. Read-only canvas now spans full width. Recaptured `SPKDetail.png` visibly shows the DAG. Non-linear verify uses the same corrected mapping; a separate verify-DAG screenshot/test is still pending.
+- Finding 1 is partially improved (composer CSS added; recaptured screenshots show styled cards/dialogs and a DAG in SPKDetail), but artboard parity is still incomplete because Flow clipping/layout and GatewayCondition UX remain as reported in `QA-ARTBOARD-REVIEW.md`.
+
 ## Findings requiring correction before Task 10 closure
 
 1. **[Blocker, PRD DEC-184/R-12..R-16 / design §5.44 artboard parity]** Composer/overlays are unstyled: no CSS selectors exist for the new classes (`composer-*`, `flow-*`, `overlay-backdrop`, `step-detail-overlay`, `gateway-editor`, `condition-editor`). Screenshots show native controls/text nodes and invisible edges, not the artboard. See `QA-ARTBOARD-REVIEW.md` F1.

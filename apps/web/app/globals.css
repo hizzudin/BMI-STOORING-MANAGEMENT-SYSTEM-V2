@@ -2064,6 +2064,9 @@ textarea:focus-visible {
   gap: 12px;
   align-items: start;
 }
+.composer-flow.is-readonly .composer-flow-body {
+  grid-template-columns: minmax(0, 1fr);
+}
 .composer-palette .card {
   padding: 12px 14px;
   border: 1px solid var(--border);

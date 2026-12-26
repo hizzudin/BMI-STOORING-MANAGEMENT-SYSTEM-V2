@@ -575,7 +575,7 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
     expect(breaks).toEqual([]);
   });
 
-  it('DEC-205/AC-ENG-024 After_Verified through Submit and Verify keeps In_Progress until Verify opens the successor', async () => {
+  it('AC-ENG-024/DEC-205 After_Verified through Submit and Verify keeps In_Progress until Verify opens the successor', async () => {
     const { spkId, stepIds } = await insertSpk('Draft', [
       { status: 'In_Progress' },
       { status: 'Locked' },
@@ -597,7 +597,7 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
     expect(second).toBeGreaterThan(0);
   });
 
-  it('DEC-205/AC-ENG-024 a held After_Verified XOR split is decided in In_Progress and opens the chosen step', async () => {
+  it('AC-ENG-024/DEC-205 a held After_Verified XOR split is decided in In_Progress and opens the chosen step', async () => {
     const { spkId, stepIds } = await insertSpk('Draft', [
       { status: 'In_Progress' },
       { status: 'Locked' },

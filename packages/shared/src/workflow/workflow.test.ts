@@ -414,7 +414,7 @@ describe('split, join and next unlock', () => {
     expect(held).toMatchObject({ outcome: 'Needs_Decision', activeBranchKeys: [] });
   });
 
-  it('DEC-205/AC-016/AC-019 activates every true OR branch and treats a condition-less branch as true', () => {
+  it('AC-ENG-016/AC-ENG-019/DEC-205 activates every true OR branch and treats a condition-less branch as true', () => {
     const allTrue = evaluateSplit(
       'Gateway',
       1,
@@ -556,7 +556,7 @@ describe('workflow obligations and start labels', () => {
     },
   ];
 
-  it('DEC-205/AC-ENG-024/AC-029 keeps the After_Verified successors required while the split is unevaluated', () => {
+  it('AC-ENG-024/DEC-205/AC-029 keeps the After_Verified successors required while the split is unevaluated', () => {
     const blockers = workflowBlockers(state(), 'T11');
     expect(blockers.map((blocker) => blocker.code)).toEqual([
       'STEP_NOT_SUBMITTED',
@@ -566,7 +566,7 @@ describe('workflow obligations and start labels', () => {
     expect(blockers.some((blocker) => blocker.code === 'SPLIT_UNDECIDED')).toBe(false);
   });
 
-  it('DEC-205/AC-ENG-024/AC-029 counts a null edge from a required source and drops an inactive branch', () => {
+  it('AC-ENG-024/DEC-205/AC-029 counts a null edge from a required source and drops an inactive branch', () => {
     const base = state();
     expect([...requiredNodeKeys(base)]).toEqual(['Step:1', 'Step:2', 'Step:3']);
     const inactive: WorkflowRuntimeState = {

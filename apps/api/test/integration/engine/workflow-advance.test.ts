@@ -248,7 +248,7 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     expect(await eventNames(spkId)).toEqual(['step_opened', 'step_opened']);
   });
 
-  it('DEC-205/AC-ENG-024/AC-ENG-029/AC-ENG-030 After_Verified: Submit stays In_Progress, Verify evaluates the held XOR split, decide opens the chosen step, repeated advance does not duplicate', async () => {
+  it('AC-ENG-024/DEC-205/AC-ENG-029/AC-ENG-030 After_Verified: Submit stays In_Progress, Verify evaluates the held XOR split, decide opens the chosen step, repeated advance does not duplicate', async () => {
     const spkId = await draft();
     const gate = await addStep(spkId, 1, {
       status: 'Submitted',
@@ -1002,7 +1002,7 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     expect((await stepRow(after)).status).toBe('Open');
   });
 
-  it('DEC-205/AC-ENG-025 an opened On_Submit successor stays Open after a Return', async () => {
+  it('AC-ENG-025/DEC-205 an opened On_Submit successor stays Open after a Return', async () => {
     const spkId = await draft();
     const first = await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
     const second = await addStep(spkId, 2);
@@ -1018,7 +1018,7 @@ describe('WorkflowEngine starts, joins and conditions', () => {
     expect((await stepRow(second)).status).toBe('Open');
   });
 
-  it('DEC-205/AC-ENG-028 opens a newly added start on an In_Progress SPK and notifies once', async () => {
+  it('AC-ENG-028/DEC-205 opens a newly added start on an In_Progress SPK and notifies once', async () => {
     const spkId = await draft();
     await addStep(spkId, 1, { status: 'Submitted', openedAt: at });
     const added = await addStep(spkId, 2);

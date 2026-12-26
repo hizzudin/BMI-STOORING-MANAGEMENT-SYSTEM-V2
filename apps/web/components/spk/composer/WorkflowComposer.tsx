@@ -429,7 +429,7 @@ export function WorkflowComposer({
           onMouseEnter={() => setOverlayFor(key)}
           onFocus={() => choose(key)}
         >
-          <b>{name}</b>
+          <b data-testid={step ? 'step-name' : undefined}>{name}</b>
           <span className="small muted">{step ? step.module : gateway ? gateway.kind : ''}</span>
           <span className="small">{badges.join(' · ') || 'STEP'}</span>
         </button>
@@ -524,24 +524,24 @@ export function WorkflowComposer({
 
       <div className="composer-palette" aria-label="Steps palette">
         <strong>Steps</strong>
-        {modules
-          .filter((module) => module.offered)
-          .map((module) => (
-            <button
-              key={module.code}
-              type="button"
-              className="composer-palette-card"
-              aria-label={`Add step: ${module.name}`}
-              disabled={readOnly}
-              draggable={!readOnly}
-              onDragStart={(event) =>
-                event.dataTransfer.setData('application/x-bmi-module', module.code)
-              }
-              onClick={() => addStep(module)}
-            >
-              {module.name}
-            </button>
-          ))}
+        {!readOnly &&
+          modules
+            .filter((module) => module.offered)
+            .map((module) => (
+              <button
+                key={module.code}
+                type="button"
+                className="composer-palette-card"
+                aria-label={`Add step: ${module.name}`}
+                draggable
+                onDragStart={(event) =>
+                  event.dataTransfer.setData('application/x-bmi-module', module.code)
+                }
+                onClick={() => addStep(module)}
+              >
+                {module.name}
+              </button>
+            ))}
         <label>
           After
           <select
@@ -692,7 +692,7 @@ export function WorkflowComposer({
       {overlayFor && allNodes.includes(overlayFor) && settingsOf(overlayFor)}
 
       {violations.length > 0 && (
-        <div role="alert" data-testid="composer-violations">
+        <div aria-live="polite" data-testid="composer-violations">
           <strong>Plan checks</strong>
           <ul>
             {violations.map((violation, index) => (

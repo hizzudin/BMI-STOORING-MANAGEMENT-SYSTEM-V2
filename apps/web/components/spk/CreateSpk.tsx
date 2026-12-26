@@ -323,6 +323,19 @@ export function CreateSpk({
     changed();
   };
   const explicitGraph = !isLinearPlan(plan);
+  const requestSteps = explicitGraph
+    ? steps
+    : steps.map((step) => ({
+        module: step.module,
+        executorRoles: step.executorRoles,
+        verifierRole: step.verifierRole,
+        isOptional: step.isOptional,
+        options: step.options,
+        details: step.details,
+        ...(step.title ? { title: step.title } : {}),
+        ...(step.instructions ? { instructions: step.instructions } : {}),
+        ...(step.nextUnlock !== 'On_Submit' ? { nextUnlock: step.nextUnlock } : {}),
+      }));
 
   const request = () =>
     SpkRequestSchema.safeParse({
@@ -332,7 +345,7 @@ export function CreateSpk({
       priority: draft.priority,
       requiresDowntime: draft.requiresDowntime,
       description: draft.description,
-      steps,
+      steps: requestSteps,
       ...(explicitGraph
         ? {
             gateways: plan.gateways,
@@ -618,7 +631,7 @@ export function CreateSpk({
           initialName={presetName}
           category={draft.category}
           requiresDowntime={draft.requiresDowntime}
-          steps={steps}
+          steps={requestSteps}
           onClose={() => {
             setSavingPreset(false);
             saveRef.current?.focus();

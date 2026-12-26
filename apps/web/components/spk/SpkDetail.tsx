@@ -190,8 +190,15 @@ export function SpkDetail({
             content: (
               <>
                 {steps.length > 0 &&
-                  !verifying &&
-                  (isLinearWorkflow(steps, workflow) ? (
+                  (verifying ? (
+                    !isLinearWorkflow(steps, workflow) && (
+                      <SpkWorkflowOverview
+                        detail={{ spk, steps, workflow }}
+                        api={api}
+                        onDecided={() => setLoads((count) => count + 1)}
+                      />
+                    )
+                  ) : isLinearWorkflow(steps, workflow) ? (
                     <StepTracker steps={steps} />
                   ) : (
                     <SpkWorkflowOverview

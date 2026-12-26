@@ -233,10 +233,7 @@ describe('workflow condition literal and operator branches', () => {
       ),
     ).toBe('unknown');
     expect(
-      evaluateCondition(
-        { field: 'd', op: 'ne', value: '2026-12-19' },
-        vals({ d: '2026-02-30' }),
-      ),
+      evaluateCondition({ field: 'd', op: 'ne', value: '2026-12-19' }, vals({ d: '2026-02-30' })),
     ).toBe('unknown');
     expect(
       evaluateCondition(

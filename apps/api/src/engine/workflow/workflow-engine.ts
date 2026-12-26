@@ -145,7 +145,9 @@ export class WorkflowEngine implements WorkflowRuntime {
         owner.kind === 'Step' ? state.steps.find((step) => step.id === owner.id) : undefined;
       const label =
         owner.kind === 'Step'
-          ? (ownerStep ? stepDisplayName(ownerStep) : this.nodeTitle(state, owner.kind, owner.id))
+          ? ownerStep
+            ? stepDisplayName(ownerStep)
+            : this.nodeTitle(state, owner.kind, owner.id)
           : gatewayDisplayName(
               state.gateways.find((gateway) => gateway.id === owner.id)?.kind ?? 'And_Split',
             );

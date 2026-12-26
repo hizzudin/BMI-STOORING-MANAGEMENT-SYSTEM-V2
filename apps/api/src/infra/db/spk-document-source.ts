@@ -244,37 +244,37 @@ export class DrizzleSpkDocumentSource implements SpkDocumentSourceGateway {
     const steps: DocumentStepSource[] = stepRows
       .filter((row) => required.has(`Step:${row.id}`))
       .map((row) => ({
-      id: row.id,
-      sequenceNo: row.sequenceNo,
-      module: row.module,
-      name: row.name,
-      title: row.title,
-      status: row.status as AsgStatus,
-      tracksWorkTime: row.tracksWorkTime,
-      stepConfig: row.stepConfig,
-      creationSchema: creationFields(row.creationSchema),
-      partLines: partLinesByStep.get(row.id) ?? [],
-      firstActionAt: firstActionOf(row.id),
-      stooringArea: null,
-      executedBy: person(row.executedBy),
-      verifiedBy: person(row.verifiedBy),
-      selfVerified: row.selfVerified,
-      events: (eventsByStep.get(row.id) ?? []).map((event) => ({
-        attemptNo: event.attemptNo,
-        event: event.event,
-        at: event.at,
-        enteredLate: event.enteredLate,
-        reason: (event.pauseReason ?? undefined) as PauseReason | undefined,
-        note: event.note,
-      })),
-      files: filesByStep.get(row.id) ?? [],
-      // DEC-174 [S2]: the placement is a generic per-step read; it stays null until TASK-508/509.
-      placement: null,
-      partsCost: partsByStep.get(row.id) ?? null,
-      // DEC-172 [S2]: a zero fee is no line; the column stores 0 rather than NULL.
-      stooringFee:
-        row.stooringFee === null || parseDecimal(row.stooringFee).eq(0) ? null : row.stooringFee,
-    }));
+        id: row.id,
+        sequenceNo: row.sequenceNo,
+        module: row.module,
+        name: row.name,
+        title: row.title,
+        status: row.status as AsgStatus,
+        tracksWorkTime: row.tracksWorkTime,
+        stepConfig: row.stepConfig,
+        creationSchema: creationFields(row.creationSchema),
+        partLines: partLinesByStep.get(row.id) ?? [],
+        firstActionAt: firstActionOf(row.id),
+        stooringArea: null,
+        executedBy: person(row.executedBy),
+        verifiedBy: person(row.verifiedBy),
+        selfVerified: row.selfVerified,
+        events: (eventsByStep.get(row.id) ?? []).map((event) => ({
+          attemptNo: event.attemptNo,
+          event: event.event,
+          at: event.at,
+          enteredLate: event.enteredLate,
+          reason: (event.pauseReason ?? undefined) as PauseReason | undefined,
+          note: event.note,
+        })),
+        files: filesByStep.get(row.id) ?? [],
+        // DEC-174 [S2]: the placement is a generic per-step read; it stays null until TASK-508/509.
+        placement: null,
+        partsCost: partsByStep.get(row.id) ?? null,
+        // DEC-172 [S2]: a zero fee is no line; the column stores 0 rather than NULL.
+        stooringFee:
+          row.stooringFee === null || parseDecimal(row.stooringFee).eq(0) ? null : row.stooringFee,
+      }));
 
     const labels = stepLabels({
       steps: stepRows.map((row) => ({ id: row.id, sequenceNo: row.sequenceNo })),

@@ -633,10 +633,10 @@ describe('TASK-202 step submit (REQ-ENG-001 to 003, BR-05, TX-02, DEC-145, DEC-1
     const verified = await sendAction('rina', spkId, first!, 'verify');
     expect(verified.status, await verified.clone().text()).toBe(200);
     expect((await spkStatus(spkId)).status).toBe('In_Progress');
-    const { rows: decisions } = await testPool().query<{ id: string; decision_source: string | null }>(
-      `SELECT id, decision_source FROM spk_junction_decisions WHERE spk_id = $1`,
-      [spkId],
-    );
+    const { rows: decisions } = await testPool().query<{
+      id: string;
+      decision_source: string | null;
+    }>(`SELECT id, decision_source FROM spk_junction_decisions WHERE spk_id = $1`, [spkId]);
     expect(decisions).toHaveLength(1);
     expect(decisions[0]?.decision_source).toBeNull();
     expect(await stepStatuses(spkId)).toEqual(['Verified', 'Locked', 'Locked']);

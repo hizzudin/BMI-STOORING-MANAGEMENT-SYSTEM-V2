@@ -30,6 +30,16 @@ export interface ConditionField {
   provider: ConditionProvider;
 }
 
+/** Wire shape of one typed field offered by the condition builder (TASK-319). */
+export const ConditionFieldSchema = z.object({
+  key: z.string().min(1),
+  label: z.string().min(1),
+  type: z.enum(CONDITION_FIELD_TYPES),
+  unit: z.string().optional(),
+  enumValues: z.array(z.string()).readonly().optional(),
+  provider: z.enum(CONDITION_PROVIDERS),
+});
+
 /** The declaration a module persists in `assignment_modules.condition_fields`. */
 export type ConditionFieldDeclaration = Omit<ConditionField, 'provider'>;
 

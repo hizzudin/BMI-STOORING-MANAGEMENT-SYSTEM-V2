@@ -11,6 +11,7 @@ import {
   VEHICLE_STATUSES,
 } from '../enums/index.js';
 import { ComposerModuleSchema, ComposerStepSchema } from '../registry/composer.js';
+import { ConditionFieldSchema } from '../workflow/conditions.js';
 import { StoredFileSchema } from './files.js';
 import { PersonSchema } from './person.js';
 import { PAUSE_REASONS, StepTimeEventViewSchema } from './step-time.js';
@@ -147,6 +148,8 @@ export const SpkFormOptionsResponseSchema = z.object({
   allowedActions: z.array(z.enum(SPKS_PAGE_ACTIONS)),
   /** REQ-REG-002, DEC-159: every registry row in palette order; the palette shows the offered. */
   modules: z.array(ComposerModuleSchema),
+  /** TASK-319/DEC-184: the typed core + module-declared condition catalogue for the builder. */
+  conditionFields: z.array(ConditionFieldSchema).optional(),
 });
 export type SpkFormOptionsResponse = z.infer<typeof SpkFormOptionsResponseSchema>;
 

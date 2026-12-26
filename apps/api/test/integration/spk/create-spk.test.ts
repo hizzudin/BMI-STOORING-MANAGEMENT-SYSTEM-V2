@@ -244,6 +244,14 @@ describe('Create SPK (REQ-SPK-001, REQ-SPK-002, REQ-SPK-013, REQ-SPK-015, DEC-12
     expect((await call('andi', 'GET', '/spks/options')).status).toBe(403);
   });
 
+  it('REQ-SPK-018/TASK-319 options exposes the typed condition catalogue for the builder', async () => {
+    const options = await json<SpkFormOptionsResponse>(await call('rina', 'GET', '/spks/options'));
+    const priority = options.conditionFields?.find((field) => field.key === 'spk.priority');
+    expect(priority).toMatchObject({ type: 'enum', provider: 'spk', label: 'Priority' });
+    expect(priority?.enumValues).toEqual(expect.arrayContaining(['Normal', 'Urgent']));
+    expect(options.conditionFields?.some((field) => field.key === 'spk.off_days')).toBe(true);
+  });
+
   it('C-15 Save draft keeps editing the draft with its version; only the creator edits it', async () => {
     const spk = await create('rina');
     const update = { ...fields({ title: 'PM 20.000 km and brakes' }), version: spk.version };

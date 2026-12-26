@@ -205,24 +205,39 @@ export class SpkService {
    */
   options(actor: Actor): Promise<SpkFormOptionsResponse> {
     this.requireCreate(actor);
-    return this.unitOfWork.run(async ({ spks, modules }) => ({
-      vehicles: await spks.vehiclesForNewSpk(),
-      modules: (await modules.rows()).map((row) => ({
-        code: row.code,
-        name: row.name,
-        uiComponent: row.uiComponent,
-        configSchema: row.configSchema,
-        creationSchema: row.creationSchema,
-        executorRoles: row.executorRoles,
-        costKind: row.costKind,
-        tracksWorkTime: row.tracksWorkTime,
-        isActive: row.isActive,
-        sortOrder: row.sortOrder,
-        icon: row.icon,
-        offered: row.isActive && this.catalog.isImplemented(row.code),
-      })),
-      allowedActions: ['create'],
-    }));
+    return this.unitOfWork.run(async (gateways) => {
+      const rows = await gateways.modules.rows();
+      const declared = new Map<string, ConditionField>();
+      for (const row of rows) {
+        for (const field of this.catalog.conditionFieldsOf?.(row.code) ?? []) {
+          declared.set(field.key, { ...field, provider: 'step' });
+        }
+      }
+      const core = gateways.conditionsRegistry.list();
+      const conditionFields = [
+        ...core,
+        ...[...declared.values()].filter((field) => !core.some((one) => one.key === field.key)),
+      ];
+      return {
+        vehicles: await gateways.spks.vehiclesForNewSpk(),
+        modules: rows.map((row) => ({
+          code: row.code,
+          name: row.name,
+          uiComponent: row.uiComponent,
+          configSchema: row.configSchema,
+          creationSchema: row.creationSchema,
+          executorRoles: row.executorRoles,
+          costKind: row.costKind,
+          tracksWorkTime: row.tracksWorkTime,
+          isActive: row.isActive,
+          sortOrder: row.sortOrder,
+          icon: row.icon,
+          offered: row.isActive && this.catalog.isImplemented(row.code),
+        })),
+        conditionFields,
+        allowedActions: ['create'],
+      };
+    });
   }
 
   get(actor: Actor, id: number): Promise<Spk> {

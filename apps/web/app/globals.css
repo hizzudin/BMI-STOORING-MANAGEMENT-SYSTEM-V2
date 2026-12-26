@@ -2108,6 +2108,7 @@ textarea:focus-visible {
 }
 .flow-canvas {
   overflow: auto;
+  background-color: var(--surface);
   background-image: radial-gradient(var(--border) 1px, transparent 1px);
   background-size: 16px 16px;
 }
@@ -2130,19 +2131,79 @@ textarea:focus-visible {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  width: 190px;
-  min-height: 80px;
-  padding: 11px 12px;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: 0 2px 6px rgba(20, 38, 46, 0.06);
+  gap: 8px;
+  width: 210px;
+  min-height: 96px;
+  padding: 10px 11px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: var(--frost);
+  box-shadow: none;
 }
 .flow-node:hover,
 .flow-node:focus-within {
   border-color: var(--petrol);
-  box-shadow: var(--float);
+  box-shadow: none;
+  background: var(--surface);
+}
+.flow-node-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.flow-node-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--petrol);
+  font-size: 11px;
+  font-weight: 700;
+}
+.flow-node-title { min-width: 0; flex: 1; }
+.flow-node-title h4 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flow-node-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+}
+.flow-node-actions label { display: flex; margin: 0; min-width: 0; }
+.flow-node-actions button,
+.flow-node-actions select {
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.flow-node-actions select {
+  width: auto;
+  max-width: 112px;
+  padding-right: 4px;
+  text-overflow: ellipsis;
+}
+.flow-node-actions button[aria-label='Remove node'] {
+  padding-inline: 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+.flow-node-actions button[aria-label='Remove node']:hover {
+  border-color: var(--danger);
+  color: var(--danger);
 }
 .flow-node h4 {
   margin: 0;
@@ -2152,23 +2213,22 @@ textarea:focus-visible {
 .flow-node p {
   margin: 0;
 }
-.flow-node button,
-.flow-node select {
-  min-height: 26px;
-  padding: 3px 7px;
-  font-size: 11px;
-}
-.flow-node select {
-  max-width: 155px;
-}
 .flow-gateway {
-  width: 150px;
-  min-height: 72px;
-  align-items: center;
-  border-radius: 28px;
+  width: 170px;
+  min-height: 82px;
+  border-radius: 22px;
   background: var(--info-bg);
   border-color: #a9cdd5;
 }
+.flow-gateway:hover,
+.flow-gateway:focus-within { background: var(--info-bg); border-color: var(--petrol); }
+.flow-gateway-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.flow-gateway .flow-node-actions { justify-content: center; }
 .flow-gateway b {
   font-size: 11px;
   color: var(--info-text);

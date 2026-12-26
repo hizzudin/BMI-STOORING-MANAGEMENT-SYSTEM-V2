@@ -179,12 +179,74 @@ export function Composer({
                   style={style}
                   data-node-key={key}
                 >
-                  <h4 data-testid="step-name">{display}</h4>
-                  <p className="small muted">{moduleName(step.module)}</p>
+                  <div className="flow-node-head">
+                    <span className="flow-node-num">{plan.steps.indexOf(step) + 1}</span>
+                    <div className="flow-node-title">
+                      <h4 data-testid="step-name">{display}</h4>
+                      <p className="small muted">{moduleName(step.module)}</p>
+                    </div>
+                  </div>
+                  <div className="flow-node-actions">
+                    <button
+                      type="button"
+                      aria-label={`Edit details ${key}`}
+                      onClick={() => setSelectedKey(key)}
+                    >
+                      Details
+                    </button>
+                    {!readOnly && (
+                      <>
+                        <label>
+                          <span className="sr-only">Connect from {key}</span>
+                          <select
+                            aria-label={`Connect from ${key}`}
+                            value=""
+                            onChange={(event) => {
+                              if (event.target.value)
+                                commit(connect(plan, key, event.target.value));
+                            }}
+                          >
+                            <option value="">Connect to…</option>
+                            {nodeIds
+                              .filter((candidate) => candidate !== key)
+                              .map((candidate) => (
+                                <option key={candidate} value={candidate}>
+                                  {candidate}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                        <button
+                          type="button"
+                          aria-label="Remove node"
+                          onClick={() => commit(removeNode(plan, key))}
+                        >
+                          Remove
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </article>
+              );
+            }
+            const gateway = gatewaysByKey.get(key);
+            if (!gateway) return null;
+            return (
+              <article
+                key={key}
+                className="flow-node flow-gateway"
+                style={style}
+                data-node-key={key}
+              >
+                <div className="flow-gateway-title">
+                  <Icon name="route" size={16} />
+                  <b>{gatewayName(gateway.kind)}</b>
+                </div>
+                <div className="flow-node-actions">
                   <button
                     type="button"
-                    aria-label={`Edit details ${key}`}
-                    onClick={() => setSelectedKey(key)}
+                    aria-label={`Edit gateway ${key}`}
+                    onClick={() => setGatewayKey(key)}
                   >
                     Details
                   </button>
@@ -196,7 +258,8 @@ export function Composer({
                           aria-label={`Connect from ${key}`}
                           value=""
                           onChange={(event) => {
-                            if (event.target.value) commit(connect(plan, key, event.target.value));
+                            if (event.target.value)
+                              commit(connect(plan, key, event.target.value));
                           }}
                         >
                           <option value="">Connect to…</option>
@@ -218,57 +281,7 @@ export function Composer({
                       </button>
                     </>
                   )}
-                </article>
-              );
-            }
-            const gateway = gatewaysByKey.get(key);
-            if (!gateway) return null;
-            return (
-              <article
-                key={key}
-                className="flow-node flow-gateway"
-                style={style}
-                data-node-key={key}
-              >
-                <Icon name="route" size={16} />
-                <b>{gatewayName(gateway.kind)}</b>
-                <button
-                  type="button"
-                  aria-label={`Edit gateway ${key}`}
-                  onClick={() => setGatewayKey(key)}
-                >
-                  Details
-                </button>
-                {!readOnly && (
-                  <>
-                    <label>
-                      <span className="sr-only">Connect from {key}</span>
-                      <select
-                        aria-label={`Connect from ${key}`}
-                        value=""
-                        onChange={(event) => {
-                          if (event.target.value) commit(connect(plan, key, event.target.value));
-                        }}
-                      >
-                        <option value="">Connect to…</option>
-                        {nodeIds
-                          .filter((candidate) => candidate !== key)
-                          .map((candidate) => (
-                            <option key={candidate} value={candidate}>
-                              {candidate}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
-                    <button
-                      type="button"
-                      aria-label="Remove node"
-                      onClick={() => commit(removeNode(plan, key))}
-                    >
-                      Remove
-                    </button>
-                  </>
-                )}
+                </div>
               </article>
             );
           })}

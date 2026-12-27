@@ -43,6 +43,8 @@ export function WorkflowOverview({
   onDecided: () => void;
 }) {
   const [view, setView] = useState<'Flow' | 'List'>('Flow');
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
   const [deciding, setDeciding] = useState<WorkflowDecision | null>(null);
   const plan: ComposerPlanDraft = useMemo(
     () => ({
@@ -80,6 +82,13 @@ export function WorkflowOverview({
     [detail],
   );
   const positions = useMemo(() => layoutPositions(plan), [plan]);
+  const sizeFor = (key: string) =>
+    key.startsWith('Gateway:') ? { w: 64, h: 64 } : { w: 210, h: 86 };
+  const pointFor = (key: string, side: 'in' | 'out') => {
+    const pos = positions[key] ?? { x: 0, y: 0 };
+    const size = sizeFor(key);
+    return { x: pos.x + (side === 'out' ? size.w : 0), y: pos.y + size.h / 2 };
+  };
   const decisionFor = (key: string): WorkflowDecision | undefined => {
     const [kind, rawId] = key.split(':');
     const id = Number(rawId);
@@ -191,66 +200,155 @@ export function WorkflowOverview({
       </div>
       {view === 'Flow' ? (
         <>
-          <ul
+          <div
+            role="list"
             aria-label="Workflow nodes"
             data-testid="workflow-overview-flow"
-            style={{
-              position: 'relative',
-              minHeight: 240,
-              listStyle: 'none',
-              margin: 0,
-              padding: 0,
-            }}
+            className="flow-viewport workflow-overview-flow"
           >
-            {[
-              ...plan.steps.map((step) => step.key),
-              ...plan.gateways.map((gateway) => gateway.key),
-            ].map((key) => {
-              const decision = decisionFor(key);
-              const outgoing = plan.edges.filter((edge) => edge.from === key);
-              const activeBranches = outgoing
-                .filter((edge) => runtimeOf(edge.key)?.active === true)
-                .map((edge) => edge.branchKey)
-                .filter(Boolean);
-              const notTaken = outgoing
-                .filter((edge) => runtimeOf(edge.key)?.active === false)
-                .map((edge) => edge.branchKey)
-                .filter(Boolean);
-              return (
-                <li
-                  key={key}
-                  className="composer-node card white"
-                  data-node-key={key}
-                  style={{
-                    position: 'absolute',
-                    left: positions[key]?.x ?? 0,
-                    top: positions[key]?.y ?? 0,
-                    width: 210,
-                  }}
-                >
-                  <b>{titleOf(key)}</b>
-                  <span className="small muted">
-                    {key.startsWith('Gateway:') ? 'Gateway' : 'Step'} · {statusOf(key)}
-                  </span>
-                  {activeBranches.length > 0 && (
-                    <span className="small">Active: {activeBranches.join(', ')}</span>
-                  )}
-                  {notTaken.length > 0 && (
-                    <span className="small">Not taken: {notTaken.join(', ')}</span>
-                  )}
-                  {decision && (
-                    <details>
-                      <summary>Decision detail</summary>
-                      <pre className="small">
-                        {JSON.stringify(decision.conditionSnapshot ?? {}, null, 2)}
-                      </pre>
-                    </details>
-                  )}
-                  {decisionButton(key)}
-                </li>
-              );
-            })}
-          </ul>
+            <div className="flow-zoom" role="group" aria-label="Overview zoom">
+              <button
+                type="button"
+                aria-label="Zoom out"
+                onClick={() => setZoom((v) => Math.max(0.5, v - 0.1))}
+              >
+                −
+              </button>
+              <span>{Math.round(zoom * 100)}%</span>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                onClick={() => setZoom((v) => Math.min(2, v + 0.1))}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setZoom(1);
+                  setPan({ x: 0, y: 0 });
+                }}
+              >
+                Fit
+              </button>
+            </div>
+            <div
+              className="flow-world"
+              style={{
+                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                transformOrigin: '0 0',
+              }}
+            >
+              <svg className="flow-wires" aria-hidden="true">
+                <defs>
+                  <marker
+                    id="flow-arrow-overview"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="7"
+                    markerHeight="7"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" />
+                  </marker>
+                </defs>
+                {plan.edges.map((edge) => {
+                  const a = pointFor(edge.from, 'out');
+                  const b = pointFor(edge.to, 'in');
+                  const d = `M ${a.x} ${a.y} C ${a.x + 70} ${a.y}, ${b.x - 70} ${b.y}, ${b.x} ${b.y}`;
+                  const saved = runtimeOf(edge.key);
+                  const state =
+                    saved?.active === true ? 'active' : saved?.active === false ? 'not-taken' : '';
+                  return (
+                    <g key={edge.key} className={`flow-edge-group ${state}`}>
+                      <path
+                        className={`flow-edge ${state}`}
+                        d={d}
+                        markerEnd="url(#flow-arrow-overview)"
+                      />
+                      {edge.branchKey && (
+                        <text
+                          className="flow-edge-label"
+                          x={(a.x + b.x) / 2}
+                          y={(a.y + b.y) / 2 - 7}
+                          textAnchor="middle"
+                        >
+                          {edge.branchKey}
+                          {edge.isDefault ? ' ★' : ''}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+              </svg>
+              {[
+                ...plan.steps.map((step) => step.key),
+                ...plan.gateways.map((gateway) => gateway.key),
+              ].map((key) => {
+                const decision = decisionFor(key);
+                const gateway = detail.workflow.gateways.find((one) => one.key === key);
+                const outgoing = plan.edges.filter((edge) => edge.from === key);
+                const activeBranches = outgoing
+                  .filter((edge) => runtimeOf(edge.key)?.active === true)
+                  .map((edge) => edge.branchKey)
+                  .filter(Boolean);
+                const notTaken = outgoing
+                  .filter((edge) => runtimeOf(edge.key)?.active === false)
+                  .map((edge) => edge.branchKey)
+                  .filter(Boolean);
+                return (
+                  <div
+                    key={key}
+                    role="listitem"
+                    className={`composer-node card white${gateway ? ' composer-gateway' : ''}`}
+                    data-node-key={key}
+                    style={{
+                      position: 'absolute',
+                      left: positions[key]?.x ?? 0,
+                      top: positions[key]?.y ?? 0,
+                      width: gateway ? 64 : 210,
+                    }}
+                  >
+                    {gateway ? (
+                      <>
+                        <div className="fgw">
+                          <div className="dia">
+                            <span>
+                              {gateway.kind.split('_')[0]?.toUpperCase()}
+                              <br />
+                              {gateway.kind.split('_')[1]?.toUpperCase()}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="flow-gw-status small">{statusOf(key)}</span>
+                      </>
+                    ) : (
+                      <>
+                        <b>{titleOf(key)}</b>
+                        <span className="small muted">Step · {statusOf(key)}</span>
+                      </>
+                    )}
+                    {activeBranches.length > 0 && (
+                      <span className="small">Active: {activeBranches.join(', ')}</span>
+                    )}
+                    {notTaken.length > 0 && (
+                      <span className="small">Not taken: {notTaken.join(', ')}</span>
+                    )}
+                    {decision && (
+                      <details>
+                        <summary>Decision detail</summary>
+                        <pre className="small">
+                          {JSON.stringify(decision.conditionSnapshot ?? {}, null, 2)}
+                        </pre>
+                      </details>
+                    )}
+                    {decisionButton(key)}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
           {edgeList}
         </>
       ) : (

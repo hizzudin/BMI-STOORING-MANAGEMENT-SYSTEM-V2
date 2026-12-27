@@ -60,11 +60,7 @@ async function seedDag(
   const supervisor = await apiToken(request, origin, 'supervisor');
   const held = shape === 'held';
   const steps = held
-    ? [
-        step('split', { splitMode: 'XOR', splitDeciderRole: 'Planner' }),
-        step('yes'),
-        step('no'),
-      ]
+    ? [step('split', { splitMode: 'XOR', splitDeciderRole: 'Planner' }), step('yes'), step('no')]
     : [step('start'), step('a'), step('b')];
   const gateways = held
     ? []
@@ -137,14 +133,7 @@ async function seedDag(
     { version },
   );
   expect(approved.status(), await approved.text()).toBe(200);
-  const detailReply = await apiWrite(
-    request,
-    origin,
-    planner,
-    'GET',
-    `/spks/${spk.id}/detail`,
-    '',
-  );
+  const detailReply = await apiWrite(request, origin, planner, 'GET', `/spks/${spk.id}/detail`, '');
   expect(detailReply.status()).toBe(200);
   const detail = ((await detailReply.json()) as { detail: { steps: { id: number }[] } }).detail;
   const firstStep = detail.steps[0]?.id;

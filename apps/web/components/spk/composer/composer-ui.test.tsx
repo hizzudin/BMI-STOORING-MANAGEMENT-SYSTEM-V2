@@ -72,6 +72,55 @@ describe('TASK-319 composer UI', () => {
     expect(filtered[0]?.textContent).not.toContain('Stock');
   });
 
+  it('AC-SPK-009 edits the general settings defaults in the detail overlay and hides next-unlock on a sink', () => {
+    render(<Composer />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add step: Stock' }));
+    const title = screen.getByTestId('step-name');
+    fireEvent.click(title.closest('button') as HTMLButtonElement);
+    const overlay = screen.getByTestId('detail-overlay');
+    expect(
+      (within(overlay).getByRole('checkbox', { name: 'Warehouse_Manager' }) as HTMLInputElement)
+        .checked,
+    ).toBe(true);
+    expect(within(overlay).getByRole('combobox', { name: 'Verified by' })).toHaveProperty(
+      'value',
+      'Planner',
+    );
+    expect(within(overlay).queryByRole('combobox', { name: 'Next step opens' })).toBeNull();
+    fireEvent.change(within(overlay).getByRole('textbox', { name: 'Title' }), {
+      target: { value: 'Inspect brakes' },
+    });
+    fireEvent.click(within(overlay).getByRole('checkbox', { name: 'Optional' }));
+    fireEvent.change(within(overlay).getByRole('textbox', { name: 'Instructions / notes' }), {
+      target: { value: 'Check pads and discs.' },
+    });
+    expect(screen.getByTestId('step-name').textContent).toBe('Inspect brakes');
+    expect(
+      (
+        within(screen.getByTestId('detail-overlay')).getByRole('checkbox', {
+          name: 'Optional',
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+  });
+
+  it('AC-SPK-013 groups List rows by readiness level, keeps display order in the group and shows dependency chips', () => {
+    render(<Composer />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add step: Stock' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add step: Service' }));
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    const list = screen.getByTestId('list-view');
+    expect(within(list).getByText('START STEPS')).toBeTruthy();
+    expect(within(list).getAllByText(/Opens when:/).length).toBeGreaterThanOrEqual(2);
+    expect(within(list).getAllByText(/Feeds into:/).length).toBeGreaterThanOrEqual(2);
+    const first = within(list).getAllByRole('listitem')[0];
+    if (!first) throw new Error('row missing');
+    fireEvent.click(within(first).getAllByRole('button')[0] as HTMLButtonElement);
+    const move = within(list).getByRole('button', { name: 'Move row down' });
+    fireEvent.click(move);
+    expect(screen.getByTestId('composer-live').textContent).toMatch(/Display order only|Moved/);
+  });
+
   it('AC-SPK-011 opens the non-modal overlay on focus, flips it inside the card layer and closes on Esc without removing edits', () => {
     const start = addStartStep(emptyPlan(), stock);
     function Fixed() {

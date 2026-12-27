@@ -230,6 +230,37 @@ describe('TASK-319 composer model', () => {
     expect(isLinearPlan(normalize(linear))).toBe(true);
   });
 
+  it('AC-REG-006 a preset builds a linear AND/On_Submit chain and a gateway plan is not offered Save as preset', () => {
+    const linear = linearPlan([
+      {
+        module: 'Stock',
+        executorRoles: ['Warehouse_Manager'],
+        verifierRole: 'Planner',
+        isOptional: false,
+        options: {},
+        details: {},
+      },
+      {
+        module: 'Service',
+        executorRoles: ['Mechanic'],
+        verifierRole: 'Planner',
+        isOptional: false,
+        options: {},
+        details: {},
+      },
+    ]);
+    expect(linear.steps).toHaveLength(2);
+    expect(linear.steps.every((step) => step.splitMode === 'AND' && step.joinMode === 'AND')).toBe(
+      true,
+    );
+    expect(linear.steps.every((step) => step.nextUnlock === 'On_Submit')).toBe(true);
+    expect(linear.edges[0]).toMatchObject({ branchKey: null, condition: null, isDefault: false });
+    expect(isLinearPlan(linear)).toBe(true);
+    expect(isLinearPlan(addGateway(linear, 'Xor_Split'))).toBe(false);
+    const branched = addStartStep(addStartStep(emptyPlan(), stock), service);
+    expect(isLinearPlan(branched)).toBe(false);
+  });
+
   it('AC-SPK-015 validates gateway arity and structured conditions against the typed catalogue', () => {
     const start = addStartStep(emptyPlan(), stock);
     const gateway = addGateway(start, 'Xor_Split');

@@ -10,7 +10,7 @@ import {
   type JunctionKind,
   type Role,
 } from '@bmi/shared';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../kit/Button';
 import { ConditionBuilder } from './ConditionBuilder';
 import { directionOfKind, modeOfKind, type EdgeDraft, type GatewayDraft } from './model';
@@ -62,6 +62,11 @@ export function GatewayDialog({
     })),
   );
   const [errors, setErrors] = useState<{ message: string; field: string }[]>([]);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    dialog.current?.querySelector<HTMLElement>('select,input,textarea,button')?.focus();
+    return () => previous?.focus();
+  }, []);
   const split = directionOfKind(kind) === 'Split';
   const conditional = split && modeOfKind(kind) !== 'AND';
 
@@ -147,6 +152,22 @@ export function GatewayDialog({
         if (event.key === 'Escape') {
           event.stopPropagation();
           onClose();
+        }
+        if (event.key === 'Tab' && dialog.current) {
+          const focusables = [
+            ...dialog.current.querySelectorAll<HTMLElement>(
+              'button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])',
+            ),
+          ];
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last?.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first?.focus();
+          }
         }
         if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) {
           event.preventDefault();

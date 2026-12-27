@@ -3016,3 +3016,54 @@ textarea:focus-visible {
   fill: var(--petrol);
   stroke: #fff;
 }
+.workflow-composer .composer-gateway-dialog button,
+.workflow-composer .composer-decide-dialog button,
+.composer-gateway-dialog button,
+.composer-decide-dialog button,
+.workflow-composer .composer-gateway-dialog select,
+.workflow-composer .composer-decide-dialog select,
+.workflow-composer .composer-gateway-dialog input:not([type='checkbox']),
+.workflow-composer .composer-decide-dialog input:not([type='checkbox']) {
+  min-height: 44px;
+}
+.composer-decide-branch {
+  min-height: 44px;
+  align-items: center;
+}
+.composer-decide-branch input[type='checkbox'],
+.composer-decide-branch input[type='radio'] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--red);
+}
+.workflow-composer .composer-palette-card,
+.workflow-composer .composer-toolbar .btn,
+.workflow-composer .composer-row-actions .btn,
+.workflow-composer .composer-node-actions .btn {
+  min-height: 34px;
+}
+.condition-preview {
+  margin: 5px 0 0;
+  color: var(--petrol);
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+.composer-list section.is-drop-target {
+  outline: 2px dashed var(--petrol);
+  outline-offset: 3px;
+  border-radius: 12px;
+  background: rgba(31, 78, 95, 0.04);
+}
+.flow-palette-ghost .flow-ghost-card {
+  transition:
+    transform 120ms ease,
+    opacity 120ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-palette-ghost .flow-ghost-card,
+  .composer-overlay,
+  .flow-viewport * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

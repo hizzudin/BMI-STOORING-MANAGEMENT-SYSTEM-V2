@@ -60,6 +60,29 @@ function countLeaves(expr: ConditionExpr): number {
   return ('all' in expr ? expr.all : expr.any).reduce((sum, child) => sum + countLeaves(child), 0);
 }
 
+function conditionText(expr: ConditionExpr, fields: readonly ConditionField[]): string {
+  if ('field' in expr) {
+    const field = fields.find((one) => one.key === expr.field);
+    const value = Array.isArray(expr.value) ? expr.value.join(', ') : String(expr.value);
+    const op = {
+      eq: 'is',
+      ne: 'is not',
+      in: 'is one of',
+      not_in: 'is none of',
+      gt: '>',
+      gte: '≥',
+      lt: '<',
+      lte: '≤',
+    }[expr.op];
+    return `${field?.label ?? expr.field} ${op} ${value}`;
+  }
+  if ('not' in expr) return `not (${conditionText(expr.not, fields)})`;
+  const children = 'all' in expr ? expr.all : expr.any;
+  return children.length === 0
+    ? 'Always true'
+    : `(${children.map((child) => conditionText(child, fields)).join(' all' in expr ? ' and ' : ' or ')})`;
+}
+
 export function ConditionBuilder({
   fields,
   value,
@@ -123,6 +146,9 @@ export function ConditionBuilder({
           onRemove={() => onChange(null)}
           label={label}
         />
+      )}
+      {value !== null && (
+        <p className="condition-preview small muted">Preview: {conditionText(value, fields)}</p>
       )}
       {errors.length > 0 && (
         <ul className="condition-errors" aria-live="polite">

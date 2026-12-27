@@ -1,7 +1,7 @@
 'use client';
 
 import type { WorkflowDecision } from '@bmi/shared';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '../../kit/Button';
 
 export interface DecideResult {
@@ -25,6 +25,12 @@ export function DecideDialog({
   onConfirm: (branchKeys: string[]) => Promise<DecideResult>;
 }) {
   const id = useId();
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    dialog.current?.querySelector<HTMLElement>('input,button')?.focus();
+    return () => previous?.focus();
+  }, []);
   const [chosen, setChosen] = useState<string[]>(() =>
     decision.defaultBranchKey ? [decision.defaultBranchKey] : [],
   );
@@ -65,6 +71,7 @@ export function DecideDialog({
 
   return (
     <div
+      ref={dialog}
       className="composer-decide-dialog card white"
       role="dialog"
       aria-modal="true"
@@ -73,6 +80,22 @@ export function DecideDialog({
         if (event.key === 'Escape') {
           event.stopPropagation();
           onCancel();
+        }
+        if (event.key === 'Tab' && dialog.current) {
+          const focusables = [
+            ...dialog.current.querySelectorAll<HTMLElement>(
+              'button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])',
+            ),
+          ];
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last?.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first?.focus();
+          }
         }
       }}
     >

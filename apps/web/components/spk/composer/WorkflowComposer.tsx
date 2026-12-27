@@ -14,6 +14,7 @@ import {
 } from '@bmi/shared';
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Button } from '../../kit/Button';
+import { ModuleIcon } from '../../kit/ModuleIcon';
 import { ConditionBuilder } from './ConditionBuilder';
 import {
   addAfterNode,
@@ -232,6 +233,24 @@ export function WorkflowComposer({
     };
   }, [nodeDrag, panStart, connecting, rewiring, pan, zoom, plan, readOnly]);
   useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (!(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) doRedo();
+        else doUndo();
+      } else if (key === 'y') {
+        event.preventDefault();
+        doRedo();
+      }
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [undo, redo, plan, readOnly]);
+  useEffect(() => {
     const move = (event: PointerEvent) => {
       const down = paletteDown.current;
       if (!down) return;
@@ -259,6 +278,7 @@ export function WorkflowComposer({
         const edgeKey = target?.closest('[data-drop-edge]')?.getAttribute('data-drop-edge');
         if (edgeKey)
           apply(insertStepOnEdge(plan, module, edgeKey), `Inserted ${module.name} on an arrow.`);
+        else if (target?.closest('[data-drop-start]')) addStartStep(plan, module);
         else if (target?.closest('[data-drop-canvas]')) addStep(module);
         else {
           const nodeKey = target?.closest('[data-node-key]')?.getAttribute('data-node-key');
@@ -1154,13 +1174,19 @@ export function WorkflowComposer({
           {readinessGroups(plan).map((group) => {
             const visible = orderedRowKeys(group.level, group.keys);
             return (
-              <section key={group.level} aria-label={group.label}>
+              <section
+                key={group.level}
+                aria-label={group.label}
+                data-drop-start={group.level === 0 ? 'true' : undefined}
+                className={dragModuleCode && group.level === 0 ? 'is-drop-target' : undefined}
+              >
                 <h4>{group.label}</h4>
                 <ul>
                   {visible.map((key, index) => {
                     const incoming = plan.edges.filter((edge) => edge.to === key);
                     const outgoing = plan.edges.filter((edge) => edge.from === key);
                     const step = plan.steps.find((one) => one.key === key);
+                    const module = step ? moduleOf(step.module) : undefined;
                     const badges = [
                       step && incoming.length === 0 ? 'START' : '',
                       step?.verifierRole === 'Planner' ? 'VERIFY FIRST' : '',
@@ -1200,10 +1226,13 @@ export function WorkflowComposer({
                           onMouseEnter={() => setOverlayFor(key)}
                           onFocus={() => choose(key)}
                         >
+                          {step && <ModuleIcon icon={module?.icon ?? null} />}
                           <b>{nameOf(key)}</b>
                           <span className="small muted">
                             {' '}
-                            {key.startsWith('Gateway:') ? 'Gateway' : (step?.module ?? 'Step')}
+                            {key.startsWith('Gateway:')
+                              ? 'Gateway'
+                              : `${module?.name ?? step?.module ?? 'Step'} · ${(step?.executorRoles ?? []).join(', ')} · Unassigned`}
                             {step && outgoing.length === 0 ? ' · FINAL STEP' : ''}
                           </span>
                           <span className="small">{badges.join(' · ')}</span>

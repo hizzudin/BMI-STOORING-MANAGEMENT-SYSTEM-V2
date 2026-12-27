@@ -2090,3 +2090,682 @@ textarea:focus-visible {
     box-shadow: none;
   }
 }
+
+/* TASK-319 DAG composer — aligned with Design Artifact/spk CreateSPK & WorkflowComposerList (DEC-184). */
+.workflow-composer {
+  display: block;
+}
+.workflow-composer .composer-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.workflow-composer .composer-toolbar .btn {
+  padding: 6px 12px;
+  font-size: 12px;
+  line-height: 1.3;
+  border-radius: 999px;
+}
+.workflow-composer .composer-toolbar [aria-pressed='true'] {
+  background: #fff;
+  color: var(--red);
+  border-color: var(--line);
+  box-shadow: 0 1px 3px rgba(20, 38, 46, 0.12);
+}
+.workflow-composer .composer-toolbar > div[role='group'] {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--mist-light);
+}
+.workflow-composer .composer-toolbar > div[role='group'] .btn {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+.workflow-composer .composer-toolbar > div[role='group'] .btn[aria-pressed='true'] {
+  background: #fff;
+  color: var(--red);
+  box-shadow: 0 1px 3px rgba(20, 38, 46, 0.12);
+}
+.workflow-composer .composer-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.workflow-composer .composer-toolbar .input {
+  padding: 6px 10px;
+  border-radius: 12px;
+  width: auto;
+}
+.workflow-composer .composer-palette {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 0 10px auto;
+  padding: 8px 10px;
+  border-radius: 18px;
+  background: var(--frost);
+  border: 1px solid var(--line);
+}
+.workflow-composer .composer-palette strong {
+  font-size: 12px;
+  color: var(--ink);
+}
+.workflow-composer .composer-palette-card {
+  appearance: none;
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  border-radius: 12px;
+  padding: 5px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 11.5px var(--font);
+  color: var(--text);
+  cursor: grab;
+  white-space: nowrap;
+}
+.workflow-composer .composer-palette-card:hover {
+  border-color: var(--red);
+}
+.workflow-composer .composer-palette label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.workflow-composer .composer-palette .input {
+  width: auto;
+  padding: 5px 8px;
+  border-radius: 10px;
+}
+.workflow-composer .composer-palette .btn,
+.workflow-composer .composer-connections .btn,
+.workflow-composer .composer-node-actions .btn {
+  font-size: 11px;
+  padding: 5px 9px;
+  border-radius: 10px;
+  line-height: 1.25;
+}
+.workflow-composer .composer-drag-preview {
+  font-size: 11px;
+  color: var(--petrol);
+  background: var(--mist-light);
+  border: 1px dashed var(--petrol);
+  border-radius: 12px;
+  padding: 6px 10px;
+  margin: 0 0 8px;
+}
+.workflow-composer .composer-canvas {
+  position: relative;
+  min-height: 620px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: #fff;
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 22px 22px;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+.workflow-composer .composer-empty {
+  margin: 0;
+  padding: 24px;
+  color: var(--subtle);
+  font-size: 13px;
+}
+.workflow-composer .composer-node {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border-radius: 16px;
+  background: var(--frost);
+  border: 1px solid transparent;
+  text-align: left;
+  overflow: visible;
+  min-height: 94px;
+  list-style: none;
+}
+.workflow-composer .composer-node.is-drop-target,
+.workflow-composer .composer-edges .is-drop-target,
+.workflow-composer .composer-connections li.is-drop-target {
+  border: 1px dashed var(--petrol);
+  box-shadow: 0 0 0 3px rgba(31, 78, 95, 0.12);
+  border-radius: 14px;
+}
+.workflow-composer .composer-node:hover,
+.workflow-composer .composer-node:focus-within {
+  background: #fff;
+  border-color: var(--line);
+  box-shadow: 0 4px 16px rgba(20, 38, 46, 0.08);
+}
+.workflow-composer .composer-node-title {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: var(--text);
+  outline: none;
+}
+.workflow-composer .composer-node-title:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+.workflow-composer .composer-node-title b {
+  font-weight: 700;
+  font-size: 12.5px;
+  line-height: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.workflow-composer .composer-node-title .small {
+  font-size: 10px;
+  line-height: 13px;
+  color: var(--subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.workflow-composer .composer-node-title .small:last-child {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--petrol);
+  letter-spacing: 0.02em;
+  white-space: normal;
+}
+.workflow-composer .composer-node-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+}
+.workflow-composer .composer-node-actions .input {
+  font-size: 11px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  max-width: 100%;
+}
+.workflow-composer .composer-overlay {
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px rgba(20, 38, 46, 0.16);
+  text-align: left;
+  max-height: 420px;
+  overflow: auto;
+}
+.workflow-composer .composer-overlay .composer-settings {
+  max-width: 100%;
+}
+.workflow-composer .composer-settings h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.workflow-composer .composer-settings label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 7px 0 2px;
+}
+.workflow-composer .composer-settings label > .input,
+.workflow-composer .composer-settings label > select,
+.workflow-composer .composer-settings label > textarea,
+.workflow-composer .composer-settings label > input:not([type='checkbox']) {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.workflow-composer .composer-settings label > input[type='checkbox'] {
+  margin-right: 5px;
+}
+.workflow-composer .composer-settings fieldset {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px 9px;
+  margin: 8px 0 0;
+}
+.workflow-composer .composer-settings fieldset legend {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0 4px;
+}
+.workflow-composer .composer-settings fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 8px 2px 0;
+  font-weight: 600;
+  color: var(--text);
+}
+.workflow-composer .composer-branch,
+.workflow-composer .composer-condition,
+.workflow-composer .composer-condition-group {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin: 8px 0 0;
+  background: var(--frost);
+}
+.workflow-composer .composer-condition legend,
+.workflow-composer .composer-condition-group legend {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 0 4px;
+}
+.workflow-composer .composer-condition label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.workflow-composer .composer-condition .input {
+  width: 100%;
+  margin-top: 2px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+.workflow-composer .composer-condition-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+.workflow-composer .composer-condition-actions button {
+  font-size: 10.5px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  color: var(--muted);
+  cursor: pointer;
+}
+.workflow-composer .composer-condition-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.workflow-composer .condition-errors {
+  font-size: 11px;
+  color: var(--red);
+  margin: 5px 0 0;
+  padding-left: 16px;
+}
+.workflow-composer .composer-connections {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--frost);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.workflow-composer .composer-connections > label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.workflow-composer .composer-connections .input {
+  width: auto;
+  max-width: 190px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+}
+.workflow-composer .composer-connections ul {
+  flex-basis: 100%;
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.workflow-composer .composer-connections li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text);
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.workflow-composer .composer-connections li .input {
+  max-width: 150px;
+}
+.workflow-composer [data-testid='composer-violations'] {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--warn);
+  border-radius: 12px;
+  background: var(--warn-bg);
+  font-size: 12px;
+}
+.workflow-composer [data-testid='composer-violations'] ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.workflow-composer .composer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+.workflow-composer .composer-list-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.workflow-composer .composer-list section h4 {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 6px 0 4px;
+}
+.workflow-composer .composer-list section ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.workflow-composer .composer-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  list-style: none;
+}
+.workflow-composer .composer-row > button:first-child {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--text);
+}
+.workflow-composer .composer-row > button:first-child b {
+  font-size: 12.5px;
+}
+.workflow-composer .composer-row > button:first-child .small {
+  font-size: 10px;
+  color: var(--subtle);
+}
+.workflow-composer .composer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  color: var(--subtle);
+}
+.workflow-composer .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 1px 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--mist);
+  color: var(--petrol);
+  font-size: 10px;
+}
+.workflow-composer .chip button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0 1px;
+  font-size: 11px;
+}
+.workflow-composer .composer-row .small > button[aria-label^='Add '] {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  color: var(--petrol);
+  cursor: pointer;
+}
+.workflow-composer .composer-row-actions,
+.workflow-composer .composer-dependency-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+}
+.workflow-composer .composer-row-actions .input,
+.workflow-composer .composer-dependency-editor .input {
+  width: auto;
+  padding: 4px 7px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+.workflow-composer .composer-gateway-dialog,
+.workflow-composer .composer-decide-dialog,
+.workflow-overview .composer-decide-dialog,
+.workflow-composer .composer-gateway-dialog {
+  position: fixed !important;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, 92vw);
+  max-height: 84vh;
+  overflow: auto;
+  z-index: 1000;
+  padding: 20px 22px;
+  border-radius: 22px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow:
+    0 0 0 9999px rgba(20, 38, 46, 0.38),
+    0 24px 64px rgba(20, 38, 46, 0.22);
+  text-align: left;
+}
+.workflow-composer .composer-gateway-dialog h3,
+.workflow-composer .composer-decide-dialog h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  color: var(--ink);
+}
+.workflow-composer .composer-gateway-dialog label,
+.workflow-composer .composer-decide-dialog label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 7px 0 2px;
+}
+.workflow-composer .composer-gateway-dialog .input,
+.workflow-composer .composer-decide-dialog .input {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+  padding: 7px 10px;
+  border-radius: 10px;
+}
+.workflow-composer .composer-gateway-dialog .composer-gateway-actions,
+.workflow-composer .composer-decide-dialog .composer-decide-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.workflow-composer .composer-decide-dialog fieldset {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px 12px;
+  margin: 10px 0;
+}
+.workflow-composer .composer-decide-dialog legend {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 0 4px;
+}
+.workflow-composer .composer-decide-branch {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 12px;
+}
+.workflow-composer .composer-decide-branch label {
+  margin: 0;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.4;
+}
+.workflow-composer .composer-decide-dialog pre {
+  background: var(--frost);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px;
+  max-height: 160px;
+  overflow: auto;
+  font-size: 11px;
+}
+/* read-only overview on SPKDetail / SPKDetailVerify */
+.workflow-overview.card {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+.workflow-overview .composer-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.workflow-overview .composer-toolbar .btn {
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: 999px;
+}
+.workflow-overview .composer-node {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  border-radius: 16px;
+  background: var(--frost);
+  border: 1px solid var(--line);
+  min-height: 80px;
+  box-sizing: border-box;
+}
+.workflow-overview .composer-node b {
+  font-size: 12.5px;
+}
+.workflow-overview .composer-node .small {
+  font-size: 10px;
+  color: var(--subtle);
+}
+.workflow-overview .composer-runtime-decision {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 4px;
+}
+.workflow-overview .composer-runtime-decision .btn {
+  font-size: 11px;
+  padding: 5px 10px;
+  border-radius: 10px;
+}
+.workflow-overview .composer-overview-edges {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.workflow-overview > [data-testid='workflow-overview-list'] section h4 {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 6px 0 4px;
+}
+.workflow-overview > [data-testid='workflow-overview-list'] ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.workflow-overview .composer-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #fff;
+}

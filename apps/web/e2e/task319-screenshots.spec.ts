@@ -178,8 +178,12 @@ test('TASK-319 QA composer Flow/List/overlay/gateway screenshots at 1440x900', a
   await page.getByRole('button', { name: 'Add step: Dummy step' }).click();
   await page.getByRole('button', { name: 'Add step: Dummy step' }).click();
   await page.getByRole('button', { name: 'Add gateway' }).click();
-  await page.getByRole('dialog', { name: 'And split gateway' }).getByRole('button', { name: 'Save gateway' }).click();
+  await page
+    .getByRole('dialog', { name: 'And split gateway' })
+    .getByRole('button', { name: 'Save gateway' })
+    .click();
   await expect(page.getByTestId('composer-violations')).toBeVisible();
+  await page.locator('.composer-overlay').press('Escape');
   await shot(page, '01-composer-flow.png');
   const first = page.getByRole('list', { name: 'Steps' }).getByRole('listitem').first();
   await first.locator('.composer-node-title').click();
@@ -193,10 +197,16 @@ test('TASK-319 QA composer Flow/List/overlay/gateway screenshots at 1440x900', a
   await page.getByRole('button', { name: 'Add gateway' }).click();
   await expect(page.getByRole('dialog', { name: 'And split gateway' })).toBeVisible();
   await shot(page, '04-gateway-dialog.png');
-  await page.getByRole('dialog', { name: 'And split gateway' }).getByRole('button', { name: 'Cancel' }).click();
+  await page
+    .getByRole('dialog', { name: 'And split gateway' })
+    .getByRole('button', { name: 'Cancel' })
+    .click();
 });
 
-test('TASK-319 QA held split read-only overview + Decide dialog screenshots', async ({ page, request }, testInfo) => {
+test('TASK-319 QA held split read-only overview + Decide dialog screenshots', async ({
+  page,
+  request,
+}, testInfo) => {
   const run = `${Date.now().toString(36)}${testInfo.retry}`.toUpperCase();
   await signIn(page);
   const origin = new URL(page.url()).origin;
@@ -210,7 +220,10 @@ test('TASK-319 QA held split read-only overview + Decide dialog screenshots', as
   await shot(page, '06-decide-dialog.png');
 });
 
-test('TASK-319 QA mechanic DAG runtime overview screenshot', async ({ page, request }, testInfo) => {
+test('TASK-319 QA mechanic DAG runtime overview screenshot', async ({
+  page,
+  request,
+}, testInfo) => {
   const run = `${Date.now().toString(36)}${testInfo.retry}`.toUpperCase();
   await signIn(page, 'mechanic');
   const origin = new URL(page.url()).origin;

@@ -225,7 +225,7 @@ export function WorkflowOverview({
                     position: 'absolute',
                     left: positions[key]?.x ?? 0,
                     top: positions[key]?.y ?? 0,
-                    width: 230,
+                    width: 210,
                   }}
                 >
                   <b>{titleOf(key)}</b>

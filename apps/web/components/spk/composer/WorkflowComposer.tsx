@@ -505,7 +505,7 @@ export function WorkflowComposer({
           position: 'absolute',
           left: positions[key]?.x ?? 0,
           top: positions[key]?.y ?? 0,
-          width: 210,
+          width: 190,
         }}
         data-node-key={key}
         onMouseLeave={(event) => {
@@ -775,7 +775,7 @@ export function WorkflowComposer({
             }}
             onDragOver={(event) => event.preventDefault()}
             onDrop={dropOnCanvas}
-            style={{ position: 'relative', minHeight: 360, marginTop: 16, listStyle: 'none' }}
+            style={{ position: 'relative', minHeight: 620, marginTop: 8, listStyle: 'none' }}
           >
             {allNodes.map(nodeCard)}
           </ul>

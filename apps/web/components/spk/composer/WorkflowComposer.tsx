@@ -260,7 +260,8 @@ export function WorkflowComposer({
     return (
       <div className="composer-runtime-decision">
         <span className="small">
-          {decision.mode} split · {decision.status} · source {decision.source ?? 'none'}
+          {decision.mode} split · {decision.status === 'Held' ? 'Needs_Decision' : decision.status}{' '}
+          · source {decision.source ?? 'none'}
           {decision.decidedBy ? ` · ${decision.decidedBy.name}` : ''}
           {decision.decidedAt ? ` · ${decision.decidedAt}` : ''}
           {decision.defaultBranchKey ? ` · default ${decision.defaultBranchKey}` : ''}

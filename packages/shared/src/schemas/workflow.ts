@@ -24,6 +24,8 @@ export const SpkPlanStepSchema = ComposerStepSchema.extend({
   splitMode: z.enum(JUNCTION_MODES).optional(),
   splitDeciderRole: z.enum(ROLES).nullable().optional(),
   splitDefaultBranchKey: branchKey.nullable().optional(),
+  /** TASK-319: optional named active user holding one of the step's executor roles. */
+  assignedTo: z.number().int().positive().nullable().optional(),
 });
 export type SpkPlanStep = z.infer<typeof SpkPlanStepSchema>;
 

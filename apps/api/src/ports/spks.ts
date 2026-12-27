@@ -154,6 +154,8 @@ export interface SpkGateway {
    * submitted one (`assigned_to`, `executed_by`), by id.
    */
   stepPeople(spkId: number): Promise<number[]>;
+  /** TASK-319: active named users and role for the optional step assignee selector. */
+  activeAssignees(): Promise<{ id: number; name: string; role: Role }[]>;
 }
 
 /** Plain filters for SPKList (no SQL here: the gateway turns them into a query). */
@@ -262,6 +264,7 @@ export type SavedStep = Omit<ComposerStep, 'verifierRole'> & {
   splitMode: JunctionMode;
   splitDeciderRole: Role | null;
   splitDefaultBranchKey: string | null;
+  assignedTo?: number | null;
 };
 
 export interface SavedGateway {
@@ -299,6 +302,7 @@ export interface SpkPlanStepWrite extends ComposerStep {
   splitMode: JunctionMode;
   splitDeciderRole: Role | null;
   splitDefaultBranchKey: string | null;
+  assignedTo?: number | null;
 }
 
 export interface SpkGatewayWrite {

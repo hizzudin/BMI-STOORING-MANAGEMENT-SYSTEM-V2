@@ -673,6 +673,15 @@ export class DrizzleSpkGateway implements SpkGateway {
       rows.map((row) => [row.id, { name: row.name, role: row.role as Role | null, nip: row.nip }]),
     );
   }
+
+  async activeAssignees(): Promise<{ id: number; name: string; role: Role }[]> {
+    return this.db
+      .select({ id: users.id, name: users.name, role: userRoles.role })
+      .from(users)
+      .innerJoin(userRoles, eq(userRoles.userId, users.id))
+      .where(and(eq(users.isActive, true), isNull(users.deletedAt)))
+      .orderBy(asc(users.name), asc(users.id));
+  }
 }
 
 /**
@@ -779,6 +788,7 @@ export class DrizzleSpkStepGateway implements SpkStepGateway {
             executorRoles: [...step.executorRoles],
             verifierRole: step.verifierRole,
             isOptional: step.isOptional,
+            assignedTo: step.assignedTo ?? null,
             stepConfig: { options: step.options, details: step.details },
           })),
         )

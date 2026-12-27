@@ -110,6 +110,7 @@ const planOf = (spk: Spk): ComposerPlanDraft => {
     splitDeciderRole:
       (step.splitDeciderRole as ComposerStepDraft['splitDeciderRole'] | undefined) ?? null,
     splitDefaultBranchKey: step.splitDefaultBranchKey ?? null,
+    assignedTo: step.assignedTo ?? null,
   }));
   if (!spk.workflow) {
     return normalize({
@@ -334,6 +335,7 @@ export function CreateSpk({
         ...(step.title ? { title: step.title } : {}),
         ...(step.instructions ? { instructions: step.instructions } : {}),
         ...(step.nextUnlock !== 'On_Submit' ? { nextUnlock: step.nextUnlock } : {}),
+        ...(step.assignedTo != null ? { assignedTo: step.assignedTo } : {}),
       }));
 
   const request = () =>
@@ -567,6 +569,7 @@ export function CreateSpk({
               plan={plan}
               modules={options.modules}
               conditionFields={options.conditionFields ?? []}
+              assignees={options.assignees ?? []}
               readOnly={!editable}
               onChange={changePlan}
             />

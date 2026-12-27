@@ -2555,6 +2555,12 @@ export interface components {
                 /** @enum {string} */
                 provider: "spk" | "vehicle" | "history" | "stock" | "cost" | "step";
             }[];
+            assignees?: {
+                id: number;
+                name: string;
+                /** @enum {string} */
+                role: "Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting";
+            }[];
         };
         SpkResponse: {
             spk: {
@@ -2598,6 +2604,7 @@ export interface components {
                     splitMode?: string;
                     splitDeciderRole?: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
                     splitDefaultBranchKey?: string | null;
+                    assignedTo?: number | null;
                 }[];
                 workflow?: {
                     gateways: {
@@ -2659,6 +2666,7 @@ export interface components {
                 splitMode?: "AND" | "XOR" | "OR";
                 splitDeciderRole?: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
                 splitDefaultBranchKey?: string | null;
+                assignedTo?: number | null;
             }[];
             gateways?: {
                 key: string;
@@ -2710,6 +2718,7 @@ export interface components {
                 splitMode?: "AND" | "XOR" | "OR";
                 splitDeciderRole?: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
                 splitDefaultBranchKey?: string | null;
+                assignedTo?: number | null;
             }[];
             gateways?: {
                 key: string;
@@ -2761,6 +2770,7 @@ export interface components {
                 splitMode?: "AND" | "XOR" | "OR";
                 splitDeciderRole?: ("Planner" | "Mechanic" | "Warehouse_Manager" | "Supervisor" | "GM" | "System_Admin" | "Access_Manager" | "Driver" | "Field_Coordinator" | "Accounting") | null;
                 splitDefaultBranchKey?: string | null;
+                assignedTo?: number | null;
             }[];
             gateways?: {
                 key: string;

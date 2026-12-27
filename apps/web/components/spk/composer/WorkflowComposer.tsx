@@ -62,6 +62,7 @@ export function WorkflowComposer({
   plan,
   modules,
   conditionFields,
+  assignees = [],
   readOnly = false,
   runtime,
   onDecide,
@@ -71,6 +72,7 @@ export function WorkflowComposer({
   plan: ComposerPlanDraft;
   modules: readonly ComposerModule[];
   conditionFields: readonly ConditionField[];
+  assignees?: readonly { id: number; name: string; role: Role }[];
   readOnly?: boolean;
   /** TASK-319 after-run state from the existing SpkDetail.workflow read model. */
   runtime?: SpkDetailWorkflow;
@@ -491,6 +493,31 @@ export function WorkflowComposer({
             ))}
           </fieldset>
           <label>
+            Assignee
+            <select
+              className="input"
+              value={step.assignedTo ?? ''}
+              disabled={readOnly}
+              onChange={(event) =>
+                apply(
+                  updateStep(plan, key, {
+                    assignedTo: event.target.value === '' ? null : Number(event.target.value),
+                  }),
+                  'Assignee updated.',
+                )
+              }
+            >
+              <option value="">Unassigned — the first executor who acts claims</option>
+              {assignees
+                .filter((person) => step.executorRoles.includes(person.role))
+                .map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name} · {person.role.replace('_', ' ')}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
             Verified by
             <select
               className="input"
@@ -538,6 +565,80 @@ export function WorkflowComposer({
               }
             />
           </label>
+          {(module?.configSchema?.fields.length ?? 0) +
+            (module?.creationSchema?.fields.length ?? 0) >
+            0 && (
+            <fieldset>
+              <legend>Module details</legend>
+              {[
+                ...(module?.configSchema?.fields ?? []).map((field) => ({
+                  field,
+                  target: 'options' as const,
+                })),
+                ...(module?.creationSchema?.fields ?? []).map((field) => ({
+                  field,
+                  target: 'details' as const,
+                })),
+              ].map(({ field, target }) => {
+                const values = target === 'options' ? step.options : step.details;
+                const value = values[field.key];
+                const setValue = (nextValue: string | number | boolean) =>
+                  apply(
+                    updateStep(
+                      plan,
+                      key,
+                      target === 'options'
+                        ? { options: { ...step.options, [field.key]: nextValue } }
+                        : { details: { ...step.details, [field.key]: nextValue } },
+                    ),
+                    `${field.label} updated.`,
+                  );
+                return (
+                  <label key={`${target}-${field.key}`}>
+                    {field.label}
+                    {field.type === 'boolean' ? (
+                      <input
+                        type="checkbox"
+                        checked={value === true}
+                        disabled={readOnly}
+                        onChange={(event) => setValue(event.target.checked)}
+                      />
+                    ) : field.type === 'select' ? (
+                      <select
+                        className="input"
+                        value={value === undefined ? '' : String(value)}
+                        disabled={readOnly}
+                        onChange={(event) => setValue(event.target.value)}
+                      >
+                        <option value="">Choose…</option>
+                        {(field.options ?? []).map((option) => (
+                          <option key={option} value={option}>
+                            {option}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        className="input"
+                        type={field.type === 'number' ? 'number' : 'text'}
+                        value={value === undefined ? '' : String(value)}
+                        disabled={readOnly}
+                        onChange={(event) =>
+                          setValue(
+                            field.type === 'number'
+                              ? event.target.value === ''
+                                ? ''
+                                : Number(event.target.value)
+                              : event.target.value,
+                          )
+                        }
+                      />
+                    )}
+                  </label>
+                );
+              })}
+            </fieldset>
+          )}
           {outgoing.length > 0 && (
             <label>
               Next step opens
@@ -1187,6 +1288,11 @@ export function WorkflowComposer({
                     const outgoing = plan.edges.filter((edge) => edge.from === key);
                     const step = plan.steps.find((one) => one.key === key);
                     const module = step ? moduleOf(step.module) : undefined;
+                    const assigneeName =
+                      step?.assignedTo == null
+                        ? 'Unassigned'
+                        : (assignees.find((person) => person.id === step.assignedTo)?.name ??
+                          `User #${step.assignedTo}`);
                     const badges = [
                       step && incoming.length === 0 ? 'START' : '',
                       step?.verifierRole === 'Planner' ? 'VERIFY FIRST' : '',
@@ -1232,7 +1338,7 @@ export function WorkflowComposer({
                             {' '}
                             {key.startsWith('Gateway:')
                               ? 'Gateway'
-                              : `${module?.name ?? step?.module ?? 'Step'} · ${(step?.executorRoles ?? []).join(', ')} · Unassigned`}
+                              : `${module?.name ?? step?.module ?? 'Step'} · ${(step?.executorRoles ?? []).join(', ')} · ${assigneeName}`}
                             {step && outgoing.length === 0 ? ' · FINAL STEP' : ''}
                           </span>
                           <span className="small">{badges.join(' · ')}</span>

@@ -235,6 +235,7 @@ export class SpkService {
           offered: row.isActive && this.catalog.isImplemented(row.code),
         })),
         conditionFields,
+        assignees: await gateways.spks.activeAssignees(),
         allowedActions: ['create'],
       };
     });
@@ -397,6 +398,7 @@ export class SpkService {
           step.splitDefaultBranchKey === undefined
             ? old.splitDefaultBranchKey
             : step.splitDefaultBranchKey,
+        assignedTo: step.assignedTo === undefined ? old.assignedTo : step.assignedTo,
       };
     });
     return buildWorkflowPlan({

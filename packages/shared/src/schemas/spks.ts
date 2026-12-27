@@ -100,6 +100,7 @@ export const SpkStepSchema = ComposerStepSchema.extend({
   splitMode: z.string().optional(),
   splitDeciderRole: z.enum(ROLES).nullable().optional(),
   splitDefaultBranchKey: z.string().nullable().optional(),
+  assignedTo: z.number().int().positive().nullable().optional(),
 });
 export type SpkStep = z.infer<typeof SpkStepSchema>;
 
@@ -150,6 +151,10 @@ export const SpkFormOptionsResponseSchema = z.object({
   modules: z.array(ComposerModuleSchema),
   /** TASK-319/DEC-184: the typed core + module-declared condition catalogue for the builder. */
   conditionFields: z.array(ConditionFieldSchema).optional(),
+  /** TASK-319: active named users with their single role for the optional step assignee. */
+  assignees: z
+    .array(z.object({ id: z.number().int(), name: z.string(), role: z.enum(ROLES) }))
+    .optional(),
 });
 export type SpkFormOptionsResponse = z.infer<typeof SpkFormOptionsResponseSchema>;
 

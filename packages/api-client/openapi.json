@@ -8919,6 +8919,43 @@
               ],
               "additionalProperties": false
             }
+          },
+          "assignees": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "Planner",
+                    "Mechanic",
+                    "Warehouse_Manager",
+                    "Supervisor",
+                    "GM",
+                    "System_Admin",
+                    "Access_Manager",
+                    "Driver",
+                    "Field_Coordinator",
+                    "Accounting"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "role"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -9169,6 +9206,18 @@
                       "type": [
                         "string",
                         "null"
+                      ]
+                    },
+                    "assignedTo": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
                       ]
                     }
                   },
@@ -9587,6 +9636,18 @@
                       "type": "null"
                     }
                   ]
+                },
+                "assignedTo": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -9936,6 +9997,18 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "assignedTo": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
                     },
                     {
                       "type": "null"
@@ -10294,6 +10367,18 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "assignedTo": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
                     },
                     {
                       "type": "null"

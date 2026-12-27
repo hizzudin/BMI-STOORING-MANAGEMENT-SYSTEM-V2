@@ -26,6 +26,7 @@ export interface ComposerStepDraft extends ComposerStep {
   splitMode: JunctionMode;
   splitDeciderRole: Role | null;
   splitDefaultBranchKey: string | null;
+  assignedTo?: number | null;
 }
 
 export interface GatewayDraft {
@@ -104,6 +105,7 @@ export const stepFromModule = (
   splitMode: 'AND',
   splitDeciderRole: null,
   splitDefaultBranchKey: null,
+  assignedTo: null,
 });
 
 export const gatewayFromKind = (kind: JunctionKind, key = freshKey('Gateway')): GatewayDraft => ({
@@ -580,6 +582,7 @@ export const linearPlan = (steps: readonly ComposerStep[]): ComposerPlanDraft =>
     splitMode: 'AND',
     splitDeciderRole: null,
     splitDefaultBranchKey: null,
+    assignedTo: null,
   }));
   return normalize({
     steps: drafts,

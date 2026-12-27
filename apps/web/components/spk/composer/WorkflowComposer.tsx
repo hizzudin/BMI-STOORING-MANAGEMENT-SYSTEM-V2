@@ -12,7 +12,7 @@ import {
   type SpkDetailWorkflow,
   type WorkflowDecision,
 } from '@bmi/shared';
-import { useMemo, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Button } from '../../kit/Button';
 import { ConditionBuilder } from './ConditionBuilder';
 import {
@@ -102,6 +102,37 @@ export function WorkflowComposer({
   } | null>(null);
   const [dependencyTarget, setDependencyTarget] = useState('');
   const [deciding, setDeciding] = useState<WorkflowDecision | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [panStart, setPanStart] = useState<{
+    clientX: number;
+    clientY: number;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [nodeDrag, setNodeDrag] = useState<{
+    key: string;
+    clientX: number;
+    clientY: number;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [connecting, setConnecting] = useState<{ from: string } | null>(null);
+  const [rewiring, setRewiring] = useState<{ edgeKey: string } | null>(null);
+  const [pointerWorld, setPointerWorld] = useState<{ x: number; y: number } | null>(null);
+  const [paletteGhost, setPaletteGhost] = useState<{
+    code: string;
+    x: number;
+    y: number;
+  } | null>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const paletteDown = useRef<{
+    code: string;
+    startX: number;
+    startY: number;
+    dragging: boolean;
+  } | null>(null);
+  const suppressPaletteClick = useRef(false);
 
   const positions = useMemo(() => ({ ...layoutPositions(plan), ...layout }), [plan, layout]);
   const violations = useMemo(() => validatePlan(plan, conditionFields), [plan, conditionFields]);
@@ -141,6 +172,118 @@ export function WorkflowComposer({
     onChange(next);
     setMessage('Redone.');
   };
+  const nodeSize = (key: string) =>
+    plan.gateways.some((gateway) => gateway.key === key) ? { w: 64, h: 64 } : { w: 190, h: 116 };
+  const portPoint = (key: string, side: 'in' | 'out') => {
+    const pos = positions[key] ?? { x: 0, y: 0 };
+    const size = nodeSize(key);
+    return { x: pos.x + (side === 'out' ? size.w : 0), y: pos.y + size.h / 2 };
+  };
+  const toWorld = (clientX: number, clientY: number) => {
+    const rect = viewportRef.current?.getBoundingClientRect();
+    if (!rect) return { x: 0, y: 0 };
+    return { x: (clientX - rect.left - pan.x) / zoom, y: (clientY - rect.top - pan.y) / zoom };
+  };
+  useEffect(() => {
+    if (!nodeDrag && !panStart && !connecting && !rewiring) return undefined;
+    const move = (event: PointerEvent) => {
+      if (nodeDrag) {
+        const x = nodeDrag.x + (event.clientX - nodeDrag.clientX) / zoom;
+        const y = nodeDrag.y + (event.clientY - nodeDrag.clientY) / zoom;
+        setLayout((all) => ({ ...all, [nodeDrag.key]: { x, y } }));
+      } else if (panStart) {
+        setPan({
+          x: panStart.x + event.clientX - panStart.clientX,
+          y: panStart.y + event.clientY - panStart.clientY,
+        });
+      }
+      if (connecting || rewiring) setPointerWorld(toWorld(event.clientX, event.clientY));
+    };
+    const up = (event: PointerEvent) => {
+      if (nodeDrag) setNodeDrag(null);
+      if (panStart) setPanStart(null);
+      if (connecting || rewiring) {
+        const element = document.elementFromPoint(event.clientX, event.clientY) as Element | null;
+        const target = element?.closest('[data-input-port]')?.getAttribute('data-input-port');
+        if (target) {
+          if (connecting) {
+            const result = connect(plan, connecting.from, target);
+            if (result.violation) setMessage(result.violation.message);
+            else apply(result.plan, `Connected ${nameOf(connecting.from)} to ${nameOf(target)}.`);
+          } else if (rewiring) {
+            const edge = plan.edges.find((one) => one.key === rewiring.edgeKey);
+            if (edge) {
+              const result = rewire(plan, edge.key, 'to', target);
+              if (result.violation) setMessage(result.violation.message);
+              else apply(result.plan, `Rewired ${nameOf(edge.from)} to ${nameOf(target)}.`);
+            }
+          }
+        }
+        setConnecting(null);
+        setRewiring(null);
+        setPointerWorld(null);
+      }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+  }, [nodeDrag, panStart, connecting, rewiring, pan, zoom, plan, readOnly]);
+  useEffect(() => {
+    const move = (event: PointerEvent) => {
+      const down = paletteDown.current;
+      if (!down) return;
+      if (
+        !down.dragging &&
+        Math.hypot(event.clientX - down.startX, event.clientY - down.startY) > 5
+      ) {
+        down.dragging = true;
+        setDragModuleCode(down.code);
+      }
+      if (down.dragging) setPaletteGhost({ code: down.code, x: event.clientX, y: event.clientY });
+    };
+    const up = (event: PointerEvent) => {
+      const down = paletteDown.current;
+      if (!down) return;
+      paletteDown.current = null;
+      if (!down.dragging) return;
+      suppressPaletteClick.current = true;
+      window.setTimeout(() => {
+        suppressPaletteClick.current = false;
+      }, 80);
+      const target = document.elementFromPoint(event.clientX, event.clientY) as Element | null;
+      const module = modules.find((one) => one.code === down.code);
+      if (module) {
+        const edgeKey = target?.closest('[data-drop-edge]')?.getAttribute('data-drop-edge');
+        if (edgeKey)
+          apply(insertStepOnEdge(plan, module, edgeKey), `Inserted ${module.name} on an arrow.`);
+        else if (target?.closest('[data-drop-canvas]')) addStep(module);
+        else {
+          const nodeKey = target?.closest('[data-node-key]')?.getAttribute('data-node-key');
+          if (nodeKey) addStep(module, nodeKey);
+        }
+      }
+      setPaletteGhost(null);
+      setDragModuleCode(null);
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        paletteDown.current = null;
+        setPaletteGhost(null);
+        setDragModuleCode(null);
+      }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('keydown', key);
+    };
+  }, [plan, modules, readOnly]);
   const choose = (key: string) => {
     setSelected(key);
     setOverlayFor(key);
@@ -500,14 +643,16 @@ export function WorkflowComposer({
     return (
       <li
         key={key}
-        className={`composer-node card white${dragModuleCode ? ' is-drop-target' : ''}`}
+        role="listitem"
+        className={`composer-node card white${gateway ? ' composer-gateway' : ''}${dragModuleCode ? ' is-drop-target' : ''}`}
         style={{
           position: 'absolute',
           left: positions[key]?.x ?? 0,
           top: positions[key]?.y ?? 0,
-          width: 190,
+          width: gateway ? 64 : 190,
         }}
         data-node-key={key}
+        onPointerDown={(event) => event.stopPropagation()}
         onMouseLeave={(event) => {
           if (!event.currentTarget.contains(document.activeElement)) {
             setOverlayFor((current) => (current === key ? null : current));
@@ -537,27 +682,72 @@ export function WorkflowComposer({
           );
         }}
       >
-        <button
-          type="button"
-          className="composer-node-title"
-          aria-expanded={overlayFor === key}
-          onClick={() => choose(key)}
-          onMouseEnter={() => setOverlayFor(key)}
-          onFocus={() => choose(key)}
-        >
-          <b data-testid={step ? 'step-name' : undefined}>{name}</b>
-          <span className="small muted">{step ? step.module : gateway ? gateway.kind : ''}</span>
-          <span className="small">{badges.join(' · ') || 'STEP'}</span>
-          {runtime && key.startsWith('Gateway:') && (
-            <span className="small">status {runtimeGatewayStatus(key) ?? 'Unknown'}</span>
-          )}
-          {activeBranches.length > 0 && (
-            <span className="small">Active: {activeBranches.join(', ')}</span>
-          )}
-          {notTakenBranches.length > 0 && (
-            <span className="small">Not taken: {notTakenBranches.join(', ')}</span>
-          )}
-        </button>
+        {gateway ? (
+          <>
+            <div className="fgw">
+              <button
+                type="button"
+                className="dia"
+                aria-label={`${kindLabel(gateway.kind)} gateway at ${name}`}
+                aria-expanded={overlayFor === key}
+                onClick={() => choose(key)}
+                onMouseEnter={() => setOverlayFor(key)}
+                onFocus={() => choose(key)}
+              >
+                <span>
+                  {gateway.kind.split('_')[0]?.toUpperCase()}
+                  <br />
+                  {gateway.kind.split('_')[1]?.toUpperCase()}
+                </span>
+              </button>
+            </div>
+            <span className="flow-gw-status small">
+              status {runtime ? (runtimeGatewayStatus(key) ?? 'Unknown') : 'Not connected'}
+            </span>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="composer-node-title"
+            aria-expanded={overlayFor === key}
+            onClick={() => choose(key)}
+            onMouseEnter={() => setOverlayFor(key)}
+            onFocus={() => choose(key)}
+          >
+            <span
+              className="flow-grip"
+              aria-label={`Move ${name}`}
+              title="Drag to move"
+              onPointerDown={(event) => {
+                if (readOnly) return;
+                event.stopPropagation();
+                event.preventDefault();
+                const pos = positions[key] ?? { x: 0, y: 0 };
+                setNodeDrag({
+                  key,
+                  clientX: event.clientX,
+                  clientY: event.clientY,
+                  x: pos.x,
+                  y: pos.y,
+                });
+              }}
+            >
+              ⋮⋮
+            </span>
+            <b data-testid={step ? 'step-name' : undefined}>{name}</b>
+            <span className="small muted">{step ? step.module : ''}</span>
+            <span className="small">{badges.join(' · ') || 'STEP'}</span>
+            {runtime && key.startsWith('Gateway:') && (
+              <span className="small">status {runtimeGatewayStatus(key) ?? 'Unknown'}</span>
+            )}
+            {activeBranches.length > 0 && (
+              <span className="small">Active: {activeBranches.join(', ')}</span>
+            )}
+            {notTakenBranches.length > 0 && (
+              <span className="small">Not taken: {notTakenBranches.join(', ')}</span>
+            )}
+          </button>
+        )}
         {runtime && runtimeDecisionButton(key)}
         {selected === key && (
           <div className="composer-node-actions">
@@ -609,14 +799,30 @@ export function WorkflowComposer({
               position: 'absolute',
               zIndex: 20,
               width: 300,
-              left: (positions[key]?.x ?? 0) > 480 ? 'auto' : '220px',
-              right: (positions[key]?.x ?? 0) > 480 ? '220px' : 'auto',
+              left: (positions[key]?.x ?? 0) > 480 ? 'auto' : gateway ? '80px' : '220px',
+              right: (positions[key]?.x ?? 0) > 480 ? (gateway ? '80px' : '220px') : 'auto',
               top: (positions[key]?.y ?? 0) > 280 ? 'auto' : '0px',
               bottom: (positions[key]?.y ?? 0) > 280 ? '0px' : 'auto',
             }}
           >
             {settingsOf(key)}
           </div>
+        )}
+        {!readOnly && (
+          <>
+            <span className="flow-port flow-in" data-input-port={key} title="Input port" />
+            <span
+              className="flow-port flow-out"
+              data-output-port={key}
+              title="Drag from this port to connect"
+              onPointerDown={(event) => {
+                event.stopPropagation();
+                event.preventDefault();
+                setConnecting({ from: key });
+                setPointerWorld(portPoint(key, 'out'));
+              }}
+            />
+          </>
         )}
       </li>
     );
@@ -719,14 +925,19 @@ export function WorkflowComposer({
                 type="button"
                 className="composer-palette-card"
                 aria-label={`Add step: ${module.name}`}
-                draggable
-                onDragStart={(event) => {
-                  setDragModuleCode(module.code);
-                  event.dataTransfer.setData('application/x-bmi-module', module.code);
-                  event.dataTransfer.effectAllowed = 'copy';
+                onPointerDown={(event) => {
+                  if (readOnly) return;
+                  paletteDown.current = {
+                    code: module.code,
+                    startX: event.clientX,
+                    startY: event.clientY,
+                    dragging: false,
+                  };
                 }}
-                onDragEnd={() => setDragModuleCode(null)}
-                onClick={() => addStep(module)}
+                onClick={() => {
+                  if (suppressPaletteClick.current) return;
+                  addStep(module);
+                }}
               >
                 {module.name}
               </button>
@@ -766,19 +977,157 @@ export function WorkflowComposer({
               the canvas or an arrow to add it. Esc cancels.
             </p>
           )}
-          <ul
+          <div
+            ref={viewportRef}
+            role="list"
             aria-label="Steps"
-            className={`composer-canvas${dragModuleCode ? ' is-drop-target' : ''}`}
+            className={`flow-viewport${dragModuleCode ? ' is-drop-target' : ''}`}
             data-testid="flow-canvas"
+            data-drop-canvas="true"
             onKeyDown={(event) => {
-              if (event.key === 'Escape') setDragModuleCode(null);
+              if (event.key === 'Escape') {
+                setDragModuleCode(null);
+                setConnecting(null);
+                setRewiring(null);
+                setPointerWorld(null);
+              }
             }}
             onDragOver={(event) => event.preventDefault()}
             onDrop={dropOnCanvas}
-            style={{ position: 'relative', minHeight: 620, marginTop: 8, listStyle: 'none' }}
+            onPointerDown={(event) => {
+              const target = event.target as Element;
+              if (target.closest('.composer-node') || target.closest('.flow-zoom')) return;
+              if (target.closest('.flow-edge-hit')) return;
+              setPanStart({
+                clientX: event.clientX,
+                clientY: event.clientY,
+                x: pan.x,
+                y: pan.y,
+              });
+            }}
+            onWheel={(event) => {
+              if (!event.ctrlKey) return;
+              event.preventDefault();
+              setZoom((value) => Math.min(2, Math.max(0.5, value - event.deltaY * 0.001)));
+            }}
           >
-            {allNodes.map(nodeCard)}
-          </ul>
+            <div
+              className="flow-zoom"
+              role="group"
+              aria-label="Canvas zoom"
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                aria-label="Zoom out"
+                onClick={() => setZoom((value) => Math.max(0.5, value - 0.1))}
+              >
+                −
+              </button>
+              <span>{Math.round(zoom * 100)}%</span>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                onClick={() => setZoom((value) => Math.min(2, value + 0.1))}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setZoom(1);
+                  setPan({ x: 0, y: 0 });
+                }}
+              >
+                Fit
+              </button>
+            </div>
+            <div
+              className="flow-world"
+              style={{
+                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                transformOrigin: '0 0',
+              }}
+            >
+              <svg className="flow-wires" aria-hidden="true">
+                <defs>
+                  <marker
+                    id="flow-arrow"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="7"
+                    markerHeight="7"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" />
+                  </marker>
+                </defs>
+                {plan.edges.map((edge) => {
+                  const a = portPoint(edge.from, 'out');
+                  const b = portPoint(edge.to, 'in');
+                  const d = `M ${a.x} ${a.y} C ${a.x + 70} ${a.y}, ${b.x - 70} ${b.y}, ${b.x} ${b.y}`;
+                  const saved = runtimeEdge(edge);
+                  const state =
+                    saved?.active === true ? 'active' : saved?.active === false ? 'not-taken' : '';
+                  const midX = (a.x + b.x) / 2;
+                  const midY = (a.y + b.y) / 2;
+                  return (
+                    <g key={edge.key} className={`flow-edge-group ${state}`}>
+                      <path className={`flow-edge ${state}`} d={d} markerEnd="url(#flow-arrow)" />
+                      <path
+                        className="flow-edge-hit"
+                        d={d}
+                        data-drop-edge={edge.key}
+                        onPointerDown={(event) => event.stopPropagation()}
+                      />
+                      {edge.branchKey && (
+                        <text className="flow-edge-label" x={midX} y={midY - 7} textAnchor="middle">
+                          {edge.branchKey}
+                          {edge.isDefault ? ' ★' : ''}
+                        </text>
+                      )}
+                      {!readOnly && (
+                        <circle
+                          className="flow-rewire-handle"
+                          cx={b.x}
+                          cy={b.y}
+                          r={8}
+                          aria-label={`Rewire arrow end for ${nameOf(edge.from)} to ${nameOf(edge.to)}`}
+                          onPointerDown={(event) => {
+                            event.stopPropagation();
+                            event.preventDefault();
+                            setRewiring({ edgeKey: edge.key });
+                            setPointerWorld(b);
+                          }}
+                        />
+                      )}
+                    </g>
+                  );
+                })}
+                {(connecting || rewiring) &&
+                  pointerWorld &&
+                  (() => {
+                    const edge = rewiring
+                      ? plan.edges.find((one) => one.key === rewiring.edgeKey)
+                      : undefined;
+                    const sourceKey = connecting ? connecting.from : edge?.from;
+                    if (!sourceKey) return null;
+                    const a = portPoint(sourceKey, 'out');
+                    return (
+                      <line
+                        className="flow-edge-preview"
+                        x1={a.x}
+                        y1={a.y}
+                        x2={pointerWorld.x}
+                        y2={pointerWorld.y}
+                      />
+                    );
+                  })()}
+              </svg>
+              {allNodes.map(nodeCard)}
+            </div>
+          </div>
         </>
       ) : (
         <div className="composer-list" data-testid="list-view">
@@ -1162,6 +1511,23 @@ export function WorkflowComposer({
           onSave={saveGateway}
           onClose={() => setGatewayDialog(null)}
         />
+      )}
+
+      {paletteGhost && (
+        <div
+          className="flow-palette-ghost"
+          style={{
+            position: 'fixed',
+            left: paletteGhost.x + 10,
+            top: paletteGhost.y + 10,
+            zIndex: 2000,
+            pointerEvents: 'none',
+          }}
+        >
+          <span className="flow-ghost-card">
+            {modules.find((one) => one.code === paletteGhost.code)?.name ?? paletteGhost.code}
+          </span>
+        </div>
       )}
 
       {violations.length > 0 && (

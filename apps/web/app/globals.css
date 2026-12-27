@@ -2769,3 +2769,250 @@ textarea:focus-visible {
   border: 1px solid var(--line);
   background: #fff;
 }
+/* TASK-319 flow canvas: SVG wires, diamonds, ports, zoom/pan and grid. */
+.flow-viewport {
+  position: relative;
+  height: 620px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background-color: #fff;
+  background-image:
+    linear-gradient(to right, rgba(20, 38, 46, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 38, 46, 0.06) 1px, transparent 1px),
+    radial-gradient(var(--line) 1px, transparent 1px);
+  background-size:
+    44px 44px,
+    44px 44px,
+    11px 11px;
+  touch-action: none;
+  user-select: none;
+  margin-top: 8px;
+}
+.flow-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1600px;
+  height: 1000px;
+}
+.flow-wires {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1600px;
+  height: 1000px;
+  overflow: visible;
+  pointer-events: none;
+  color: var(--line-strong);
+}
+.flow-edge {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.flow-edge.active {
+  stroke: var(--ok);
+  stroke-width: 2.4;
+}
+.flow-edge.not-taken {
+  stroke: var(--line-strong);
+  stroke-dasharray: 5 4;
+  opacity: 0.7;
+}
+.flow-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 20;
+  pointer-events: stroke;
+  cursor: copy;
+}
+.flow-rewire-handle {
+  fill: #fff;
+  stroke: var(--petrol);
+  stroke-width: 1.5;
+  pointer-events: all;
+  cursor: grab;
+}
+.flow-edge-label {
+  font-size: 10px;
+  fill: var(--muted);
+  font-weight: 600;
+}
+.flow-edge-preview {
+  stroke: var(--petrol);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+.flow-port {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--petrol);
+  z-index: 4;
+  cursor: crosshair;
+  box-shadow: 0 0 0 2px #fff;
+}
+.flow-in {
+  left: -8px;
+}
+.flow-out {
+  right: -8px;
+}
+.flow-grip {
+  position: absolute;
+  right: 3px;
+  top: 1px;
+  font-size: 12px;
+  letter-spacing: -3px;
+  color: var(--line-strong);
+  cursor: grab;
+  touch-action: none;
+}
+.flow-zoom {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 7px;
+  font-size: 11px;
+  box-shadow: 0 2px 8px rgba(20, 38, 46, 0.12);
+}
+.flow-zoom button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: 600 13px var(--font);
+  color: var(--petrol);
+  cursor: pointer;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+.flow-zoom button:hover {
+  background: var(--mist);
+}
+.flow-viewport .composer-node {
+  overflow: visible;
+}
+.composer-gateway {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-height: 64px;
+  overflow: visible !important;
+}
+.composer-gateway .fgw {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+}
+.composer-gateway .dia {
+  width: 46px;
+  height: 46px;
+  transform: rotate(45deg);
+  border-radius: 7px;
+  background: var(--mist);
+  border: 1.5px solid var(--petrol);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 3px 8px rgba(20, 38, 46, 0.12);
+}
+.composer-gateway .dia span {
+  transform: rotate(-45deg);
+  font-size: 8px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.05;
+  text-align: center;
+}
+.composer-gateway .flow-gw-status {
+  position: absolute;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.composer-gateway .flow-port {
+  top: 32px;
+  margin-top: -7px;
+}
+.composer-gateway .composer-node-actions {
+  position: absolute;
+  top: 76px;
+  left: 0;
+  width: 220px;
+  z-index: 10;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 8px 24px rgba(20, 38, 46, 0.14);
+}
+.composer-gateway .composer-runtime-decision {
+  position: absolute;
+  top: 72px;
+  left: 0;
+  width: 230px;
+}
+.composer-gateway .composer-overlay {
+  left: 80px !important;
+  right: auto !important;
+}
+.flow-viewport.is-drop-target {
+  border-color: var(--petrol);
+  box-shadow: 0 0 0 3px rgba(31, 78, 95, 0.12);
+}
+.flow-viewport.is-drop-target .flow-edge-hit {
+  stroke: rgba(31, 78, 95, 0.18);
+}
+.flow-viewport.is-drop-target .composer-node {
+  background: #fff;
+  border: 1px dashed var(--petrol);
+}
+.flow-palette-ghost .flow-ghost-card {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--petrol);
+  box-shadow: 0 8px 22px rgba(20, 38, 46, 0.22);
+  font: 600 12px var(--font);
+  color: var(--ink);
+  opacity: 0.92;
+}
+.flow-wires {
+  color: var(--petrol);
+}
+.flow-edge {
+  stroke: #486d7b;
+  stroke-width: 2.4;
+}
+.flow-edge-hit {
+  stroke: transparent;
+}
+.flow-rewire-handle {
+  fill: var(--petrol);
+  stroke: #fff;
+}

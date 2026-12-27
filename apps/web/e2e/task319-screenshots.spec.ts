@@ -183,7 +183,14 @@ test('TASK-319 QA composer Flow/List/overlay/gateway screenshots at 1440x900', a
     .getByRole('button', { name: 'Save gateway' })
     .click();
   await expect(page.getByTestId('composer-violations')).toBeVisible();
-  await page.locator('.composer-overlay').press('Escape');
+  const firstNode = page.getByRole('list', { name: 'Steps' }).getByRole('listitem').first();
+  await firstNode.locator('.composer-node-title').click();
+  await firstNode.getByTestId('detail-overlay').press('Escape');
+  await page.getByLabel('Source').selectOption({ label: 'Dummy' });
+  await page.getByLabel('Target').selectOption({ index: 2 });
+  await page.getByRole('button', { name: 'Connect to…' }).click();
+  await expect(page.getByLabel('Workflow edges')).toContainText('Dummy → Dummy');
+  await page.getByRole('region', { name: 'Steps' }).scrollIntoViewIfNeeded();
   await shot(page, '01-composer-flow.png');
   const first = page.getByRole('list', { name: 'Steps' }).getByRole('listitem').first();
   await first.locator('.composer-node-title').click();
